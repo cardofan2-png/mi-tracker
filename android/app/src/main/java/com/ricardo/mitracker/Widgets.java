@@ -39,12 +39,12 @@ import java.util.Locale;
  */
 public class Widgets {
     static final String PREFS = "mokifit_widgets", ACT_AGUA = "com.ricardo.mitracker.AGUA";
-    static WeakReference<Bridge> bridge = new WeakReference<>(null);
+    static WeakReference<Bridge> puente = new WeakReference<>(null);
 
     // ---------- Puente con la app ----------
     @CapacitorPlugin(name = "MokiWidgets")
     public static class Bridge extends com.getcapacitor.Plugin {
-        @Override public void load() { bridge = new WeakReference<>(this); }
+        @Override public void load() { puente = new WeakReference<>(this); }
 
         /** data: JSON con los valores del día; moki / mokiSed: PNG en base64 (solo cuando cambian). */
         @PluginMethod public void update(PluginCall call) {
@@ -189,7 +189,7 @@ public class Widgets {
             p.edit().putString("pend", a.toString()).apply();
         } catch (Exception ignored) {}
         refreshAll(c);
-        Bridge br = bridge.get();
+        Bridge br = puente.get();
         if (br != null) br.avisarAgua(); // si la app está abierta la recoge al instante
     }
 
