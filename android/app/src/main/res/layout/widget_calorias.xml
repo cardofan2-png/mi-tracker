@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget 4×2: calorías restantes, macros y foto rápida de comida -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wg_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/wg_bg_blanco"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout android:layout_width="22dp" android:layout_height="22dp" android:background="@drawable/wg_mf" android:gravity="center" android:orientation="horizontal">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="M" android:textColor="#FFFFFF" android:textSize="10sp" android:fontFamily="sans-serif-black"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="F" android:textColor="#FFB26B" android:textSize="10sp" android:fontFamily="sans-serif-black"/>
+        </LinearLayout>
+        <TextView android:id="@+id/wg_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="@string/wg_hoy" android:textColor="#1C1830" android:textSize="13sp" android:fontFamily="sans-serif-black"/>
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <FrameLayout android:layout_width="112dp" android:layout_height="112dp">
+            <ImageView android:id="@+id/wg_ring" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical">
+                <TextView android:id="@+id/wg_kcal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="#1C1830" android:textSize="22sp" android:fontFamily="sans-serif-black"/>
+                <TextView android:id="@+id/wg_kcal_lbl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:maxWidth="84dp" android:text="kcal" android:textColor="#6B6684" android:textSize="10sp" android:fontFamily="sans-serif-medium"/>
+            </LinearLayout>
+        </FrameLayout>
+
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <TextView android:id="@+id/wg_p_lbl" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="#1C1830" android:textSize="11sp" android:fontFamily="sans-serif-medium" android:textStyle="bold"/>
+                <TextView android:id="@+id/wg_p_val" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#6B6684" android:textSize="11sp" android:fontFamily="sans-serif-medium"/>
+            </LinearLayout>
+            <ProgressBar android:id="@+id/wg_p_bar" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="3dp" android:progressDrawable="@drawable/wg_bar_p"/>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
+                <TextView android:id="@+id/wg_c_lbl" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="#1C1830" android:textSize="11sp" android:fontFamily="sans-serif-medium" android:textStyle="bold"/>
+                <TextView android:id="@+id/wg_c_val" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#6B6684" android:textSize="11sp" android:fontFamily="sans-serif-medium"/>
+            </LinearLayout>
+            <ProgressBar android:id="@+id/wg_c_bar" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="3dp" android:progressDrawable="@drawable/wg_bar_c"/>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
+                <TextView android:id="@+id/wg_f_lbl" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="#1C1830" android:textSize="11sp" android:fontFamily="sans-serif-medium" android:textStyle="bold"/>
+                <TextView android:id="@+id/wg_f_val" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#6B6684" android:textSize="11sp" android:fontFamily="sans-serif-medium"/>
+            </LinearLayout>
+            <ProgressBar android:id="@+id/wg_f_bar" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="3dp" android:progressDrawable="@drawable/wg_bar_f"/>
+
+            <LinearLayout android:id="@+id/wg_foto" android:layout_width="match_parent" android:layout_height="34dp" android:layout_marginTop="8dp" android:background="@drawable/wg_btn_naranja" android:gravity="center" android:orientation="horizontal">
+                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/wg_cam" android:importantForAccessibility="no"/>
+                <TextView android:id="@+id/wg_foto_txt" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="@string/wg_foto" android:textColor="#2A1306" android:textSize="12sp" android:fontFamily="sans-serif-black"/>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

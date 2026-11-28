@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo corto MF: cuadro morado, M blanca y F naranja -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#5B3DF5"/><corners android:radius="7dp"/></shape>

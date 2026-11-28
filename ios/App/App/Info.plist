@@ -16,6 +16,17 @@
 	<string>MokiFit lee tu peso, estatura, sueño, agua, pasos, calorías activas, frecuencia cardiaca y entrenamientos de Salud para mostrar tu progreso y ajustar tus metas.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>MokiFit guarda en Salud el agua que registras en la app.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.ricardo.mitracker</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>mokifit</string>
+			</array>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDevelopmentRegion</key>

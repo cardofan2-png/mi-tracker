@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget 2×2: agua del día y botones que suman sin abrir la app -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wg_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/wg_bg_lila"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:id="@+id/wg_moki" android:layout_width="64dp" android:layout_height="64dp" android:scaleType="fitCenter" android:src="@drawable/moki_sed_widget" android:importantForAccessibility="no"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="4dp" android:orientation="vertical">
+            <TextView android:id="@+id/wg_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="@string/wg_agua" android:textColor="#5B3DF5" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:textStyle="bold"/>
+            <TextView android:id="@+id/wg_water" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="0 L" android:textColor="#1C1830" android:textSize="24sp" android:fontFamily="sans-serif-black"/>
+            <TextView android:id="@+id/wg_water_goal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#6B6684" android:textSize="11sp" android:fontFamily="sans-serif-medium"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <ProgressBar android:id="@+id/wg_water_bar" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="12dp" android:layout_marginTop="6dp" android:progressDrawable="@drawable/wg_bar_agua"/>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="10dp" android:orientation="horizontal">
+        <TextView android:id="@+id/wg_w1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/wg_btn_morado" android:gravity="center" android:text="+250 ml" android:textColor="#FFFFFF" android:textSize="14sp" android:fontFamily="sans-serif-black"/>
+        <TextView android:id="@+id/wg_w2" android:layout_width="56dp" android:layout_height="match_parent" android:layout_marginStart="8dp" android:background="@drawable/wg_btn_blanco" android:gravity="center" android:text="+500" android:textColor="#5B3DF5" android:textSize="12sp" android:fontFamily="sans-serif-black"/>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,92 @@
+// Prueba de los widgets: simula la app instalada en Android y revisa lo que se le manda a los widgets,
+// el agua sumada desde el widget, el enlace «Foto de comida» y el gesto Atrás.
+// Uso: node tests/widgets.mjs   (requiere playwright con chromium)
+import { chromium } from 'playwright';
+import { pathToFileURL } from 'node:url';
+
+const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
+const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
+
+// Capacitor de mentira: guarda lo que la app le manda al puente y deja disparar eventos
+const STUB = () => {
+  const L = {}, W = { updates: [], pend: '[]', L: {} };
+  window.__W = W; window.__L = L; window.__exit = 0;
+  const lis = (o) => (ev, fn) => { o[ev] = fn; return Promise.resolve({ remove() {} }); };
+  const plugins = {
+    App: { addListener: lis(L), exitApp() { window.__exit++; }, getLaunchUrl: () => Promise.resolve({ url: window.__launch || '' }) },
+    MokiWidgets: { addListener: lis(W.L), update(o) { W.updates.push(o); return Promise.resolve(); }, takeWater() { const r = { items: W.pend }; W.pend = '[]'; return Promise.resolve(r); } },
+  };
+  window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', registerPlugin: n => plugins[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
+  Object.defineProperty(navigator, 'webdriver', { get: () => true }); // sin video de inicio
+};
+
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const pg = await b.newPage({ viewport: { width: 412, height: 915 } });
+const errores = []; pg.on('pageerror', e => errores.push(e.message));
+await pg.addInitScript(STUB);
+await pg.goto(APP); await pg.waitForTimeout(500);
+
+// 1) Antes de la bienvenida: el widget recibe onb:false (muestra «Abre MokiFit»)
+let u = await pg.evaluate(() => window.__W.updates.at(-1));
+ok(u && JSON.parse(u.data).onb === false, 'sin perfil: no se mandó onb:false al widget');
+ok(u && /^data:image\/png;base64,/.test(u.moki) && /^data:image\/png;base64,/.test(u.mokiSed), 'no se mandaron las imágenes de Moki');
+
+// 2) Perfil hecho, en inglés, con comidas y agua de hoy
+await pg.evaluate(() => {
+  const d = new Date(), t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const S = JSON.parse(localStorage.getItem('mt-state') || '{}');
+  Object.assign(S, { _t: Date.now(), onb: true, lang: 'en', units: 'met', name: 'Ana',
+    prof: Object.assign({ h: 165, age: 40, sex: 'F', act: 1.375, goal: 'lose', rate: 0.5, target: 70 }, S.prof || {}, { sex: 'F', goal: 'lose', target: 70 }),
+    weights: [{ d: '2026-10-01', kg: 82 }, { d: t, kg: 78 }],
+    meals: [{ d: t, t: '08:00', n: 'Huevos', k: 420, p: 30, c: 20, f: 22 }, { d: '2026-01-01', t: '08:00', n: 'Viejo', k: 999, p: 9, c: 9, f: 9 }],
+    water: { [t]: 750 } });
+  S.tr = S.tr || { stage: 'none' };
+  localStorage.setItem('mt-state', JSON.stringify(S)); window.__t = t;
+});
+await pg.reload(); await pg.waitForTimeout(800);
+u = await pg.evaluate(() => window.__W.updates.at(-1));
+const d = u && JSON.parse(u.data), t = await pg.evaluate(() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); });
+ok(d && d.onb && d.d === t, 'con perfil: datos sin fecha de hoy');
+ok(d && d.kcal === 420 && d.p === 30 && d.c === 20 && d.f === 22, 'calorías/macros de hoy mal sumadas: ' + JSON.stringify(d && [d.kcal, d.p, d.c, d.f]));
+ok(d && d.kcalGoal > 1000 && d.pGoal > 0 && d.cGoal > 0 && d.fGoal > 0, 'faltan las metas de calorías y macros');
+ok(d && d.water === 750 && d.waterGoal > 1000, 'agua de hoy o meta de agua mal');
+ok(d && d.t.left === 'kcal left' && d.t.p === 'Protein' && d.t.agua === "Today's water" && /^Level \d$/.test(d.t.lvl), 'textos del widget no están en inglés: ' + JSON.stringify(d && d.t));
+ok(d && d.big === '−4 kg' && d.sub === 'of 12 kg' && d.pct === 33, 'avance de Moki mal: ' + JSON.stringify(d && [d.big, d.sub, d.pct]));
+ok(d && /to level \d/.test(d.foot), 'falta «lo que falta para el siguiente nivel»: ' + (d && d.foot));
+
+// 3) Sin cambios no se vuelve a mandar nada (no gasta batería)
+const n0 = await pg.evaluate(() => window.__W.updates.length);
+await pg.evaluate(() => window.__L.pause && window.__L.pause()); await pg.waitForTimeout(100);
+ok(await pg.evaluate(() => window.__W.updates.length) === n0, 'se reenvió al widget sin cambios');
+
+// 4) Agua sumada desde el widget con la app abierta: entra al historial y vuelve al widget
+await pg.evaluate(t => { window.__W.pend = JSON.stringify([{ d: t, ml: 250 }, { d: t, ml: 500 }]); window.__W.L.agua(); }, t);
+await pg.waitForTimeout(1200);
+const agua = await pg.evaluate(t => JSON.parse(localStorage.getItem('mt-state')).water[t], t);
+ok(agua === 1500, 'el agua del widget no entró al historial: ' + agua);
+u = await pg.evaluate(() => window.__W.updates.at(-1));
+ok(JSON.parse(u.data).water === 1500, 'el widget no recibió el agua nueva');
+ok(!u.moki, 'se volvieron a mandar las imágenes de Moki sin que cambiara');
+
+// 5) «Foto de comida» desde el widget abre la ventana de comida
+await pg.evaluate(() => { location.hash = '#progreso'; window.__L.appUrlOpen({ url: 'mokifit://foto' }); }); await pg.waitForTimeout(300);
+ok(await pg.evaluate(() => location.hash === '#inicio' && !!document.querySelector('.ov')), 'mokifit://foto no abrió la ventana de comida en Hoy');
+
+// 6) Gesto Atrás: cierra la ventana, luego (desde otra pestaña) vuelve a Hoy, y en Hoy sale
+await pg.evaluate(() => window.__L.backButton({})); await pg.waitForTimeout(150);
+ok(await pg.evaluate(() => !document.querySelector('.ov')), 'Atrás no cerró la ventana');
+await pg.evaluate(() => window.__L.appUrlOpen({ url: 'mokifit://progreso' })); await pg.waitForTimeout(150);
+ok(await pg.evaluate(() => location.hash === '#progreso'), 'mokifit://progreso no abrió Progreso');
+await pg.evaluate(() => window.__L.backButton({})); await pg.waitForTimeout(150);
+ok(await pg.evaluate(() => location.hash === '#inicio' && window.__exit === 0), 'Atrás no volvió a Hoy');
+await pg.evaluate(() => window.__L.backButton({}));
+ok(await pg.evaluate(() => window.__exit === 1), 'Atrás en Hoy no salió de la app');
+
+// 7) Moki en el widget: imagen real (no vacía)
+const tam = await pg.evaluate(() => { const u = window.__W.updates.find(x => x.moki && JSON.parse(x.data).onb); return u ? u.moki.length : 0; });
+ok(tam > 20000, 'la imagen de Moki para el widget está vacía o muy pequeña: ' + tam);
+
+ok(!errores.length, 'errores de la app: ' + errores.join(' | '));
+await b.close();
+if (fallas.length) { console.error('✘ Widgets:\n' + fallas.map(x => '  - ' + x).join('\n')); process.exit(1); }
+console.log('✔ Widgets: datos, agua desde el widget, enlace a la cámara y gesto Atrás funcionan.');

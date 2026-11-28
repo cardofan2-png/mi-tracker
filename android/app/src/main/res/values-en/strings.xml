@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wg_cal_nombre">Calories &amp; macros</string>
+    <string name="wg_cal_desc">Calories left, macros and a quick meal photo</string>
+    <string name="wg_agua">Today\'s water</string>
+    <string name="wg_agua_desc">Add water with one tap, without opening the app</string>
+    <string name="wg_moki">Moki today</string>
+    <string name="wg_moki_desc">Moki grows with you as you move toward your goal</string>
+    <string name="wg_hoy">Today</string>
+    <string name="wg_foto">Meal photo</string>
+    <string name="wg_abrir">Open MokiFit to get started</string>
+</resources>

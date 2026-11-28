@@ -32,7 +32,29 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Los widgets abren la app en una pantalla: mokifit://foto, mokifit://inicio, mokifit://progreso -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mokifit" />
+            </intent-filter>
+
         </activity>
+
+        <!-- Widgets de la pantalla de inicio -->
+        <receiver android:name=".Widgets$Calorias" android:label="@string/wg_cal_nombre" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_calorias_info" />
+        </receiver>
+        <receiver android:name=".Widgets$Agua" android:label="@string/wg_agua" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_agua_info" />
+        </receiver>
+        <receiver android:name=".Widgets$Moki" android:label="@string/wg_moki" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_moki_info" />
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

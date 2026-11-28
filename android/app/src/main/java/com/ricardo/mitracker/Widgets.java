@@ -1,0 +1,255 @@
+package com.ricardo.mitracker;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.net.Uri;
+import android.util.Base64;
+import android.widget.RemoteViews;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.lang.ref.WeakReference;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Widgets de la pantalla de inicio (Calorías, Agua y Moki hoy).
+ * La app (vista web) calcula todo y lo manda ya traducido con el puente {@link Bridge};
+ * los widgets solo lo pintan. El agua que se suma desde el widget queda "pendiente"
+ * hasta que la app la recoge (y la guarda en su historial y en Health Connect).
+ */
+public class Widgets {
+    static final String PREFS = "mokifit_widgets", ACT_AGUA = "com.ricardo.mitracker.AGUA";
+    static WeakReference<Bridge> bridge = new WeakReference<>(null);
+
+    // ---------- Puente con la app ----------
+    @CapacitorPlugin(name = "MokiWidgets")
+    public static class Bridge extends com.getcapacitor.Plugin {
+        @Override public void load() { bridge = new WeakReference<>(this); }
+
+        /** data: JSON con los valores del día; moki / mokiSed: PNG en base64 (solo cuando cambian). */
+        @PluginMethod public void update(PluginCall call) {
+            Context c = getContext();
+            try {
+                prefs(c).edit().putString("data", call.getString("data", "{}")).apply();
+                savePng(c, "moki.png", call.getString("moki"));
+                savePng(c, "moki_sed.png", call.getString("mokiSed"));
+                refreshAll(c);
+                call.resolve();
+            } catch (Exception e) { call.reject(e.getMessage()); }
+        }
+
+        /** Entrega el agua sumada desde el widget y la borra: [{d:'2026-11-28', ml:250}, …] */
+        @PluginMethod public void takeWater(PluginCall call) {
+            SharedPreferences p = prefs(getContext());
+            JSObject r = new JSObject();
+            r.put("items", p.getString("pend", "[]"));
+            p.edit().remove("pend").apply();
+            call.resolve(r);
+        }
+
+        void avisarAgua() { notifyListeners("agua", new JSObject()); }
+    }
+
+    // ---------- Widgets ----------
+    public static class Calorias extends AppWidgetProvider {
+        @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) m.updateAppWidget(id, calorias(c)); }
+    }
+
+    public static class Agua extends AppWidgetProvider {
+        @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) m.updateAppWidget(id, agua(c)); }
+        @Override public void onReceive(Context c, Intent i) {
+            if (ACT_AGUA.equals(i.getAction())) { addWater(c, i.getIntExtra("ml", 250)); return; }
+            super.onReceive(c, i);
+        }
+    }
+
+    public static class Moki extends AppWidgetProvider {
+        @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) m.updateAppWidget(id, moki(c)); }
+    }
+
+    // ---------- Dibujo ----------
+    static RemoteViews calorias(Context c) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_calorias);
+        JSONObject d = data(c);
+        boolean hoy = esHoy(d);
+        int goal = d.optInt("kcalGoal", 0), eaten = hoy ? d.optInt("kcal", 0) : 0;
+        v.setOnClickPendingIntent(R.id.wg_root, abrir(c, "inicio", 1));
+        v.setOnClickPendingIntent(R.id.wg_foto, abrir(c, "foto", 2));
+        if (!d.optBoolean("onb")) {
+            v.setTextViewText(R.id.wg_kcal, "—");
+            v.setTextViewText(R.id.wg_kcal_lbl, c.getString(R.string.wg_abrir));
+            v.setImageViewBitmap(R.id.wg_ring, ring(c, 0, false));
+            return v;
+        }
+        JSONObject L = d.optJSONObject("t") != null ? d.optJSONObject("t") : new JSONObject();
+        int left = goal - eaten;
+        v.setTextViewText(R.id.wg_title, L.optString("hoy", "Hoy"));
+        v.setTextViewText(R.id.wg_kcal, num(Math.abs(left), d));
+        v.setTextViewText(R.id.wg_kcal_lbl, L.optString(left < 0 ? "over" : "left", "kcal"));
+        v.setImageViewBitmap(R.id.wg_ring, ring(c, goal > 0 ? Math.min(1f, eaten / (float) goal) : 0, left < 0));
+        v.setTextViewText(R.id.wg_foto_txt, L.optString("foto", "Foto"));
+        macro(v, d, hoy, L, "p", R.id.wg_p_lbl, R.id.wg_p_val, R.id.wg_p_bar);
+        macro(v, d, hoy, L, "c", R.id.wg_c_lbl, R.id.wg_c_val, R.id.wg_c_bar);
+        macro(v, d, hoy, L, "f", R.id.wg_f_lbl, R.id.wg_f_val, R.id.wg_f_bar);
+        return v;
+    }
+
+    static void macro(RemoteViews v, JSONObject d, boolean hoy, JSONObject L, String k, int lbl, int val, int bar) {
+        int x = hoy ? d.optInt(k, 0) : 0, g = Math.max(1, d.optInt(k + "Goal", 1));
+        v.setTextViewText(lbl, L.optString(k, k));
+        v.setTextViewText(val, x + " / " + g + " g");
+        v.setProgressBar(bar, g, Math.min(x, g), false);
+    }
+
+    static RemoteViews agua(Context c) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_agua);
+        JSONObject d = data(c), L = d.optJSONObject("t") != null ? d.optJSONObject("t") : new JSONObject();
+        int ml = (esHoy(d) ? d.optInt("water", 0) : 0) + pendHoy(c), goal = d.optInt("waterGoal", 2000);
+        int a1 = d.optInt("w1", 250), a2 = d.optInt("w2", 500);
+        v.setOnClickPendingIntent(R.id.wg_root, abrir(c, "inicio", 3));
+        v.setOnClickPendingIntent(R.id.wg_w1, sumar(c, a1, 4));
+        v.setOnClickPendingIntent(R.id.wg_w2, sumar(c, a2, 5));
+        v.setTextViewText(R.id.wg_title, L.optString("agua", c.getString(R.string.wg_agua)));
+        v.setTextViewText(R.id.wg_water, litros(ml, d) + " L");
+        v.setTextViewText(R.id.wg_water_goal, L.optString("de", "de {0}").replace("{0}", litros(goal, d) + " L"));
+        v.setTextViewText(R.id.wg_w1, "+" + a1 + " ml");
+        v.setTextViewText(R.id.wg_w2, "+" + a2);
+        v.setContentDescription(R.id.wg_w2, "+" + a2 + " ml");
+        v.setProgressBar(R.id.wg_water_bar, Math.max(1, goal), Math.min(ml, goal), false);
+        Bitmap b = png(c, ml >= goal ? "moki.png" : "moki_sed.png");
+        if (b != null) v.setImageViewBitmap(R.id.wg_moki, b);
+        return v;
+    }
+
+    static RemoteViews moki(Context c) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_moki);
+        JSONObject d = data(c), L = d.optJSONObject("t") != null ? d.optJSONObject("t") : new JSONObject();
+        v.setOnClickPendingIntent(R.id.wg_root, abrir(c, "progreso", 6));
+        Bitmap b = png(c, "moki.png");
+        if (b != null) v.setImageViewBitmap(R.id.wg_moki, b);
+        if (!d.optBoolean("onb")) {
+            v.setViewVisibility(R.id.wg_lvl, android.view.View.GONE);
+            v.setTextViewText(R.id.wg_big, "MokiFit");
+            v.setTextViewText(R.id.wg_foot, c.getString(R.string.wg_abrir));
+            return v;
+        }
+        v.setViewVisibility(R.id.wg_lvl, android.view.View.VISIBLE);
+        v.setTextViewText(R.id.wg_lvl, L.optString("lvl", ""));
+        v.setTextViewText(R.id.wg_big, d.optString("big", ""));
+        v.setTextViewText(R.id.wg_sub, d.optString("sub", ""));
+        v.setTextViewText(R.id.wg_foot, d.optString("foot", ""));
+        v.setProgressBar(R.id.wg_bar, 100, Math.max(0, Math.min(100, d.optInt("pct", 0))), false);
+        return v;
+    }
+
+    /** Anillo de calorías: fondo lila y avance morado (rojo si se pasó). */
+    static Bitmap ring(Context c, float f, boolean over) {
+        float dp = c.getResources().getDisplayMetrics().density;
+        int s = Math.round(112 * dp);
+        float w = 11 * dp;
+        Bitmap b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(b);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(w);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        RectF r = new RectF(w / 2, w / 2, s - w / 2, s - w / 2);
+        p.setColor(0xFFECE7FD);
+        cv.drawArc(r, 0, 360, false, p);
+        if (f > 0) { p.setColor(over ? 0xFFE5484D : 0xFF5B3DF5); cv.drawArc(r, -90, 360 * f, false, p); }
+        return b;
+    }
+
+    // ---------- Agua desde el widget ----------
+    static void addWater(Context c, int ml) {
+        SharedPreferences p = prefs(c);
+        try {
+            JSONArray a = new JSONArray(p.getString("pend", "[]"));
+            a.put(new JSONObject().put("d", hoy()).put("ml", ml));
+            p.edit().putString("pend", a.toString()).apply();
+        } catch (Exception ignored) {}
+        refreshAll(c);
+        Bridge br = bridge.get();
+        if (br != null) br.avisarAgua(); // si la app está abierta la recoge al instante
+    }
+
+    static int pendHoy(Context c) {
+        int t = 0;
+        try {
+            JSONArray a = new JSONArray(prefs(c).getString("pend", "[]"));
+            for (int i = 0; i < a.length(); i++) if (hoy().equals(a.getJSONObject(i).optString("d"))) t += a.getJSONObject(i).optInt("ml");
+        } catch (Exception ignored) {}
+        return t;
+    }
+
+    // ---------- Utilidades ----------
+    static void refreshAll(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, Calorias.class))) m.updateAppWidget(id, calorias(c));
+        for (int id : m.getAppWidgetIds(new ComponentName(c, Agua.class))) m.updateAppWidget(id, agua(c));
+        for (int id : m.getAppWidgetIds(new ComponentName(c, Moki.class))) m.updateAppWidget(id, moki(c));
+    }
+
+    static PendingIntent abrir(Context c, String ruta, int rc) {
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("mokifit://" + ruta), c, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(c, rc, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static PendingIntent sumar(Context c, int ml, int rc) {
+        Intent i = new Intent(c, Agua.class).setAction(ACT_AGUA).putExtra("ml", ml);
+        return PendingIntent.getBroadcast(c, rc, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+
+    static JSONObject data(Context c) {
+        try { return new JSONObject(prefs(c).getString("data", "{}")); } catch (Exception e) { return new JSONObject(); }
+    }
+
+    static String hoy() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); }
+
+    // los datos de comida y agua son del día en que la app los mandó; pasada la medianoche arrancan en cero
+    static boolean esHoy(JSONObject d) { return hoy().equals(d.optString("d")); }
+
+    static String num(int v, JSONObject d) {
+        String s = String.format(Locale.US, "%,d", v);
+        return "en".equals(d.optString("lang")) ? s : s.replace(',', '.');
+    }
+
+    static String litros(int ml, JSONObject d) {
+        String s = String.format(Locale.US, "%.2f", ml / 1000f).replaceAll("0+$", "").replaceAll("\\.$", "");
+        return "en".equals(d.optString("lang")) ? s : s.replace('.', ',');
+    }
+
+    static void savePng(Context c, String name, String b64) throws Exception {
+        if (b64 == null || b64.isEmpty()) return;
+        byte[] bytes = Base64.decode(b64.substring(b64.indexOf(',') + 1), Base64.DEFAULT);
+        try (FileOutputStream o = new FileOutputStream(new File(c.getFilesDir(), name))) { o.write(bytes); }
+    }
+
+    static Bitmap png(Context c, String name) {
+        File f = new File(c.getFilesDir(), name);
+        return f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
+    }
+}

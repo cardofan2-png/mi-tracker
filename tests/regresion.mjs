@@ -106,6 +106,18 @@ marcas.push(
   ['Menú: detalle de receta con dónde comprar', app, 'function recModal()'],
   ['Menú: fallo de carga sin bucle de reintentos', app, 'function recLoad(){if(REC||RECE)return;'],
 );
+marcas.push(
+  ['Gesto Atrás: cierra ventana, vuelve a Hoy o sale', app, "AppP.addListener('backButton'"],
+  ['Widgets: la app manda datos y Moki a los widgets', app, 'function wgSend()'],
+  ['Widgets: agua sumada desde el widget entra al historial', app, 'function wgWater()'],
+  ['Widgets: enlace mokifit://foto abre la cámara', app, "if(p==='foto')"],
+  ['Widgets Android: puente registrado', main, 'registerPlugin(Widgets.Bridge.class)'],
+  ['Widgets Android: 3 widgets en el manifiesto', man, '.Widgets$Moki'],
+  ['Widgets Android: enlace mokifit://', man, 'android:scheme="mokifit"'],
+  ['Widgets iPhone: extensión con los 3 widgets', f('ios/App/MokiWidgets/MokiWidgets.swift'), 'CaloriasWidget(); AguaWidget(); MokiWidget()'],
+  ['Widgets iPhone: puente registrado', f('ios/App/App/MokiWidgetsPlugin.swift'), 'registerPluginInstance(MokiWidgetsPlugin())'],
+  ['Widgets iPhone: extensión incrustada en la app', f('ios/App/App.xcodeproj/project.pbxproj'), 'MokiWidgets.appex in Embed Foundation Extensions'],
+);
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
 if (/Michi/.test(app) || /Michi/.test(wk)) { console.error('✘ Moki para todos: volvió a aparecer el nombre «Michi» en la app o en la IA'); process.exit(1); }
 if (faltan.length) { console.error('✘ Se perdieron mejoras ya aprobadas:\n' + faltan.map(x => '  - ' + x[0]).join('\n')); process.exit(1); }

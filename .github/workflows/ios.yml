@@ -34,6 +34,7 @@ jobs:
             MARKETING_VERSION=1.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             CODE_SIGNING_ALLOWED=NO build | tail -40
           test -d build/Build/Products/Release-iphoneos/App.app && echo "✔ App.app compilada"
+          test -d build/Build/Products/Release-iphoneos/App.app/PlugIns/MokiWidgets.appex && echo "✔ Widgets del iPhone incluidos"
       # Con la llave: firma automática en la nube de Apple y subida a TestFlight.
       # Secretos: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (contenido del .p8; la llave con rol Admin).
       - name: Firmar y subir a TestFlight
