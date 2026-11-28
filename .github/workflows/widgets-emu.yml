@@ -2,6 +2,7 @@ name: Dibujar widgets en emulador
 on:
   push:
     branches: [widgets]
+permissions: { contents: write }
 jobs:
   emu:
     runs-on: ubuntu-latest
@@ -31,3 +32,9 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: capturas-widgets, path: capturas/ }
+      - name: Guardar capturas en la rama capturas-widgets
+        if: always()
+        run: |
+          cd capturas && git init -q && git checkout -q -b capturas-widgets && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -qm capturas
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" capturas-widgets
