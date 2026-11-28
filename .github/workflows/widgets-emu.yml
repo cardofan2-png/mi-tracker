@@ -27,7 +27,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             cd android && chmod +x gradlew && ./gradlew :app:connectedDebugAndroidTest --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true -Pandroid.testInstrumentationRunnerArguments.class=com.ricardo.mitracker.WidgetsRenderTest
-            mkdir -p ../capturas && adb pull /sdcard/Android/data/com.ricardo.mitracker/files/. ../capturas/ || true
+            mkdir -p capturas && adb pull /sdcard/Android/data/com.ricardo.mitracker/files/. capturas/ || true
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: capturas-widgets, path: capturas/ }
