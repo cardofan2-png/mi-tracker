@@ -10,8 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # Versión visible igual en Android, iPhone y web: se cuenta por commits
+      - run: echo "VER=$(( $(git rev-list --count HEAD) - 40 ))" >> "$GITHUB_ENV"
       # La misma app, para abrirla en Chrome: https://cardofan2-png.github.io/mi-tracker/
-      - run: sed -i "s/__VERSION__/1.${{ github.run_number }}-web/g" www/index.html
+      - run: sed -i "s/__VERSION__/1.${{ env.VER }}-web/g" www/index.html
       - run: |
           cd www
           git init -q -b gh-pages

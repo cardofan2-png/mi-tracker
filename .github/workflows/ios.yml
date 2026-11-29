@@ -16,6 +16,9 @@ jobs:
       HAS_ASC: ${{ secrets.ASC_KEY_ID != '' }}
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # Versión visible igual en Android, iPhone y web: se cuenta por commits (v1.51 en adelante)
+      - run: echo "VER=$(( $(git rev-list --count HEAD) - 40 ))" >> "$GITHUB_ENV"
       # Apple exige Xcode 26 / SDK iOS 26 para subir a App Store Connect desde el 28-abr-2026
       - uses: maxim-lobanov/setup-xcode@v1
         with: { xcode-version: '26' }
@@ -23,7 +26,7 @@ jobs:
         with: { node-version: '22' }
       - run: npm ci || npm install
       - run: cp node_modules/@capacitor/core/dist/capacitor.js www/
-      - run: sed -i '' "s/__VERSION__/1.${{ github.run_number }}-ios/g" www/index.html
+      - run: sed -i '' "s/__VERSION__/1.${{ env.VER }}-ios/g" www/index.html
       - run: npx cap sync ios
       # Sin la llave de App Store Connect en los secretos: solo comprueba que compila (sin firmar).
       - name: Compilar (sin firmar)
@@ -31,7 +34,7 @@ jobs:
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build \
-            MARKETING_VERSION=1.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            MARKETING_VERSION=1.${{ env.VER }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             CODE_SIGNING_ALLOWED=NO build | tail -40
           test -d build/Build/Products/Release-iphoneos/App.app && echo "✔ App.app compilada"
           test -d build/Build/Products/Release-iphoneos/App.app/PlugIns/MokiWidgets.appex && echo "✔ Widgets del iPhone incluidos"
@@ -61,7 +64,7 @@ jobs:
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/MokiFit.xcarchive" \
             DEVELOPMENT_TEAM="$TEAM" \
-            MARKETING_VERSION=1.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            MARKETING_VERSION=1.${{ env.VER }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             archive | tail -40
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
@@ -82,4 +85,4 @@ jobs:
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/MokiFit.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/out" "${AUTH[@]}" | tail -40
           rm -f "$KEY"
-          echo "✔ Subida a TestFlight (versión 1.${{ github.run_number }}, compilación ${{ github.run_number }})"
+          echo "✔ Subida a TestFlight (versión 1.${{ env.VER }}, compilación ${{ github.run_number }})"

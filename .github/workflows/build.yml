@@ -10,6 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # Versión visible igual en Android, iPhone y web: se cuenta por commits (v1.51 en adelante)
+      - run: echo "VER=$(( $(git rev-list --count HEAD) - 40 ))" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }
       - uses: actions/setup-node@v4
@@ -27,7 +30,7 @@ jobs:
         with: { name: diseno-fallas, path: diseno-fallas/ }
       # registerPlugin vive en @capacitor/core; sin esto la app abre en blanco
       - run: cp node_modules/@capacitor/core/dist/capacitor.js www/
-      - run: sed -i "s/__VERSION__/1.${{ github.run_number }}/g" www/index.html
+      - run: sed -i "s/__VERSION__/1.${{ env.VER }}/g" www/index.html
       - run: npx cap sync android
       - name: Compilar APK
         working-directory: android
@@ -53,14 +56,14 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          F=Mokifit-v1.${{ github.run_number }}.apk
+          F=Mokifit-v1.${{ env.VER }}.apk
           cp android/app/build/outputs/apk/release/app-release.apk $F
           cp $F Mokifit.apk; cp $F MichiSalud.apk  # nombre viejo: los enlaces ya compartidos siguen funcionando
           A=android/app/build/outputs/bundle/release/app-release.aab; FILES="$F Mokifit.apk MichiSalud.apk"
           # .aab = el archivo que se sube a Play Console (Play no acepta .apk para apps nuevas)
-          if [ -f $A ]; then cp $A Mokifit-PlayStore-v1.${{ github.run_number }}.aab; FILES="$FILES Mokifit-PlayStore-v1.${{ github.run_number }}.aab"; fi
+          if [ -f $A ]; then cp $A Mokifit-PlayStore-v1.${{ env.VER }}.aab; FILES="$FILES Mokifit-PlayStore-v1.${{ env.VER }}.aab"; fi
           gh release delete ultima -y --cleanup-tag || true
-          gh release create ultima $FILES --latest -t "MokiFit v1.${{ github.run_number }}" -n "APK: descárgalo en tu Android e instálalo. AAB: súbelo a Play Console."
+          gh release create ultima $FILES --latest -t "MokiFit v1.${{ env.VER }}" -n "APK: descárgalo en tu Android e instálalo. AAB: súbelo a Play Console."
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/main'
         with: { name: Mokifit-apk, path: Mokifit.apk }
