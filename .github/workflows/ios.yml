@@ -35,8 +35,9 @@ jobs:
             CODE_SIGNING_ALLOWED=NO build | tail -40
           test -d build/Build/Products/Release-iphoneos/App.app && echo "✔ App.app compilada"
           test -d build/Build/Products/Release-iphoneos/App.app/PlugIns/MokiWidgets.appex && echo "✔ Widgets del iPhone incluidos"
-      # Con la llave: firma automática en la nube de Apple y subida a TestFlight.
-      # Se firma directo con «Apple Distribution» (perfil de App Store): el perfil de desarrollo exigiría un iPhone registrado.
+      # Con la llave: firma para App Store y subida a TestFlight. scripts/ios_firma.py crea con la API de Apple el certificado
+      # de distribución y los perfiles de App Store (app y widgets), así no hace falta un iPhone registrado.
+      # Autorizado por Ricardo (29-nov-2026): si ya no cabe otro certificado de distribución, se revoca el más antiguo.
       # Secretos: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (contenido del .p8; la llave con rol Admin).
       - name: Firmar y subir a TestFlight
         if: env.HAS_ASC == 'true'
@@ -54,10 +55,12 @@ jobs:
           { echo '-----BEGIN PRIVATE KEY-----'; echo "$BODY" | fold -w 64; echo '-----END PRIVATE KEY-----'; } > "$KEY"
           echo "Llave .p8: ${#BODY} caracteres de contenido (una llave de Apple tiene unos 200)"
           openssl pkey -in "$KEY" -noout 2>/dev/null && echo "✔ La llave tiene formato válido" || { echo "::error::El secreto ASC_KEY_P8 no contiene una llave .p8 válida: vuelve a pegar todo el contenido del archivo AuthKey_$ASC_KEY_ID.p8"; exit 1; }
-          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install -q cryptography
+          ASC_KEY_PATH="$KEY" "$RUNNER_TEMP/venv/bin/python" scripts/ios_firma.py
+          AUTH=(-authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/MokiFit.xcarchive" "${AUTH[@]}" \
-            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Distribution" \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/MokiFit.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM" \
             MARKETING_VERSION=1.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             archive | tail -40
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
@@ -67,7 +70,12 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
             <key>teamID</key><string>$TEAM</string>
-            <key>signingStyle</key><string>automatic</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict>
+              <key>com.ricardo.mitracker</key><string>MokiFit CI App Store</string>
+              <key>com.ricardo.mitracker.widgets</key><string>MokiFit CI Widgets App Store</string>
+            </dict>
             <key>uploadSymbols</key><true/>
           </dict></plist>
           PLIST
