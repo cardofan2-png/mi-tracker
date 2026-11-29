@@ -139,7 +139,8 @@ await tocar(pg, 'Ya tengo una cuenta'); await pg.waitForSelector('#au-e'); await
 await avanzar(pg, tx => /Crear cuenta con correo/.test(tx), '6');
 await tocar(pg, 'Crear cuenta con correo'); await entrar(pg, 'up', 'leo@correo.com');
 const pasoLeo = (await estado(pg)).obd.s;
-await pg.context().close();
+await pg.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); // pasa a segundo plano
+await pg.waitForTimeout(400); await pg.context().close();
 const p2 = await telefono();                       // otro teléfono empieza de cero y entra a mitad
 await avanzar(p2, (t, st) => st.obd && st.obd.s >= 3, '6b');
 await p2.evaluate(() => { [...document.querySelectorAll('button')].find(b => /Ya tengo una cuenta/.test(b.innerText))?.click(); });
