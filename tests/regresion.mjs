@@ -116,6 +116,11 @@ marcas.push(
   ['Widgets Android: enlace mokifit://', man, 'android:scheme="mokifit"'],
   ['Widgets iPhone: extensión con los 3 widgets', f('ios/App/MokiWidgets/MokiWidgets.swift'), 'CaloriasWidget(); AguaWidget(); MokiWidget()'],
   ['Widgets iPhone: puente registrado', f('ios/App/App/MokiWidgetsPlugin.swift'), 'registerPluginInstance(MokiWidgetsPlugin())'],
+  ['Bienvenida: el avance se guarda (sobrevive recargas de Safari en iPhone)', app, 'function obSave()'],
+  ['Bienvenida: retoma el avance al abrir o al entrar a la cuenta', app, 'function obResume()'],
+  ['Bienvenida: con sesión dice la cuenta y deja usar otra', app, "data-act=\"swacc\""],
+  ['Bienvenida: salida «Volver a la app» al rehacer el plan', app, "a==='obcancel'"],
+  ['Cuentas: nunca se suben datos de otra cuenta', app, 'if(S.uid&&S.uid!==AU.uid)return Promise.resolve();'],
   ['Widgets iPhone: extensión incrustada en la app', f('ios/App/App.xcodeproj/project.pbxproj'), 'MokiWidgets.appex in Embed Foundation Extensions'],
 );
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
