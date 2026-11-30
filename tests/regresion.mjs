@@ -122,6 +122,9 @@ marcas.push(
   ['Bienvenida: salida «Volver a la app» al rehacer el plan', app, "a==='obcancel'"],
   ['Cuentas: nunca se suben datos de otra cuenta', app, 'if(S.uid&&S.uid!==AU.uid)return Promise.resolve();'],
   ['Widgets iPhone: extensión incrustada en la app', f('ios/App/App.xcodeproj/project.pbxproj'), 'MokiWidgets.appex in Embed Foundation Extensions'],
+  ['Frase firma de Moki (es/en/pt) en bienvenida y subida de nivel', app, "I18N['«Moki mejora contigo.»']=['\"Moki gets better with you.\"','\"O Moki melhora com você.\"'];"],
+  ['Frase firma en la bienvenida', app, "en la palma de la mano.</p>'+firma()"],
+  ['Frase firma al subir de nivel', app, "LVLTXT)[L])+'</p>'+firma()"],
 );
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
 if (/Michi/.test(app) || /Michi/.test(wk)) { console.error('✘ Moki para todos: volvió a aparecer el nombre «Michi» en la app o en la IA'); process.exit(1); }
