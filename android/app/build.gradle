@@ -8,7 +8,9 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // ponytail: número de compilación de GitHub = versión; así cada APK nuevo actualiza encima del anterior
-        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
+        // Siempre por encima del reloj (100000+): si alguien instala el APK del reloj en el teléfono, este APK lo reemplaza sin perder datos,
+        // y el del reloj ya no puede pisar al del teléfono (Android no deja instalar un número menor)
+        versionCode(200000 + ((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int))
         versionName "1." + (System.getenv("VER") ?: System.getenv("GITHUB_RUN_NUMBER") ?: "0") // igual que iPhone y web
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

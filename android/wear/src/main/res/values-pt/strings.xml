@@ -4,4 +4,5 @@
     <string name="kcal_over">kcal a mais</string>
     <string name="agua">Água</string>
     <string name="abrir">Abra o MokiFit no celular para começar</string>
+    <string name="solo_reloj">Este é o app do MokiFit para o relógio. No celular, instale o arquivo Mokifit-v… (não o do Relógio): ele substitui este e mantém seus dados.</string>
 </resources>

@@ -130,6 +130,8 @@ marcas.push(
   ['Apple Watch: app del reloj incluida en la app de iPhone', f('ios/App/App.xcodeproj/project.pbxproj'), 'B2C0FFEE0000000000000010 /* Embed Watch Content */,'],
   ['Apple Watch: el iPhone le manda los datos de los widgets', f('ios/App/App/MokiWidgetsPlugin.swift'), 'RelojPuente.shared.enviar() // la app del Apple Watch'],
   ['Apple Watch: perfil de firma del reloj', f('scripts/ios_firma.py'), "'com.ricardo.mitracker.watchkitapp': 'MokiFit CI Watch App Store'"],
+  ['Teléfono siempre con número de versión mayor que el reloj (el APK del teléfono reemplaza al del reloj sin perder datos)', f('android/app/build.gradle'), 'versionCode(200000 + '],
+  ['El APK del reloj instalado en un teléfono explica qué instalar', f('android/wear/src/main/java/com/ricardo/mitracker/Reloj.java'), 'PackageManager.FEATURE_WATCH'],
   ['Frase firma al subir de nivel', app, "LVLTXT)[L])+'</p>'+firma()"],
 );
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));

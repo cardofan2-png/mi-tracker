@@ -2,6 +2,7 @@ package com.ricardo.mitracker;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -25,6 +26,14 @@ public class Reloj extends Activity implements SharedPreferences.OnSharedPrefere
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH)) { // se instaló en un teléfono por error
+            TextView t = texto(20, Color.WHITE, true);
+            t.setPadding(dp(24), dp(48), dp(24), dp(24));
+            t.setText(R.string.solo_reloj);
+            t.setBackgroundColor(Color.BLACK);
+            setContentView(t);
+            return;
+        }
         int pad = Math.round(getResources().getDisplayMetrics().widthPixels * 0.12f); // margen para pantallas redondas
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -55,13 +64,14 @@ public class Reloj extends Activity implements SharedPreferences.OnSharedPrefere
 
     @Override protected void onResume() {
         super.onResume();
+        if (moki == null) return; // pantalla de "solo reloj"
         Estado.prefs(this).registerOnSharedPreferenceChangeListener(this);
         Estado.enviarPendiente(this);
         pintar();
     }
 
     @Override protected void onPause() {
-        Estado.prefs(this).unregisterOnSharedPreferenceChangeListener(this);
+        if (moki != null) Estado.prefs(this).unregisterOnSharedPreferenceChangeListener(this);
         super.onPause();
     }
 
