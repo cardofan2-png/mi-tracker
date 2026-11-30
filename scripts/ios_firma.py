@@ -17,7 +17,9 @@ from cryptography.hazmat.primitives.serialization import pkcs12
 from cryptography.x509.oid import NameOID
 
 API = 'https://api.appstoreconnect.apple.com/v1'
-BUNDLES = {'com.ricardo.mitracker': 'MokiFit CI App Store', 'com.ricardo.mitracker.widgets': 'MokiFit CI Widgets App Store'}
+BUNDLES = {'com.ricardo.mitracker': 'MokiFit CI App Store', 'com.ricardo.mitracker.widgets': 'MokiFit CI Widgets App Store',
+           'com.ricardo.mitracker.watchkitapp': 'MokiFit CI Watch App Store'}
+SIN_GRUPO = {'com.ricardo.mitracker.watchkitapp'}  # el reloj guarda sus datos aparte: no usa el grupo compartido
 GRUPO = 'group.com.ricardo.mitracker'
 P12_PASS = 'ci'
 
@@ -77,7 +79,10 @@ def crear_perfiles(cert_id):
     carpeta = os.path.expanduser('~/Library/MobileDevice/Provisioning Profiles')
     os.makedirs(carpeta, exist_ok=True)
     for ident, nombre in BUNDLES.items():
-        bid = next(b for b in api('GET', f'/bundleIds?filter[identifier]={ident}&limit=200')['data'] if b['attributes']['identifier'] == ident)
+        bid = next((b for b in api('GET', f'/bundleIds?filter[identifier]={ident}&limit=200')['data'] if b['attributes']['identifier'] == ident), None)
+        if bid is None:  # identificador nuevo (p. ej. la app del Apple Watch): se registra en developer.apple.com
+            bid = api('POST', '/bundleIds', {'data': {'type': 'bundleIds', 'attributes': {'identifier': ident, 'name': nombre.replace(' CI', '').replace(' App Store', ''), 'platform': 'IOS'}}})['data']
+            print(f'✔ Identificador {ident} registrado')
         for viejo in api('GET', '/profiles?filter[name]=' + urllib.request.quote(nombre) + '&limit=200')['data']:
             api('DELETE', f'/profiles/{viejo["id"]}')
         res = api('POST', '/profiles', {'data': {'type': 'profiles', 'attributes': {'name': nombre, 'profileType': 'IOS_APP_STORE'},
@@ -90,12 +95,12 @@ def crear_perfiles(cert_id):
         ent = plistlib.loads(contenido[ini:fin]).get('Entitlements', {})
         grupos = ent.get('com.apple.security.application-groups', [])
         print(f'✔ Perfil {nombre}: grupos {grupos}' + (', HealthKit' if ent.get('com.apple.developer.healthkit') else ''))
-        if GRUPO not in grupos:
+        if GRUPO not in grupos and ident not in SIN_GRUPO:
             sys.exit(f'::error::El identificador {ident} no tiene asignado el grupo {GRUPO} en developer.apple.com')
 
 
 def firmar_proyecto():
-    """App y widgets firman a mano con los perfiles creados; las librerías (Pods) quedan como están."""
+    """App, widgets y reloj firman a mano con los perfiles creados; las librerías (Pods) quedan como están."""
     p = 'ios/App/App.xcodeproj/project.pbxproj'
     s = open(p).read()
     team = os.environ['TEAM']
@@ -113,6 +118,8 @@ def firmar_proyecto():
         bloque(cfg, BUNDLES['com.ricardo.mitracker'])
     for cfg in ('A1F0CA5E0000000000000016', 'A1F0CA5E0000000000000017'):          # MokiWidgets: Debug y Release
         bloque(cfg, BUNDLES['com.ricardo.mitracker.widgets'])
+    for cfg in ('B2C0FFEE000000000000000B', 'B2C0FFEE000000000000000C'):          # MokiWatch (Apple Watch): Debug y Release
+        bloque(cfg, BUNDLES['com.ricardo.mitracker.watchkitapp'])
     open(p, 'w').write(s)
     print('✔ Proyecto ajustado para firmar con los perfiles de App Store')
 

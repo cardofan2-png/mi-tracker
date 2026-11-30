@@ -29,8 +29,9 @@ jobs:
       - run: sed -i '' "s/__VERSION__/1.${{ env.VER }}-ios/g" www/index.html
       - run: npx cap sync ios
       # Sin la llave de App Store Connect en los secretos: solo comprueba que compila (sin firmar).
+      # En ramas de prueba solo se comprueba que compila: nada sube a TestFlight ni se crean certificados.
       - name: Compilar (sin firmar)
-        if: env.HAS_ASC != 'true'
+        if: env.HAS_ASC != 'true' || github.ref != 'refs/heads/main'
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build \
@@ -38,12 +39,13 @@ jobs:
             CODE_SIGNING_ALLOWED=NO build | tail -40
           test -d build/Build/Products/Release-iphoneos/App.app && echo "✔ App.app compilada"
           test -d build/Build/Products/Release-iphoneos/App.app/PlugIns/MokiWidgets.appex && echo "✔ Widgets del iPhone incluidos"
+          test -d build/Build/Products/Release-iphoneos/App.app/Watch/MokiWatch.app && echo "✔ App del Apple Watch incluida"
       # Con la llave: firma para App Store y subida a TestFlight. scripts/ios_firma.py crea con la API de Apple el certificado
       # de distribución y los perfiles de App Store (app y widgets), así no hace falta un iPhone registrado.
       # Autorizado por Ricardo (29-nov-2026): si ya no cabe otro certificado de distribución, se revoca el más antiguo.
       # Secretos: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (contenido del .p8; la llave con rol Admin).
       - name: Firmar y subir a TestFlight
-        if: env.HAS_ASC == 'true'
+        if: env.HAS_ASC == 'true' && github.ref == 'refs/heads/main'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -78,6 +80,7 @@ jobs:
             <key>provisioningProfiles</key><dict>
               <key>com.ricardo.mitracker</key><string>MokiFit CI App Store</string>
               <key>com.ricardo.mitracker.widgets</key><string>MokiFit CI Widgets App Store</string>
+              <key>com.ricardo.mitracker.watchkitapp</key><string>MokiFit CI Watch App Store</string>
             </dict>
             <key>uploadSymbols</key><true/>
           </dict></plist>

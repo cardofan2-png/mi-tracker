@@ -1,0 +1,118 @@
+import SwiftUI
+import WatchConnectivity
+
+// App del Apple Watch: Moki, calorías que quedan, agua de hoy y botón para sumar un vaso.
+// Muestra lo mismo que los widgets del iPhone (el iPhone lo manda ya calculado y traducido).
+// Colores de la marca: morado #5B3DF5, lila #CFC6FF, naranja #FF8A5B.
+
+func hex(_ h: UInt32) -> Color { Color(red: Double(h >> 16 & 0xFF) / 255, green: Double(h >> 8 & 0xFF) / 255, blue: Double(h & 0xFF) / 255) }
+let morado = hex(0x5B3DF5), lila = hex(0xCFC6FF), naranja = hex(0xFF8A5B)
+
+@main
+struct MokiWatchApp: App {
+    @StateObject private var m = Modelo.shared
+    var body: some Scene { WindowGroup { Vista().environmentObject(m) } }
+}
+
+struct Vista: View {
+    @EnvironmentObject var m: Modelo
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 4) {
+                Image(uiImage: m.moki ?? UIImage(named: "moki") ?? UIImage())
+                    .resizable().scaledToFit().frame(width: 64, height: 64)
+                if !m.listo {
+                    Text("MokiFit").font(.title3.bold()).foregroundStyle(naranja)
+                    Text(m.tx("Abre MokiFit en el iPhone para empezar", "Open MokiFit on your iPhone to get started", "Abra o MokiFit no iPhone para começar"))
+                        .font(.footnote).foregroundStyle(lila).multilineTextAlignment(.center)
+                } else {
+                    Text(m.num(abs(m.quedan))).font(.system(size: 34, weight: .bold, design: .rounded))
+                    Text(m.etiquetaKcal).font(.footnote).foregroundStyle(lila)
+                    Text("\(m.t("agua", m.tx("Agua", "Water", "Água")))  \(m.litros(m.agua)) / \(m.litros(m.metaAgua)) L")
+                        .font(.body.bold()).padding(.top, 6)
+                    Button("+\(m.vaso) ml") { m.sumarAgua() }
+                        .buttonStyle(.borderedProminent).tint(morado).padding(.top, 4)
+                }
+            }
+        }
+    }
+}
+
+final class Modelo: NSObject, ObservableObject, WCSessionDelegate {
+    static let shared = Modelo()
+    @Published var d: [String: Any] = [:]
+    @Published var moki: UIImage?
+    let ud = UserDefaults.standard
+    var archivo: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("moki.png") }
+
+    override init() {
+        super.init()
+        cargar(ud.string(forKey: "data") ?? "{}")
+        moki = UIImage(contentsOfFile: archivo.path)
+        if WCSession.isSupported() { WCSession.default.delegate = self; WCSession.default.activate() }
+    }
+
+    func cargar(_ s: String) { d = (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: Any] ?? [:] }
+
+    // ---------- Datos del día (mismas reglas que los widgets) ----------
+    func n(_ k: String, _ def: Int = 0) -> Int { (d[k] as? NSNumber)?.intValue ?? def }
+    var lang: String { d["lang"] as? String ?? String((Locale.preferredLanguages.first ?? "es").prefix(2)) }
+    func tx(_ es: String, _ en: String, _ pt: String) -> String { lang == "en" ? en : lang == "pt" ? pt : es }
+    func t(_ k: String, _ def: String) -> String { (d["t"] as? [String: Any])?[k] as? String ?? def }
+    func hoy() -> String { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"; return f.string(from: Date()) }
+    // comidas y agua son del día en que el iPhone los mandó; pasada la medianoche arrancan en cero
+    var esHoy: Bool { d["d"] as? String == hoy() }
+    var listo: Bool { d["onb"] as? Bool ?? false }
+    var quedan: Int { n("kcalGoal") - (esHoy ? n("kcal") : 0) }
+    var etiquetaKcal: String { quedan < 0 ? t("over", tx("kcal de más", "kcal over", "kcal a mais")) : t("left", tx("kcal restantes", "kcal left", "kcal restantes")) }
+    var extra: Int { ud.string(forKey: "extraDia") == hoy() ? ud.integer(forKey: "extra") : 0 }
+    /// agua del iPhone + la sumada en widgets/reloj que la app aún no recoge + la del reloj aún sin confirmar
+    var agua: Int { (esHoy ? n("water") + n("pend") : 0) + extra }
+    var metaAgua: Int { n("waterGoal", 2000) }
+    var vaso: Int { n("w1", 250) }
+
+    func num(_ v: Int) -> String {
+        let f = NumberFormatter(); f.numberStyle = .decimal; f.locale = Locale(identifier: lang == "en" ? "en_US" : "es_CO")
+        return f.string(from: NSNumber(value: v)) ?? "\(v)"
+    }
+    func litros(_ ml: Int) -> String {
+        var x = String(format: "%.2f", Double(ml) / 1000)
+        while x.hasSuffix("0") { x.removeLast() }
+        if x.hasSuffix(".") { x.removeLast() }
+        return lang == "en" ? x : x.replacingOccurrences(of: ".", with: ",")
+    }
+
+    // ---------- Agua desde el reloj ----------
+    /// Se ve de inmediato y viaja al iPhone en cola (llega aunque el iPhone esté lejos o la app cerrada).
+    func sumarAgua() {
+        let ml = vaso, e = extra
+        ud.set(hoy(), forKey: "extraDia"); ud.set(e + ml, forKey: "extra")
+        if WCSession.isSupported() { WCSession.default.transferUserInfo(["agua": ml, "d": hoy()]) }
+        objectWillChange.send()
+    }
+
+    // ---------- Conexión con el iPhone ----------
+    func session(_ s: WCSession, activationDidCompleteWith st: WCSessionActivationState, error: Error?) {
+        if let c = s.receivedApplicationContext["data"] as? String { DispatchQueue.main.async { self.nuevo(c) } }
+    }
+
+    func session(_ s: WCSession, didReceiveApplicationContext ctx: [String: Any]) {
+        guard let c = ctx["data"] as? String else { return }
+        DispatchQueue.main.async { self.nuevo(c) }
+    }
+
+    /// Datos nuevos del iPhone: ya incluyen el agua que el reloj le mandó (si no queda nada en cola).
+    func nuevo(_ c: String) {
+        ud.set(c, forKey: "data")
+        if WCSession.default.outstandingUserInfoTransfers.isEmpty { ud.set(0, forKey: "extra") }
+        cargar(c)
+    }
+
+    func session(_ s: WCSession, didReceive file: WCSessionFile) {
+        // el archivo se borra al salir de este método: se copia ya
+        try? FileManager.default.removeItem(at: archivo)
+        try? FileManager.default.copyItem(at: file.fileURL, to: archivo)
+        let img = UIImage(contentsOfFile: archivo.path)
+        DispatchQueue.main.async { self.moki = img }
+    }
+}

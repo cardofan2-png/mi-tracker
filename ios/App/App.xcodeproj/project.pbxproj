@@ -21,6 +21,9 @@
 		A1F0CA5E0000000000000009 /* moki_widget.png in Resources */ = {isa = PBXBuildFile; fileRef = A1F0CA5E0000000000000007 /* moki_widget.png */; };
 		A1F0CA5E000000000000000A /* moki_sed_widget.png in Resources */ = {isa = PBXBuildFile; fileRef = A1F0CA5E0000000000000008 /* moki_sed_widget.png */; };
 		A1F0CA5E000000000000000C /* MokiWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1F0CA5E000000000000000B /* MokiWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B2C0FFEE0000000000000002 /* MokiWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C0FFEE0000000000000001 /* MokiWatchApp.swift */; };
+		B2C0FFEE0000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2C0FFEE0000000000000003 /* Assets.xcassets */; };
+		B2C0FFEE0000000000000007 /* MokiWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B2C0FFEE0000000000000006 /* MokiWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -30,6 +33,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = A1F0CA5E000000000000000E;
 			remoteInfo = MokiWidgets;
+		};
+		B2C0FFEE0000000000000011 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B2C0FFEE0000000000000009;
+			remoteInfo = MokiWatch;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -43,6 +53,17 @@
 				A1F0CA5E000000000000000C /* MokiWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B2C0FFEE0000000000000010 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				B2C0FFEE0000000000000007 /* MokiWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -68,6 +89,10 @@
 		A1F0CA5E0000000000000007 /* moki_widget.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = moki_widget.png; sourceTree = "<group>"; };
 		A1F0CA5E0000000000000008 /* moki_sed_widget.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = moki_sed_widget.png; sourceTree = "<group>"; };
 		A1F0CA5E000000000000000B /* MokiWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MokiWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B2C0FFEE0000000000000001 /* MokiWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MokiWatchApp.swift; sourceTree = "<group>"; };
+		B2C0FFEE0000000000000003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B2C0FFEE0000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B2C0FFEE0000000000000006 /* MokiWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MokiWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -80,6 +105,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A1F0CA5E0000000000000010 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B2C0FFEE000000000000000E /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -102,6 +134,7 @@
 			children = (
 				504EC3061FED79650016851F /* App */,
 				A1F0CA5E000000000000000D /* MokiWidgets */,
+				B2C0FFEE0000000000000008 /* MokiWatch */,
 				504EC3051FED79650016851F /* Products */,
 				7F8756D8B27F46E3366F6CEA /* Pods */,
 				27E2DDA53C4D2A4D1A88CE4A /* Frameworks */,
@@ -113,6 +146,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				A1F0CA5E000000000000000B /* MokiWidgets.appex */,
+				B2C0FFEE0000000000000006 /* MokiWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -155,6 +189,16 @@
 			path = MokiWidgets;
 			sourceTree = "<group>";
 		};
+		B2C0FFEE0000000000000008 /* MokiWatch */ = {
+			isa = PBXGroup;
+			children = (
+				B2C0FFEE0000000000000001 /* MokiWatchApp.swift */,
+				B2C0FFEE0000000000000003 /* Assets.xcassets */,
+				B2C0FFEE0000000000000005 /* Info.plist */,
+			);
+			path = MokiWatch;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -167,12 +211,14 @@
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
 				A1F0CA5E0000000000000012 /* Embed Foundation Extensions */,
+				B2C0FFEE0000000000000010 /* Embed Watch Content */,
 				9592DBEFFC6D2A0C8D5DEB22 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				A1F0CA5E0000000000000014 /* PBXTargetDependency */,
+				B2C0FFEE0000000000000012 /* PBXTargetDependency */,
 			);
 			name = App;
 			productName = App;
@@ -196,6 +242,23 @@
 			productReference = A1F0CA5E000000000000000B /* MokiWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		B2C0FFEE0000000000000009 /* MokiWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B2C0FFEE000000000000000A /* Build configuration list for PBXNativeTarget "MokiWatch" */;
+			buildPhases = (
+				B2C0FFEE000000000000000D /* Sources */,
+				B2C0FFEE000000000000000E /* Frameworks */,
+				B2C0FFEE000000000000000F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MokiWatch;
+			productName = MokiWatch;
+			productReference = B2C0FFEE0000000000000006 /* MokiWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -212,6 +275,10 @@
 					};
 					A1F0CA5E000000000000000E = {
 						CreatedOnToolsVersion = 16.0;
+						ProvisioningStyle = Automatic;
+					};
+					B2C0FFEE0000000000000009 = {
+						CreatedOnToolsVersion = 26.0;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -233,6 +300,7 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				A1F0CA5E000000000000000E /* MokiWidgets */,
+				B2C0FFEE0000000000000009 /* MokiWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -257,6 +325,14 @@
 			files = (
 				A1F0CA5E0000000000000009 /* moki_widget.png in Resources */,
 				A1F0CA5E000000000000000A /* moki_sed_widget.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B2C0FFEE000000000000000F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B2C0FFEE0000000000000004 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -317,6 +393,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B2C0FFEE000000000000000D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B2C0FFEE0000000000000002 /* MokiWatchApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -324,6 +408,11 @@
 			isa = PBXTargetDependency;
 			target = A1F0CA5E000000000000000E /* MokiWidgets */;
 			targetProxy = A1F0CA5E0000000000000013 /* PBXContainerItemProxy */;
+		};
+		B2C0FFEE0000000000000012 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B2C0FFEE0000000000000009 /* MokiWatch */;
+			targetProxy = B2C0FFEE0000000000000011 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -531,6 +620,46 @@
 			};
 			name = Release;
 		};
+		B2C0FFEE000000000000000B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = MokiWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ricardo.mitracker.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		B2C0FFEE000000000000000C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = MokiWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ricardo.mitracker.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -557,6 +686,15 @@
 			buildConfigurations = (
 				A1F0CA5E0000000000000016 /* Debug */,
 				A1F0CA5E0000000000000017 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B2C0FFEE000000000000000A /* Build configuration list for PBXNativeTarget "MokiWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B2C0FFEE000000000000000B /* Debug */,
+				B2C0FFEE000000000000000C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

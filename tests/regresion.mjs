@@ -127,6 +127,9 @@ marcas.push(
   ['Reloj Wear OS: módulo incluido en la compilación', f('android/settings.gradle'), "include ':wear'"],
   ['Reloj Wear OS: el teléfono le manda los datos de los widgets', f('android/app/src/main/java/com/ricardo/mitracker/Widgets.java'), 'RelojPuente.enviar(c);'],
   ['Reloj Wear OS: el teléfono recibe el agua del reloj', f('android/app/src/main/AndroidManifest.xml'), 'android:name=".RelojPuente"'],
+  ['Apple Watch: app del reloj incluida en la app de iPhone', f('ios/App/App.xcodeproj/project.pbxproj'), 'B2C0FFEE0000000000000010 /* Embed Watch Content */,'],
+  ['Apple Watch: el iPhone le manda los datos de los widgets', f('ios/App/App/MokiWidgetsPlugin.swift'), 'RelojPuente.shared.enviar() // la app del Apple Watch'],
+  ['Apple Watch: perfil de firma del reloj', f('scripts/ios_firma.py'), "'com.ricardo.mitracker.watchkitapp': 'MokiFit CI Watch App Store'"],
   ['Frase firma al subir de nivel', app, "LVLTXT)[L])+'</p>'+firma()"],
 );
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
