@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Respaldo: si el teléfono ya mandó sus textos (en el idioma elegido en la app), se usan esos -->
+<resources>
+    <string name="app_name">MokiFit</string>
+    <string name="kcal_left">kcal restantes</string>
+    <string name="kcal_over">kcal de más</string>
+    <string name="agua">Agua</string>
+    <string name="abrir">Abre MokiFit en el teléfono para empezar</string>
+</resources>

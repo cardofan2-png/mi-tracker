@@ -208,6 +208,7 @@ public class Widgets {
         for (int id : m.getAppWidgetIds(new ComponentName(c, Calorias.class))) m.updateAppWidget(id, calorias(c));
         for (int id : m.getAppWidgetIds(new ComponentName(c, Agua.class))) m.updateAppWidget(id, agua(c));
         for (int id : m.getAppWidgetIds(new ComponentName(c, Moki.class))) m.updateAppWidget(id, moki(c));
+        RelojPuente.enviar(c); // la app del reloj muestra lo mismo que los widgets
     }
 
     static PendingIntent abrir(Context c, String ruta, int rc) {

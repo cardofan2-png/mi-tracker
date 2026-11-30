@@ -124,6 +124,9 @@ marcas.push(
   ['Widgets iPhone: extensión incrustada en la app', f('ios/App/App.xcodeproj/project.pbxproj'), 'MokiWidgets.appex in Embed Foundation Extensions'],
   ['Frase firma de Moki (es/en/pt) en bienvenida y subida de nivel', app, "I18N['«Moki mejora contigo.»']=['\"Moki gets better with you.\"','\"O Moki melhora com você.\"'];"],
   ['Frase firma en la bienvenida', app, "en la palma de la mano.</p>'+firma()"],
+  ['Reloj Wear OS: módulo incluido en la compilación', f('android/settings.gradle'), "include ':wear'"],
+  ['Reloj Wear OS: el teléfono le manda los datos de los widgets', f('android/app/src/main/java/com/ricardo/mitracker/Widgets.java'), 'RelojPuente.enviar(c);'],
+  ['Reloj Wear OS: el teléfono recibe el agua del reloj', f('android/app/src/main/AndroidManifest.xml'), 'android:name=".RelojPuente"'],
   ['Frase firma al subir de nivel', app, "LVLTXT)[L])+'</p>'+firma()"],
 );
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));

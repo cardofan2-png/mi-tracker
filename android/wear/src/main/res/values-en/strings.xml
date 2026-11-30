@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kcal_left">kcal left</string>
+    <string name="kcal_over">kcal over</string>
+    <string name="agua">Water</string>
+    <string name="abrir">Open MokiFit on your phone to get started</string>
+</resources>

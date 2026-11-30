@@ -1,0 +1,51 @@
+// App del reloj (Wear OS). Mismo paquete y misma llave que la del teléfono: así el reloj y el teléfono se encuentran
+// (Data Layer de Google) y Play las publica juntas. Muestra lo que el teléfono ya calcula para los widgets.
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "com.ricardo.mitracker"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.ricardo.mitracker"
+        minSdkVersion 30 // Wear OS 3+
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // Play exige un número distinto al del teléfono para el mismo paquete
+        versionCode(100000 + ((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int))
+        versionName "1." + (System.getenv("VER") ?: System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+    }
+    signingConfigs {
+        mitracker {
+            storeFile file('../app/mitracker.jks')
+            storePassword 'e3dd823d446fb028efb5dacb6ab0f7cd'
+            keyAlias 'mitracker'
+            keyPassword 'e3dd823d446fb028efb5dacb6ab0f7cd'
+        }
+        if (System.getenv("PLAY_KS")) {
+            play {
+                storeFile file(System.getenv("PLAY_KS"))
+                storePassword System.getenv("PLAY_PASS")
+                keyAlias 'upload'
+                keyPassword System.getenv("PLAY_PASS")
+            }
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.mitracker }
+        release {
+            signingConfig System.getenv("PLAY_KS") ? signingConfigs.play : signingConfigs.mitracker
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+dependencies {
+    implementation "com.google.android.gms:play-services-wearable:19.0.0"
+    implementation "androidx.wear.tiles:tiles:1.5.0"
+    implementation "androidx.wear.protolayout:protolayout:1.3.0"
+    implementation "androidx.wear.watchface:watchface-complications-data-source:1.2.1"
+    implementation "androidx.concurrent:concurrent-futures:1.2.0"
+}
