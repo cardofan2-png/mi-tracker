@@ -82,8 +82,18 @@ for sb in subs:
     if items and not con_version: con_version = sb['id']
     elif not items:  # envío vacío que quedó de un intento anterior
         print('  vacío: se ignora (Apple lo descarta solo)')
-api('PATCH', f'/v1/reviewSubmissions/{con_version}', {'data': {'type': 'reviewSubmissions', 'id': con_version, 'attributes': {'submitted': True}}})
-print('ENVIADO', con_version)
+for it in api('GET', f'/v1/reviewSubmissions/{con_version}/items')['data']:
+    print('ELEMENTO', it['id'], it['attributes'])
+    if it['attributes'].get('state') in ('REJECTED', 'UNRESOLVED') or it['attributes'].get('resolved') is False:
+        try: api('PATCH', f'/v1/reviewSubmissionItems/{it["id"]}', {'data': {'type': 'reviewSubmissionItems', 'id': it['id'], 'attributes': {'resolved': True}}}); print('  marcado como resuelto')
+        except Exception: pass
+for intento in range(8):
+    try:
+        api('PATCH', f'/v1/reviewSubmissions/{con_version}', {'data': {'type': 'reviewSubmissions', 'id': con_version, 'attributes': {'submitted': True}}})
+        print('ENVIADO', con_version); break
+    except Exception:
+        print('reintento en 60 s'); time.sleep(60)
+else: raise SystemExit('Apple aún no acepta el envío')
 for s in api('GET', f'/v1/reviewSubmissions?filter[app]={aid}&limit=3')['data']:
     print('REVISION', s['attributes']['state'], s['attributes'].get('submittedDate'))
 print('ESTADO', api('GET', f'/v1/appStoreVersions/{vid}')['data']['attributes']['appStoreState'])
