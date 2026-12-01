@@ -91,7 +91,9 @@ marcas.push(
   ['Progreso: cuadrícula IMC/Medidas/Sueño/Informe', app, 'function progTiles(P)'],
   ['Progreso: informe desde la tarjeta azul', app, 'data-act="report" style="color:#1b3f9e"'],
   ['Perfil: ajustes en lista con íconos propios', app, 'function srow(n,t,sub,right,extra,attr)'],
-  ['Perfil: tarjeta Premium solo si no es Premium', app, "(MS_AI&&!prem?'<div class=\"card ctile pfpr\""],
+  ['Perfil: tarjeta Premium solo si no es Premium (y si la venta está activa)', app, "(VENTA&&MS_AI&&!prem?'<div class=\"card ctile pfpr\""],
+  ['Apple 2.1/3.1.1: sin botón de compra mientras no haya cobro real', app, 'var VENTA=false;'],
+  ['Apple 5.1.2: aviso y permiso antes de enviar datos a la IA (Anthropic)', app, "if(!S.iaOk){modal='iaok';"],
 );
 marcas.push(
   ['Plan › Menú: tercer segmento con ícono propio', app, "['menu','menu','Menú','Comida']"],
