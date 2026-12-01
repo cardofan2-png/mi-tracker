@@ -14,7 +14,7 @@ for DT in com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Ultra-3-49mm com.app
   xcrun simctl install "$U" "$APP"
   for L in es en; do
     xcrun simctl terminate "$U" "$BID" 2>/dev/null || true
-    xcrun simctl spawn "$U" defaults write "$BID" data "{\"onb\":true,\"d\":\"$HOY\",\"kcalGoal\":1938,\"kcal\":1214,\"water\":1250,\"pend\":0,\"waterGoal\":2500,\"w1\":250,\"lang\":\"$L\"}"
+    xcrun simctl spawn "$U" defaults write "$BID" data -string "{\"onb\":true,\"d\":\"$HOY\",\"kcalGoal\":1938,\"kcal\":1214,\"water\":1250,\"pend\":0,\"waterGoal\":2500,\"w1\":250,\"lang\":\"$L\"}"
     xcrun simctl launch "$U" "$BID"; sleep 12
     xcrun simctl io "$U" screenshot "shots/$L/$TIPO.png"
   done
