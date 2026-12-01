@@ -50,7 +50,7 @@ for r in d['r']:
     if (ids and r['id'] not in ids) or os.path.exists(dst):
         continue
     p, seed = prompt(r), sum(map(ord, r['id']))
-    for intento in range(4):
+    for intento in range(6):
         m = motores[0]
         try:
             im = Image.open(io.BytesIO(m(p, seed))).convert('RGB')
@@ -66,7 +66,7 @@ for r in d['r']:
             print('..', r['id'], m.__name__, 'falló:', str(e)[:160], flush=True)
             if m is cloudflare and len(motores) > 1 and intento == 0:
                 motores.pop(0)  # token sin permiso de Workers AI: seguimos con Pollinations
-            time.sleep(5 * (intento + 1))
+            time.sleep(20 * (intento + 1))
     else:
         fallas += 1
 print(f'Listo: {hechas} nuevas, {fallas} sin foto, {len(os.listdir(OUT))} en total')
