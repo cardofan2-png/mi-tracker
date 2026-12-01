@@ -2,11 +2,20 @@ name: Reenviar a revisión de Apple
 on: { push: { branches: [estado] } }
 jobs:
   enviar:
-    runs-on: ubuntu-latest
+    runs-on: macos-15-intel
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q pyjwt cryptography && python3 enviar.py
+      - uses: actions/checkout@v4
+        with: { ref: main, path: app }
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: '26' }
+      - name: Capturas del Apple Watch (simulador)
+        run: cd app && bash ../capturas_reloj.sh && cp -R shots ../shots
+      - uses: actions/upload-artifact@v4
+        with: { name: capturas-reloj, path: shots }
+      - name: Subir capturas y reenviar a revisión
+        run: python3 -m pip install -q --break-system-packages pyjwt cryptography 2>/dev/null || python3 -m pip install -q pyjwt cryptography; python3 enviar.py
         env:
           BUILD_NUM: '32'
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

@@ -42,6 +42,36 @@ nota = ("Thank you for the review. Changes in this build:\n"
  "2) Guideline 5.1.2(i): before any data is sent to the AI assistant, the app shows a notice explaining that the user's message or photo and a summary of their plan are sent to Anthropic (Claude AI) and asks for explicit permission ('I agree, use the AI'). Nothing is sent if the user declines. Privacy policy: " + priv + "\n"
  "3) Account deletion is available in Profile > Delete my account.\n\n" + (a.get('notes') or ''))[:3900]
 api('PATCH', f'/v1/appStoreReviewDetails/{rd["id"]}', {'data': {'type': 'appStoreReviewDetails', 'id': rd['id'], 'attributes': {'notes': nota}}})
+# 3b) capturas del Apple Watch (obligatorias porque la compilación incluye la app del reloj)
+import glob, hashlib, struct
+TIPOS = {(422, 514): 'APP_WATCH_ULTRA', (410, 502): 'APP_WATCH_ULTRA', (416, 496): 'APP_WATCH_SERIES_10', (396, 484): 'APP_WATCH_SERIES_7', (368, 448): 'APP_WATCH_SERIES_4'}
+def tam(f): w, h = struct.unpack('>II', open(f, 'rb').read()[16:24]); return w, h
+for loc in api('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']:
+    lang = 'es' if loc['attributes']['locale'].startswith('es') else 'en'
+    sets = {x['attributes']['screenshotDisplayType']: x['id'] for x in api('GET', f'/v1/appStoreVersionLocalizations/{loc["id"]}/appScreenshotSets')['data']}
+    for f in sorted(glob.glob(f'shots/{lang}/*.png')):
+        t = TIPOS.get(tam(f)); print('CAPTURA', loc['attributes']['locale'], f, tam(f), t)
+        if not t: continue
+        if t in sets:
+            for sc in api('GET', f'/v1/appScreenshotSets/{sets[t]}/appScreenshots')['data']: api('DELETE', f'/v1/appScreenshots/{sc["id"]}')
+        else:
+            sets[t] = api('POST', '/v1/appScreenshotSets', {'data': {'type': 'appScreenshotSets', 'attributes': {'screenshotDisplayType': t},
+                      'relationships': {'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': loc['id']}}}}})['data']['id']
+        datos = open(f, 'rb').read()
+        sc = api('POST', '/v1/appScreenshots', {'data': {'type': 'appScreenshots', 'attributes': {'fileName': os.path.basename(f), 'fileSize': len(datos)},
+                 'relationships': {'appScreenshotSet': {'data': {'type': 'appScreenshotSets', 'id': sets[t]}}}}})['data']
+        for op in sc['attributes']['uploadOperations']:
+            r = urllib.request.Request(op['url'], method=op['method'], data=datos[op['offset']:op['offset'] + op['length']],
+                                       headers={h['name']: h['value'] for h in op['requestHeaders']})
+            urllib.request.urlopen(r).read()
+        api('PATCH', f'/v1/appScreenshots/{sc["id"]}', {'data': {'type': 'appScreenshots', 'id': sc['id'], 'attributes': {'uploaded': True, 'sourceFileChecksum': hashlib.md5(datos).hexdigest()}}})
+for i in range(20):  # Apple procesa las capturas antes de permitir el envío
+    estados = [x['attributes'].get('assetDeliveryState', {}).get('state') for loc in api('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']
+               for st in api('GET', f'/v1/appStoreVersionLocalizations/{loc["id"]}/appScreenshotSets')['data'] if st['attributes']['screenshotDisplayType'].startswith('APP_WATCH')
+               for x in api('GET', f'/v1/appScreenshotSets/{st["id"]}/appScreenshots')['data']]
+    print('capturas reloj:', estados)
+    if estados and all(e == 'COMPLETE' for e in estados): break
+    time.sleep(15)
 # 4) reenviar
 subs = api('GET', f'/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&limit=5')['data']
 abierta = [s for s in subs if s['attributes']['state'] in ('UNRESOLVED_ISSUES', 'READY_FOR_REVIEW')]
