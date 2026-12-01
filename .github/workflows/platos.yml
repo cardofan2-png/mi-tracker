@@ -2,10 +2,11 @@ name: Fotos de los platos
 on:
   push:
     branches: [platos]
-    paths: ['scripts/platos.py', 'www/recetas.json', '.github/workflows/platos.yml']
+    paths: ['scripts/platos.py', 'scripts/fotos_worker.js', 'www/recetas.json', '.github/workflows/platos.yml']
   workflow_dispatch:
 permissions:
   contents: write
+concurrency: fotos
 jobs:
   fotos:
     runs-on: ubuntu-latest
@@ -15,12 +16,31 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
       - run: pip install -q pillow
-      - run: python3 scripts/platos.py
-      # Guarda lo que haya salido aunque falten algunas; al volver a correr solo crea las que faltan
-      - if: always()
+      # Worker temporal con Workers AI (el token puede publicar workers aunque no llame la IA directo)
+      - name: Publicar worker temporal
         run: |
-          git add www/platos
-          git diff --cached --quiet && exit 0
-          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Fotos de los platos ($(ls www/platos | wc -l))"
-          git push
+          K=$(openssl rand -hex 24); echo "::add-mask::$K"; echo "FOTOS_KEY=$K" >> "$GITHUB_ENV"
+          mkdir -p /tmp/fw && cp scripts/fotos_worker.js /tmp/fw/ && cd /tmp/fw
+          printf 'name = "mokifit-fotos-tmp"\nmain = "fotos_worker.js"\ncompatibility_date = "2026-11-01"\nworkers_dev = true\n[ai]\nbinding = "AI"\n' > wrangler.toml
+          out=$(npx -y wrangler@4.163.0 deploy --var "K:$K" 2>&1) || { echo "$out"; exit 1; }
+          url=$(echo "$out" | grep -oE 'https://[a-z0-9.-]+\.workers\.dev' | head -1)
+          [ -n "$url" ] || { echo "$out"; echo "::error::No salió la URL del worker"; exit 1; }
+          echo "FOTOS_URL=$url" >> "$GITHUB_ENV"; sleep 15
+      # Tandas de 15: cada tanda se guarda en la rama, así un corte no pierde lo hecho
+      - name: Generar fotos
+        run: |
+          for i in $(seq 1 12); do
+            python3 scripts/platos.py --max 15 && rc=0 || rc=$?
+            git add www/platos scripts/platos-hechas.txt
+            if ! git diff --cached --quiet; then
+              git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Fotos de los platos HD ($(wc -l < scripts/platos-hechas.txt)/140)"
+              git push -q
+            fi
+            [ $rc -eq 3 ] && break
+          done
+      - name: Borrar worker temporal
+        if: always()
+        run: cd /tmp/fw && npx -y wrangler@4.163.0 delete --force || true

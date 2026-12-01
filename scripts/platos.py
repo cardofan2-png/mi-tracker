@@ -1,72 +1,72 @@
 #!/usr/bin/env python3
-"""Genera la foto de cada receta en www/platos/<id>.webp (640x480) desde www/recetas.json.
+"""Genera la foto de cada receta en www/platos/<id>.webp (800x600) desde www/recetas.json.
 
-Corre en GitHub Actions (.github/workflows/platos.yml). Solo crea las que faltan,
-así que para rehacer una foto basta con borrar su archivo.
-Motor: Workers AI de Cloudflare (flux-1-schnell) si el token lo permite; si no, Pollinations.
-Uso: python3 scripts/platos.py [ID ...]
+Corre en GitHub Actions (.github/workflows/platos.yml) con un worker temporal de Cloudflare
+Workers AI (FLUX.2 [klein] 9B; si falla, FLUX.1 schnell). Las ya hechas con este motor quedan
+en scripts/platos-hechas.txt: para rehacer una foto, borra su línea.
+Uso: python3 scripts/platos.py [--max N] [ID ...]   (sale con código 3 cuando ya no falta ninguna)
 """
-import base64, io, json, os, sys, time, urllib.parse, urllib.request
+import base64, io, json, os, sys, time, urllib.request
 from PIL import Image
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(RAIZ, 'www', 'platos')
+HECHAS = os.path.join(RAIZ, 'scripts', 'platos-hechas.txt')
 d = json.load(open(os.path.join(RAIZ, 'www', 'recetas.json'), encoding='utf-8'))
 ING = (d.get('L') or {}).get('ing', {})
 TIPO = {'D': 'breakfast', 'A': 'lunch', 'C': 'dinner', 'S': 'snack', 'P': 'light dessert'}
 SKIP = {'salt and spices', 'vegetable oil', 'olive oil', 'zero-calorie sweetener (stevia/erythritol)', 'water'}
-ACC, TOK = os.environ.get('CLOUDFLARE_ACCOUNT_ID'), os.environ.get('CLOUDFLARE_API_TOKEN')
+URL, KEY = os.environ.get('FOTOS_URL'), os.environ.get('FOTOS_KEY')
+MODELOS = ['@cf/black-forest-labs/flux-2-klein-9b', '@cf/black-forest-labs/flux-1-schnell']
 
 
 def prompt(r):
-    ing = [ING.get(i[0], [i[3] if len(i) > 3 else i[0]])[0] for i in r['in']]
-    ing = ', '.join(x for x in ing if x not in SKIP)
-    return (f"Appetizing realistic food photograph of {r['ne']} ({TIPO[r['id'][0]]}, {r['ro']} home cooking), "
-            f"made with {ing}. Single portion served on a simple ceramic plate or bowl on a wooden table, "
-            "45 degree angle, soft natural daylight, shallow depth of field. No people, no hands, no text, no logos.")
+    ing = ', '.join(x for x in (ING.get(i[0], [i[0]])[0] for i in r['in']) if x not in SKIP)
+    de = (r.get('en') or {}).get('de', '')
+    return (f"Professional food photography for a recipe app: {r['ne']}. {de} "
+            f"A single {TIPO[r['id'][0]]} portion, {r['ro']} home cooking, visibly made with {ing}. "
+            "Served on a simple white ceramic plate or bowl on a light wooden table, three-quarter view (45 degrees), "
+            "the whole dish in frame and centered, soft natural window light, realistic textures and true-to-life colors, "
+            "sharp focus on the food, appetizing, photorealistic. No people, no hands, no text, no labels, no logos, no watermark.")
 
 
-def cloudflare(p, seed):
-    req = urllib.request.Request(
-        f'https://api.cloudflare.com/client/v4/accounts/{ACC}/ai/run/@cf/black-forest-labs/flux-1-schnell',
-        data=json.dumps({'prompt': p, 'steps': 8, 'seed': seed}).encode(),
-        headers={'Authorization': f'Bearer {TOK}', 'Content-Type': 'application/json'})
-    j = json.load(urllib.request.urlopen(req, timeout=120))
-    return base64.b64decode(j['result']['image'])
+def generar(p, seed, modelo):
+    req = urllib.request.Request(URL, data=json.dumps({'prompt': p, 'seed': seed, 'model': modelo}).encode(),
+                                 headers={'x-k': KEY, 'Content-Type': 'application/json'})
+    j = json.load(urllib.request.urlopen(req, timeout=180))
+    return base64.b64decode(j['image'])
 
 
-def pollinations(p, seed):
-    u = ('https://image.pollinations.ai/prompt/' + urllib.parse.quote(p) +
-         f'?width=768&height=576&nologo=true&model=flux&seed={seed}')
-    return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'MokiFit'}), timeout=180).read()
+def guardar(datos, dst):
+    im = Image.open(io.BytesIO(datos)).convert('RGB')
+    w, h = im.size; t = min(w, h * 4 // 3)  # ponytail: recorte central a 4:3
+    im = im.crop(((w - t) // 2, (h - t * 3 // 4) // 2, (w + t) // 2, (h + t * 3 // 4) // 2))
+    im.resize((800, 600), Image.LANCZOS).save(dst, 'WEBP', quality=76, method=6)
 
 
-os.makedirs(OUT, exist_ok=True)
-ids = set(sys.argv[1:])
-motores = [m for m in ([cloudflare] if ACC and TOK else []) + [pollinations]]
-hechas = fallas = 0
-for r in d['r']:
-    dst = os.path.join(OUT, r['id'] + '.webp')
-    if (ids and r['id'] not in ids) or os.path.exists(dst):
-        continue
-    p, seed = prompt(r), sum(map(ord, r['id']))
-    for intento in range(6):
-        m = motores[0]
-        try:
-            im = Image.open(io.BytesIO(m(p, seed))).convert('RGB')
-            if m is pollinations:  # ponytail: quita la franja de abajo con la marca de agua de Pollinations
-                im = im.crop((0, 0, im.width, int(im.height * .9)))
-            w, h = im.size; t = min(w, h * 4 // 3)  # ponytail: recorte central a 4:3
-            im = im.crop(((w - t) // 2, (h - t * 3 // 4) // 2, (w + t) // 2, (h + t * 3 // 4) // 2)).resize((640, 480), Image.LANCZOS)
-            im.save(dst, 'WEBP', quality=72, method=6)
-            hechas += 1; print('OK', r['id'], m.__name__, os.path.getsize(dst), 'bytes', flush=True)
-            if m is pollinations: time.sleep(16)  # ponytail: límite anónimo de Pollinations (~1 cada 15 s)
-            break
-        except Exception as e:
-            print('..', r['id'], m.__name__, 'falló:', str(e)[:160], flush=True)
-            if m is cloudflare and len(motores) > 1 and intento == 0:
-                motores.pop(0)  # token sin permiso de Workers AI: seguimos con Pollinations
-            time.sleep(20 * (intento + 1))
-    else:
-        fallas += 1
-print(f'Listo: {hechas} nuevas, {fallas} sin foto, {len(os.listdir(OUT))} en total')
+if __name__ == '__main__':
+    if not (URL and KEY):
+        sys.exit('Falta FOTOS_URL/FOTOS_KEY (lo pone el workflow al publicar el worker temporal)')
+    args = sys.argv[1:]
+    tope = int(args[args.index('--max') + 1]) if '--max' in args else 10**6
+    ids = {a for a in args if a[:1].isalpha() and not a.startswith('--')}
+    hechas = set(open(HECHAS).read().split()) if os.path.exists(HECHAS) else set()
+    os.makedirs(OUT, exist_ok=True)
+    pend = [r for r in d['r'] if r['id'] not in hechas and (not ids or r['id'] in ids)]
+    if not pend:
+        print('No falta ninguna foto'); sys.exit(3)
+    n = 0
+    for r in pend[:tope]:
+        p, seed = prompt(r), sum(map(ord, r['id']))
+        for intento in range(5):
+            modelo = MODELOS[0 if intento < 3 else 1]
+            try:
+                guardar(generar(p, seed + intento, modelo), os.path.join(OUT, r['id'] + '.webp'))
+                with open(HECHAS, 'a') as f: f.write(r['id'] + '\n')
+                n += 1; print('OK', r['id'], modelo.split('/')[-1], flush=True)
+                break
+            except Exception as e:
+                msg = e.read().decode()[:200] if hasattr(e, 'read') else str(e)[:200]
+                print('..', r['id'], modelo.split('/')[-1], 'falló:', msg, flush=True)
+                time.sleep(4 * (intento + 1))
+    print(f'Tanda lista: {n} nuevas, faltan {len(pend) - n}')
