@@ -81,7 +81,7 @@ for sb in subs:
     print('ENVIO', sb['id'], sb['attributes']['state'], len(items), 'elementos')
     if items and not con_version: con_version = sb['id']
     elif not items:  # envío vacío que quedó de un intento anterior
-        api('PATCH', f'/v1/reviewSubmissions/{sb["id"]}', {'data': {'type': 'reviewSubmissions', 'id': sb['id'], 'attributes': {'canceled': True}}}); print('  cancelado (vacío)')
+        print('  vacío: se ignora (Apple lo descarta solo)')
 api('PATCH', f'/v1/reviewSubmissions/{con_version}', {'data': {'type': 'reviewSubmissions', 'id': con_version, 'attributes': {'submitted': True}}})
 print('ENVIADO', con_version)
 for s in api('GET', f'/v1/reviewSubmissions?filter[app]={aid}&limit=3')['data']:
