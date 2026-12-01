@@ -73,15 +73,17 @@ for i in range(20):  # Apple procesa las capturas antes de permitir el envío
     if estados and all(e == 'COMPLETE' for e in estados): break
     time.sleep(15)
 # 4) reenviar
-subs = api('GET', f'/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&limit=5')['data']
-abierta = [s for s in subs if s['attributes']['state'] in ('UNRESOLVED_ISSUES', 'READY_FOR_REVIEW')]
-try:
-    sid = abierta[0]['id']
-    api('PATCH', f'/v1/reviewSubmissions/{sid}', {'data': {'type': 'reviewSubmissions', 'id': sid, 'attributes': {'submitted': True}}})
-except Exception:
-    s = api('POST', '/v1/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': aid}}}}})['data']
-    api('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': s['id']}}, 'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': vid}}}}})
-    api('PATCH', f'/v1/reviewSubmissions/{s["id"]}', {'data': {'type': 'reviewSubmissions', 'id': s['id'], 'attributes': {'submitted': True}}})
+subs = api('GET', f'/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&limit=10')['data']
+con_version = None
+for sb in subs:
+    if sb['attributes']['state'] not in ('UNRESOLVED_ISSUES', 'READY_FOR_REVIEW'): continue
+    items = api('GET', f'/v1/reviewSubmissions/{sb["id"]}/items')['data']
+    print('ENVIO', sb['id'], sb['attributes']['state'], len(items), 'elementos')
+    if items and not con_version: con_version = sb['id']
+    elif not items:  # envío vacío que quedó de un intento anterior
+        api('PATCH', f'/v1/reviewSubmissions/{sb["id"]}', {'data': {'type': 'reviewSubmissions', 'id': sb['id'], 'attributes': {'canceled': True}}}); print('  cancelado (vacío)')
+api('PATCH', f'/v1/reviewSubmissions/{con_version}', {'data': {'type': 'reviewSubmissions', 'id': con_version, 'attributes': {'submitted': True}}})
+print('ENVIADO', con_version)
 for s in api('GET', f'/v1/reviewSubmissions?filter[app]={aid}&limit=3')['data']:
     print('REVISION', s['attributes']['state'], s['attributes'].get('submittedDate'))
 print('ESTADO', api('GET', f'/v1/appStoreVersions/{vid}')['data']['attributes']['appStoreState'])
