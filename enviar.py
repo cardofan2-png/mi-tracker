@@ -11,7 +11,7 @@ def api(m, p, data=None):
     try:
         x = urllib.request.urlopen(r).read(); return json.loads(x) if x else {}
     except urllib.error.HTTPError as e:
-        print('ERROR', m, p, e.code, e.read().decode()[:600]); raise
+        print('ERROR', m, p, e.code, e.read().decode()[:6000]); raise
 aid = api('GET', '/v1/apps?filter[bundleId]=com.ricardo.mitracker')['data'][0]['id']
 # 1) esperar que Apple procese la compilación
 for i in range(60):
