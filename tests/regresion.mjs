@@ -133,6 +133,7 @@ marcas.push(
   ['Teléfono siempre con número de versión mayor que el reloj (el APK del teléfono reemplaza al del reloj sin perder datos)', f('android/app/build.gradle'), 'versionCode(200000 + '],
   ['El APK del reloj instalado en un teléfono explica qué instalar', f('android/wear/src/main/java/com/ricardo/mitracker/Reloj.java'), 'PackageManager.FEATURE_WATCH'],
   ['Frase firma al subir de nivel', app, "LVLTXT)[L])+'</p>'+firma()"],
+  ['Foto de cada plato en el menú y en la receta', app, "src=\"platos/'+r.id+'.webp\""],
 );
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
 if (/Michi/.test(app) || /Michi/.test(wk)) { console.error('✘ Moki para todos: volvió a aparecer el nombre «Michi» en la app o en la IA'); process.exit(1); }
