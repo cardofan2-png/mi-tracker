@@ -32,7 +32,7 @@ def prompt(r):
 
 def generar(p, seed, modelo):
     req = urllib.request.Request(URL, data=json.dumps({'prompt': p, 'seed': seed, 'model': modelo}).encode(),
-                                 headers={'x-k': KEY, 'Content-Type': 'application/json'})
+                                 headers={'x-k': KEY, 'Content-Type': 'application/json', 'User-Agent': 'MokiFit-fotos/1.0'})  # sin esto Cloudflare responde 1010
     j = json.load(urllib.request.urlopen(req, timeout=180))
     return base64.b64decode(j['image'])
 
