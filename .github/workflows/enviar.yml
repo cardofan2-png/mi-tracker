@@ -1,12 +1,14 @@
-name: Estado App Store (consulta)
+name: Reenviar a revisión de Apple
 on: { push: { branches: [estado] } }
 jobs:
-  ver:
+  enviar:
     runs-on: ubuntu-latest
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q pyjwt cryptography && python3 consulta.py
+      - run: pip install -q pyjwt cryptography && python3 enviar.py
         env:
+          BUILD_NUM: '32'
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
