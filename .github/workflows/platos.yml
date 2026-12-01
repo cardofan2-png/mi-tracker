@@ -1,0 +1,26 @@
+name: Fotos de los platos
+on:
+  push:
+    branches: [platos]
+    paths: ['scripts/platos.py', 'www/recetas.json', '.github/workflows/platos.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fotos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pillow
+      - run: python3 scripts/platos.py
+      # Guarda lo que haya salido aunque falten algunas; al volver a correr solo crea las que faltan
+      - if: always()
+        run: |
+          git add www/platos
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Fotos de los platos ($(ls www/platos | wc -l))"
+          git push

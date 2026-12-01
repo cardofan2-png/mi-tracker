@@ -387,6 +387,8 @@ button.card{display:flex;width:100%;text-align:left;border:0;font:inherit;color:
 .mprem{margin-bottom:12px}
 .msw{padding:7px 12px!important;font-size:13px!important;display:inline-flex;align-items:center;gap:4px;flex:none}
 .mopen{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;background:none;padding:0;color:inherit;font:inherit;cursor:pointer}
+.mimg{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;background:var(--ln);margin-bottom:6px}
+.rimg{margin:0 0 12px}
 .mnm{font-size:18px;font-weight:800;line-height:1.25;letter-spacing:-.2px}
 .mkc{font-size:14px}.mkc b{font-weight:800}
 .mmeta{font-size:12.5px;font-weight:600;color:var(--mu);display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
@@ -2542,14 +2544,16 @@ function mPremio(){var t=today(),ms=S.meals.filter(function(m){return m.d===t;})
   var L=REC.r.filter(function(r){return r.id.charAt(0)==='P'&&mOk(r,p,c,1);});if(!L.length)L=REC.r.filter(function(r){return r.id.charAt(0)==='P';});
   var r=L[mHash(t+'|premio|'+p.d+'|'+c)%L.length];return {ok:ms.length>=3&&k<=P.kcal,n:ms.length,k:k,P:P,r:r,ya:S.menuPrem===t&&ms.some(function(m){return m.n===rN(r);})};}
 function mInfo(r){return '<span class="mmeta"><span class="mnw">'+ico('Reloj',15,'currentColor','line')+' '+r.tm+' min ·</span> <span class="mnw">'+T('Costo '+r.co.toLowerCase())+' ·</span> <span class="mnw">'+T('Preparación '+r.pr.toLowerCase())+'</span></span>';}
+// ponytail: foto en www/platos/<id>.webp (scripts/platos.py); si falta, se quita sola
+function mImg(r,c){return '<img class="mimg'+(c?' '+c:'')+'" src="platos/'+r.id+'.webp" alt="'+esc(rN(r))+'" loading="lazy" decoding="async" onerror="this.remove()">';}
 function mCard(x,ds,pi){var R=mPick(x[0],ds),r=R.r;
   var head='<div class="tlh"><span class="mty">'+ict(x[2],0,20)+T(x[1])+'</span>'+(r?'<button class="btn sec sm msw" data-mswap="'+ds+':'+x[0]+'">'+ico('Actualizar',16,'currentColor','line')+' '+T('Cambiar')+'</button>':'')+'</div>';
   if(!r)return '<div class="tile mcard">'+head+'<p class="mu">'+T('No hay recetas con estos filtros.')+'</p></div>';
   var v=r.pl[pi];
-  return '<div class="tile mcard">'+head+'<button class="mopen" data-m="receta" data-rid="'+r.id+'"><span class="mnm notr">'+esc(rN(r))+'</span><span class="mkc"><b>'+kf(v[0])+' kcal</b> · '+T('Proteína')+' '+Math.round(v[1])+' g</span>'+mInfo(r)+'</button></div>';}
+  return '<div class="tile mcard">'+head+'<button class="mopen" data-m="receta" data-rid="'+r.id+'">'+mImg(r)+'<span class="mnm notr">'+esc(rN(r))+'</span><span class="mkc"><b>'+kf(v[0])+' kcal</b> · '+T('Proteína')+' '+Math.round(v[1])+' g</span>'+mInfo(r)+'</button></div>';}
 function mPremCard(pi){var Q=mPremio(),r=Q.r,v=r.pl[pi];
   if(Q.ok||Q.ya)return '<div class="tile wide mprem" style="background:linear-gradient(135deg,#ff8a5b,#d9468f)"><div class="tlh"><span class="mty">'+ico('Celebrar',22,'#fff')+T('Premio del día')+'</span><span class="tpill">'+T(Q.ya?'Disfrutado':'Desbloqueado')+'</span></div>'+
-    '<button class="mopen" data-m="receta" data-rid="'+r.id+'"><span class="mnm notr">'+esc(rN(r))+'</span><span class="mkc"><b>'+kf(v[0])+' kcal</b> · '+T('Proteína')+' '+Math.round(v[1])+' g</span><span class="mmeta">'+T(Q.ya?'¡Disfrutaste tu premio de hoy!':'Te lo ganaste: 3 comidas sin pasarte de tu meta.')+'</span></button></div>';
+    '<button class="mopen" data-m="receta" data-rid="'+r.id+'">'+mImg(r)+'<span class="mnm notr">'+esc(rN(r))+'</span><span class="mkc"><b>'+kf(v[0])+' kcal</b> · '+T('Proteína')+' '+Math.round(v[1])+' g</span><span class="mmeta">'+T(Q.ya?'¡Disfrutaste tu premio de hoy!':'Te lo ganaste: 3 comidas sin pasarte de tu meta.')+'</span></button></div>';
   var over=Q.k>Q.P.kcal;
   return '<div class="tile wide mprem lk"><div class="tlh"><span class="mty">'+ict('Candado',0,20)+T('Premio del día')+'</span><span class="pill">'+T('Bloqueado')+'</span></div><div class="mnm">'+T('Registra 3 comidas sin pasarte de tu meta')+'</div>'+
    '<div class="mu" style="margin-top:4px">'+(over?Tf('Hoy llevas {0} de {1} kcal: ya pasaste tu meta. Mañana lo intentamos de nuevo.',[kf(Q.k),kf(Q.P.kcal)]):Tf('Llevas {0} de 3 comidas · {1} de {2} kcal',[Math.min(3,Q.n),kf(Q.k),kf(Q.P.kcal)]))+'</div>'+
@@ -2577,7 +2581,7 @@ function recModal(){var r=REC&&RECI[tmp.rid];if(!r){recLoad();return '<h3>'+T('C
   var pi=mPlan(),v=r.pl[pi],f=v[5],c=mPais(),me=rL(r,'me')||[],pa=rL(r,'pa')||r.pa,ch={s:'Supermercados',f:'Frescos (mercados y fruterías)',e:'Tiendas especializadas'};
   var buy=['s','f','e'].filter(function(k){return r.ca.indexOf({s:'super',f:'fresco',e:'especial'}[k])>=0;}).map(function(k){return '<div class="dl"><div class="f"><b>'+T(ch[k])+'</b>'+(c?'<span class="mu notr">'+esc(REC.t[c][k].join(' · '))+'</span>':'')+'</div></div>';}).join('');
   return '<div class="mu" style="font-weight:700;padding-right:44px">'+T(MTYN[r.id.charAt(0)])+' · '+Tf('Porción {0}',[T(MPL[pi])])+'</div><h3 class="notr" style="font-size:21px;margin:4px 0 8px">'+esc(rN(r))+'</h3>'+
-   '<p class="notr" style="margin:0 0 12px">'+esc(rL(r,'de')||r.de)+'</p>'+
+   mImg(r,'rimg')+'<p class="notr" style="margin:0 0 12px">'+esc(rL(r,'de')||r.de)+'</p>'+
    '<div class="rmac">'+[[v[0],'kcal','Calorías'],[v[1],'g','Proteína'],[v[2],'g','Carbos'],[v[3],'g','Grasas'],[v[4],'g','Fibra']].map(function(m){return '<div><b>'+kf(m[0])+'</b><small>'+m[1]+'</small><span>'+T(m[2])+'</span></div>';}).join('')+'</div>'+
    '<div class="rinf">'+mInfo(r)+'</div>'+
    '<h2>'+T('Ingredientes')+'</h2><div class="card rlist">'+r.in.map(function(g,j){var nm=rLx('ing',g[0])||g[3]||g[0];return '<div class="dl"><div class="f"><b class="notr">'+esc(nm.charAt(0).toUpperCase()+nm.slice(1))+'</b><span class="mu notr">'+esc(me[j]||g[2])+(f!==1?' (×'+nf(f,1)+')':'')+'</span></div><b class="rg">'+kf(Math.max(1,g[1]*f))+' g</b></div>';}).join('')+'</div>'+
