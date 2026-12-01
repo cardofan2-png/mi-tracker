@@ -54,10 +54,13 @@ for r in d['r']:
         m = motores[0]
         try:
             im = Image.open(io.BytesIO(m(p, seed))).convert('RGB')
+            if m is pollinations:  # ponytail: quita la franja de abajo con la marca de agua de Pollinations
+                im = im.crop((0, 0, im.width, int(im.height * .9)))
             w, h = im.size; t = min(w, h * 4 // 3)  # ponytail: recorte central a 4:3
             im = im.crop(((w - t) // 2, (h - t * 3 // 4) // 2, (w + t) // 2, (h + t * 3 // 4) // 2)).resize((640, 480), Image.LANCZOS)
             im.save(dst, 'WEBP', quality=72, method=6)
             hechas += 1; print('OK', r['id'], m.__name__, os.path.getsize(dst), 'bytes', flush=True)
+            if m is pollinations: time.sleep(16)  # ponytail: límite anónimo de Pollinations (~1 cada 15 s)
             break
         except Exception as e:
             print('..', r['id'], m.__name__, 'falló:', str(e)[:160], flush=True)
