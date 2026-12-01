@@ -4,8 +4,11 @@ on:
     branches: [platos]
     paths: ['scripts/platos.py', 'scripts/fotos_worker.js', 'www/recetas.json', '.github/workflows/platos.yml']
   workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * *'  # 00:17 en Colombia, justo después de que Cloudflare renueva el cupo gratis
 permissions:
   contents: write
+  actions: write
 concurrency: fotos
 jobs:
   fotos:
@@ -16,6 +19,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
+        with: { ref: platos, fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: pip install -q pillow
@@ -39,8 +43,20 @@ jobs:
               git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Fotos de los platos HD ($(wc -l < scripts/platos-hechas.txt)/140)"
               git push -q
             fi
-            [ $rc -eq 3 ] && break
+            [ $rc -eq 3 ] || [ $rc -eq 4 ] && break
           done
+      # Cuando están las 140, une la rama a main y lanza las compilaciones (Android, iPhone, web) una sola vez
+      - name: Subir a main al terminar
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          total=$(python3 -c "import json;print(len(json.load(open('www/recetas.json'))['r']))")
+          [ "$(sort -u scripts/platos-hechas.txt | wc -l)" -ge "$total" ] || { echo "Faltan fotos; sigue mañana"; exit 0; }
+          git fetch -q origin main
+          git merge-base --is-ancestor HEAD origin/main && { echo "main ya tiene todas las fotos"; exit 0; }
+          git checkout -q -B main origin/main
+          git -c user.name=github-actions -c user.email=actions@github.com merge -q --no-edit platos
+          git push -q origin main
+          for w in build.yml ios.yml web.yml; do gh workflow run $w --ref main; done
       - name: Borrar worker temporal
         if: always()
         run: cd /tmp/fw && npx -y wrangler@4.163.0 delete --force || true

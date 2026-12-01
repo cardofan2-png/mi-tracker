@@ -2,9 +2,10 @@
 """Genera la foto de cada receta en www/platos/<id>.webp (800x600) desde www/recetas.json.
 
 Corre en GitHub Actions (.github/workflows/platos.yml) con un worker temporal de Cloudflare
-Workers AI (FLUX.2 [klein] 9B; si falla, FLUX.1 schnell). Las ya hechas con este motor quedan
+Workers AI (FLUX.2 [klein] 9B). Plan gratis de Cloudflare: ~29 fotos al día; el workflow corre a diario
+hasta terminar. Las ya hechas con este motor quedan
 en scripts/platos-hechas.txt: para rehacer una foto, borra su línea.
-Uso: python3 scripts/platos.py [--max N] [ID ...]   (sale con código 3 cuando ya no falta ninguna)
+Uso: python3 scripts/platos.py [--max N] [ID ...]   (código 3: ya no falta ninguna · 4: se acabó el cupo diario)
 """
 import base64, io, json, os, sys, time, urllib.request
 from PIL import Image
@@ -17,7 +18,7 @@ ING = (d.get('L') or {}).get('ing', {})
 TIPO = {'D': 'breakfast', 'A': 'lunch', 'C': 'dinner', 'S': 'snack', 'P': 'light dessert'}
 SKIP = {'salt and spices', 'vegetable oil', 'olive oil', 'zero-calorie sweetener (stevia/erythritol)', 'water'}
 URL, KEY = os.environ.get('FOTOS_URL'), os.environ.get('FOTOS_KEY')
-MODELOS = ['@cf/black-forest-labs/flux-2-klein-9b', '@cf/black-forest-labs/flux-1-schnell']
+MODELO = '@cf/black-forest-labs/flux-2-klein-9b'
 
 
 def prompt(r):
@@ -58,8 +59,8 @@ if __name__ == '__main__':
     n = 0
     for r in pend[:tope]:
         p, seed = prompt(r), sum(map(ord, r['id']))
-        for intento in range(5):
-            modelo = MODELOS[0 if intento < 3 else 1]
+        for intento in range(3):
+            modelo = MODELO
             try:
                 guardar(generar(p, seed + intento, modelo), os.path.join(OUT, r['id'] + '.webp'))
                 with open(HECHAS, 'a') as f: f.write(r['id'] + '\n')
@@ -68,5 +69,7 @@ if __name__ == '__main__':
             except Exception as e:
                 msg = e.read().decode()[:200] if hasattr(e, 'read') else str(e)[:200]
                 print('..', r['id'], modelo.split('/')[-1], 'falló:', msg, flush=True)
+                if '4006' in msg:  # cupo diario gratis de Workers AI agotado: seguimos mañana
+                    print(f'Cupo del día agotado: {n} nuevas hoy'); sys.exit(4)
                 time.sleep(4 * (intento + 1))
     print(f'Tanda lista: {n} nuevas, faltan {len(pend) - n}')
