@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MokiFit">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style id="css">
 :root{--p:#5b3df5;--p2:#8b5cf6;--pl:#ece7fd;--bg:#efeef5;--card:#fff;--tx:#17151f;--mu:#77738a;--ok:#22a861;--bad:#e5484d;--org:#f59e0b;--blue:#3b82f6}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -407,6 +407,52 @@ button.card{display:flex;width:100%;text-align:left;border:0;font:inherit;color:
 .rcomi{display:flex;align-items:center;justify-content:center;gap:8px}
 .rsteps{margin:0 0 4px;padding-left:22px}.rsteps li{margin:0 0 8px;line-height:1.45}
 </style>
+<style id="premium">
+/* Sistema premium (dic 2026), patrón común de marcas de lujo, NN/g/Apple HIG/WCAG y apps de salud premium (Oura, Whoop, Apple):
+   lienzo calmado ~90 % · color solo en los datos · morado = acción · naranja = Moki y dosis (nunca texto) · una métrica protagonista.
+   Tipografía: Inter (interfaz y números, cifras tabulares) + Plus Jakarta Sans (títulos y marca). Solo pesos 400/600/700. */
+:root{--bg:#faf7f2;--card:#fff;--c2:#f3eee6;--pl:#f3eee6;--tx:#1f1b2e;--mu:#6b6577;--ln:#e7e0d6;--trk:#efeae2;--grid:#efeae2;--sf:#f3eee6;--p:#5b3df5;--p2:#5b3df5;--grad:#5b3df5;--warm:#5b3df5;--sh:none}
+html,body{font-family:Inter,system-ui,sans-serif;font-feature-settings:"tnum";-webkit-font-smoothing:antialiased}
+h1,h2,.top h1{font-family:"Plus Jakarta Sans",Inter,sans-serif;font-weight:700;letter-spacing:-.01em}
+b,strong{font-weight:600}
+.tb{font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.card,.tile{box-shadow:none!important;border:1px solid var(--ln)!important;border-radius:20px}
+/* Moki: tarjeta de consejo en superficie cálida */
+.moki{background:var(--c2)!important;color:var(--tx)!important;box-shadow:none!important;border:1px solid var(--ln)}
+.moki *{color:inherit}
+.moki .mmeta,.moki small{color:var(--mu)!important}
+.moki button,.moki .btn.wb{background:var(--card)!important;color:var(--tx)!important;border:1px solid var(--ln)!important;box-shadow:none!important}
+.moki button svg{stroke:var(--p)!important}
+.moki .bar{background:var(--trk)!important}.moki .bar>i{background:var(--p)!important}
+/* Tarjetas de tema: neutras; el color del tema (--tc) solo en ícono, anillo, barra y botón pequeño */
+.tile.tn,.card.tn{background:var(--card)!important;color:var(--tx)!important;--tk:var(--tc)}
+.tn *{color:inherit!important}
+.tile.tn[style] svg circle[style],.card.tn[style] svg circle[style]{stroke:var(--trk)!important}
+.tn .fbtn{background:var(--p)!important;color:#fff!important;border:0!important}
+body{background:var(--bg)!important}
+.pfh{background:var(--c2)!important;color:var(--tx)!important;border:1px solid var(--ln)!important}.pfh *{color:inherit!important}.pfh .mu,.pfh small{color:var(--mu)!important}
+.ctile.tn b,.ctile.tn .big,.ctile.tn h3,.ctile.tn .cd,.ctile.tn .grid3 b,.pfh b,.pfh .big,.pfh h3{color:var(--tx)!important}.ctile.tn .mu{color:var(--mu)!important}.ctile.tn polyline{stroke:var(--tk)!important}.ctile.tn .pill,.pfh .pill,.pfh .tpill{background:var(--card)!important;color:var(--tx)!important}
+.tn .tm,.tn .mmeta,.tn .ptx,.tn .fmeta span{color:var(--mu)!important}
+.tn .ict.onc,.tn .tdeco{background:color-mix(in srgb,var(--tk) 13%,transparent)!important}
+.tn .tdc{background:color-mix(in srgb,var(--tk) 22%,transparent)!important}
+.tn svg.ico{stroke:var(--tk)!important}.tn svg.ico g{fill:var(--tk)!important}
+.tn svg circle[style]{stroke:var(--trk)!important}
+.tn .tpw,.tn .tact button,.tn .tpill,.tn .pgm{background:color-mix(in srgb,var(--tk) 13%,transparent)!important;color:var(--tx)!important;border:0!important;box-shadow:none!important}
+.tn .wave{background:linear-gradient(color-mix(in srgb,var(--tk) 8%,transparent),color-mix(in srgb,var(--tk) 20%,transparent))!important}
+.tn .bar{background:var(--trk)!important}.tn .bar>i{background:var(--tk)!important}
+.tn svg:not(.ico) text{fill:var(--mu)!important}.tn svg:not(.ico) line{stroke:var(--ln)!important}
+.tn .btn:not(.sec){background:var(--p)!important;color:#fff!important}
+.fhero .btn,.fhero button.btn{background:var(--p)!important;color:#fff!important}
+/* Botones: morado sólido, sin sombras de color */
+.btn{background:var(--p)!important;box-shadow:none!important;font-weight:600}
+.btn.sec{background:var(--c2)!important;color:var(--tx)!important}
+/* Navegación: el ＋ es la acción principal (morado) */
+.nav5{background:var(--card)!important;border:1px solid var(--ln);box-shadow:0 8px 30px rgba(31,27,46,.08)!important}
+.nav5 button{color:var(--mu)}
+.nav5 button.on{color:var(--tx);font-weight:600}.nav5 button.on .ni{background:var(--c2)}
+.nav5 .navadd{background:var(--p)!important;box-shadow:0 8px 20px rgba(91,61,245,.3)!important}
+@media (prefers-reduced-motion:no-preference){.bar>i{animation:llena .8s .15s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}@keyframes llena{from{transform:scaleX(0)}}}
+</style>
 <style id="dk">
 /* Parte 4: tema oscuro (se activa según Perfil › Apariencia) */
 :root{--trk:rgba(255,255,255,.12);--grid:rgba(255,255,255,.1);--lg:rgba(255,178,107,.1);--sf:rgba(255,255,255,.05);--p:#7b61ff;--p2:#9b7bff;--pl:rgba(123,97,255,.18);--bg:#14121f;--card:#1c1d2b;--c2:#25263a;--ln:rgba(255,255,255,.08);--tx:#f4f2ff;--mu:#a7a3bf;--ok:#2fd39a;--bad:#ff6b7a;--org:#ffb057;--grad:linear-gradient(135deg,#3a5bd9 0%,#5b3df5 55%,#8b5cf6 100%);--sh:0 10px 30px rgba(0,0,0,.25);color-scheme:dark}
@@ -456,8 +502,14 @@ nav.nav5 button{color:#a7a3bf}nav.nav5 button.on{color:#fff}nav.nav5 button.on .
 .strk{background:rgba(255,122,69,.18);color:#ffb08a}
 .dl{border-color:var(--ln)}.okc{background:rgba(47,211,154,.2);color:#5eead4}
 .nowc .nk{color:#8fb3ff}
-.hero{background:linear-gradient(160deg,#2a1f6b,#14123a)!important}
+.hero{background:var(--card)!important;color:var(--tx)!important;border:1px solid var(--ln)!important}
 .mguide{background:var(--c2);box-shadow:none}
+
+/* premium · oscuro */
+:root{--bg:#14121f;--card:#1e1b2e;--c2:#262238;--pl:#262238;--tx:#f7f6fb;--mu:#a8a3bd;--ln:#2e2a42;--trk:#2c2840;--p:#8b78ff;--p2:#8b78ff;--grad:#8b78ff;--warm:#8b78ff}
+.tile.tn,.card.tn{--tk:color-mix(in srgb,var(--tc) 70%,white)}
+.btn:not(.sec):not(.wb),.nav5 .navadd,.tn .btn:not(.sec),.fhero .btn,.tn .fbtn{color:#14121f!important}
+.nav5{box-shadow:0 8px 30px rgba(0,0,0,.4)!important}
 </style>
 </head>
 <body>
@@ -1692,7 +1744,7 @@ function fastHero(p,st){var g,el,ring_,sub,tm,act,hhm=function(t){return new Dat
     act='<button class="fbtn" data-act="faststop">'+T('Terminar ayuno')+'</button>';}
   else{g=p.h||16;ring_=st?ring(st.eat?0:g-st.left/60,g,210,16,'#7dd3fc','<b style="font-size:24px;text-align:center;max-width:160px">'+T(st.eat?'Ventana de comida abierta':'Estás en ayuno')+'</b><span class="rs" style="max-width:170px;font-size:13px">'+Tf(st.eat?'Cierra en {0}':'Comes en {0}',[hm(st.left)])+'</span>'):ring(0,1,210,16,'#7dd3fc','<b style="font-size:24px">'+T('Sin ayuno')+'</b><span class="rs" style="max-width:170px;font-size:13px">'+T('Elige un plan abajo o empieza ahora')+'</span>');
     tm='';act='<button class="fbtn" data-fh="'+g+'">'+Tf('Empezar ayuno de {0} h ahora',[g])+'</button>';}
-  return '<div class="tile wide wsolo fhero" style="background:linear-gradient(160deg,#2a1f6b,#14123a)"><div class="tlh" style="justify-content:center;gap:8px"><span class="ict onc">'+ico('Ayuno',18,'#fff')+'</span>'+(S.fast||p.h?Tf('Ayuno {0}:{1}',[g,24-g]):T('Ayuno'))+'</div><div style="margin:16px 0 8px">'+ring_+'</div>'+tm+act+'</div>';}
+  return '<div class="tile wide wsolo fhero tn" style="--tc:#5b3df5"><div class="tlh" style="justify-content:center;gap:8px"><span class="ict onc">'+ico('Ayuno',18,'#fff')+'</span>'+(S.fast||p.h?Tf('Ayuno {0}:{1}',[g,24-g]):T('Ayuno'))+'</div><div style="margin:16px 0 8px">'+ring_+'</div>'+tm+act+'</div>';}
 
 // descargo médico
 var LEGAL='MokiFit es una guía de acompañamiento, no una consulta médica. Las sugerencias de alimentación, actividad física, sueño, ayuno e hidratación, y las respuestas de la IA, no son indicaciones médicas: deben adaptarse a una valoración médica previa con tus exámenes de sangre (hormonales, metabólicos, entre otros). Tu médico define tu tratamiento, tu dosis y tu protocolo. Ante cualquier síntoma fuerte, consulta de inmediato.';
@@ -1870,7 +1922,7 @@ function mokiCard(k,pr,P,cw,pct,lazy,sed,expW){
 }
 // Tarjetas de color de Hoy (estilo «tarjetas»)
 function kf(v){return Math.round(v).toLocaleString(LOC());}
-function tile(title,body,bg,attr,cls){return '<div class="tile'+(cls?' '+cls:'')+'"'+(attr?' '+attr+' role="button" tabindex="0"':'')+(bg?' style="background:'+bg+'"':'')+'><div class="tlh">'+title+'</div>'+body+'</div>';}
+function tile(title,body,bg,attr,cls){var tc=bg&&String(bg).match(/#[0-9a-f]{6}/i);return '<div class="tile'+(cls?' '+cls:'')+(tc?' tn':'')+'"'+(attr?' '+attr+' role="button" tabindex="0"':'')+(tc?' style="--tc:'+tc[0]+'"':bg?' style="background:'+bg+'"':'')+'><div class="tlh">'+title+'</div>'+body+'</div>';}
 function tiles(L){L=L.filter(Boolean);if(L.length%2)L[L.length-1]=L[L.length-1].replace('class="tile','class="tile wide');return '<div class="tiles">'+L.join('')+'</div>';}
 function hLeft(min){return min>=60?Math.round(min/60)+' h':Math.max(1,Math.round(min))+' min';}
 function hShort(ms){var d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return d?d+'d '+h+'h':h+'h '+m+'m';}
@@ -1884,7 +1936,7 @@ function fastTile(){var p=S.fastPlan||{h:0},g,el,left,lbl;
 function sleepTile(){var l=lastSleep(),g=Math.max(420,goalMin());
   return tile(T('Sueño'),'<span class="tdeco" style="background:rgba(165,151,255,.25)">'+ico('Sueño',52,'#fde68a','solid')+'</span>'+(l?'<div class="tb tlow">'+hm(l.min)+'</div><div class="tm">'+Tf('Anoche · {0}% de tu meta',[Math.round(l.min/g*100)])+'</div>':'<div class="tb tlow" style="font-size:22px">'+T('¿Cómo dormiste?')+'</div><div class="tm">'+T('Toca para registrar')+'</div>'),'linear-gradient(160deg,#2c2386,#18144a)','data-m="sleep"');}
 function doseTile(){var n=nextDoseAt();if(S.tr.stage==='none'||!S.tr.med)return'';var ms=n?n-new Date():0;
-  return tile(T(n?'Próxima dosis':'Primera aplicación'),'<span class="tdeco" style="background:rgba(255,255,255,.14)"><span class="tdc">'+ico('Dosis',30,'#fff')+'</span></span><div class="tb tlow">'+(n?(ms>0?hShort(ms):T('¡Hoy toca!')):T('Regístrala'))+'</div><div class="tm">'+esc(S.tr.med)+(S.tr.mg?' '+esc(S.tr.mg)+' mg':'')+'</div>','linear-gradient(160deg,#c45bb5,#8c3fa8)',n&&ms>0?'data-tab="tratamiento"':'data-m="dose"');}
+  return tile(T(n?'Próxima dosis':'Primera aplicación'),'<span class="tdeco" style="background:rgba(255,255,255,.14)"><span class="tdc">'+ico('Dosis',30,'#fff')+'</span></span><div class="tb tlow"'+(n?'':' style="font-size:22px"')+'>'+(n?(ms>0?hShort(ms):T('¡Hoy toca!')):T('Toca para registrar'))+'</div><div class="tm">'+esc(S.tr.med)+(S.tr.mg?' '+esc(S.tr.mg)+' mg':'')+'</div>','linear-gradient(160deg,#c45bb5,#8c3fa8)',n&&ms>0?'data-tab="tratamiento"':'data-m="dose"');}
 function weightTile(cw){var ws=sortedW().slice(-8),st=startW(),d=cw-st,sp='';
   if(ws.length>1){var v=ws.map(function(w){return w.kg;}),mn=Math.min.apply(0,v),mx=Math.max.apply(0,v),r=mx-mn||1,L=ws.length-1;
     var pts=v.map(function(x,i){return [Math.round(i/L*330+5),Math.round(8+(mx-x)/r*44)];});
@@ -1957,7 +2009,7 @@ function weightChart(){
 // Parte 3: Progreso con tarjetas (cambio total + cuadrícula IMC/Medidas/Sueño/Informe + fotos + historial)
 function pti(n,txt,onc){return '<span class="pth">'+(onc?'<span class="ict onc">'+ico(n,18,'#fff')+'</span>':ict(n,0,18))+'<span>'+txt+'</span></span>';}
 function progHero(P,st,cw){var d=cw-st,tg=S.prof.target;
-  return '<div class="card ctile pgh" style="background:linear-gradient(135deg,#0f7a57,#16a37f)"><span class="pgm"><b>'+T('Meta')+'<br>'+fW(tg)+'</b></span>'+
+  return '<div class="card ctile pgh tn" style="--tc:#1e9e5a"><span class="pgm"><b>'+T('Meta')+'<br>'+fW(tg)+'</b></span>'+
    '<div class="tlh">'+pti('Peso',T('Cambio total'),1)+'</div><div class="pgv">'+(Math.abs(d)<0.05?'':d<0?'−':'+')+fW(Math.abs(d))+'</div>'+weightChart()+
    '<div class="pgf">'+[[T('Inicio'),fW(st)],[T('Hoy'),fW(cw)],[T('Meta'),fW(tg)+(kM()?'':'<small>'+fmt(P.eta)+'</small>')]].map(function(x){return '<div><span>'+x[0]+'</span><b>'+x[1]+'</b></div>';}).join('')+'</div></div>';}
 function progTiles(P){
@@ -2574,7 +2626,7 @@ function mCard(x,ds,pi){var R=mPick(x[0],ds),r=R.r;
   var v=r.pl[pi];
   return '<div class="tile mcard">'+head+'<button class="mopen" data-m="receta" data-rid="'+r.id+'">'+mImg(r)+'<span class="mnm notr">'+esc(rN(r))+'</span><span class="mkc"><b>'+kf(v[0])+' kcal</b> · '+T('Proteína')+' '+Math.round(v[1])+' g</span>'+mInfo(r)+'</button></div>';}
 function mPremCard(pi){var Q=mPremio(),r=Q.r,v=r.pl[pi];
-  if(Q.ok||Q.ya)return '<div class="tile wide mprem" style="background:linear-gradient(135deg,#ff8a5b,#d9468f)"><div class="tlh"><span class="mty">'+ico('Celebrar',22,'#fff')+T('Premio del día')+'</span><span class="tpill">'+T(Q.ya?'Disfrutado':'Desbloqueado')+'</span></div>'+
+  if(Q.ok||Q.ya)return '<div class="tile wide mprem tn" style="--tc:#ff8a5b"><div class="tlh"><span class="mty">'+ico('Celebrar',22,'#fff')+T('Premio del día')+'</span><span class="tpill">'+T(Q.ya?'Disfrutado':'Desbloqueado')+'</span></div>'+
     '<button class="mopen" data-m="receta" data-rid="'+r.id+'">'+mImg(r)+'<span class="mnm notr">'+esc(rN(r))+'</span><span class="mkc"><b>'+kf(v[0])+' kcal</b> · '+T('Proteína')+' '+Math.round(v[1])+' g</span><span class="mmeta">'+T(Q.ya?'¡Disfrutaste tu premio de hoy!':'Te lo ganaste: 3 comidas sin pasarte de tu meta.')+'</span></button></div>';
   var over=Q.k>Q.P.kcal;
   return '<div class="tile wide mprem lk"><div class="tlh"><span class="mty">'+ict('Candado',0,20)+T('Premio del día')+'</span><span class="pill">'+T('Bloqueado')+'</span></div><div class="mnm">'+T('Registra 3 comidas sin pasarte de tu meta')+'</div>'+
@@ -2586,7 +2638,7 @@ function vMenu(){
   var t=today(),mon=wkMon(t),ds=tmp.mday&&wkMon(tmp.mday)===mon?tmp.mday:t,pi=mPlan(),P=plan(),p=mPref(),c=mPais(),tk=0,tp=0,rx=false,dl=MDL[S.lang]||MDL.es;
   MTY.forEach(function(x){var R=mPick(x[0],ds);if(R.rx)rx=true;if(R.r){tk+=R.r.pl[pi][0];tp+=R.r.pl[pi][1];}});
   var dn=new Date(ds+'T12:00:00').toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'short'});
-  return '<div class="tile wide mhero" style="background:linear-gradient(135deg,#16a37f,#0d6b57)"><div class="tlh"><span class="mty">'+ico('Comida',22,'#fff')+T('Menú de la semana')+'</span><span class="tpill">'+T(MPL[pi])+'</span></div>'+
+  return '<div class="tile wide mhero tn" style="--tc:#1e9e5a"><div class="tlh"><span class="mty">'+ico('Comida',22,'#fff')+T('Menú de la semana')+'</span><span class="tpill">'+T(MPL[pi])+'</span></div>'+
      '<div class="tm" style="margin-top:10px">'+Tf('Total del {0}',[dn])+'</div><div class="tb" style="margin-top:2px">'+kf(tk)+' kcal</div><div class="tm">'+Tf('de {0} kcal de tu meta',[kf(P.kcal)])+' · '+T('Proteína')+' '+Math.round(tp)+' / '+P.prot+' g</div>'+
      '<div class="bar" style="height:8px;margin-top:12px;background:rgba(255,255,255,.25)"><i style="width:'+Math.min(100,tk/P.kcal*100)+'%;background:#fff"></i></div>'+
      '<div class="tm" style="margin-top:10px">'+(c?Tf('Recetas para {0}',[esc(mPaisN(c))]):T('Recetas de todos los países'))+'</div></div>'+
