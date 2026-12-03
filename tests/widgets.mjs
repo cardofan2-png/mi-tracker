@@ -60,13 +60,19 @@ await pg.evaluate(() => window.__L.pause && window.__L.pause()); await pg.waitFo
 ok(await pg.evaluate(() => window.__W.updates.length) === n0, 'se reenvió al widget sin cambios');
 
 // 4) Agua sumada desde el widget con la app abierta: entra al historial y vuelve al widget
-await pg.evaluate(t => { window.__W.pend = JSON.stringify([{ d: t, ml: 250 }, { d: t, ml: 500 }]); window.__W.L.agua(); }, t);
+// (sin llegar a la mitad de la meta de agua, así el ánimo de Moki no cambia y sus imágenes no se reenvían)
+await pg.evaluate(t => { window.__W.pend = JSON.stringify([{ d: t, ml: 100 }, { d: t, ml: 150 }]); window.__W.L.agua(); }, t);
 await pg.waitForTimeout(1200);
 const agua = await pg.evaluate(t => JSON.parse(localStorage.getItem('mt-state')).water[t], t);
-ok(agua === 1500, 'el agua del widget no entró al historial: ' + agua);
+ok(agua === 1000, 'el agua del widget no entró al historial: ' + agua);
 u = await pg.evaluate(() => window.__W.updates.at(-1));
-ok(JSON.parse(u.data).water === 1500, 'el widget no recibió el agua nueva');
+ok(JSON.parse(u.data).water === 1000 && JSON.parse(u.data).waterGoal / 2 > 1000, 'el widget no recibió el agua nueva');
 ok(!u.moki, 'se volvieron a mandar las imágenes de Moki sin que cambiara');
+// 4b) Al pasar la mitad de la meta de agua Moki se anima: sus imágenes sí se actualizan en el widget
+await pg.evaluate(t => { window.__W.pend = JSON.stringify([{ d: t, ml: 1500 }]); window.__W.L.agua(); }, t);
+await pg.waitForTimeout(1500);
+u = await pg.evaluate(() => window.__W.updates.at(-1));
+ok(!!u.moki, 'Moki no cambió de ánimo en el widget al cumplir el agua');
 
 // 5) «Foto de comida» desde el widget abre la ventana de comida
 await pg.evaluate(() => { location.hash = '#progreso'; window.__L.appUrlOpen({ url: 'mokifit://foto' }); }); await pg.waitForTimeout(300);

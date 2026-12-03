@@ -56,17 +56,18 @@ def crear_certificado():
            .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, 'MokiFit CI'), x509.NameAttribute(NameOID.COUNTRY_NAME, 'CO')]))
            .sign(key, hashes.SHA256()))
     pedido = {'data': {'type': 'certificates', 'attributes': {'certificateType': 'DISTRIBUTION', 'csrContent': csr.public_bytes(serialization.Encoding.PEM).decode()}}}
-    for intento in range(2):
+    for intento in range(3):
         try:
             res = api('POST', '/certificates', pedido)['data']
             break
         except RuntimeError as e:
-            if intento or not re.search(r'409|maximum|limit', str(e), re.I):
+            if intento == 2 or not re.search(r'409|maximum|limit', str(e), re.I):
                 raise
             viejos = sorted(api('GET', '/certificates?filter[certificateType]=DISTRIBUTION,IOS_DISTRIBUTION&limit=200')['data'],
                             key=lambda c: c['attributes'].get('expirationDate', ''))
             print(f'Ya no cabe otro certificado de distribución: se revoca el más antiguo ({viejos[0]["attributes"].get("name")}).')
             api('DELETE', f'/certificates/{viejos[0]["id"]}')
+            time.sleep(20)  # ponytail: Apple tarda en liberar el cupo tras revocar; 20 s bastan en la práctica
     cert = x509.load_der_x509_certificate(base64.b64decode(res['attributes']['certificateContent']))
     enc = (serialization.PrivateFormat.PKCS12.encryption_builder().kdf_rounds(50000)
            .key_cert_algorithm(pkcs12.PBES.PBESv1SHA1And3KeyTripleDESCBC).hmac_hash(hashes.SHA1()).build(P12_PASS.encode()))
