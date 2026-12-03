@@ -102,6 +102,7 @@ ok((await estado(pg)).obd.s === pasoAna, '2) tras recargar no quedó en el mismo
 await pg.context().addInitScript(() => { if (window.name === 'viejo') { window.name = ''; sessionStorage.setItem('dbgInit', localStorage.getItem('mt-state') ? 'hay' : 'nulo'); const s = JSON.parse(localStorage.getItem('mt-state')); delete s.obd; s.onb = false; localStorage.setItem('mt-state', JSON.stringify(s)); } });
 const guardado = JSON.parse(JSON.stringify(docs)); for (const k in docs) delete docs[k]; // nube sin avance, como antes del arreglo
 await pg.evaluate(() => { window.name = 'viejo'; }); await pg.reload(); await pg.waitForTimeout(600);
+await pg.waitForFunction(() => /Sesión iniciada como/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => {}); // el servidor de pruebas es más lento
 tx = await texto(pg);
 ok(/Sesión iniciada como ana@correo\.com/.test(tx), '3) con sesión abierta, la bienvenida no dice qué cuenta está usando');
 ok(/Usar otra cuenta/.test(tx), '3) con sesión abierta no hay forma de entrar con otra cuenta');
