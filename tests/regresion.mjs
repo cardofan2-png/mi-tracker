@@ -93,7 +93,7 @@ marcas.push(
   ['Perfil: ajustes en lista con íconos propios', app, 'function srow(n,t,sub,right,extra,attr)'],
   ['Perfil: tarjeta Premium solo si no es Premium (y si la venta está activa)', app, "(VENTA&&MS_AI&&!prem?'<div class=\"card ctile pfpr\""],
   ['Apple 2.1/3.1.1: sin botón de compra mientras no haya cobro real', app, 'var VENTA=false;'],
-  ['Apple 5.1.2: aviso y permiso antes de enviar datos a la IA (Anthropic)', app, "if(!S.iaOk){modal='iaok';"],
+  ['Apple 5.1.2: aviso y permiso antes de enviar datos a la IA (Anthropic)', app, "if(!S.iaOk2){modal='iaok';"],
 );
 marcas.push(
   ['Plan › Menú: tercer segmento con ícono propio', app, "['menu','menu','Menú','Comida']"],
@@ -143,6 +143,11 @@ marcas.push(
   ['Premium: lienzo crema y morado solo para la acción', app, ':root{--bg:#faf7f2;--card:#fff;--c2:#f3eee6;'],
   ['Premium: Inter para interfaz y números, Plus Jakarta Sans para títulos', app, 'family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=Plus+Jakarta+Sans'],
   ['Premium: cifras tabulares en toda la app', app, 'font-feature-settings:"tnum"'],
+  ['Google Play IA: botón para reportar respuestas de Moki', app, "data-rep=\"'+i+'\""],
+  ['Google Play IA: reportar también la estimación por foto', app, 'data-rep="foto"'],
+  ['Google Play IA: el worker guarda los reportes', wk, "q.op === 'reportar'"],
+  ['Aviso de IA con todos los datos que se envían y nuevo consentimiento', app, 'if(a===\'iaok\'){S.iaOk2='],
+  ['La IA no recibe el nombre del usuario', app, "return 'Usuario: '+(S.prof.sex==='F'?'mujer':'hombre')"],
   ['Tarjeta de dosis: «Toca para registrar» que cabe', app, "T('Toca para registrar'))+'</div><div class=\"tm\">'+esc(S.tr.med)"],
 );
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));

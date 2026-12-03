@@ -37,6 +37,8 @@ export class Cupos {
     this.sql = state.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS uso (uid TEXT, dia TEXT, n INTEGER, PRIMARY KEY (uid, dia))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS gasto (mes TEXT PRIMARY KEY, usd REAL)');
+    // Reportes de respuestas de la IA hechos desde la app (exigido por la política de IA generativa de Google Play)
+    this.sql.exec('CREATE TABLE IF NOT EXISTS reporte (ts INTEGER, uid TEXT, motivo TEXT, tipo TEXT, texto TEXT)');
   }
   async fetch(req) {
     const q = await req.json(), dia = q.dia, mes = dia.slice(0, 7);
@@ -53,8 +55,14 @@ export class Cupos {
       this.sql.exec('INSERT INTO gasto (mes, usd) VALUES (?, ?) ON CONFLICT (mes) DO UPDATE SET usd = usd + excluded.usd', mes, q.usd);
       return Response.json({ ok: true });
     }
-    if (q.op === 'borrar') { // el usuario eliminó su cuenta: se borran sus contadores de uso
+    if (q.op === 'reportar') { // ponytail: se guardan los últimos 2.000; se revisan en el panel de Cloudflare (Durable Objects › Cupos › datos)
+      this.sql.exec('INSERT INTO reporte VALUES (?, ?, ?, ?, ?)', Date.now(), q.uid, q.motivo, q.tipo, q.texto);
+      this.sql.exec('DELETE FROM reporte WHERE ts NOT IN (SELECT ts FROM reporte ORDER BY ts DESC LIMIT 2000)');
+      return Response.json({ ok: true });
+    }
+    if (q.op === 'borrar') { // el usuario eliminó su cuenta: se borran sus contadores de uso y sus reportes
       this.sql.exec('DELETE FROM uso WHERE uid = ?', q.uid);
+      this.sql.exec('DELETE FROM reporte WHERE uid = ?', q.uid);
       return Response.json({ ok: true });
     }
     if (q.op === 'devolver') { // Anthropic falló: no se descuenta la consulta
@@ -92,6 +100,13 @@ export default {
 
     let b;
     try { b = await req.json(); } catch { return out(400, { error: { message: 'JSON' } }); }
+    if (b.reporte) { // reporte de una respuesta de la IA: no gasta cupo
+      const r = b.reporte, m = ['incorrecta', 'peligrosa', 'ofensiva', 'otra'];
+      if (!m.includes(r.motivo)) return out(400, { error: { message: 'motivo' } });
+      await ask({ op: 'reportar', motivo: r.motivo, tipo: r.tipo === 'foto' ? 'foto' : 'chat', texto: String(r.texto || '').slice(0, 4000) });
+      console.log('REPORTE IA', r.motivo, r.tipo);
+      return out(200, { ok: true });
+    }
     if (!Array.isArray(b.messages) || !b.messages.length || b.messages.length > 40) return out(400, { error: { message: 'messages' } });
 
     // Planes/recetas: solo Premium. Fotos: 2 al día gratis. La foto se detecta aquí, no se confía en la app.

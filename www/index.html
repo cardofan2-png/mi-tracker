@@ -408,6 +408,8 @@ button.card{display:flex;width:100%;text-align:left;border:0;font:inherit;color:
 .rsteps{margin:0 0 4px;padding-left:22px}.rsteps li{margin:0 0 8px;line-height:1.45}
 </style>
 <style id="premium">
+.msg .rep,.rep{display:block;margin-top:6px;background:none;border:0;padding:4px 0;font:500 12px Inter,sans-serif;color:var(--mu);text-decoration:underline;cursor:pointer;min-height:28px}
+
 /* Sistema premium (dic 2026), patrón común de marcas de lujo, NN/g/Apple HIG/WCAG y apps de salud premium (Oura, Whoop, Apple):
    lienzo calmado ~90 % · color solo en los datos · morado = acción · naranja = Moki y dosis (nunca texto) · una métrica protagonista.
    Tipografía: Inter (interfaz y números, cifras tabulares) + Plus Jakarta Sans (títulos y marca). Solo pesos 400/600/700. */
@@ -605,7 +607,7 @@ function aiCall(msgs,max,kind,sys){
   var am=msgs.map(function(x){return{role:x.role,content:typeof x.content==='string'?x.content:x.content.map(function(q){return q.img?{type:'image',source:{type:'base64',media_type:'image/jpeg',data:q.img}}:{type:'text',text:q.text};})};});
   if(!MS_AI)return Promise.reject({code:'off',message:T('La IA de Moki estará disponible muy pronto.')});
   if(!AU)return Promise.reject({code:'noauth',message:T('Crea tu cuenta o inicia sesión en la pestaña Perfil para hablar con')+' Moki.'});
-  if(!S.iaOk){modal='iaok';render();return Promise.reject({code:'consent',message:T('Para usar la IA, acepta el aviso de privacidad de Moki.')});}
+  if(!S.iaOk2){modal='iaok';render();return Promise.reject({code:'consent',message:T('Para usar la IA, acepta el aviso de privacidad de Moki.')});}
   return fbTok().then(function(t){return fetch(MS_AI,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({max_tokens:max||800,messages:am,kind:kind||undefined,system:sys||undefined})});})
     .then(function(r){return r.json().catch(function(){return{};}).then(function(j){
       if(j.cupo){AIQ=AIQ||{ok:true};AIQ.premium=j.cupo.premium;AIQ.max=j.cupo.max;if(j.cupo.usados!=null)AIQ.usados=j.cupo.usados;if(j.cupo.fotos){AIQ.fotos=AIQ.fotos||{};AIQ.fotos.max=j.cupo.fotos.max;if(j.cupo.fotos.usados!=null)AIQ.fotos.usados=j.cupo.fotos.usados;}}
@@ -931,7 +933,18 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 "Entendido":["Got it", "Entendi"],
 "Para usar la IA, acepta el aviso de privacidad de Moki.":["To use the AI, accept Moki’s privacy notice.", "Para usar a IA, aceite o aviso de privacidade do Moki."],
 "Antes de hablar con Moki":["Before you talk to Moki", "Antes de falar com o Moki"],
-"Para responderte, MokiFit envía lo que escribes o la foto que tomas, junto con un resumen de tu plan (meta y calorías del día), a Anthropic, la empresa que creó la IA Claude. Solo se envía cuando tú haces una consulta y no se usa para publicidad.":["To answer you, MokiFit sends what you type or the photo you take, along with a summary of your plan (goal and today’s calories), to Anthropic, the company that created the Claude AI. It’s only sent when you ask something and it’s not used for advertising.", "Para te responder, o MokiFit envia o que você escreve ou a foto que tira, junto com um resumo do seu plano (meta e calorias do dia), para a Anthropic, a empresa que criou a IA Claude. Só é enviado quando você faz uma consulta e não é usado para publicidade."],
+"Reportar esta respuesta":["Report this answer", "Denunciar esta resposta"],
+"Reportar":["Report", "Denunciar"],
+"Reportar estimación":["Report estimate", "Denunciar estimativa"],
+"Reportar respuesta de la IA":["Report AI answer", "Denunciar resposta da IA"],
+"¿Qué problema tiene? Lo revisaremos para mejorar a Moki.":["What's wrong with it? We'll review it to improve Moki.", "Qual é o problema? Vamos revisar para melhorar o Moki."],
+"Información incorrecta":["Incorrect information", "Informação incorreta"],
+"Peligrosa o consejo médico inadecuado":["Dangerous or inappropriate medical advice", "Perigosa ou conselho médico inadequado"],
+"Ofensiva o inapropiada":["Offensive or inappropriate", "Ofensiva ou inadequada"],
+"Otro problema":["Other problem", "Outro problema"],
+"Gracias. Revisaremos esta respuesta.":["Thanks. We'll review this answer.", "Obrigado. Vamos revisar esta resposta."],
+"No se pudo enviar el reporte. Inténtalo de nuevo.":["The report couldn't be sent. Try again.", "Não foi possível enviar a denúncia. Tente de novo."],
+"Para responderte, MokiFit envía a Anthropic (la empresa que creó la IA Claude) lo que escribes o la foto que tomas, junto con datos de tu perfil para personalizar la respuesta: sexo, edad, estatura, peso y meta, tu plan diario, tu tratamiento y últimas dosis, sueño, síntomas recientes y comidas de hoy. Solo se envía cuando tú haces una consulta y no se usa para publicidad.":["To answer you, MokiFit sends Anthropic (the company that created the Claude AI) what you type or the photo you take, along with profile data to personalize the answer: sex, age, height, weight and goal, your daily plan, your treatment and latest doses, sleep, recent symptoms and today’s meals. It’s only sent when you ask something and it’s not used for advertising.", "Para te responder, o MokiFit envia à Anthropic (a empresa que criou a IA Claude) o que você escreve ou a foto que tira, junto com dados do seu perfil para personalizar a resposta: sexo, idade, altura, peso e meta, seu plano diário, seu tratamento e últimas doses, sono, sintomas recentes e refeições de hoje. Só é enviado quando você faz uma consulta e não é usado para publicidade."],
 "Puedes leer los detalles en la política de privacidad.":["You can read the details in the privacy policy.", "Você pode ler os detalhes na política de privacidade."],
 "Política de privacidad":["Privacy policy", "Política de privacidade"],
 "Acepto, usar la IA":["I agree, use the AI", "Aceito, usar a IA"],
@@ -2098,7 +2111,8 @@ function field(lbl,inp){return '<div style="margin-bottom:12px"><label class="l"
 function vModal(){
   var m=modal,h='',t=today();
   if(m==='menu') h='<h3 style="margin-bottom:14px">¿Qué quieres registrar?</h3><div class="grid3">'+[['meal','Comida','Comida'],['dose','Dosis','Aplicación'],['weight','Peso','Peso'],['sym','Síntomas','Síntoma'],['water','Agua','Agua'],['sleep','Sueño','Sueño'],['inv','Inventario','Inventario'],['meas','Medidas','Medidas'],['bowel','Digestión','Deposición'],['supp','Suplementos','Suplementos'],['fast','Ayuno','Ayuno'],['vial','Vial','Calculadora']].map(function(x){return '<button class="act" data-m="'+x[0]+'">'+ict(x[1],1,26)+x[2]+'</button>';}).join('')+'</div>';
-  if(m==='iaok') h='<div class="center">'+mface(64)+'<h3 style="font-size:20px;margin:8px 0 6px">'+T('Antes de hablar con Moki')+'</h3></div><p>'+T('Para responderte, MokiFit envía lo que escribes o la foto que tomas, junto con un resumen de tu plan (meta y calorías del día), a Anthropic, la empresa que creó la IA Claude. Solo se envía cuando tú haces una consulta y no se usa para publicidad.')+'</p><p class="mu" style="font-size:13px">'+T('Puedes leer los detalles en la política de privacidad.')+' <a href="privacidad.html" target="_blank" rel="noopener">'+T('Política de privacidad')+'</a></p><button class="btn" data-act="iaok">'+T('Acepto, usar la IA')+'</button><button class="link2" data-close="1">'+T('Ahora no')+'</button>';
+  if(m==='rep') h='<h3 style="margin:0 0 6px">'+T('Reportar respuesta de la IA')+'</h3><p class="mu" style="margin:0 0 12px">'+T('¿Qué problema tiene? Lo revisaremos para mejorar a Moki.')+'</p>'+[['incorrecta','Información incorrecta'],['peligrosa','Peligrosa o consejo médico inadecuado'],['ofensiva','Ofensiva o inapropiada'],['otra','Otro problema']].map(function(x){return '<button class="opt" data-repm="'+x[0]+'">'+T(x[1])+'</button>';}).join('')+'<button class="link2" data-close="1">'+T('Cancelar')+'</button>';
+  if(m==='iaok') h='<div class="center">'+mface(64)+'<h3 style="font-size:20px;margin:8px 0 6px">'+T('Antes de hablar con Moki')+'</h3></div><p>'+T('Para responderte, MokiFit envía a Anthropic (la empresa que creó la IA Claude) lo que escribes o la foto que tomas, junto con datos de tu perfil para personalizar la respuesta: sexo, edad, estatura, peso y meta, tu plan diario, tu tratamiento y últimas dosis, sueño, síntomas recientes y comidas de hoy. Solo se envía cuando tú haces una consulta y no se usa para publicidad.')+'</p><p class="mu" style="font-size:13px">'+T('Puedes leer los detalles en la política de privacidad.')+' <a href="privacidad.html" target="_blank" rel="noopener">'+T('Política de privacidad')+'</a></p><button class="btn" data-act="iaok">'+T('Acepto, usar la IA')+'</button><button class="link2" data-close="1">'+T('Ahora no')+'</button>';
   if(m==='lvl'){var L=lvl();h='<div class="center fade">'+cat(170,4)+'<h3 style="font-size:24px;margin:6px 0">'+T('¡Moki subió al nivel')+' '+(L+1)+'!</h3><p class="mu" style="font-size:16px">'+T((kM()?LVLK:gM()?LVLG:LVLTXT)[L])+'</p>'+firma()+'<button class="btn" data-close="1">'+T('¡Vamos!')+'</button></div>';}
   if(m==='delacc'){h='<h3 style="margin-bottom:10px">'+T(AU?'Eliminar mi cuenta':'Borrar mis datos')+'</h3>'+
     '<p style="margin:0 0 10px">'+T(AU?'Se borran para siempre tu cuenta, tus datos guardados en la nube y todo lo que hay en este teléfono: perfil, pesos, comidas, dosis, medidas, ayunos y chats con Moki. No se puede deshacer.':'Se borra para siempre todo lo que la app guardó en este teléfono: perfil, pesos, comidas, dosis, medidas, ayunos y chats con Moki. No se puede deshacer.')+'</p>'+
@@ -2434,7 +2448,7 @@ function review(){
       '<div style="height:8px;border-radius:9px;background:#efedf5;margin-top:6px;overflow:hidden;display:flex"><i style="width:'+w1+'%;background:#cfcbe0"></i><i style="width:'+w2+'%;background:'+(over?'var(--bad)':r[5])+'"></i></div>'+
       '<div class="mu" style="font-size:12px;margin-top:4px">Hoy: '+before+' → <b style="color:'+(over?'var(--bad)':'var(--tx)')+'">'+after+'</b> de '+g+' '+r[2]+(r[4]==='min'&&after<g?' · faltan '+(g-after):'')+'</div></div>';}).join('');
   return '<h3 style="margin-bottom:10px">Información nutricional</h3>'+
-   '<div class="row" style="margin-bottom:10px">'+(pendImg?'<img src="'+pendImg+'" alt="" style="width:74px;height:74px;object-fit:cover;border-radius:16px">':'')+'<div class="f"><b>'+esc(m.n)+'</b><div class="mu" style="font-size:13px">Estimado por foto. Revisa la porción.</div></div></div>'+
+   '<div class="row" style="margin-bottom:10px">'+(pendImg?'<img src="'+pendImg+'" alt="" style="width:74px;height:74px;object-fit:cover;border-radius:16px">':'')+'<div class="f"><b>'+esc(m.n)+'</b><div class="mu" style="font-size:13px">Estimado por foto. Revisa la porción.</div>'+(pendImg?'<button class="rep" data-rep="foto">'+T('Reportar estimación')+'</button>':'')+'</div></div>'+
    '<div class="row" style="gap:6px;margin-bottom:10px"><span class="mu" style="font-size:13px">Porción:</span>'+[0.5,1,1.5,2].map(function(x){return '<button class="chip'+(x===q?' on':'')+'" data-act="pq" data-pq="'+x+'" style="padding:7px 12px">×'+String(x).replace('.',',')+'</button>';}).join('')+'</div>'+
    (al.length?'<div class="alert" style="background:#fdecec;color:#a3212e;border-color:#f8c9cd">⚠️ '+al.join('<br>⚠️ ')+'</div>':'')+
    (ok.length?'<div class="alert" style="background:#e8f7ee;color:#11704f;border-color:#bfe8d3">✅ '+ok.join('<br>✅ ')+'</div>':'')+
@@ -2492,8 +2506,8 @@ function localEstimate(desc){
   if(!hit)return null;
   return {nombre:desc,kcal:Math.round(tot[0]),proteina_g:Math.round(tot[1]),carbohidratos_g:Math.round(tot[2]),grasas_g:Math.round(tot[3]),fibra_g:Math.round(tot[4])};
 }
-var toast=null,toastT=null;
-function autoAdd(m){S.meals.push(m);modal=null;toast='✓ '+esc(m.n)+' · '+m.k+' kcal · P '+m.p+' g';clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},6000);save();}
+var toast=null,toastT=null,toastNoUndo=false; // toastNoUndo: avisos informativos (sin «Deshacer»)
+function autoAdd(m){S.meals.push(m);modal=null;toastNoUndo=false;toast='✓ '+esc(m.n)+' · '+m.k+' kcal · P '+m.p+' g';clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},6000);save();}
 // La IA a veces responde con texto, ```json, varios objetos, rangos ("450-550") o claves en inglés.
 // aiObj saca el objeto JSON útil de cualquier respuesta; normMeal lleva los nombres de campo a los de la app.
 function aiObj(t){
@@ -2539,7 +2553,7 @@ function quickAdd(desc,msgEl,done){
 /* ---------- Asistente IA ---------- */
 function ctx(){
   var P=plan(),t=today(),ms=S.meals.filter(function(m){return m.d===t;}),sum=function(k){return ms.reduce(function(a,m){return a+(m[k]||0);},0);};
-  return 'Usuario: '+S.name+', '+(S.prof.sex==='F'?'mujer':'hombre')+', '+S.prof.age+' años, '+S.prof.h+' cm. Peso actual '+curW()+' kg (inicial '+startW()+'), meta '+S.prof.target+' kg, ritmo '+S.prof.rate+' kg/sem.\n'+
+  return 'Usuario: '+(S.prof.sex==='F'?'mujer':'hombre')+', '+S.prof.age+' años, '+S.prof.h+' cm. Peso actual '+curW()+' kg (inicial '+startW()+'), meta '+S.prof.target+' kg, ritmo '+S.prof.rate+' kg/sem.\n'+
    'Plan diario: '+P.kcal+' kcal, proteína '+P.prot+' g, carbohidratos '+P.carb+' g, grasas '+P.fat+' g, fibra '+P.fib+' g, agua '+P.water+' L. IMC '+P.bmi.toFixed(1)+'.\n'+
    'Tratamiento: '+(S.tr.med?S.tr.med+' '+S.tr.mg+' mg, cada '+S.tr.freq+' días':'sin medicamento')+'. Últimas aplicaciones: '+(S.doses.slice(-4).map(function(x){return x.d+' '+x.site;}).join('; ')||'ninguna')+'.\n'+
    'Sueño: '+(lastSleep()?'anoche '+hm(lastSleep().min)+(lastSleep().q?', calidad '+lastSleep().q+'/5':''):'sin registro')+'; promedio 7 días '+(sleepAvg()?hm(sleepAvg()):'—')+'.\n'+
@@ -2568,14 +2582,14 @@ function vIA(){
    (llm?'':'<div class="alert">'+T('La IA de Moki estará disponible muy pronto.')+'</div>')+
    (llm&&AIQ?'<div class="qbar"><span>'+(AIQ.premium?'⭐ '+T('Premium activo'):AIQ.ok===false?pwText('budget'):Tf('Te quedan {0} de {1} consultas gratis hoy',[Math.max(0,AIQ.max-AIQ.usados),AIQ.max])+(AIQ.fotos&&AIQ.fotos.usados!=null?' · 📷 '+Math.max(0,AIQ.fotos.max-AIQ.fotos.usados)+'/'+AIQ.fotos.max+' '+T('fotos'):''))+'</span>'+(AIQ.premium?'':PBTN)+'</div>':'')+
    '<div class="msgs" id="msgs">'+(chat.length?'':'<div class="msg a greet">¡Hola, '+esc(S.name)+'! Puedo ayudarte con comidas, proteína, síntomas, hidratación o cómo vas con tu plan. ¿Qué necesitas?</div><div class="chips" style="margin-top:6px">'+SUGG.map(function(q){return '<button class="chip" data-q="'+esc(T(q))+'">'+esc(q)+'</button>';}).join('')+(VENTA?PLANQ:[]).map(function(x){return '<button class="chip pchip" data-kind="plan" data-q="'+esc(T(x[1]))+'">'+esc(T(x[0]))+' ⭐</button>';}).join('')+'</div>')+
-   chat.map(function(m,i){return '<div class="msg '+(m.role==='user'?'u':'a')+'"'+(i===chat.length-1&&m.role==='assistant'?' id="last"':'')+'>'+(m.role==='user'?esc(m.content):mdLite(m.content||'…'))+'</div>';}).join('')+
+   chat.map(function(m,i){return '<div class="msg '+(m.role==='user'?'u':'a')+'"'+(i===chat.length-1&&m.role==='assistant'?' id="last"':'')+'>'+(m.role==='user'?esc(m.content):mdLite(m.content||'…')+(m.content?'<button class="rep" data-rep="'+i+'" aria-label="'+T('Reportar esta respuesta')+'">'+T('Reportar')+'</button>':''))+'</div>';}).join('')+
    '<p class="mu center" style="font-size:11px">Moki no reemplaza a tu médico.</p></div>'+
    '<div class="composer"><form class="in" id="chatf"><input id="q" placeholder="Escríbele a Moki…" autocomplete="off"'+(llm&&!busy?'':' disabled')+'>'+(llm&&!busy?MIC('q','chatf'):'')+'<button type="submit"'+(llm&&!busy?'':' disabled')+'>↑</button></form></div>';
 }
 function ask(q,kind){
   if(!llm||busy||!q)return;
   if(kind==='plan'&&!(AIQ&&AIQ.premium)){paywall('premium');return;}
-  if(!S.iaOk){tmp.iaQ=[q,kind];modal='iaok';render();return;} // primero el aviso; la pregunta se envía al aceptar
+  if(!S.iaOk2){tmp.iaQ=[q,kind];modal='iaok';render();return;} // primero el aviso; la pregunta se envía al aceptar
   var pw='';
   busy=true;chat.push({role:'user',content:q});chat.push({role:'assistant',content:''});render();scrollChat();
   var msgs=chat.slice(0,-1).map(function(m,i){return{role:m.role,content:i===0?sys()+'\n\nDatos actuales del usuario:\n'+ctx()+'\n\nMensaje del usuario: '+m.content:m.content};});
@@ -2716,7 +2730,7 @@ function render(){
   if(!S.onb){ if(!tmp.name&&step===0&&tmp.w==null) startOnbSilent(); document.body.innerHTML=iosx(vOnb()+(modal?vModal():'')); rInit(); return; }
   document.body.innerHTML=iosx('<div class="wrap fade"><div class="langbar">'+langPill()+'</div>'+TABS[tab][1]()+'<div id="st-msg"></div></div>'+
    '<nav class="nav5" aria-label="'+T('Navegación')+'">'+NAV.map(function(x){return x?'<button data-tab="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"'+(x[0]===tab?' aria-current="page"':'')+'><span class="ni">'+ico({inicio:'Hoy',plan:'Plan',progreso:'Progreso',perfil:'Perfil'}[x[0]],24,'currentColor',x[0]===tab?'solid':'line')+'</span><span class="nl">'+T(x[2])+'</span></button>':'<button class="navadd" data-m="menu" aria-label="'+T('Registrar')+'">'+ico('Registrar',30,'#fff','line')+'</button>';}).join('')+'</nav>'+
-   '<button class="mokib" data-tab="ia" aria-label="'+T('Hablar con')+' Moki"><img src="'+(isFem()?MOCHI.faceF:MOCHI.face)+'" alt=""></button>'+(modal?vModal():'')+(toast?'<div class="toast" id="toast"><span>'+toast+'</span><button data-act="undo">'+T('Deshacer')+'</button></div>':''));
+   '<button class="mokib" data-tab="ia" aria-label="'+T('Hablar con')+' Moki"><img src="'+(isFem()?MOCHI.faceF:MOCHI.face)+'" alt=""></button>'+(modal?vModal():'')+(toast?'<div class="toast" id="toast"><span>'+toast+'</span>'+(toastNoUndo?'':'<button data-act="undo">'+T('Deshacer')+'</button>')+'</div>':''));
   [].forEach.call(document.querySelectorAll('nav,.mokib'),function(x){x.style.display=(modal||(tab==='ia'&&x.classList.contains('mokib')))?'none':'';});
   if(!$('rl'))RC=null;rInit();if($('cd')||$('fastc')) tick=setInterval(function(){var c=$('cd');if(c)c.textContent=countdown();var f=$('fastc');if(f&&S.fast)f.textContent=fastTxt();},1000);
 }
@@ -2741,6 +2755,11 @@ document.addEventListener('click',function(e){
   var b=e.target.closest('button,[data-tab],[data-m]');if(!b)return;
   var d=b.dataset;
   if(d.mic){voz(b);return;}
+  if(d.rep!=null){tmp.rep=d.rep==='foto'?{k:'foto',t:pend?JSON.stringify({n:pend.n,k:pend.k,p:pend.p,c:pend.c,f:pend.f}):''}:{k:'chat',t:(chat[+d.rep]||{}).content||''};tmp.repPrev=modal;modal='rep';render();return;}
+  if(d.repm){var R=tmp.rep||{};modal=tmp.repPrev||null;tmp.rep=null;
+    var dn=function(ok){toastNoUndo=true;toast=ok?T('Gracias. Revisaremos esta respuesta.'):T('No se pudo enviar el reporte. Inténtalo de nuevo.');clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},5000);render();};
+    if(!MS_AI){dn(false);return;}
+    fbTok().then(function(t){return fetch(MS_AI,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({reporte:{motivo:d.repm,tipo:R.k,texto:String(R.t||'').slice(0,4000)}})});}).then(function(r){dn(r.ok);}).catch(function(){dn(false);});return;}
   if(d.ob){obNav(+d.ob);return;}
   if(d.units){setUnits(d.units);return;}
   if(d.theme){S.theme=d.theme;save();render();return;}
@@ -2798,7 +2817,7 @@ document.addEventListener('click',function(e){
       fbAuth(a==='signup'?'signUp':'signInWithPassword',{email:em,password:pw,returnSecureToken:true}).then(function(){return a==='signup'?fbPush():fbPull(true);}).then(function(){modal=null;if(enGuardar&&!S.onb&&STEPS[step].q==='Guarda tu progreso')obNav(1,true);else render();aiStatus();});
     pr.catch(function(e){msg.textContent=auErr(e);});return;}
   if(a==='buy'){var pm=$('pw-msg');if(pm)pm.textContent=T('Muy pronto podrás suscribirte desde aquí. Te avisaremos cuando esté disponible.');return;}
-  if(a==='iaok'){S.iaOk=Date.now();save();modal=null;render();var pq=tmp.iaQ;tmp.iaQ=null;if(pq)ask(pq[0],pq[1]);return;}
+  if(a==='iaok'){S.iaOk2=Date.now();save();modal=null;render();var pq=tmp.iaQ;tmp.iaQ=null;if(pq)ask(pq[0],pq[1]);return;}
   if(a==='delacc'){var dm=$('del-msg'),wipe=function(){try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0;}).forEach(function(k){localStorage.removeItem(k);});}catch(e){}location.reload();};
     if(!AU){wipe();return;}
     var pw=($('del-p')||{}).value||'';if(!pw){dm.textContent=T('Escribe tu contraseña para confirmar.');return;}
