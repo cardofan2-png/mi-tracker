@@ -408,6 +408,11 @@ button.card{display:flex;width:100%;text-align:left;border:0;font:inherit;color:
 .rsteps{margin:0 0 4px;padding-left:22px}.rsteps li{margin:0 0 8px;line-height:1.45}
 </style>
 <style id="premium">
+.mrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--c2);color:var(--tx);border:0;border-radius:16px;padding:12px 14px;margin-bottom:8px;min-height:56px}
+.mrow .f{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.mrow .f b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .mu{font-size:12px}
+.mrow .mk{white-space:nowrap;font-variant-numeric:tabular-nums}
 .snap:not(.has){padding-top:0}
 .snap:not(.has) .snap-in::before{content:"";display:block;height:132px;margin:0 -18px 12px;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.18)),url(platos/D06.webp) center 58%/cover}
 .snap:not(.has) .snap-in>div:first-child{display:none}
@@ -950,6 +955,11 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 "Otro problema":["Other problem", "Outro problema"],
 "Gracias. Revisaremos esta respuesta.":["Thanks. We'll review this answer.", "Obrigado. Vamos revisar esta resposta."],
 "No se pudo enviar el reporte. Inténtalo de nuevo.":["The report couldn't be sent. Try again.", "Não foi possível enviar a denúncia. Tente de novo."],
+"Ver o corregir comidas de hoy ({0})":["View or fix today’s meals ({0})", "Ver ou corrigir refeições de hoje ({0})"],
+"Toca una comida para corregirla":["Tap a meal to fix it", "Toque uma refeição para corrigir"],
+"Editar comida":["Edit meal", "Editar refeição"],
+"Porción":["Portion", "Porção"],
+"Borrar comida":["Delete meal", "Apagar refeição"],
 "Para responderte, MokiFit envía a Anthropic (la empresa que creó la IA Claude) lo que escribes o la foto que tomas, junto con datos de tu perfil para personalizar la respuesta: sexo, edad, estatura, peso y meta, tu plan diario, tu tratamiento y últimas dosis, sueño, síntomas recientes y comidas de hoy. Solo se envía cuando tú haces una consulta y no se usa para publicidad.":["To answer you, MokiFit sends Anthropic (the company that created the Claude AI) what you type or the photo you take, along with profile data to personalize the answer: sex, age, height, weight and goal, your daily plan, your treatment and latest doses, sleep, recent symptoms and today’s meals. It’s only sent when you ask something and it’s not used for advertising.", "Para te responder, o MokiFit envia à Anthropic (a empresa que criou a IA Claude) o que você escreve ou a foto que tira, junto com dados do seu perfil para personalizar a resposta: sexo, idade, altura, peso e meta, seu plano diário, seu tratamento e últimas doses, sono, sintomas recentes e refeições de hoje. Só é enviado quando você faz uma consulta e não é usado para publicidade."],
 "Puedes leer los detalles en la política de privacidad.":["You can read the details in the privacy policy.", "Você pode ler os detalhes na política de privacidade."],
 "Política de privacidad":["Privacy policy", "Política de privacidade"],
@@ -1930,8 +1940,8 @@ function vInicio(){
     '<div class="hpill">'+(sk>0?'<span class="hsk" title="'+Tf('{0} días seguidos registrando',[sk])+'">'+ico('Calorías',20,'#ff8a5b','solid')+'<b>'+sk+'</b></span>':'')+'<button class="hav" data-tab="perfil" aria-label="'+T('Perfil')+'">'+mface(34)+'</button><button class="hmo" data-tab="perfil" aria-label="'+T('Ajustes')+'">⋮</button></div></div>'+alerts(1)+
    mokiCard(k,pr,P,cw,pct,lazy,sed,expW)+
    tiles([
-    tile(T('Calorías'),'<div class="tb">'+kf(k)+'</div><div class="tm">'+Tf('de {0} kcal',[kf(P.kcal)])+'</div><div class="bar tbar"><i style="width:'+Math.min(100,k/P.kcal*100)+'%;background:'+(k>P.kcal?'var(--bad)':'#5b3df5')+'"></i></div>','','data-m="meal"','',{f:k/P.kcal,c:'#5b3df5',lim:1,t:'+'+kf(k-P.kcal)+' kcal'}),
-    tile(T('Proteína'),ring(pr,P.prot,112,12,'#d9468f','<b class="rb">'+pr+' g</b><span class="rs">'+Tf('de {0}',[P.prot])+'</span>'),'','data-m="meal"','',{f:pr/P.prot,c:'#d9468f'}),
+    tile(T('Calorías'),'<div class="tb">'+kf(k)+'</div><div class="tm">'+Tf('de {0} kcal',[kf(P.kcal)])+'</div><div class="bar tbar"><i style="width:'+Math.min(100,k/P.kcal*100)+'%;background:'+(k>P.kcal?'var(--bad)':'#5b3df5')+'"></i></div>','','data-m="meals"','',{f:k/P.kcal,c:'#5b3df5',lim:1,t:'+'+kf(k-P.kcal)+' kcal'}),
+    tile(T('Proteína'),ring(pr,P.prot,112,12,'#d9468f','<b class="rb">'+pr+' g</b><span class="rs">'+Tf('de {0}',[P.prot])+'</span>'),'','data-m="meals"','',{f:pr/P.prot,c:'#d9468f'}),
     tile(T('Agua'),'<div class="tb">'+wl.toFixed(2).replace('.',',')+' L</div><div class="tm">'+Tf('de {0} L',[String(P.water).replace('.',',')])+'</div><div class="wave" style="height:'+Math.round(18+Math.min(1,wl/P.water)*22)+'%"></div><div class="tact">'+(wl?'<button class="tp" data-water="-250" aria-label="−250 ml">−</button>':'')+'<button class="tp" data-water="250">+250 ml</button></div>','linear-gradient(160deg,#1e6fd9,#1b3f9e)','','',{f:wl/P.water,c:'#2f80ed'}),
     fastTile(),
     sleepTile(),
@@ -2130,7 +2140,16 @@ function vModal(){
   if(m==='meal'&&pend) h=review();
   else if(m==='meal') h='<h3 style="margin-bottom:14px">Agregar comida</h3><div class="snap'+(phSt?' has'+(phSt.busy?' busy':''):'')+'"><img id="ai-prev" alt=""'+(phSt?' src="'+phSt.src+'"':'')+'><div class="snap-in"><div style="font-size:34px">📸</div><b>Toma una foto de tu comida</b><div class="mu">Moki calcula calorías, proteína, carbohidratos, grasas y fibra.</div></div><div class="row" style="margin-top:12px"><button class="btn sm f" data-act="aicam">📷 Tomar foto</button><button class="btn sec sm f" data-act="aigal">🖼️ Galería</button></div>'+(AIQ&&AIQ.premium?'':'<div class="mu" style="font-size:12px;margin-top:6px">📷 '+(AIQ&&AIQ.fotos&&AIQ.fotos.usados!=null?Tf('Te quedan {0} de {1} fotos gratis hoy',[Math.max(0,AIQ.fotos.max-AIQ.fotos.usados),AIQ.fotos.max]):Tf('{0} fotos gratis al día',[AIQ&&AIQ.fotos?AIQ.fotos.max:2]))+' · <button class="link2" type="button" data-m="premium" style="display:inline;padding:0">⭐ '+T('Más con Premium')+'</button></div>')+'</div><input type="file" id="ai-file" accept="image/*" capture="environment" style="display:none"><input type="file" id="ai-gal" accept="image/*" style="display:none"><button class="btn sec" data-act="bc" style="margin-bottom:8px">🏷️ Escanear código de barras</button><input type="file" id="bc-file" accept="image/*" capture="environment" style="display:none"><form id="bcf" class="row" style="display:none;margin-bottom:8px"><input class="f" id="bc-code" inputmode="numeric" placeholder="Código de barras"><button class="btn sm" type="submit">Buscar</button></form><div class="mu center" id="ai-msg" style="margin:6px 0">'+(phSt&&phSt.html||'')+'</div>'+
     field('O cuéntale a Moki qué comiste','<div class="row"><input class="f" id="f-n" placeholder="Ej: 3 huevos cocidos con aguacate">'+MIC('f-n','meal','ai-msg')+'</div>')+
-    '<details class="man"><summary>✏️ Prefiero poner los números yo</summary><div class="grid2" style="margin-top:10px">'+field('Calorías','<input id="f-k" type="number" inputmode="numeric">')+field('Proteína g','<input id="f-p" type="number" inputmode="numeric">')+field('Carbohidratos g','<input id="f-c" type="number" inputmode="numeric">')+field('Grasas g','<input id="f-f" type="number" inputmode="numeric">')+field('Fibra g','<input id="f-fi" type="number" inputmode="numeric">')+'</div></details><button class="btn" data-act="meal">Agregar</button>';
+    '<details class="man"><summary>✏️ Prefiero poner los números yo</summary><div class="grid2" style="margin-top:10px">'+field('Calorías','<input id="f-k" type="number" inputmode="numeric">')+field('Proteína g','<input id="f-p" type="number" inputmode="numeric">')+field('Carbohidratos g','<input id="f-c" type="number" inputmode="numeric">')+field('Grasas g','<input id="f-f" type="number" inputmode="numeric">')+field('Fibra g','<input id="f-fi" type="number" inputmode="numeric">')+'</div></details><button class="btn" data-act="meal">Agregar</button>'+(function(){var c=S.meals.filter(function(x){return x.d===t;}).length;return c?'<button class="link2" data-m="meals" style="margin-top:10px">'+Tf('Ver o corregir comidas de hoy ({0})',[c])+'</button>':'';})();
+  if(m==='meals'){var mt=S.meals.map(function(x,i){return [x,i];}).filter(function(z){return z[0].d===t;}),mk=mt.reduce(function(a,z){return a+(z[0].k||0);},0);
+    h='<h3 style="margin-bottom:4px">Comidas de hoy</h3><div class="mu" style="margin-bottom:12px">'+kf(mk)+' kcal · '+T('Toca una comida para corregirla')+'</div>'+
+    (mt.length?mt.map(function(z){var x=z[0];return '<button class="mrow" data-mi="'+z[1]+'"><span class="f"><b>'+esc(x.n)+'</b><span class="mu">'+(x.t||'')+' · P '+(x.p||0)+' g · C '+(x.c||0)+' g · G '+(x.f||0)+' g</span></span><b class="mk">'+kf(x.k||0)+' kcal</b></button>';}).join(''):'<div class="mu" style="margin:6px 0 14px">'+T('Sin registros aún.')+'</div>')+
+    '<button class="btn" data-m="meal" style="margin-top:12px">+ '+T('Agregar comida')+'</button>';}
+  if(m==='medit'){var x=S.meals[tmp.mi]||{},nv=function(id,v){return '<input id="'+id+'" type="number" inputmode="decimal" value="'+(v||0)+'">';};
+    h='<h3 style="margin-bottom:14px">Editar comida</h3>'+field('Nombre','<input id="f-n" value="'+esc(x.n||'')+'">')+
+    field('Porción','<div class="chips">'+[['0.5','×½'],['1.5','×1½'],['2','×2']].map(function(q){return '<button class="chip" data-mx="'+q[0]+'">'+q[1]+'</button>';}).join('')+'</div>')+
+    '<div class="grid2">'+field('Calorías',nv('f-k',x.k))+field('Proteína g',nv('f-p',x.p))+field('Carbohidratos g',nv('f-c',x.c))+field('Grasas g',nv('f-f',x.f))+field('Fibra g',nv('f-fi',x.fi))+field('Hora','<input id="f-t" type="time" value="'+(x.t||nowT())+'">')+'</div>'+
+    '<button class="btn" data-act="msave">Guardar</button><button class="btn sec" data-act="mdel" style="margin-top:10px">Borrar comida</button>';}
   if(m==='dose') h='<h3 style="margin-bottom:4px">Registrar aplicación</h3><div class="mu" style="margin-bottom:14px">'+(S.tr.med?esc(S.tr.med)+' '+esc(S.tr.mg)+(S.tr.mg?' mg':''):'Primero configura tu medicamento')+'</div>'+
     (S.tr.med?'<div class="grid2">'+field('Fecha','<input id="f-d" type="date" value="'+t+'">')+field('Hora','<input id="f-t" type="time" value="'+nowT()+'">')+'</div>'+field('Sitio · sugerido: '+nextSite(),'<div class="chips" id="f-s">'+SITES.map(function(s){return '<button class="chip'+(s===nextSite()?' on':'')+'" data-site="'+s+'">'+s+'</button>';}).join('')+'</div>')+'<button class="btn" data-act="dose">Registrar dosis</button>':'<button class="btn" data-m="tr">Configurar tratamiento</button>');
   if(m==='weight') h='<h3 style="margin-bottom:14px">Registrar peso</h3>'+wRuler(tmp.mw||curW())+field('Fecha','<input id="f-d" type="date" value="'+(tmp.md||t)+'">')+'<button class="btn" data-act="weight">Guardar</button>';
@@ -2784,6 +2803,8 @@ document.addEventListener('click',function(e){
   if(d.q){ask(d.q,d.kind);return;}
   if(d.lv){lvlRange=+d.lv;render();return;}
   if(d.del){S[d.del].splice(+d.i,1);save();return;}
+  if(d.mi!=null){tmp.mi=+d.mi;modal='medit';render();return;}
+  if(d.mx){var q=+d.mx;['f-k','f-p','f-c','f-f','f-fi'].forEach(function(id){var e=$(id);if(e)e.value=Math.round(num(e.value,0)*q);});return;}
   if(d.water){var t=today();S.water[t]=Math.max(0,(S.water[t]||0)+(+d.water));if(Health&&S.hc&&S.hc.on&&+d.water>0)Health.saveSample({dataType:'dietaryWater',value:+d.water/1000,unit:'liter'}).catch(function(){});if(d.close)modal=null;save();return;}
   if(d.sym){tmp.sym=tmp.sym||[];var j=tmp.sym.indexOf(d.sym);j>=0?tmp.sym.splice(j,1):tmp.sym.push(d.sym);b.classList.toggle('on');return;}
   if(d.sq){tmp.sq=+d.sq;[].forEach.call(document.querySelectorAll('[data-sq]'),function(x){x.classList.toggle('on',x===b);});return;}
@@ -2853,6 +2874,8 @@ document.addEventListener('click',function(e){
   if(a==='clearchat'){chat=[];try{localStorage.removeItem('mt-chat');}catch(e){}render();return;}
   if(a==='meal'){var n=$('f-n').value.trim(),k=Math.round(num($('f-k').value,0));if(!n)return;if(!k){b.disabled=true;quickAdd(n,$('ai-msg'),function(){modal=null;});return;}S.meals.push({d:today(),t:nowT(),n:n,k:k,p:Math.round(num($('f-p').value,0)),c:Math.round(num($('f-c').value,0)),f:Math.round(num($('f-f').value,0)),fi:Math.round(num(($('f-fi')||{}).value,0))});}
   else if(a==='dose'){var s=document.querySelector('[data-site].on');S.doses.push({d:$('f-d').value||today(),t:$('f-t').value||nowT(),site:s?s.dataset.site:'',med:S.tr.med,mg:S.tr.mg});S.doses.sort(function(x,y){return (x.d+x.t)<(y.d+y.t)?-1:1;});if(S.inv.n>0)S.inv.n--;if(S.tr.stage==='start')S.tr.stage='using';}
+  else if(a==='msave'){var me=S.meals[tmp.mi],mn=$('f-n').value.trim();if(!me||!mn)return;me.n=mn;me.k=Math.max(0,Math.round(num($('f-k').value,0)));['p','c','f','fi'].forEach(function(k){me[k]=Math.max(0,Math.round(num($('f-'+k).value,0)));});me.t=$('f-t').value||me.t;nextM='meals';}
+  else if(a==='mdel'){if(S.meals[tmp.mi])S.meals.splice(tmp.mi,1);nextM='meals';}
   else if(a==='weight'){var w=wVal();if(!w)return;var dd=$('f-d').value||today();S.weights=S.weights.filter(function(x){return x.d!==dd;});S.weights.push({d:dd,kg:w});}
   else if(a==='sym'){S.sym.push({d:today(),t:nowT(),s:(tmp.sym||[]).slice(),i:(tmp.sym||[]).length?+$('f-i').value:0,note:$('f-n').value.trim()});tmp.symShow=(tmp.sym||[]).filter(function(x){return SYMTIPS[x];});if(tmp.symShow.length)nextM='symtips';tmp.sym=[];}
   else if(a==='meas'){var me={d:$('f-d').value||today()},any=false;MEAS.forEach(function(m){var v=num($('ms-'+m[0]).value,NaN);if(v>0){me[m[0]]=U()?Math.round(v*2.54*10)/10:v;any=true;}});if(!any)return;S.meas=S.meas.filter(function(x){return x.d!==me.d;});S.meas.push(me);}

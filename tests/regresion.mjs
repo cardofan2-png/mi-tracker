@@ -151,6 +151,7 @@ marcas.push(
   ['Botones de acción en tarjetas: morado con texto blanco (contraste)', app, '.tp.tpa,.tn .tp.tpa{background:var(--p)!important;color:#fff!important}'],
   ['Barra de consultas legible en modo oscuro', app, 'background:var(--card);color:var(--tx);border:1px solid var(--ln);'],
   ['Tarjeta de foto con plato real arriba', app, 'url(platos/D06.webp) center 58%/cover'],
+  ['Comidas de hoy: ver, corregir cantidades, porción y borrar', app, "if(d.mi!=null){tmp.mi=+d.mi;modal='medit';render();return;}"],
   ['Tarjeta de dosis: «Toca para registrar» que cabe', app, "T('Toca para registrar'))+'</div><div class=\"tm\">'+esc(S.tr.med)"],
 );
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
