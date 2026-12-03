@@ -788,7 +788,7 @@ function isFem(){return (S.onb?S.prof.sex:(tmp&&tmp.sex))==='F';}
 // f = avance hacia la meta (0 = peso inicial, 1 = meta; negativo si subió). sex: 'M'|'F' para forzar (selector de sexo)
 // ancho del cuerpo de Moki según el avance (se adelgaza al bajar, se ensancha al ganar)
 // Moki no refleja el peso ni el cuerpo del usuario (evita estigma por peso): su cuerpo es siempre el mismo
-function catK(){return 1;}
+function catK(){return .86;}
 function cat(sz,s,mood,f,sex){
   if(f==null)f=(s||0)/4;var k=catK(f),h=mood&&MOCHI[mood]?MOCHI[mood]:MOCHI['l'+((s||0)+1)],fe=sex?sex==='F':isFem();
   return '<span class="mimg" style="width:'+sz+'px;height:'+sz+'px"><img src="'+MOCHI.body+'" alt="" style="transform:scaleX('+k.toFixed(3)+')"><img src="'+h+'" alt="Moki">'+(fe?'<img src="'+MOCHI.fem+'" alt="">':'')+'</span>';
