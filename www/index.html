@@ -294,10 +294,10 @@ button.card{display:flex;width:100%;text-align:left;border:0;font:inherit;color:
 /* tarjetas */
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
 .tile{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--ln);border-radius:26px;padding:16px;min-height:178px;color:var(--tx);cursor:default}
-.tile[style]{color:#fff}
+.tile[style*="background"]{color:#fff}
 .tile[data-m],.tile[data-tab]{cursor:pointer}
 .tile.wide{grid-column:1/-1;min-height:0}
-.tile[style]{border-color:transparent}
+.tile[style*="background"]{border-color:transparent}
 .tlh{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin-bottom:6px}
 .tb{font-size:34px;font-weight:800;line-height:1.05;margin-top:12px;letter-spacing:-.5px}
 .tm{font-size:13px;font-weight:600;opacity:.75;margin-top:5px}
@@ -326,14 +326,14 @@ button.card{display:flex;width:100%;text-align:left;border:0;font:inherit;color:
 .tb.tlow{margin-top:56px}
 .tpill{font-size:13px;font-weight:700;background:rgba(255,255,255,.2);border-radius:999px;padding:6px 12px}
 .tile.wide{min-height:0}
-.tile[style] svg circle[style]{stroke:rgba(255,255,255,.16)!important}
+.tile[style*="background"] svg circle[style]{stroke:rgba(255,255,255,.16)!important}
 .wsolo{margin-bottom:12px;min-height:200px}.wsolo .tb{font-size:44px}
 .tact{display:flex;justify-content:flex-end}
 .tp{font-size:14px;padding:8px 14px}
 .qk{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:center;justify-items:center;padding:14px}
 .qb{width:64px;height:64px;border-radius:50%;background:var(--c2);display:flex;align-items:center;justify-content:center;color:var(--tx)}
 .ie{display:inline-flex;vertical-align:-.22em;line-height:0;margin:0 .12em}.ie .ico{width:1.2em;height:1.2em}
-.btn .ie svg,.moki .ie svg,.ctile .ie svg,.tile[style] .ie svg,.chip.on .ie svg,.tp .ie svg,.toast .ie svg,.msg.u .ie svg{stroke:currentColor}.btn .ie svg g,.moki .ie svg g,.ctile .ie svg g,.tile[style] .ie svg g,.chip.on .ie svg g,.tp .ie svg g,.toast .ie svg g{fill:currentColor}
+.btn .ie svg,.moki .ie svg,.ctile .ie svg,.tile[style*="background"] .ie svg,.chip.on .ie svg,.tp .ie svg,.toast .ie svg,.msg.u .ie svg{stroke:currentColor}.btn .ie svg g,.moki .ie svg g,.ctile .ie svg g,.tile[style*="background"] .ie svg g,.chip.on .ie svg g,.tp .ie svg g,.toast .ie svg g{fill:currentColor}
 .btn.wb .ie svg,.btn.sec .ie svg{stroke:currentColor}
 .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
 .tool{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--card);border:1px solid var(--ln);border-radius:22px;padding:14px 4px;color:var(--tx);font-weight:700;font-size:11.5px;line-height:1.2;text-align:center;min-width:0}
@@ -392,7 +392,7 @@ button.card{display:flex;width:100%;text-align:left;border:0;font:inherit;color:
 .mnm{font-size:18px;font-weight:800;line-height:1.25;letter-spacing:-.2px}
 .mkc{font-size:14px}.mkc b{font-weight:800}
 .mmeta{font-size:12.5px;font-weight:600;color:var(--mu);display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
-.tile[style] .mmeta{color:rgba(255,255,255,.88)}
+.tile[style*="background"] .mmeta{color:rgba(255,255,255,.88)}
 .rmac{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 10px}
 .rmac div{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:8px 2px;text-align:center;min-width:0}
 .rmac b{font-size:16px;font-weight:800}.rmac small{font-size:11px;margin-left:2px;color:var(--mu)}.rmac span{display:block;font-size:11px;color:var(--mu);font-weight:600;overflow:hidden;text-overflow:ellipsis}
@@ -451,6 +451,16 @@ body{background:var(--bg)!important}
 .nav5 button{color:var(--mu)}
 .nav5 button.on{color:var(--tx);font-weight:600}.nav5 button.on .ni{background:var(--c2)}
 .nav5 .navadd{background:var(--p)!important;box-shadow:0 8px 20px rgba(91,61,245,.3)!important}
+/* Tarjetas con meta: se llenan de color desde abajo; «Meta ✓» al cumplir; color crítico solo si pasarse es malo (calorías) */
+.tile.tfl{position:relative;overflow:hidden;isolation:isolate}
+.tile.tfl::before{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--f);background:color-mix(in srgb,var(--fc) 16%,transparent);border-top:2px solid color-mix(in srgb,var(--fc) 45%,transparent);z-index:-1;transition:height .7s cubic-bezier(.2,.8,.2,1)}
+.tile.tfl[style*="--f:0%"]::before{border-top:0}
+.tile.tok::before{background:color-mix(in srgb,var(--fc) 22%,transparent)}
+.tile.tover::before{height:100%;background:color-mix(in srgb,var(--bad) 16%,transparent);border-top:0;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--bad) 55%,transparent)}
+.tile.tok::after,.tile.tover::after{content:attr(data-meta);position:absolute;right:10px;top:10px;font:600 12px/1 Inter,sans-serif;padding:6px 9px;border-radius:999px;background:var(--card);color:var(--tx);border:1px solid var(--ln);font-variant-numeric:tabular-nums}
+.tile.tover::after{background:var(--bad);color:#fff;border:0}
+.tile.tfl .wave{display:none}
+@media (prefers-reduced-motion:reduce){.tile.tfl::before{transition:none}}
 @media (prefers-reduced-motion:no-preference){.bar>i{animation:llena .8s .15s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}@keyframes llena{from{transform:scaleX(0)}}}
 </style>
 <style id="dk">
@@ -505,6 +515,7 @@ nav.nav5 button{color:#a7a3bf}nav.nav5 button.on{color:#fff}nav.nav5 button.on .
 .hero{background:var(--card)!important;color:var(--tx)!important;border:1px solid var(--ln)!important}
 .mguide{background:var(--c2);box-shadow:none}
 
+.tile.tfl::before{background:color-mix(in srgb,var(--fc) 26%,transparent)}.tile.tok::before{background:color-mix(in srgb,var(--fc) 34%,transparent)}.tile.tover::before{background:color-mix(in srgb,var(--bad) 26%,transparent)}
 /* premium · oscuro */
 :root{--bg:#14121f;--card:#1e1b2e;--c2:#262238;--pl:#262238;--tx:#f7f6fb;--mu:#a8a3bd;--ln:#2e2a42;--trk:#2c2840;--p:#8b78ff;--p2:#8b78ff;--grad:#8b78ff;--warm:#8b78ff}
 .tile.tn,.card.tn{--tk:color-mix(in srgb,var(--tc) 70%,white)}
@@ -1900,9 +1911,9 @@ function vInicio(){
     '<div class="hpill">'+(sk>0?'<span class="hsk" title="'+Tf('{0} días seguidos registrando',[sk])+'">'+ico('Calorías',20,'#ff8a5b','solid')+'<b>'+sk+'</b></span>':'')+'<button class="hav" data-tab="perfil" aria-label="'+T('Perfil')+'">'+mface(34)+'</button><button class="hmo" data-tab="perfil" aria-label="'+T('Ajustes')+'">⋮</button></div></div>'+alerts(1)+
    mokiCard(k,pr,P,cw,pct,lazy,sed,expW)+
    tiles([
-    tile(T('Calorías'),'<div class="tb">'+kf(k)+'</div><div class="tm">'+Tf('de {0} kcal',[kf(P.kcal)])+'</div><div class="bar tbar"><i style="width:'+Math.min(100,k/P.kcal*100)+'%;background:'+(k>P.kcal?'var(--bad)':'linear-gradient(90deg,#ff8a5b,#ffb26b)')+'"></i></div>','','data-m="meal"'),
-    tile(T('Proteína'),ring(pr,P.prot,112,12,'#a78bfa','<b class="rb">'+pr+' g</b><span class="rs">'+Tf('de {0}',[P.prot])+'</span>'),'','data-m="meal"'),
-    tile(T('Agua'),'<div class="tb">'+wl.toFixed(2).replace('.',',')+' L</div><div class="tm">'+Tf('de {0} L',[String(P.water).replace('.',',')])+'</div><div class="wave" style="height:'+Math.round(18+Math.min(1,wl/P.water)*22)+'%"></div><div class="tact">'+(wl?'<button class="tp" data-water="-250" aria-label="−250 ml">−</button>':'')+'<button class="tp" data-water="250">+250 ml</button></div>','linear-gradient(160deg,#1e6fd9,#1b3f9e)'),
+    tile(T('Calorías'),'<div class="tb">'+kf(k)+'</div><div class="tm">'+Tf('de {0} kcal',[kf(P.kcal)])+'</div><div class="bar tbar"><i style="width:'+Math.min(100,k/P.kcal*100)+'%;background:'+(k>P.kcal?'var(--bad)':'#5b3df5')+'"></i></div>','','data-m="meal"','',{f:k/P.kcal,c:'#5b3df5',lim:1,t:'+'+kf(k-P.kcal)+' kcal'}),
+    tile(T('Proteína'),ring(pr,P.prot,112,12,'#d9468f','<b class="rb">'+pr+' g</b><span class="rs">'+Tf('de {0}',[P.prot])+'</span>'),'','data-m="meal"','',{f:pr/P.prot,c:'#d9468f'}),
+    tile(T('Agua'),'<div class="tb">'+wl.toFixed(2).replace('.',',')+' L</div><div class="tm">'+Tf('de {0} L',[String(P.water).replace('.',',')])+'</div><div class="wave" style="height:'+Math.round(18+Math.min(1,wl/P.water)*22)+'%"></div><div class="tact">'+(wl?'<button class="tp" data-water="-250" aria-label="−250 ml">−</button>':'')+'<button class="tp" data-water="250">+250 ml</button></div>','linear-gradient(160deg,#1e6fd9,#1b3f9e)','','',{f:wl/P.water,c:'#2f80ed'}),
     fastTile(),
     sleepTile(),
     doseTile()
@@ -1928,7 +1939,12 @@ function mokiCard(k,pr,P,cw,pct,lazy,sed,expW){
 }
 // Tarjetas de color de Hoy (estilo «tarjetas»)
 function kf(v){return Math.round(v).toLocaleString(LOC());}
-function tile(title,body,bg,attr,cls){var tc=bg&&String(bg).match(/#[0-9a-f]{6}/i);return '<div class="tile'+(cls?' '+cls:'')+(tc?' tn':'')+'"'+(attr?' '+attr+' role="button" tabindex="0"':'')+(tc?' style="--tc:'+tc[0]+'"':bg?' style="background:'+bg+'"':'')+'><div class="tlh">'+title+'</div>'+body+'</div>';}
+// m = meta de la tarjeta {f: avance (1 = meta), c: color, lim: true si pasarse es malo (calorías), t: texto al pasarse}
+// la tarjeta se llena de color desde abajo; al cumplir muestra «Meta ✓»; si lim y se pasa, cambia a color crítico con el exceso
+function tile(title,body,bg,attr,cls,m){var tc=bg&&String(bg).match(/#[0-9a-f]{6}/i),f=m?Math.max(0,+m.f||0):0,ov=m&&m.lim&&f>1,ok=m&&!ov&&f>=1,st=[];
+  if(tc)st.push('--tc:'+tc[0]);else if(bg)st.push('background:'+bg);if(m)st.push('--f:'+Math.round(Math.min(1,f)*100)+'%','--fc:'+m.c);
+  return '<div class="tile'+(cls?' '+cls:'')+(tc?' tn':'')+(m?' tfl'+(ov?' tover':ok?' tok':''):'')+'"'+(attr?' '+attr+' role="button" tabindex="0"':'')+(st.length?' style="'+st.join(';')+'"':'')+
+    (ov?' data-meta="'+esc(m.t||'')+'"':ok?' data-meta="'+esc(T('Meta')+' ✓')+'"':'')+'><div class="tlh">'+title+'</div>'+body+'</div>';}
 function tiles(L){L=L.filter(Boolean);if(L.length%2)L[L.length-1]=L[L.length-1].replace('class="tile','class="tile wide');return '<div class="tiles">'+L.join('')+'</div>';}
 function hLeft(min){return min>=60?Math.round(min/60)+' h':Math.max(1,Math.round(min))+' min';}
 function hShort(ms){var d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return d?d+'d '+h+'h':h+'h '+m+'m';}
@@ -1938,9 +1954,9 @@ function fastTile(){var p=S.fastPlan||{h:0},g,el,left,lbl;
     g=p.h;if(st.eat)return tile(Tf('Ayuno {0}:{1}',[g,24-g]),'<div class="tb" style="font-size:24px;margin-top:40px">'+T('Ventana de comida abierta')+'</div><div class="tm">'+Tf('Cierra en {0}',[hm(st.left)])+'</div>','linear-gradient(160deg,#2a1f6b,#14123a)','data-tab="ayuno"');
     left=st.left/60;el=Math.max(0,g-left);lbl=Tf('faltan {0}',[hLeft(st.left)]);}
   var H=Math.floor(el),M=Math.floor((el-H)*60);
-  return tile(Tf('Ayuno {0}:{1}',[g,24-g]),ring(el,g,112,12,'#7dd3fc','<b class="rb">'+H+':'+pad(M)+'</b><span class="rs">'+lbl+'</span>'),'linear-gradient(160deg,#2a1f6b,#14123a)','data-tab="ayuno"');}
+  return tile(Tf('Ayuno {0}:{1}',[g,24-g]),ring(el,g,112,12,'#7dd3fc','<b class="rb">'+H+':'+pad(M)+'</b><span class="rs">'+lbl+'</span>'),'linear-gradient(160deg,#2a1f6b,#14123a)','data-tab="ayuno"','',{f:el/g,c:'#0ea5a4'});}
 function sleepTile(){var l=lastSleep(),g=Math.max(420,goalMin());
-  return tile(T('Sueño'),'<span class="tdeco" style="background:rgba(165,151,255,.25)">'+ico('Sueño',52,'#fde68a','solid')+'</span>'+(l?'<div class="tb tlow">'+hm(l.min)+'</div><div class="tm">'+Tf('Anoche · {0}% de tu meta',[Math.round(l.min/g*100)])+'</div>':'<div class="tb tlow" style="font-size:22px">'+T('¿Cómo dormiste?')+'</div><div class="tm">'+T('Toca para registrar')+'</div>'),'linear-gradient(160deg,#2c2386,#18144a)','data-m="sleep"');}
+  return tile(T('Sueño'),'<span class="tdeco" style="background:rgba(165,151,255,.25)">'+ico('Sueño',52,'#fde68a','solid')+'</span>'+(l?'<div class="tb tlow">'+hm(l.min)+'</div><div class="tm">'+Tf('Anoche · {0}% de tu meta',[Math.round(l.min/g*100)])+'</div>':'<div class="tb tlow" style="font-size:22px">'+T('¿Cómo dormiste?')+'</div><div class="tm">'+T('Toca para registrar')+'</div>'),'linear-gradient(160deg,#2c2386,#18144a)','data-m="sleep"','',l?{f:l.min/g,c:'#6366f1'}:null);}
 function doseTile(){var n=nextDoseAt();if(S.tr.stage==='none'||!S.tr.med)return'';var ms=n?n-new Date():0;
   return tile(T(n?'Próxima dosis':'Primera aplicación'),'<span class="tdeco" style="background:rgba(255,255,255,.14)"><span class="tdc">'+ico('Dosis',30,'#fff')+'</span></span><div class="tb tlow"'+(n?'':' style="font-size:22px"')+'>'+(n?(ms>0?hShort(ms):T('¡Hoy toca!')):T('Toca para registrar'))+'</div><div class="tm">'+esc(S.tr.med)+(S.tr.mg?' '+esc(S.tr.mg)+' mg':'')+'</div>','linear-gradient(160deg,#c45bb5,#8c3fa8)',n&&ms>0?'data-tab="tratamiento"':'data-m="dose"');}
 function weightTile(cw){var ws=sortedW().slice(-8),st=startW(),d=cw-st,sp='';
@@ -1950,7 +1966,7 @@ function weightTile(cw){var ws=sortedW().slice(-8),st=startW(),d=cw-st,sp='';
   return tile(T('Peso')+'<span class="tpill">'+(kM()?T('Referencia')+' '+fW(S.prof.target):T('Meta')+' '+fW(S.prof.target))+'</span>','<div class="tb">'+fW(cw)+'</div><div class="tm">'+(Math.abs(d)<0.05?T('Igual que al inicio'):Tf('{0} desde el inicio',[(d<0?'−':'+')+fW(Math.abs(d))]))+'</div>'+sp,'linear-gradient(135deg,#0f7a57,#16a37f)','data-tab="progreso"','wide wsolo');}
 function actTile(){var d=S.hc&&S.hc.on&&S.hc.day&&S.hc.day.date===today()?S.hc.day:{},st=d.steps||0,on=NATIVE&&S.hc&&S.hc.on;
   return tile(T('Actividad'),'<div class="row" style="gap:14px;margin-top:14px;flex-wrap:nowrap">'+ring(st,8000,76,9,'#a3e635',ico('Actividad',24,'#5b9bff'))+'<div style="min-width:0"><b style="font-size:22px">'+kf(st)+'</b><div class="tm" style="margin:0;white-space:nowrap">'+T('pasos')+'</div></div></div>'+
-   (NATIVE&&!on?'<button class="tp" data-act="hc" style="margin-top:12px;background:var(--p)">'+T('Conectar')+'</button>':on?'<button class="x" data-act="hcsync" aria-label="'+T('Sincronizar')+'" style="position:absolute;right:10px;top:12px">↻</button>':'<div class="tm" style="margin-top:10px;font-size:12px">'+T('Se llena con tu reloj en la app del teléfono.')+'</div>'));}
+   (NATIVE&&!on?'<button class="tp" data-act="hc" style="margin-top:12px;background:var(--p)">'+T('Conectar')+'</button>':on?'<button class="x" data-act="hcsync" aria-label="'+T('Sincronizar')+'" style="position:absolute;right:10px;top:12px">↻</button>':'<div class="tm" style="margin-top:10px;font-size:12px">'+T('Se llena con tu reloj en la app del teléfono.')+'</div>'),'','','',{f:st/8000,c:'#1e9e5a'});}
 function actCard(){
   if(!NATIVE)return'';
   if(!S.hc||!S.hc.on)return '<div class="card row"><span style="font-size:30px">⌚</span><div class="f"><b>Conecta tu reloj y tu báscula</b><div class="mu">Peso, pasos y calorías se llenan solos desde Health Connect.</div></div><button class="btn sm" data-act="hc">Conectar</button></div>';
