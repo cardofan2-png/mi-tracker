@@ -148,6 +148,9 @@ marcas.push(
   ['Google Play IA: el worker guarda los reportes', wk, "q.op === 'reportar'"],
   ['Aviso de IA con todos los datos que se envían y nuevo consentimiento', app, 'if(a===\'iaok\'){S.iaOk2='],
   ['La IA no recibe el nombre del usuario', app, "return 'Usuario: '+(S.prof.sex==='F'?'mujer':'hombre')"],
+  ['Botones de acción en tarjetas: morado con texto blanco (contraste)', app, '.tp.tpa,.tn .tp.tpa{background:var(--p)!important;color:#fff!important}'],
+  ['Barra de consultas legible en modo oscuro', app, 'background:var(--card);color:var(--tx);border:1px solid var(--ln);'],
+  ['Tarjeta de foto con plato real arriba', app, 'url(platos/D06.webp) center 58%/cover'],
   ['Tarjeta de dosis: «Toca para registrar» que cabe', app, "T('Toca para registrar'))+'</div><div class=\"tm\">'+esc(S.tr.med)"],
 );
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
