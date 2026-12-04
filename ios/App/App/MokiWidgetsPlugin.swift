@@ -73,16 +73,26 @@ final class RelojPuente: NSObject, WCSessionDelegate {
         WCSession.default.activate()
     }
 
+    /// Datos para el reloj. Sin bienvenida terminada van valores por defecto: el reloj muestra el agua y el botón igual
+    func contexto() -> String {
+        let ud = UserDefaults(suiteName: MokiWidgetsPlugin.group)
+        var d = (try? JSONSerialization.jsonObject(with: Data((ud?.string(forKey: "data") ?? "{}").utf8))) as? [String: Any] ?? [:]
+        d["pend"] = MokiWidgetsPlugin.pendHoy()
+        if d["d"] == nil { d["d"] = MokiWidgetsPlugin.hoy() }
+        if d["waterGoal"] == nil { d["waterGoal"] = 2000 }
+        if d["w1"] == nil { d["w1"] = 250 }
+        d["ts"] = Date().timeIntervalSince1970 // siempre distinto: el sistema no descarta un contexto repetido
+        let j = (try? JSONSerialization.data(withJSONObject: d)) ?? Data("{}".utf8)
+        return String(data: j, encoding: .utf8) ?? "{}"
+    }
+
     func enviar() {
         guard WCSession.isSupported() else { return }
         let w = WCSession.default
-        guard w.activationState == .activated, w.isPaired, w.isWatchAppInstalled,
-              let ud = UserDefaults(suiteName: MokiWidgetsPlugin.group) else { return }
-        var d = (try? JSONSerialization.jsonObject(with: Data((ud.string(forKey: "data") ?? "{}").utf8))) as? [String: Any] ?? [:]
-        d["pend"] = MokiWidgetsPlugin.pendHoy()
-        if let j = try? JSONSerialization.data(withJSONObject: d), let s = String(data: j, encoding: .utf8) {
-            try? w.updateApplicationContext(["data": s])
-        }
+        guard w.activationState == .activated else { activar(); return }
+        // reloj sin la app: al reinstalarla se vuelve a mandar la imagen de Moki
+        guard w.isPaired, w.isWatchAppInstalled else { UserDefaults.standard.removeObject(forKey: "mokiReloj"); return }
+        try? w.updateApplicationContext(["data": contexto()])
         // Moki: solo cuando la imagen cambió (o el reloj aún no la tiene)
         guard let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: MokiWidgetsPlugin.group) else { return }
         let f = dir.appendingPathComponent("moki.png")
@@ -102,6 +112,11 @@ final class RelojPuente: NSObject, WCSessionDelegate {
     func sessionDidBecomeInactive(_ s: WCSession) {}
     func sessionDidDeactivate(_ s: WCSession) { s.activate() } // cambió de reloj
     func sessionWatchStateDidChange(_ s: WCSession) { DispatchQueue.main.async { self.enviar() } } // recién instalada en el reloj
+    func sessionReachabilityDidChange(_ s: WCSession) { if s.isReachable { DispatchQueue.main.async { self.enviar() } } }
+    /// El reloj pide los datos al abrirse (despierta al iPhone en segundo plano) y los recibe en la respuesta
+    func session(_ s: WCSession, didReceiveMessage m: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+        DispatchQueue.main.async { replyHandler(["data": self.contexto()]); self.enviar() }
+    }
 
     func session(_ s: WCSession, didReceiveUserInfo info: [String: Any] = [:]) {
         guard let ml = (info["agua"] as? NSNumber)?.intValue, ml > 0, ml <= 5000 else { return }

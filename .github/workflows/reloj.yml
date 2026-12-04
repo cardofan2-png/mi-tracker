@@ -1,0 +1,280 @@
+# Prueba del Apple Watch sin Mac ni reloj físico.
+# Motivo: Apple rechazó la app con "the app did not load on Apple Watch after opening it on iPhone".
+# Qué hace:
+#   Trabajo "simulador": compila MokiWatch para watchOS Simulator (y, si se pide, el iPhone para iOS Simulator),
+#     crea un iPhone y un Apple Watch simulados, los empareja, instala, abre el iPhone y luego el reloj
+#     (el mismo orden que usa el revisor), comprueba que el proceso del reloj sigue vivo, busca reportes de
+#     cierre (.ips) y sube capturas y registros. Falla si la app del reloj se cae o no abre.
+#   Trabajo "dispositivo": compila MokiWatch para reloj real (generic/platform=watchOS) y revisa con lipo -info
+#     las arquitecturas del binario y las claves del Info.plist ya compilado.
+# Nada se firma con certificados ni se sube a TestFlight.
+name: Probar Apple Watch
+on:
+  workflow_dispatch:
+    inputs:
+      con_iphone:
+        description: 'Compilar también el iPhone para el simulador y abrirlo antes del reloj (más lento, ~10 min extra)'
+        type: boolean
+        default: true
+      espera:
+        description: 'Segundos que el reloj debe seguir abierto sin cerrarse'
+        default: '25'
+  push:
+    branches: ['reloj-*']
+
+concurrency:
+  group: reloj-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WATCH_ID: com.ricardo.mitracker.watchkitapp
+  PHONE_ID: com.ricardo.mitracker
+  PROJ: ios/App/App.xcodeproj
+  SCHEME_FILE: ios/App/App.xcodeproj/xcshareddata/xcschemes/MokiWatch.xcscheme
+
+jobs:
+  simulador:
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    env:
+      # En push no hay inputs: se usa el valor por defecto (con iPhone, 25 s)
+      CON_IPHONE: ${{ github.event_name == 'push' || inputs.con_iphone }}
+      ESPERA: ${{ inputs.espera || '25' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: '26' }
+
+      - name: Versión de Xcode y SDK disponibles
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -Ei 'watch|iphonesimulator' || true
+
+      # El repo no trae un esquema compartido para el reloj (solo "App"). Si no existe, se crea aquí
+      # para poder usar -destination. Propuesta: subir este mismo archivo al repo.
+      - name: Esquema MokiWatch (si falta)
+        run: |
+          if [ ! -f "$SCHEME_FILE" ]; then
+            mkdir -p "$(dirname "$SCHEME_FILE")"
+            cat > "$SCHEME_FILE" <<'XML'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <Scheme LastUpgradeVersion = "2600" version = "1.7">
+             <BuildAction parallelizeBuildables = "YES" buildImplicitDependencies = "YES">
+                <BuildActionEntries>
+                   <BuildActionEntry buildForTesting = "YES" buildForRunning = "YES" buildForProfiling = "YES" buildForArchiving = "YES" buildForAnalyzing = "YES">
+                      <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "B2C0FFEE0000000000000009" BuildableName = "MokiWatch.app" BlueprintName = "MokiWatch" ReferencedContainer = "container:App.xcodeproj"/>
+                   </BuildActionEntry>
+                </BuildActionEntries>
+             </BuildAction>
+             <LaunchAction buildConfiguration = "Debug" launchStyle = "0" useCustomWorkingDirectory = "NO" ignoresPersistentStateOnLaunch = "NO" debugDocumentVersioning = "YES" allowLocationSimulation = "YES">
+                <BuildableProductRunnable runnableDebuggingMode = "0">
+                   <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "B2C0FFEE0000000000000009" BuildableName = "MokiWatch.app" BlueprintName = "MokiWatch" ReferencedContainer = "container:App.xcodeproj"/>
+                </BuildableProductRunnable>
+             </LaunchAction>
+             <ArchiveAction buildConfiguration = "Release" revealArchiveInOrganizer = "YES"/>
+          </Scheme>
+          XML
+            echo "Esquema MokiWatch creado en el runner"
+          fi
+          xcodebuild -project "$PROJ" -list
+
+      # ---------- 1. Simuladores: el watchOS e iOS más recientes instalados ----------
+      - name: Runtime de watchOS (descargar si la imagen no lo trae)
+        run: |
+          xcrun simctl list runtimes
+          if ! xcrun simctl list -j runtimes | python3 -c 'import json,sys; r=json.load(sys.stdin)["runtimes"]; sys.exit(0 if any(x.get("isAvailable") and (x.get("platform") or x["name"]).startswith("watchOS") for x in r) else 1)'; then
+            echo "::warning::La imagen no trae runtime de watchOS: se descarga (5-15 min, varios GB)"
+            sudo xcodebuild -runFirstLaunch || true
+            xcodebuild -downloadPlatform watchOS
+            xcrun simctl list runtimes
+          fi
+
+      - name: Elegir runtimes y modelos (xcrun simctl list -j)
+        run: |
+          xcrun simctl list -j runtimes > "$RUNNER_TEMP/rt.json"
+          python3 - "$RUNNER_TEMP/rt.json" >> "$GITHUB_ENV" <<'PY'
+          import json, re, sys
+          rts = json.load(open(sys.argv[1]))["runtimes"]
+          def ver(r): return [int(x) for x in re.findall(r"\d+", r["version"])]
+          def mejor(plat):
+              c = [r for r in rts if r.get("isAvailable") and (r.get("platform") or r["name"]).startswith(plat)]
+              return max(c, key=ver) if c else None
+          def modelo(rt, familia, patron):
+              tipos = [t for t in rt.get("supportedDeviceTypes", []) if t.get("productFamily") == familia or familia in t["name"]]
+              if not tipos: return None
+              def clave(t):
+                  m = re.search(patron, t["name"]); mm = re.search(r"(\d+)mm", t["name"])
+                  return (int(m.group(1)) if m else 0, "Pro Max" not in t["name"], int(mm.group(1)) if mm else 0)
+              return max(tipos, key=clave)
+          w = mejor("watchOS"); p = mejor("iOS")
+          if not w: sys.exit("No hay runtime de watchOS disponible")
+          wt = modelo(w, "Apple Watch", r"Series (\d+)")
+          if not wt: sys.exit("El runtime de watchOS no lista modelos de Apple Watch")
+          print(f"WRT={w['identifier']}"); print(f"WTYPE={wt['identifier']}")
+          print(f"WDESC={w['name']} / {wt['name']}")
+          if p:
+              pt = modelo(p, "iPhone", r"iPhone (\d+)")
+              if pt:
+                  print(f"PRT={p['identifier']}"); print(f"PTYPE={pt['identifier']}")
+                  print(f"PDESC={p['name']} / {pt['name']}")
+          PY
+          cat "$GITHUB_ENV" | grep -E '^(W|P)(RT|TYPE|DESC)=' || true
+
+      - name: Crear, emparejar y arrancar iPhone + Apple Watch
+        run: |
+          set -eo pipefail
+          W=$(xcrun simctl create "Reloj CI" "$WTYPE" "$WRT")
+          echo "W=$W" >> "$GITHUB_ENV"; echo "Reloj: $WDESC ($W)"
+          if [ -n "$PRT" ]; then
+            P=$(xcrun simctl create "iPhone CI" "$PTYPE" "$PRT")
+            echo "P=$P" >> "$GITHUB_ENV"; echo "iPhone: $PDESC ($P)"
+            if PAR=$(xcrun simctl pair "$W" "$P" 2>&1); then
+              echo "✔ Emparejados: $PAR"; xcrun simctl pair_activate "$PAR" || true
+            else
+              echo "::warning::No se pudo emparejar ($PAR). Se prueba el reloj solo."
+            fi
+            xcrun simctl bootstatus "$P" -b
+          else
+            echo "::warning::No hay runtime de iOS: se prueba el reloj sin iPhone emparejado"
+          fi
+          xcrun simctl bootstatus "$W" -b
+          xcrun simctl list pairs || true
+
+      # ---------- 2. Compilar ----------
+      - name: Compilar MokiWatch para watchOS Simulator
+        run: |
+          set -eo pipefail
+          xcodebuild -project "$PROJ" -scheme MokiWatch -configuration Debug \
+            -destination 'generic/platform=watchOS Simulator' -derivedDataPath build-sim \
+            CODE_SIGNING_ALLOWED=NO build | tail -30
+          # Alternativa sin esquema: xcodebuild -project "$PROJ" -target MokiWatch -sdk watchsimulator SYMROOT=$PWD/build-sim/t build
+          APP=build-sim/Build/Products/Debug-watchsimulator/MokiWatch.app
+          test -d "$APP" || { echo "::error::No se generó MokiWatch.app"; exit 1; }
+          echo "WAPP=$APP" >> "$GITHUB_ENV"
+          lipo -info "$APP/MokiWatch"
+
+      - uses: actions/setup-node@v4
+        if: env.CON_IPHONE == 'true' && env.P != ''
+        with: { node-version: '22' }
+
+      - name: Compilar el iPhone (con el reloj adentro) para iOS Simulator
+        if: env.CON_IPHONE == 'true' && env.P != ''
+        run: |
+          set -eo pipefail
+          npm ci || npm install
+          cp node_modules/@capacitor/core/dist/capacitor.js www/
+          npx cap sync ios
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ios \
+            CODE_SIGNING_ALLOWED=NO build | tail -30
+          IAPP=build-ios/Build/Products/Debug-iphonesimulator/App.app
+          test -d "$IAPP" || { echo "::error::No se generó App.app"; exit 1; }
+          echo "IAPP=$IAPP" >> "$GITHUB_ENV"
+          # Se instala en el reloj la copia que va DENTRO del iPhone: es la que recibe el revisor
+          if [ -d "$IAPP/Watch/MokiWatch.app" ]; then
+            echo "WAPP=$IAPP/Watch/MokiWatch.app" >> "$GITHUB_ENV"; echo "✔ El iPhone incluye Watch/MokiWatch.app"
+          else
+            echo "::error::App.app no trae Watch/MokiWatch.app"; exit 1
+          fi
+
+      # ---------- 3. Instalar y abrir (iPhone primero, luego el reloj) ----------
+      - name: Instalar y abrir
+        run: |
+          set -eo pipefail
+          mkdir -p evidencias
+          touch "$RUNNER_TEMP/marca"   # para encontrar solo los reportes de cierre nuevos
+          # firma ad hoc: el simulador acepta apps sin equipo de desarrollo
+          codesign --force --deep --sign - --timestamp=none "$WAPP"
+          plutil -p "$WAPP/Info.plist" | grep -E 'CFBundleIdentifier|WKApplication|WKCompanion|WKRunsIndependently|MinimumOSVersion' | tee evidencias/info-reloj.txt
+          # registro del reloj en segundo plano
+          xcrun simctl spawn "$W" log stream --style compact --level debug \
+            --predicate 'process CONTAINS "MokiWatch" OR subsystem CONTAINS "WatchConnectivity"' > evidencias/log-reloj.txt 2>&1 &
+          echo $! > "$RUNNER_TEMP/logpid"
+          if [ -n "$IAPP" ] && [ -n "$P" ]; then
+            codesign --force --deep --sign - --timestamp=none "$IAPP"
+            xcrun simctl install "$P" "$IAPP"
+            xcrun simctl launch "$P" "$PHONE_ID" | tee evidencias/lanzar-iphone.txt
+            sleep 12
+            xcrun simctl io "$P" screenshot evidencias/iphone.png || true
+          fi
+          xcrun simctl install "$W" "$WAPP"
+          xcrun simctl listapps "$W" > "$RUNNER_TEMP/apps.txt"; grep -q "$WATCH_ID" "$RUNNER_TEMP/apps.txt" || { echo "::error::La app no quedó instalada en el reloj"; exit 1; }
+          OUT=$(xcrun simctl launch "$W" "$WATCH_ID" 2>&1) || { echo "$OUT"; echo "::error::El reloj no pudo abrir la app"; exit 1; }
+          echo "$OUT" | tee evidencias/lanzar-reloj.txt
+          PID=$(echo "$OUT" | awk -F': ' '{print $NF}' | tr -dc '0-9')
+          echo "PID=$PID" >> "$GITHUB_ENV"
+          sleep 3
+          xcrun simctl io "$W" screenshot evidencias/reloj-3s.png
+
+      # ---------- 4. ¿Sigue viva? ----------
+      - name: Comprobar que la app del reloj no se cae
+        run: |
+          set -o pipefail
+          FALLA=0
+          sleep "$ESPERA"
+          xcrun simctl io "$W" screenshot "evidencias/reloj-${ESPERA}s.png" || true
+          # Los procesos del simulador son procesos del Mac: kill -0 dice si sigue vivo
+          if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
+            echo "✔ Proceso $PID vivo tras $ESPERA s"
+          else
+            echo "::error::La app del reloj ya no está corriendo (PID $PID)"; FALLA=1
+          fi
+          xcrun simctl spawn "$W" launchctl list | grep -i "$WATCH_ID" | tee -a evidencias/launchctl.txt || true
+          # Segunda apertura en frío (cerrar y abrir otra vez)
+          xcrun simctl terminate "$W" "$WATCH_ID" || true
+          sleep 2
+          OUT2=$(xcrun simctl launch "$W" "$WATCH_ID" 2>&1) || { echo "::error::Falló la segunda apertura: $OUT2"; FALLA=1; }
+          PID2=$(echo "$OUT2" | awk -F': ' '{print $NF}' | tr -dc '0-9')
+          sleep 10
+          if [ -n "$PID2" ] && kill -0 "$PID2" 2>/dev/null; then echo "✔ Segunda apertura viva ($PID2)"; else echo "::error::Se cayó en la segunda apertura"; FALLA=1; fi
+          xcrun simctl io "$W" screenshot evidencias/reloj-reapertura.png || true
+          # Reportes de cierre nuevos (.ips/.crash) del Mac y del simulador
+          find ~/Library/Logs/DiagnosticReports "$HOME/Library/Developer/CoreSimulator/Devices/$W/data/Library/Logs" \
+            -newer "$RUNNER_TEMP/marca" \( -iname '*MokiWatch*' -o -iname '*watchkitapp*' \) 2>/dev/null > "$RUNNER_TEMP/crash.txt" || true
+          if [ -s "$RUNNER_TEMP/crash.txt" ]; then
+            echo "::error::Hay reportes de cierre de la app del reloj:"; cat "$RUNNER_TEMP/crash.txt"
+            mkdir -p evidencias/crash; xargs -I{} cp {} evidencias/crash/ < "$RUNNER_TEMP/crash.txt"
+            head -80 "$(head -1 "$RUNNER_TEMP/crash.txt")"; FALLA=1
+          else
+            echo "✔ Sin reportes de cierre"
+          fi
+          kill "$(cat "$RUNNER_TEMP/logpid")" 2>/dev/null || true
+          grep -Ei 'crash|fatal|terminat|exception' evidencias/log-reloj.txt | head -40 || true
+          exit $FALLA
+
+      - name: Subir capturas y registros
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reloj-simulador-${{ github.run_number }}
+          path: evidencias/
+          if-no-files-found: warn
+
+  dispositivo:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: '26' }
+      - name: Compilar MokiWatch para Apple Watch real y revisar arquitecturas
+        run: |
+          set -eo pipefail
+          # Sin esquema compartido se compila por target (para reloj real basta con -sdk watchos)
+          xcodebuild -project "$PROJ" -target MokiWatch -configuration Release -sdk watchos \
+            SYMROOT="$PWD/build-dev" CODE_SIGNING_ALLOWED=NO build | tail -30
+          # Con el esquema subido al repo, lo equivalente es:
+          #   xcodebuild -project "$PROJ" -scheme MokiWatch -configuration Release -destination 'generic/platform=watchOS' -derivedDataPath build-dev build
+          APP=build-dev/Release-watchos/MokiWatch.app
+          test -f "$APP/MokiWatch" || { echo "::error::No se generó el binario del reloj"; exit 1; }
+          INFO=$(lipo -info "$APP/MokiWatch"); echo "$INFO"
+          echo "$INFO" | grep -q arm64_32 || { echo "::error::Falta la arquitectura arm64_32 (Series 4 a 8, SE)"; exit 1; }
+          echo "$INFO" | grep -Eq '(^| )arm64( |$)' && echo "✔ Incluye arm64" || echo "::warning::El binario no trae arm64 (relojes recientes con watchOS 26): revisar ARCHS"
+          vtool -show-build "$APP/MokiWatch" | grep -E 'platform|minos|sdk' | sort -u || true
+          PL="$APP/Info.plist"
+          plutil -p "$PL"
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PL")" = "$WATCH_ID" ] || { echo "::error::CFBundleIdentifier distinto de $WATCH_ID"; exit 1; }
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :WKApplication' "$PL")" = "true" ] || { echo "::error::Falta WKApplication=true"; exit 1; }
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :WKCompanionAppBundleIdentifier' "$PL")" = "$PHONE_ID" ] || { echo "::error::WKCompanionAppBundleIdentifier no apunta a $PHONE_ID"; exit 1; }
+          echo "✔ Binario y Info.plist del reloj correctos"

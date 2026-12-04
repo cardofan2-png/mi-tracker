@@ -19,19 +19,22 @@ struct Vista: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 4) {
-                Image(uiImage: m.moki ?? UIImage(named: "moki") ?? UIImage())
-                    .resizable().scaledToFit().frame(width: 64, height: 64)
-                if !m.listo {
-                    Text("MokiFit").font(.title3.bold()).foregroundStyle(naranja)
-                    Text(m.tx("Abre MokiFit en el iPhone para empezar", "Open MokiFit on your iPhone to get started", "Abra o MokiFit no iPhone para começar"))
-                        .font(.footnote).foregroundStyle(lila).multilineTextAlignment(.center)
-                } else {
+                Group { if let i = m.moki { Image(uiImage: i).resizable() } else { Image("moki").resizable() } }
+                    .scaledToFit().frame(width: 64, height: 64)
+                if m.listo {
                     Text(m.num(abs(m.quedan))).font(.system(size: 34, weight: .bold, design: .rounded))
                     Text(m.etiquetaKcal).font(.footnote).foregroundStyle(lila)
-                    Text("\(m.t("agua", m.tx("Agua", "Water", "Água")))  \(m.litros(m.agua)) / \(m.litros(m.metaAgua)) L")
-                        .font(.body.bold()).padding(.top, 6)
-                    Button("+\(m.vaso) ml") { m.sumarAgua() }
-                        .buttonStyle(.borderedProminent).tint(morado).padding(.top, 4)
+                } else {
+                    Text("MokiFit").font(.title3.bold()).foregroundStyle(naranja)
+                }
+                // el agua funciona siempre, aunque el iPhone no haya mandado datos ni se haya hecho la bienvenida
+                Text("\(m.t("agua", m.tx("Agua", "Water", "Água")))  \(m.litros(m.agua)) / \(m.litros(m.metaAgua)) L")
+                    .font(.body.bold()).padding(.top, 6)
+                Button("+\(m.vaso) ml") { m.sumarAgua() }
+                    .buttonStyle(.borderedProminent).tint(morado).padding(.top, 4)
+                if !m.listo {
+                    Text(m.tx("Completa tu perfil en el iPhone para ver tus calorías", "Finish your profile on your iPhone to see your calories", "Complete seu perfil no iPhone para ver suas calorias"))
+                        .font(.caption2).foregroundStyle(lila).multilineTextAlignment(.center).padding(.top, 6)
                 }
             }
         }
@@ -94,6 +97,18 @@ final class Modelo: NSObject, ObservableObject, WCSessionDelegate {
     // ---------- Conexión con el iPhone ----------
     func session(_ s: WCSession, activationDidCompleteWith st: WCSessionActivationState, error: Error?) {
         if let c = s.receivedApplicationContext["data"] as? String { DispatchQueue.main.async { self.nuevo(c) } }
+        // pide datos frescos al iPhone (si está a mano); la respuesta trae el mismo JSON que el contexto
+        guard st == .activated, s.isReachable else { return }
+        s.sendMessage(["pedir": 1], replyHandler: { r in
+            if let c = r["data"] as? String { DispatchQueue.main.async { self.nuevo(c) } }
+        }, errorHandler: nil)
+    }
+
+    func sessionReachabilityDidChange(_ s: WCSession) {
+        guard s.isReachable, d["onb"] == nil else { return } // aún sin datos: se piden apenas el iPhone esté a mano
+        s.sendMessage(["pedir": 1], replyHandler: { r in
+            if let c = r["data"] as? String { DispatchQueue.main.async { self.nuevo(c) } }
+        }, errorHandler: nil)
     }
 
     func session(_ s: WCSession, didReceiveApplicationContext ctx: [String: Any]) {
