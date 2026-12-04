@@ -5,7 +5,7 @@ on:
     paths: ['scripts/platos.py', 'scripts/fotos_worker.js', 'www/recetas.json', '.github/workflows/platos.yml']
   workflow_dispatch:
   schedule:
-    - cron: '17 5 * * *'  # 00:17 en Colombia, justo después de que Cloudflare renueva el cupo gratis
+    - cron: '17 5 * * *'  # 00:17 en Colombia (desde el 3-dic-2026 la cuenta tiene Workers Paid: sin tope diario)
 permissions:
   contents: write
   actions: write
