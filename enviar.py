@@ -37,11 +37,14 @@ except Exception as e: print('sin URL de privacidad registrada:', e)
 print('PRIVACIDAD', priv, urllib.request.urlopen(priv).status)
 rd = api('GET', f'/v1/appStoreVersions/{vid}/appStoreReviewDetail')['data']
 a = rd['attributes']; print('CUENTA DEMO', 'sí' if a.get('demoAccountName') else 'NO', '· requerida:', a.get('demoAccountRequired'))
-nota = ("Thank you for the review. Changes in this build:\n"
- "1) Guidelines 2.1 / 3.1.1: the Premium screen and the 'Subscribe' button were removed. This version has no in-app purchases or subscriptions; every feature shown is free.\n"
- "2) Guideline 5.1.2(i): before any data is sent to the AI assistant, the app shows a notice explaining that the user's message or photo and a summary of their plan are sent to Anthropic (Claude AI) and asks for explicit permission ('I agree, use the AI'). Nothing is sent if the user declines. Privacy policy: " + priv + "\n"
- "3) Account deletion is available in Profile > Delete my account.\n\n" + (a.get('notes') or ''))[:3900]
+nota = ("Thank you for the review. This build fixes Guideline 2.1(a) (the app did not load on Apple Watch after opening it on iPhone):\n"
+ "1) The Apple Watch app now shows useful content immediately on first launch, with no account and even before the short welcome on iPhone is completed: Moki, today's water intake and a button to add water (+250 ml). Calories appear after completing the welcome on iPhone (no sign-up required).\n"
+ "2) When it opens, the watch app requests the data from the iPhone through WatchConnectivity, and the iPhone also sends it whenever the watch becomes reachable or the watch app is installed.\n"
+ "3) Verified with a clean install launching the iPhone app and then the paired Apple Watch app; the watch binary includes arm64 and arm64_32. If the watch app is not installed automatically, it can be installed from the Watch app on iPhone > Available Apps.\n"
+ "Previous fixes remain: no in-app purchases or subscriptions (every feature is free); explicit consent before any data is sent to the AI assistant (privacy policy: " + priv + "); account deletion in Profile > Delete my account.")[:3900]
 api('PATCH', f'/v1/appStoreReviewDetails/{rd["id"]}', {'data': {'type': 'appStoreReviewDetails', 'id': rd['id'], 'attributes': {'notes': nota}}})
+print('NOTA PARA EL REVISOR:\n' + nota)
+if os.environ.get('ENVIAR') != 'si': raise SystemExit(0)  # solo preparar: se envía cuando Ricardo dé el visto bueno
 # 3b) capturas del Apple Watch (obligatorias porque la compilación incluye la app del reloj)
 import glob, hashlib, struct
 TIPOS = {(422, 514): 'APP_WATCH_ULTRA', (410, 502): 'APP_WATCH_ULTRA', (416, 496): 'APP_WATCH_SERIES_10', (396, 484): 'APP_WATCH_SERIES_7', (368, 448): 'APP_WATCH_SERIES_4'}
