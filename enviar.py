@@ -22,8 +22,10 @@ else: raise SystemExit('La compilación no terminó de procesarse')
 b = bs['data'][0]; ver = bs['included'][0]['attributes']['version']
 print('BUILD', BUILD, 'versión', ver, 'cifrado', b['attributes'].get('usesNonExemptEncryption'))
 # 2) versión editable (la rechazada) → número de versión y compilación nuevos
-v = [x for x in api('GET', f'/v1/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=5')['data']
-     if x['attributes']['appStoreState'] in ('REJECTED', 'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'METADATA_REJECTED')][0]
+vs = api('GET', f'/v1/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=5')['data']
+print('VERSIONES', [(x['attributes']['versionString'], x['attributes']['appStoreState']) for x in vs])
+v = [x for x in vs
+     if x['attributes']['appStoreState'] in ('REJECTED', 'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'METADATA_REJECTED', 'READY_FOR_REVIEW', 'INVALID_BINARY')][0]
 vid = v['id']; print('VERSION', v['attributes']['versionString'], '→', ver)
 if v['attributes']['versionString'] != ver:
     api('PATCH', f'/v1/appStoreVersions/{vid}', {'data': {'type': 'appStoreVersions', 'id': vid, 'attributes': {'versionString': ver}}})
