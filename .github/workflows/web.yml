@@ -13,10 +13,14 @@ jobs:
         with: { fetch-depth: 0 }
       # Versión visible igual en Android, iPhone y web: se cuenta por commits
       - run: echo "VER=$(( $(git rev-list --count HEAD) - 40 ))" >> "$GITHUB_ENV"
-      # La misma app, para abrirla en Chrome: https://cardofan2-png.github.io/mi-tracker/
+      # La misma app, para abrirla en Chrome: https://mokifit.com/app/
       - run: sed -i "s/__VERSION__/1.${{ env.VER }}-web/g" www/index.html
+      # mokifit.com: inicio de DCMP/MokiFit en la raíz, la app en /app/ y las páginas legales también en la raíz
       - run: |
-          cd www
+          mkdir pub && cp -r www pub/app && cp -r sitio/. pub/
+          cp www/privacidad.html www/privacypolicy.html www/eliminar-cuenta.html pub/
+          echo mokifit.com > pub/CNAME
+          cd pub
           git init -q -b gh-pages
           git add -A
           git -c user.name=github-actions -c user.email=actions@github.com commit -qm "web ${{ github.sha }}"

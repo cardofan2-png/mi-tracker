@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MokiFit · Calorías, peso y tratamiento GLP-1</title>
+<meta name="description" content="MokiFit es una app para registrar comidas con foto o voz, peso, agua, sueño, ayuno y tu tratamiento GLP-1, con Moki, tu gato que mejora contigo. Un producto de DCMP Desing Consultora y Promotora de Proyectos S.A.S.">
+<link rel="icon" href="icono.png"><link rel="apple-touch-icon" href="icono.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#faf7f2;--card:#fff;--tx:#1f1b2e;--mu:#615b6d;--ln:#e7e0d6;--p:#5b3df5;--o:#FF8A5B}
+*{box-sizing:border-box}
+body{margin:0;font:400 16px/1.6 Inter,system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+a{color:var(--p)}
+.w{max-width:960px;margin:0 auto;padding:0 20px}
+header{padding:20px 0}header .w{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font:700 22px 'Plus Jakarta Sans',sans-serif;text-decoration:none;color:var(--tx)}.logo span{color:var(--o)}
+nav a{margin-left:16px;font-weight:600;text-decoration:none;color:var(--mu)}
+.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:32px;align-items:center;padding:40px 0 56px}
+h1{font:700 clamp(32px,5vw,48px)/1.1 'Plus Jakarta Sans',sans-serif;margin:0 0 16px}
+.lead{font-size:18px;color:var(--mu);margin:0 0 24px}
+.btn{display:inline-block;background:var(--p);color:#fff;font-weight:600;padding:14px 22px;border-radius:14px;text-decoration:none;margin:0 10px 10px 0}
+.btn.sec{background:var(--card);color:var(--tx);border:1px solid var(--ln)}
+.moki{width:100%;max-width:340px;justify-self:center;border-radius:32px;background:#ece6ff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:56px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:20px;padding:20px}
+.card b{display:block;font-size:17px;margin-bottom:6px}.card p{margin:0;color:var(--mu);font-size:15px}
+.firma{text-align:center;font:700 24px 'Plus Jakarta Sans',sans-serif;margin:0 0 56px}
+.legal{font-size:14px;color:var(--mu);background:var(--card);border:1px solid var(--ln);border-radius:20px;padding:20px;margin-bottom:24px}
+footer{border-top:1px solid var(--ln);padding:24px 0 40px;font-size:14px;color:var(--mu)}
+footer a{margin-right:16px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.grid{grid-template-columns:1fr}nav{display:none}}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="/">Moki<span>Fit</span></a>
+  <nav><a href="#funciones">Funciones</a><a href="#empresa">Empresa</a><a href="privacidad.html">Privacidad</a></nav>
+</div></header>
+
+<main class="w">
+  <section class="hero">
+    <div>
+      <h1>Tu día, tu peso y tu tratamiento GLP-1 en un solo lugar</h1>
+      <p class="lead">Registra tus comidas con una foto o con tu voz, lleva tu peso, agua, sueño y ayuno, y recuerda cada dosis. Moki, tu gato, se anima contigo cuando cumples tus hábitos.</p>
+      <a class="btn" href="app/">Abrir MokiFit en el navegador</a>
+      <a class="btn sec" href="https://testflight.apple.com/join/429aFYD9">Probar en iPhone</a>
+    </div>
+    <img class="moki" src="moki.png" alt="Moki, la mascota de MokiFit">
+  </section>
+
+  <section id="funciones" class="grid">
+    <div class="card"><b>Comidas con foto o voz</b><p>Moki estima calorías, proteína, carbohidratos, grasas y fibra. Tú corriges las cantidades cuando quieras.</p></div>
+    <div class="card"><b>Tratamiento GLP-1</b><p>Registro de cada aplicación, sitio sugerido, recordatorios y nivel estimado del medicamento.</p></div>
+    <div class="card"><b>Peso y progreso</b><p>Gráfica hacia tu meta, IMC, medidas y fotos de progreso. Se conecta con Health Connect y Apple Salud.</p></div>
+    <div class="card"><b>Agua, sueño y ayuno</b><p>Tarjetas que se llenan de color hasta tu meta diaria.</p></div>
+    <div class="card"><b>Moki, tu asistente</b><p>Resuelve dudas de alimentación y hábitos con IA. No reemplaza a tu médico.</p></div>
+    <div class="card"><b>Tus datos son tuyos</b><p>No vendemos datos ni mostramos publicidad. Puedes borrar tu cuenta cuando quieras.</p></div>
+  </section>
+
+  <p class="firma">Moki mejora contigo.</p>
+
+  <section id="empresa" class="legal">
+    <b style="color:var(--tx)">Quién desarrolla MokiFit</b><br>
+    MokiFit es un producto de <b style="color:var(--tx)">DCMP DESING CONSULTORA Y PROMOTORA DE PROYECTOS S.A.S.</b>, NIT 901.289.268-6, Medellín, Antioquia, Colombia.<br>
+    Contacto: <a href="mailto:cardofan2@gmail.com">cardofan2@gmail.com</a> · +57 317 743 5082<br><br>
+    MokiFit es una herramienta de bienestar. No diagnostica, trata, cura ni previene ninguna enfermedad. Consulta siempre a tu médico antes de cambiar tu tratamiento o tu alimentación.
+  </section>
+</main>
+
+<footer><div class="w">
+  <a href="privacidad.html">Política de privacidad</a><a href="eliminar-cuenta.html">Eliminar cuenta</a><a href="app/">App web</a>
+  <div style="margin-top:10px">© 2026 DCMP DESING CONSULTORA Y PROMOTORA DE PROYECTOS S.A.S.</div>
+</div></footer>
+</body>
+</html>
