@@ -29,11 +29,15 @@ if v['attributes']['versionString'] != ver:
     api('PATCH', f'/v1/appStoreVersions/{vid}', {'data': {'type': 'appStoreVersions', 'id': vid, 'attributes': {'versionString': ver}}})
 api('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': b['id']}})
 # 3) nota para los revisores
-priv = 'https://cardofan2-png.github.io/mi-tracker/privacidad.html'
-try:
-    ai = api('GET', f'/v1/apps/{aid}/appInfos')['data'][0]['id']
-    priv = next(l['attributes']['privacyPolicyUrl'] for l in api('GET', f'/v1/appInfos/{ai}/appInfoLocalizations')['data'] if l['attributes'].get('privacyPolicyUrl')) or priv
-except Exception as e: print('sin URL de privacidad registrada:', e)
+priv = 'https://mokifit.com/privacidad.html'
+assert urllib.request.urlopen(priv).status == 200
+ai = [x for x in api('GET', f'/v1/apps/{aid}/appInfos')['data'] if x['attributes'].get('appStoreState') != 'READY_FOR_SALE'][0]['id']
+for l in api('GET', f'/v1/appInfos/{ai}/appInfoLocalizations')['data']:
+    if l['attributes'].get('privacyPolicyUrl') != priv:
+        try:
+            api('PATCH', f'/v1/appInfoLocalizations/{l["id"]}', {'data': {'type': 'appInfoLocalizations', 'id': l['id'], 'attributes': {'privacyPolicyUrl': priv}}})
+            print('PRIVACIDAD actualizada en', l['attributes']['locale'])
+        except Exception: print('PRIVACIDAD: no se pudo cambiar en', l['attributes']['locale'])
 print('PRIVACIDAD', priv, urllib.request.urlopen(priv).status)
 rd = api('GET', f'/v1/appStoreVersions/{vid}/appStoreReviewDetail')['data']
 a = rd['attributes']; print('CUENTA DEMO', 'sí' if a.get('demoAccountName') else 'NO', '· requerida:', a.get('demoAccountRequired'))
@@ -100,3 +104,18 @@ else: raise SystemExit('Apple aún no acepta el envío')
 for s in api('GET', f'/v1/reviewSubmissions?filter[app]={aid}&limit=3')['data']:
     print('REVISION', s['attributes']['state'], s['attributes'].get('submittedDate'))
 print('ESTADO', api('GET', f'/v1/appStoreVersions/{vid}')['data']['attributes']['appStoreState'])
+
+# 5) TestFlight: la misma compilación al grupo externo (con notas de qué probar) y a revisión beta
+QUE = {'es-MX': 'Nuevo ícono de MokiFit. El Apple Watch ahora muestra el agua y el botón para sumarla desde el primer momento. Edición de comidas ya registradas, fotos HD de los platos y vista de escritorio en la web. Prueba registrar comidas (foto, texto o voz), agua, peso y dosis, y cuéntanos cualquier error.',
+       'en-US': 'New MokiFit icon. The Apple Watch app now shows water and the add-water button right away. Edit logged meals, HD meal photos and a desktop layout on the web. Try logging meals (photo, text or voice), water, weight and doses, and tell us about any bug.'}
+locs = {x['attributes']['locale']: x['id'] for x in api('GET', f'/v1/builds/{b["id"]}/betaBuildLocalizations')['data']}
+for loc, txt in QUE.items():
+    if loc in locs: api('PATCH', f'/v1/betaBuildLocalizations/{locs[loc]}', {'data': {'type': 'betaBuildLocalizations', 'id': locs[loc], 'attributes': {'whatsNew': txt}}})
+    else: api('POST', '/v1/betaBuildLocalizations', {'data': {'type': 'betaBuildLocalizations', 'attributes': {'locale': loc, 'whatsNew': txt}, 'relationships': {'build': {'data': {'type': 'builds', 'id': b['id']}}}}})
+g = [x for x in api('GET', f'/v1/apps/{aid}/betaGroups')['data'] if x['attributes']['name'] == 'Testers MokiFit'][0]
+api('POST', f'/v1/betaGroups/{g["id"]}/relationships/builds', {'data': [{'type': 'builds', 'id': b['id']}]})
+print('TESTFLIGHT: build', BUILD, 'en el grupo', g['attributes']['name'])
+try:
+    api('POST', '/v1/betaAppReviewSubmissions', {'data': {'type': 'betaAppReviewSubmissions', 'relationships': {'build': {'data': {'type': 'builds', 'id': b['id']}}}}})
+    print('TESTFLIGHT: enviada a revisión beta')
+except Exception: print('TESTFLIGHT: revisión beta ya enviada o no requerida')
