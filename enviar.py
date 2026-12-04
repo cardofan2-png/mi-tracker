@@ -21,11 +21,22 @@ for i in range(60):
 else: raise SystemExit('La compilación no terminó de procesarse')
 b = bs['data'][0]; ver = bs['included'][0]['attributes']['version']
 print('BUILD', BUILD, 'versión', ver, 'cifrado', b['attributes'].get('usesNonExemptEncryption'))
+# 1b) si hay un envío esperando revisión, se retira (autorizado por Ricardo el 4-dic-2026 para reemplazarlo por 1.94)
+if os.environ.get('ENVIAR') == 'si':
+    for sb in api('GET', f'/v1/reviewSubmissions?filter[app]={aid}&filter[platform]=IOS&limit=10')['data']:
+        if sb['attributes']['state'] in ('WAITING_FOR_REVIEW', 'IN_REVIEW'):
+            api('PATCH', f'/v1/reviewSubmissions/{sb["id"]}', {'data': {'type': 'reviewSubmissions', 'id': sb['id'], 'attributes': {'canceled': True}}})
+            print('RETIRADO', sb['id'], sb['attributes']['state'])
+    for i in range(30):
+        st = [x['attributes']['appStoreState'] for x in api('GET', f'/v1/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=5')['data']]
+        print('estado tras retirar:', st)
+        if not any(x in ('WAITING_FOR_REVIEW', 'IN_REVIEW') for x in st): break
+        time.sleep(20)
 # 2) versión editable (la rechazada) → número de versión y compilación nuevos
 vs = api('GET', f'/v1/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=5')['data']
 print('VERSIONES', [(x['attributes']['versionString'], x['attributes']['appStoreState']) for x in vs])
 v = [x for x in vs
-     if x['attributes']['appStoreState'] in ('REJECTED', 'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'METADATA_REJECTED', 'READY_FOR_REVIEW', 'INVALID_BINARY')][0]
+     if x['attributes']['appStoreState'] in ('REJECTED', 'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'METADATA_REJECTED', 'READY_FOR_REVIEW', 'INVALID_BINARY', 'DEVELOPER_REJECTED')][0]
 vid = v['id']; print('VERSION', v['attributes']['versionString'], '→', ver)
 if v['attributes']['versionString'] != ver:
     api('PATCH', f'/v1/appStoreVersions/{vid}', {'data': {'type': 'appStoreVersions', 'id': vid, 'attributes': {'versionString': ver}}})
@@ -43,11 +54,12 @@ for l in api('GET', f'/v1/appInfos/{ai}/appInfoLocalizations')['data']:
 print('PRIVACIDAD', priv, urllib.request.urlopen(priv).status)
 rd = api('GET', f'/v1/appStoreVersions/{vid}/appStoreReviewDetail')['data']
 a = rd['attributes']; print('CUENTA DEMO', 'sí' if a.get('demoAccountName') else 'NO', '· requerida:', a.get('demoAccountRequired'))
-nota = ("Thank you for the review. This build fixes Guideline 2.1(a) (the app did not load on Apple Watch after opening it on iPhone):\n"
- "1) The Apple Watch app now shows useful content immediately on first launch, with no account and even before the short welcome on iPhone is completed: Moki, today's water intake and a button to add water (+250 ml). Calories appear after completing the welcome on iPhone (no sign-up required).\n"
- "2) When it opens, the watch app requests the data from the iPhone through WatchConnectivity, and the iPhone also sends it whenever the watch becomes reachable or the watch app is installed.\n"
- "3) Verified with a clean install launching the iPhone app and then the paired Apple Watch app; the watch binary includes arm64 and arm64_32. If the watch app is not installed automatically, it can be installed from the Watch app on iPhone > Available Apps.\n"
- "Previous fixes remain: no in-app purchases or subscriptions (every feature is free); explicit consent before any data is sent to the AI assistant (privacy policy: " + priv + "); account deletion in Profile > Delete my account.")[:3900]
+nota = ("Thank you for the review. This build fixes Guideline 2.1(a) (the app did not load on Apple Watch after opening it on iPhone) and includes a full compliance review:\n"
+ "1) Apple Watch: the watch app now shows useful content immediately on first launch, with no account and even before the short welcome on iPhone is completed (Moki, today's water and a button to add water). Calories appear after completing the welcome on iPhone (no sign-up required). We also fixed the iPhone side so the watch and the widgets always receive the data, and the watch requests it when it opens. Verified with a clean install launching the paired Apple Watch app; the watch binary includes arm64 and arm64_32. If the watch app is not installed automatically, install it from the Watch app on iPhone > Available Apps.\n"
+ "2) Guideline 1.4.2: the app no longer includes any dose or vial calculator.\n"
+ "3) Guideline 1.4.1: the estimated medication level is clearly labeled as an approximation for reference only, cites its source (half-life from the FDA/EMA approved prescribing information) and states that it is not a medical device and must not be used to decide doses or timing.\n"
+ "4) Guideline 5.1.1: the privacy policy is available in Settings (" + priv + "); account deletion is in Profile > Delete my account. A privacy manifest is included.\n"
+ "Previous fixes remain: no in-app purchases or subscriptions (every feature is free); explicit consent before any data is sent to the AI assistant.")[:3900]
 api('PATCH', f'/v1/appStoreReviewDetails/{rd["id"]}', {'data': {'type': 'appStoreReviewDetails', 'id': rd['id'], 'attributes': {'notes': nota}}})
 print('NOTA PARA EL REVISOR:\n' + nota)
 if os.environ.get('ENVIAR') != 'si': raise SystemExit(0)  # solo preparar: se envía cuando Ricardo dé el visto bueno
@@ -108,8 +120,8 @@ for s in api('GET', f'/v1/reviewSubmissions?filter[app]={aid}&limit=3')['data']:
 print('ESTADO', api('GET', f'/v1/appStoreVersions/{vid}')['data']['attributes']['appStoreState'])
 
 # 5) TestFlight: la misma compilación al grupo externo (con notas de qué probar) y a revisión beta
-QUE = {'es-MX': 'Nuevo ícono de MokiFit. El Apple Watch ahora muestra el agua y el botón para sumarla desde el primer momento. Edición de comidas ya registradas, fotos HD de los platos y vista de escritorio en la web. Prueba registrar comidas (foto, texto o voz), agua, peso y dosis, y cuéntanos cualquier error.',
-       'en-US': 'New MokiFit icon. The Apple Watch app now shows water and the add-water button right away. Edit logged meals, HD meal photos and a desktop layout on the web. Try logging meals (photo, text or voice), water, weight and doses, and tell us about any bug.'}
+QUE = {'es-MX': 'Nuevo ícono de MokiFit. Widgets y Apple Watch ahora reciben tus datos. El Apple Watch ahora muestra el agua y el botón para sumarla desde el primer momento. Edición de comidas ya registradas, fotos HD de los platos y vista de escritorio en la web. Prueba registrar comidas (foto, texto o voz), agua, peso y dosis, y cuéntanos cualquier error.',
+       'en-US': 'New MokiFit icon. Widgets and Apple Watch now receive your data. The Apple Watch app now shows water and the add-water button right away. Edit logged meals, HD meal photos and a desktop layout on the web. Try logging meals (photo, text or voice), water, weight and doses, and tell us about any bug.'}
 locs = {x['attributes']['locale']: x['id'] for x in api('GET', f'/v1/builds/{b["id"]}/betaBuildLocalizations')['data']}
 for loc, txt in QUE.items():
     if loc in locs: api('PATCH', f'/v1/betaBuildLocalizations/{locs[loc]}', {'data': {'type': 'betaBuildLocalizations', 'id': locs[loc], 'attributes': {'whatsNew': txt}}})
