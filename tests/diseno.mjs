@@ -10,7 +10,7 @@ import { LETRA_GRANDE } from './letra.mjs';
 const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
 const OUT = new URL('../diseno-fallas/', import.meta.url).pathname;
 // 320 px ≈ teléfono pequeño o letra grande de Android; 412 = Galaxy S25; tabletas y escritorio
-const SIZES = (process.env.SOLO ? [[+process.env.SOLO, 915]] : [[320, 640], [360, 760], [412, 915], [768, 1024], [1280, 800]]);
+const SIZES = (process.env.SOLO ? [[+process.env.SOLO, 915]] : [[320, 640], [360, 760], [412, 915], [768, 1024], [1280, 800], [1440, 900]]);
 const LETRA = 1.3; // letra grande del teléfono (en la app se limita a 115 %; aquí se prueba más grande para tener margen)
 const fallas = [];
 
