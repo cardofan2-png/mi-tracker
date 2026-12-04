@@ -112,6 +112,11 @@ final class RelojPuente: NSObject, WCSessionDelegate {
     func sessionDidBecomeInactive(_ s: WCSession) {}
     func sessionDidDeactivate(_ s: WCSession) { s.activate() } // cambió de reloj
     func sessionWatchStateDidChange(_ s: WCSession) { DispatchQueue.main.async { self.enviar() } } // recién instalada en el reloj
+    /// Imagen de Moki enviada: se borra la copia temporal; si falló, se reintenta en el próximo envío
+    func session(_ s: WCSession, didFinish f: WCSessionFileTransfer, error: Error?) {
+        try? FileManager.default.removeItem(at: f.file.fileURL)
+        if error != nil { UserDefaults.standard.removeObject(forKey: "mokiReloj") }
+    }
     func sessionReachabilityDidChange(_ s: WCSession) { if s.isReachable { DispatchQueue.main.async { self.enviar() } } }
     /// El reloj pide los datos al abrirse (despierta al iPhone en segundo plano) y los recibe en la respuesta
     func session(_ s: WCSession, didReceiveMessage m: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {

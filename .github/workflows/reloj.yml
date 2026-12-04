@@ -197,6 +197,9 @@ jobs:
             xcrun simctl launch "$P" "$PHONE_ID" | tee evidencias/lanzar-iphone.txt
             sleep 12
             xcrun simctl io "$P" screenshot evidencias/iphone.png || true
+            # el puente de widgets y Apple Watch (plugin MokiWidgets) debe quedar registrado en el iPhone
+            xcrun simctl spawn "$P" log show --last 1m --style compact --predicate 'process == "App"' > evidencias/log-iphone.txt 2>&1 || true
+            if grep -q "Error loading plugin MokiWidgets\|MokiWidgets.*not implemented" evidencias/log-iphone.txt; then echo "::error::El plugin MokiWidgets no quedó registrado"; exit 1; fi
           fi
           xcrun simctl install "$W" "$WAPP"
           xcrun simctl listapps "$W" > "$RUNNER_TEMP/apps.txt"; grep -q "$WATCH_ID" "$RUNNER_TEMP/apps.txt" || { echo "::error::La app no quedó instalada en el reloj"; exit 1; }

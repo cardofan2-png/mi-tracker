@@ -16,14 +16,17 @@ struct MokiWatchApp: App {
 
 struct Vista: View {
     @EnvironmentObject var m: Modelo
+    @Environment(\.scenePhase) var fase
     var body: some View {
         ScrollView {
             VStack(spacing: 4) {
                 Group { if let i = m.moki { Image(uiImage: i).resizable() } else { Image("moki").resizable() } }
-                    .scaledToFit().frame(width: 64, height: 64)
+                    .scaledToFit().frame(width: 64, height: 64).accessibilityLabel("Moki")
                 if m.listo {
-                    Text(m.num(abs(m.quedan))).font(.system(size: 34, weight: .bold, design: .rounded))
-                    Text(m.etiquetaKcal).font(.footnote).foregroundStyle(lila)
+                    VStack(spacing: 0) {
+                        Text(m.num(abs(m.quedan))).font(.system(.largeTitle, design: .rounded).bold())
+                        Text(m.etiquetaKcal).font(.footnote).foregroundStyle(lila)
+                    }.accessibilityElement(children: .combine)
                 } else {
                     Text("MokiFit").font(.title3.bold()).foregroundStyle(naranja)
                 }
@@ -32,12 +35,15 @@ struct Vista: View {
                     .font(.body.bold()).padding(.top, 6)
                 Button("+\(m.vaso) ml") { m.sumarAgua() }
                     .buttonStyle(.borderedProminent).tint(morado).padding(.top, 4)
+                    .accessibilityLabel(m.tx("Sumar \(m.vaso) ml de agua", "Add \(m.vaso) ml of water", "Adicionar \(m.vaso) ml de água"))
                 if !m.listo {
                     Text(m.tx("Completa tu perfil en el iPhone para ver tus calorías", "Finish your profile on your iPhone to see your calories", "Complete seu perfil no iPhone para ver suas calorias"))
                         .font(.caption2).foregroundStyle(lila).multilineTextAlignment(.center).padding(.top, 6)
                 }
             }
         }
+        // al volver a la app (o pasada la medianoche) se repinta y se piden datos frescos
+        .onChange(of: fase) { _, f in if f == .active { m.pedir(); m.objectWillChange.send() } }
     }
 }
 
@@ -68,7 +74,12 @@ final class Modelo: NSObject, ObservableObject, WCSessionDelegate {
     var listo: Bool { d["onb"] as? Bool ?? false }
     var quedan: Int { n("kcalGoal") - (esHoy ? n("kcal") : 0) }
     var etiquetaKcal: String { quedan < 0 ? t("over", tx("kcal de más", "kcal over", "kcal a mais")) : t("left", tx("kcal restantes", "kcal left", "kcal restantes")) }
-    var extra: Int { ud.string(forKey: "extraDia") == hoy() ? ud.integer(forKey: "extra") : 0 }
+    /// agua sumada en el reloj que aún va en camino al iPhone (al llegar, el iPhone la incluye en "pend")
+    var extra: Int {
+        guard WCSession.isSupported() else { return 0 }
+        return WCSession.default.outstandingUserInfoTransfers.reduce(0) { a, t in
+            t.userInfo["d"] as? String == hoy() ? a + ((t.userInfo["agua"] as? NSNumber)?.intValue ?? 0) : a }
+    }
     /// agua del iPhone + la sumada en widgets/reloj que la app aún no recoge + la del reloj aún sin confirmar
     var agua: Int { (esHoy ? n("water") + n("pend") : 0) + extra }
     var metaAgua: Int { n("waterGoal", 2000) }
@@ -88,8 +99,7 @@ final class Modelo: NSObject, ObservableObject, WCSessionDelegate {
     // ---------- Agua desde el reloj ----------
     /// Se ve de inmediato y viaja al iPhone en cola (llega aunque el iPhone esté lejos o la app cerrada).
     func sumarAgua() {
-        let ml = vaso, e = extra
-        ud.set(hoy(), forKey: "extraDia"); ud.set(e + ml, forKey: "extra")
+        let ml = vaso
         if WCSession.isSupported() { WCSession.default.transferUserInfo(["agua": ml, "d": hoy()]) }
         objectWillChange.send()
     }
@@ -97,19 +107,23 @@ final class Modelo: NSObject, ObservableObject, WCSessionDelegate {
     // ---------- Conexión con el iPhone ----------
     func session(_ s: WCSession, activationDidCompleteWith st: WCSessionActivationState, error: Error?) {
         if let c = s.receivedApplicationContext["data"] as? String { DispatchQueue.main.async { self.nuevo(c) } }
-        // pide datos frescos al iPhone (si está a mano); la respuesta trae el mismo JSON que el contexto
-        guard st == .activated, s.isReachable else { return }
+        if st == .activated { DispatchQueue.main.async { self.pedir() } }
+    }
+
+    func sessionReachabilityDidChange(_ s: WCSession) { if s.isReachable { DispatchQueue.main.async { self.pedir() } } }
+
+    /// Pide los datos al iPhone si está a mano; la respuesta trae el mismo JSON que el contexto
+    func pedir() {
+        guard WCSession.isSupported() else { return }
+        let s = WCSession.default
+        guard s.activationState == .activated, s.isReachable else { return }
         s.sendMessage(["pedir": 1], replyHandler: { r in
             if let c = r["data"] as? String { DispatchQueue.main.async { self.nuevo(c) } }
         }, errorHandler: nil)
     }
 
-    func sessionReachabilityDidChange(_ s: WCSession) {
-        guard s.isReachable, d["onb"] == nil else { return } // aún sin datos: se piden apenas el iPhone esté a mano
-        s.sendMessage(["pedir": 1], replyHandler: { r in
-            if let c = r["data"] as? String { DispatchQueue.main.async { self.nuevo(c) } }
-        }, errorHandler: nil)
-    }
+    /// Un vaso terminó de llegar al iPhone: se repinta (deja de contar como pendiente)
+    func session(_ s: WCSession, didFinish t: WCSessionUserInfoTransfer, error: Error?) { DispatchQueue.main.async { self.objectWillChange.send() } }
 
     func session(_ s: WCSession, didReceiveApplicationContext ctx: [String: Any]) {
         guard let c = ctx["data"] as? String else { return }
@@ -119,7 +133,6 @@ final class Modelo: NSObject, ObservableObject, WCSessionDelegate {
     /// Datos nuevos del iPhone: ya incluyen el agua que el reloj le mandó (si no queda nada en cola).
     func nuevo(_ c: String) {
         ud.set(c, forKey: "data")
-        if WCSession.default.outstandingUserInfoTransfers.isEmpty { ud.set(0, forKey: "extra") }
         cargar(c)
     }
 

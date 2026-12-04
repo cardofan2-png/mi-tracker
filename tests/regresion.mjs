@@ -61,6 +61,11 @@ const marcas = [
   ['Play: página web para eliminar la cuenta', f('www/eliminar-cuenta.html'), 'contacto@mokifit.com'],
   ['Escritorio: menú lateral y contenido ancho desde 1024 px', app, "@media (min-width:1024px){"],
   ['Escritorio: video de inicio completo en pantallas horizontales', app, "@media (min-aspect-ratio:4/5){#intro video{object-fit:contain}}"],
+  ['Escritorio: estilos propios, activos también en modo claro', app, '<style id="desk">'],
+  ['iOS: el puente de widgets y Apple Watch se registra (SceneDelegate usa MainViewController)', f('ios/App/App/SceneDelegate.swift'), 'rootViewController = MainViewController()'],
+  ['Política de privacidad en Ajustes (Apple 5.1.1)', app, 'function privCard()'],
+  ['iOS: manifiesto de privacidad de la app', f('ios/App/App/PrivacyInfo.xcprivacy'), 'NSPrivacyAccessedAPICategoryUserDefaults'],
+  ['Nivel estimado con fuente y aviso de no dispositivo médico', app, 'Vida media según la ficha técnica aprobada (FDA y EMA)'],
   ['Servidor: borrar contadores de la IA', wk, "op: 'borrar'"],
   ['IA: vocabulario del país del usuario', app, "' El usuario vive en '+pais().n"],
   ['IA: comidas por ingredientes, sin regionalismos', app, 'no «huevos pericos»'],
@@ -158,5 +163,6 @@ marcas.push(
 );
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
 if (/Michi/.test(app) || /Michi/.test(wk)) { console.error('✘ Moki para todos: volvió a aparecer el nombre «Michi» en la app o en la IA'); process.exit(1); }
+if (app.includes("['vial','Vial'")) { console.error('✘ Apple 1.4.2: la calculadora de viales volvió a la pantalla de herramientas'); process.exit(1); }
 if (faltan.length) { console.error('✘ Se perdieron mejoras ya aprobadas:\n' + faltan.map(x => '  - ' + x[0]).join('\n')); process.exit(1); }
 console.log('✔ Regresión: las ' + marcas.length + ' mejoras aprobadas siguen en su lugar.');
