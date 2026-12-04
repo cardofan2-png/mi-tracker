@@ -103,6 +103,14 @@ for sb in subs:
     if items and not con_version: con_version = sb['id']
     elif not items:  # envío vacío que quedó de un intento anterior
         print('  vacío: se ignora (Apple lo descarta solo)')
+if not con_version:  # el envío anterior se retiró: se usa uno vacío (o uno nuevo) y se le agrega la versión
+    vacios = [sb['id'] for sb in subs if sb['attributes']['state'] == 'READY_FOR_REVIEW']
+    con_version = vacios[0] if vacios else api('POST', '/v1/reviewSubmissions', {'data': {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'},
+                  'relationships': {'app': {'data': {'type': 'apps', 'id': aid}}}}})['data']['id']
+    api('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems',
+        'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': con_version}},
+                          'appStoreVersion': {'data': {'type': 'appStoreVersions', 'id': vid}}}}})
+    print('VERSION AGREGADA al envío', con_version)
 for it in api('GET', f'/v1/reviewSubmissions/{con_version}/items')['data']:
     print('ELEMENTO', it['id'], it['attributes'])
     if it['attributes'].get('state') in ('REJECTED', 'UNRESOLVED') or it['attributes'].get('resolved') is False:
