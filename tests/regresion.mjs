@@ -66,6 +66,10 @@ const marcas = [
   ['Política de privacidad en Ajustes (Apple 5.1.1)', app, 'function privCard()'],
   ['iOS: manifiesto de privacidad de la app', f('ios/App/App/PrivacyInfo.xcprivacy'), 'NSPrivacyAccessedAPICategoryUserDefaults'],
   ['Nivel estimado con fuente y aviso de no dispositivo médico', app, 'Vida media según la ficha técnica aprobada (FDA y EMA)'],
+  ['Ley 1581: autorización expresa de datos de salud al crear la cuenta', app, 'id="au-ok"'],
+  ['Retirar el permiso de la IA desde Ajustes', app, "a==='aino'"],
+  ['Android: Health Connect muestra la política publicada', f('android/app/src/main/res/values/strings.xml'), 'health_connect_privacy_policy_url'],
+  ['Moki no explica mezclas ni compuestos de medicamentos', app, 'No expliques cómo mezclar, reconstituir o diluir medicamentos'],
   ['Servidor: borrar contadores de la IA', wk, "op: 'borrar'"],
   ['IA: vocabulario del país del usuario', app, "' El usuario vive en '+pais().n"],
   ['IA: comidas por ingredientes, sin regionalismos', app, 'no «huevos pericos»'],
@@ -163,6 +167,6 @@ marcas.push(
 );
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
 if (/Michi/.test(app) || /Michi/.test(wk)) { console.error('✘ Moki para todos: volvió a aparecer el nombre «Michi» en la app o en la IA'); process.exit(1); }
-if (app.includes("['vial','Vial'")) { console.error('✘ Apple 1.4.2: la calculadora de viales volvió a la pantalla de herramientas'); process.exit(1); }
+if (app.includes("['vial','Vial'") || app.includes('bacteriost')) { console.error('✘ Apple 1.4.2: la calculadora de viales volvió a la pantalla de herramientas'); process.exit(1); }
 if (faltan.length) { console.error('✘ Se perdieron mejoras ya aprobadas:\n' + faltan.map(x => '  - ' + x[0]).join('\n')); process.exit(1); }
 console.log('✔ Regresión: las ' + marcas.length + ' mejoras aprobadas siguen en su lugar.');

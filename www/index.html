@@ -760,7 +760,7 @@ function scheduleReminders(){
     if(!S.notif)return;
     var list=[],n=nextDoseAt(),now=new Date(),P=plan(),t=today(),wl=(S.water[t]||0)/1000;
     var sb=bedAt();if(sb)list.push({id:3,title:T('Moki se prepara para dormir 🌙'),body:T('En 30 minutos es tu hora de dormir: apaga las pantallas y baja las luces.'),largeIcon:'mochi_zz',schedule:{at:sb,allowWhileIdle:true}});
-    if(n&&n>now)list.push({id:1,title:T('Hora de tu aplicación 💉'),body:(S.tr.med||T('Tu dosis'))+' · '+T('sitio sugerido')+': '+T(nextSite()),schedule:{at:n,allowWhileIdle:true}});
+    if(n&&n>now)list.push({id:1,title:T('Hora de tu aplicación 💉'),body:(S.tr.med||T('Tu dosis'))+' · '+T('sitio sugerido')+': '+T(nextSite())+'. '+T('Sigue la indicación de tu médico.'),schedule:{at:n,allowWhileIdle:true}});
     if(S.fast){var fa=new Date(S.fast.st+S.fast.h*36e5);if(fa>now)list.push({id:4,title:T('Cumpliste tu ayuno ⏳'),body:Tf('Llevas {0} h. Rompe el ayuno con proteína y agua.',[S.fast.h]),schedule:{at:fa,allowWhileIdle:true}});}
     var fw=eatWin();if(fw)for(var fd=0;fd<2;fd++)[[fw[0],T('Abre tu ventana de comida 🍽️'),Tf('Puedes comer hasta las {0}. Empieza con proteína.',[hhmm(fw[1])])],[fw[1]-30,T('Tu ventana de comida cierra en 30 min ⏳'),T('Es buen momento para tu última comida y un vaso de agua.')]].forEach(function(x,k){var at=new Date();at.setDate(at.getDate()+fd);at.setHours(0,((x[0]%1440)+1440)%1440,0,0);if(at>now)list.push({id:400+fd*2+k,title:x[1],body:x[2],schedule:{at:at,allowWhileIdle:true}});});
     for(var d=0;d<3;d++){
@@ -1143,7 +1143,7 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 'Importa tu peso, pasos y actividad desde Health Connect para que tu plan se ajuste solo.':['Import your weight, steps and activity from Health Connect so your plan adjusts automatically.','Importe seu peso, passos e atividade do Health Connect para que seu plano se ajuste sozinho.'],
 'Puedes hacerlo después en la pestaña Perfil.':['You can do it later in the Profile tab.','Você pode fazer isso depois na aba Perfil.'],
 'Guarda tu progreso':['Save your progress','Salve seu progresso'],'Crea una cuenta con tu correo para no perder tus datos y usarlos en otro celular.':['Create an account with your email so you don’t lose your data and can use it on another phone.','Crie uma conta com seu e-mail para não perder seus dados e usá-los em outro celular.'],
-'Crear cuenta con correo':['Sign up with email','Criar conta com e-mail'],'Crear cuenta':['Sign up','Criar conta'],'Entrar':['Log in','Entrar'],'Correo':['Email','E-mail'],'Contraseña':['Password','Senha'],'Mínimo 6 caracteres':['At least 6 characters','Mínimo 6 caracteres'],
+'Crear cuenta con correo':['Sign up with email','Criar conta com e-mail'],'Crear cuenta':['Sign up','Criar conta'],'Autorizo de forma expresa el tratamiento de mis datos personales y de salud según la':['I expressly authorize the processing of my personal and health data under the','Autorizo expressamente o tratamento dos meus dados pessoais e de saúde conforme a'],'Para crear la cuenta, marca la autorización de datos.':['To create your account, check the data authorization.','Para criar a conta, marque a autorização de dados.'],'Retirar permiso de la IA':['Withdraw AI permission','Retirar permissão da IA'],'Ya no se enviarán datos a la IA hasta que vuelvas a aceptar el aviso.':['No data will be sent to the AI until you accept the notice again.','Nenhum dado será enviado à IA até você aceitar o aviso novamente.'],'Entrar':['Log in','Entrar'],'Correo':['Email','E-mail'],'Contraseña':['Password','Senha'],'Mínimo 6 caracteres':['At least 6 characters','Mínimo 6 caracteres'],
 'Olvidé mi contraseña':['I forgot my password','Esqueci minha senha'],'¿Ya tienes cuenta? Entra':['Already have an account? Log in','Já tem conta? Entre'],'¿No tienes cuenta? Créala':['No account? Create one','Não tem conta? Crie uma'],'Entrando…':['Working…','Entrando…'],
 'Te enviamos un correo para cambiar tu contraseña.':['We sent you an email to reset your password.','Enviamos um e-mail para você trocar a senha.'],'Ese correo ya tiene una cuenta.':['That email already has an account.','Esse e-mail já tem uma conta.'],
 'Correo o contraseña incorrectos.':['Wrong email or password.','E-mail ou senha incorretos.'],'Correo no válido.':['Invalid email.','E-mail inválido.'],'La contraseña debe tener al menos 6 caracteres.':['Password must be at least 6 characters.','A senha deve ter pelo menos 6 caracteres.'],
@@ -1254,7 +1254,7 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 'Demasiadas fotos seguidas, espera un momento.':['Too many photos in a row, wait a moment.','Fotos demais seguidas, espere um momento.'],'No pude analizar la foto. Escríbelo a mano.':['I couldn’t analyze the photo. Type it in manually.','Não consegui analisar a foto. Escreva à mão.'],
 'No diste permisos. Puedes activarlos en Ajustes de Health Connect.':['You didn’t grant permissions. You can turn them on in Health Connect settings.','Você não deu permissões. Pode ativá-las nas configurações do Health Connect.'],
 'No se pudo conectar.':['Couldn’t connect.','Não foi possível conectar.'],'Error al sincronizar':['Sync error','Erro ao sincronizar'],
-'Hora de tu aplicación 💉':['Time for your injection 💉','Hora da sua aplicação 💉'],'Tu dosis':['Your dose','Sua dose'],'sitio sugerido':['suggested site','local sugerido'],
+'Hora de tu aplicación 💉':['Time for your injection 💉','Hora da sua aplicação 💉'],'Sigue la indicación de tu médico.':['Follow your doctor’s instructions.','Siga a orientação do seu médico.'],'Solo los usamos para tu plan; no se venden ni se usan para publicidad.':['Used only for your plan; never sold or used for ads.','Usados só para o seu plano; nunca vendidos nem usados para anúncios.'],'Tu dosis':['Your dose','Sua dose'],'sitio sugerido':['suggested site','local sugerido'],
 '¿Ya registraste tus comidas? 🍽️':['Have you logged your meals? 🍽️','Já registrou suas refeições? 🍽️'],'Escríbelas en MokiFit y te calculo las calorías.':['Type them in MokiFit and I’ll calculate the calories.','Escreva no MokiFit que eu calculo as calorias.'],
 'Crea tu cuenta o inicia sesión en la pestaña Perfil para hablar con':["Create your account or sign in in the Profile tab to talk with", "Crie sua conta ou entre na aba Perfil para falar com"],
 'Llegaste al límite de consultas de hoy. Vuelve mañana.':["You’ve reached today’s question limit. Come back tomorrow.", "Você atingiu o limite de perguntas de hoje. Volte amanhã."],
@@ -1270,14 +1270,14 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 "Borrar la última medición":["Delete the last measurement", "Apagar a última medição"],
 "En pulgadas. Mide con cinta, sin apretar.":["In inches. Use a tape measure without squeezing.", "Em polegadas. Meça com fita, sem apertar."],
 "En centímetros. Mide con cinta, sin apretar.":["In centimeters. Use a tape measure without squeezing.", "Em centímetros. Meça com fita, sem apertar."],
-"Calculadora de viales":["Vial calculator", "Calculadora de frascos"],
-"Para medicamento en vial que se mezcla con agua bacteriostática y se aplica con jeringa de insulina U-100.":["For vial medication mixed with bacteriostatic water and injected with a U-100 insulin syringe.", "Para medicamento em frasco misturado com água bacteriostática e aplicado com seringa de insulina U-100."],
-"mg en el vial":["mg in the vial", "mg no frasco"],
-"ml de agua agregada":["ml of water added", "ml de água adicionada"],
+
+
+
+
 "Tu dosis en mg":["Your dose in mg", "Sua dose em mg"],
 "O unidades a convertir":["Or units to convert", "Ou unidades para converter"],
-"Solo convierte los números que escribes. No recomienda dosis: la dosis y la mezcla las define tu médico o farmacéutico.":["It only converts the numbers you type. It doesn’t recommend doses: your doctor or pharmacist sets the dose and the mix.", "Só converte os números que você digita. Não recomenda doses: a dose e a mistura são definidas pelo seu médico ou farmacêutico."],
-"Escribe los mg del vial y los ml de agua que le pusiste.":["Enter the vial’s mg and the ml of water you added.", "Digite os mg do frasco e os ml de água que você colocou."],
+
+
 "Concentración: {0} mg por ml":["Concentration: {0} mg per ml", "Concentração: {0} mg por ml"],
 "Para {0} mg":["For {0} mg", "Para {0} mg"],
 "{0} unidades":["{0} units", "{0} unidades"],
@@ -1861,7 +1861,7 @@ var STEPS=[
     return [[1,'Diariamente'],[7,'Semanalmente'],[14,'Cada dos semanas'],[30,'Mensualmente'],[0,'Otro']].map(function(o){var on=o[0]?tmp.freq===o[0]:oth;return '<button class="opt'+(on?' on':'')+'" data-o="'+o[0]+'"><span>'+o[1]+'</span><span class="ck">✓</span></button>';}).join('')+
     (oth?'<label class="l" style="margin-top:6px">¿Cada cuántos días?</label><input id="ob-fq" type="number" inputmode="numeric" placeholder="Ej: 10" value="'+(tmp.freq||'')+'">':'');},
     key:'freq',num:true,read:function(){var f=$('ob-fq');if(f)tmp.freq=Math.round(num(f.value,0));},valid:function(){return tmp.freq>0;},ok:function(){return tmp.freq!=null;}},
-  {q:'¿Cuántos años tienes?',body:function(){return ruler({min:18,max:90,step:1,val:tmp.age||35,major:10,mid:5,unit:'años',show:String});},read:function(){tmp.age=rVal();},ok:function(){return true;}},
+  {q:'¿Cuántos años tienes?',body:function(){return ruler({min:16,max:90,step:1,val:tmp.age||35,major:10,mid:5,unit:'años',show:String});},read:function(){tmp.age=rVal();},ok:function(){return true;}},
   {q:'¿Cuál es tu estatura?',body:function(){return hRuler(tmp.h||165);},read:function(){tmp.h=hVal();},ok:function(){return true;}},
   {q:'¿Cuál es tu peso actual?',body:function(){return wRuler(tmp.w||70);},read:function(){tmp.w=wVal();},ok:function(){return true;}},
   {q:'¿Cuál es tu objetivo?',key:'goal',body:function(){return [['lose','⬇️','Bajar de peso','Déficit calórico moderado'],['gain','⬆️','Ganar peso de forma saludable','Superávit moderado, proteína y fuerza'],['keep','↔️','Mantener mi peso','Plan para no subir ni recuperar lo perdido']].map(function(o){return '<button class="opt'+(tmp.goal===o[0]?' on':'')+'" data-o="'+o[0]+'"><span style="font-size:32px">'+o[1]+'</span><span>'+o[2]+'<br><span class="mu" style="font-weight:500">'+o[3]+'</span></span><span class="ck">✓</span></button>';}).join('');},ok:function(){return tmp.goal!=null;}},
@@ -2035,7 +2035,7 @@ function actTile(){var d=S.hc&&S.hc.on&&S.hc.day&&S.hc.day.date===today()?S.hc.d
    (NATIVE&&!on?'<button class="tp" data-act="hc" style="margin-top:12px;background:var(--p)">'+T('Conectar')+'</button>':on?'<button class="x" data-act="hcsync" aria-label="'+T('Sincronizar')+'" style="position:absolute;right:10px;top:12px">↻</button>':'<div class="tm" style="margin-top:10px;font-size:12px">'+T('Se llena con tu reloj en la app del teléfono.')+'</div>'),'','','',{f:st/8000,c:'#1e9e5a'});}
 function actCard(){
   if(!NATIVE)return'';
-  if(!S.hc||!S.hc.on)return '<div class="card row"><span style="font-size:30px">⌚</span><div class="f"><b>Conecta tu reloj y tu báscula</b><div class="mu">Peso, pasos y calorías se llenan solos desde Health Connect.</div></div><button class="btn sm" data-act="hc">Conectar</button></div>';
+  if(!S.hc||!S.hc.on)return '<div class="card row"><span style="font-size:30px">⌚</span><div class="f"><b>Conecta tu reloj y tu báscula</b><div class="mu">Peso, pasos y calorías se llenan solos desde Health Connect.</div><div class="mu" style="font-size:12px">'+T('Solo los usamos para tu plan; no se venden ni se usan para publicidad.')+'</div></div><button class="btn sm" data-act="hc">Conectar</button></div>';
   var d=S.hc.day&&S.hc.day.date===today()?S.hc.day:{};
   return '<div class="card"><div class="row" style="margin-bottom:12px"><b class="f">⌚ Actividad de hoy</b><span class="mu" style="font-size:12px">'+(hcBusy?'Sincronizando…':ago(S.hc.last))+'</span><button class="x" data-act="hcsync" style="font-size:18px">↻</button></div>'+
    '<div class="grid3" style="grid-template-columns:repeat(3,1fr)">'+
@@ -2145,7 +2145,7 @@ function vPerfil(){
 
 function aiCard(){
   return srow(mface(28),'IA de Moki',(!MS_AI?T('La IA de Moki estará disponible muy pronto.'):AU?'✓ '+(AIQ&&AIQ.premium?'⭐ '+T('Premium activo'):Tf('Plan gratis: {0} consultas de chat y {1} fotos de comida al día.',[AIQ?AIQ.max:8,AIQ&&AIQ.fotos?AIQ.fotos.max:2]))+(AIQ&&AIQ.premium?'':PBTN):T('Incluida: solo crea tu cuenta o inicia sesión arriba.')),'',
-   MS_AI&&AU?'<div class="row" style="gap:8px"><button class="btn sec sm f" type="button" data-act="aitest">'+T('Probar')+'</button></div><div class="mu" id="ai-st" style="margin-top:8px;min-height:18px"></div>':'');
+   MS_AI&&AU?'<div class="row" style="gap:8px"><button class="btn sec sm f" type="button" data-act="aitest">'+T('Probar')+'</button>'+(S.iaOk2?'<button class="btn sec sm f" type="button" data-act="aino">'+T('Retirar permiso de la IA')+'</button>':'')+'</div><div class="mu" id="ai-st" style="margin-top:8px;min-height:18px"></div>':'');
 }
 function connCard(){
   if(!NATIVE)return'';
@@ -2173,6 +2173,7 @@ function vModal(){
     (AU?field('Escribe tu contraseña para confirmar','<input id="del-p" type="password" autocomplete="current-password">'):'')+
     '<div class="mu center" id="del-msg" style="min-height:20px;margin-bottom:8px"></div><button class="btn" data-act="delacc" style="background:var(--bad)">'+T(AU?'Eliminar mi cuenta definitivamente':'Borrar mis datos definitivamente')+'</button><button class="link2" data-close="1">'+T('Cancelar')+'</button>';}
   if(m==='auth'){var up=tmp.am==='up';h='<h3 style="margin-bottom:14px">'+(up?'Crear cuenta':'Entrar')+'</h3>'+field('Correo','<input id="au-e" type="email" autocomplete="email" inputmode="email">')+field('Contraseña','<input id="au-p" type="password" autocomplete="'+(up?'new-password':'current-password')+'" placeholder="'+(up?'Mínimo 6 caracteres':'')+'">')+
+    (up?'<label class="row" style="gap:10px;align-items:flex-start;margin:4px 0 10px;font-size:13px;text-align:left"><input id="au-ok" type="checkbox" style="width:22px;height:22px;flex:none;margin-top:1px"><span>'+T('Autorizo de forma expresa el tratamiento de mis datos personales y de salud según la')+' <a href="https://mokifit.com/privacidad.html" target="_blank" rel="noopener">'+T('Política de privacidad')+'</a>.</span></label>':'')+
     '<div class="mu center" id="au-msg" style="min-height:20px;margin-bottom:8px"></div><button class="btn" data-act="'+(up?'signup':'signin')+'">'+(up?'Crear cuenta':'Entrar')+'</button>'+(up?'':'<button class="link2" data-act="reset">Olvidé mi contraseña</button>')+'<button class="link2" data-m="auth" data-am="'+(up?'in':'up')+'">'+(up?'¿Ya tienes cuenta? Entra':'¿No tienes cuenta? Créala')+'</button>';}
   if(m==='meal'&&pend) h=review();
   else if(m==='meal') h='<h3 style="margin-bottom:14px">Agregar comida</h3><div class="snap'+(phSt?' has'+(phSt.busy?' busy':''):'')+'"><img id="ai-prev" alt=""'+(phSt?' src="'+phSt.src+'"':'')+'><div class="snap-in"><div style="font-size:34px">📸</div><b>Toma una foto de tu comida</b><div class="mu">Moki calcula calorías, proteína, carbohidratos, grasas y fibra.</div></div><div class="row" style="margin-top:12px"><button class="btn sm f" data-act="aicam">📷 Tomar foto</button><button class="btn sec sm f" data-act="aigal">🖼️ Galería</button></div>'+(AIQ&&AIQ.premium?'':'<div class="mu" style="font-size:12px;margin-top:6px">📷 '+(AIQ&&AIQ.fotos&&AIQ.fotos.usados!=null?Tf('Te quedan {0} de {1} fotos gratis hoy',[Math.max(0,AIQ.fotos.max-AIQ.fotos.usados),AIQ.fotos.max]):Tf('{0} fotos gratis al día',[AIQ&&AIQ.fotos?AIQ.fotos.max:2]))+' · <button class="link2" type="button" data-m="premium" style="display:inline;padding:0">⭐ '+T('Más con Premium')+'</button></div>')+'</div><input type="file" id="ai-file" accept="image/*" capture="environment" style="display:none"><input type="file" id="ai-gal" accept="image/*" style="display:none"><button class="btn sec" data-act="bc" style="margin-bottom:8px">🏷️ Escanear código de barras</button><input type="file" id="bc-file" accept="image/*" capture="environment" style="display:none"><form id="bcf" class="row" style="display:none;margin-bottom:8px"><input class="f" id="bc-code" inputmode="numeric" placeholder="Código de barras"><button class="btn sm" type="submit">Buscar</button></form><div class="mu center" id="ai-msg" style="margin:6px 0">'+(phSt&&phSt.html||'')+'</div>'+
@@ -2195,7 +2196,6 @@ function vModal(){
   if(m==='sleep') h=sleepModal();
   if(m==='receta') h=recModal();
   if(m==='meas') h=measModal();
-  if(m==='vial') h=vialModal();
   if(m==='symtips') h=symTipsModal();
   if(m==='bowel') h=bowelModal();
   if(m==='supp') h=suppModal();
@@ -2263,39 +2263,6 @@ function measModal(){
   return '<h3 style="margin-bottom:4px">'+T('Medidas corporales')+'</h3><div class="mu" style="margin-bottom:12px">'+(U()?T('En pulgadas. Mide con cinta, sin apretar.'):T('En centímetros. Mide con cinta, sin apretar.'))+'</div>'+
    measGuide()+field(T('Fecha'),'<input id="f-d" type="date" value="'+today()+'">')+'<div class="grid2">'+MEAS.map(function(m){return field(T(m[1]),'<input id="ms-'+m[0]+'" type="number" step="0.1" inputmode="decimal" placeholder="'+(last[m[0]]!=null?(U()?nf(last[m[0]]/2.54,1):nf(last[m[0]],1)):'')+'">');}).join('')+'</div><button class="btn" data-act="meas">'+T('Guardar')+'</button>';
 }
-// Calculadora de viales (mg ↔ unidades de jeringa U-100). Solo convierte: no recomienda dosis.
-function vialModal(){
-  var v=S.vial||{};
-  return '<h3 style="margin-bottom:4px">'+T('Calculadora de viales')+'</h3><div class="mu" style="margin-bottom:12px">'+T('Para medicamento en vial que se mezcla con agua bacteriostática y se aplica con jeringa de insulina U-100.')+'</div>'+
-   '<div class="grid2">'+field(T('mg en el vial'),'<input id="v-mg" type="number" step="0.1" inputmode="decimal" value="'+esc(v.mg||'')+'">')+field(T('ml de agua agregada'),'<input id="v-ml" type="number" step="0.1" inputmode="decimal" value="'+esc(v.ml||'')+'">')+
-   field(T('Tu dosis en mg'),'<input id="v-dose" type="number" step="0.05" inputmode="decimal" value="'+esc(v.dose||S.tr.mg||'')+'">')+field(T('O unidades a convertir'),'<input id="v-u" type="number" step="1" inputmode="numeric" value="'+esc(v.u||'')+'">')+'</div>'+
-   '<div class="card" id="v-out" style="background:rgba(255,255,255,.05);box-shadow:none">'+vialCalc()+'</div><p class="mu center" style="font-size:12px">'+T('Solo convierte los números que escribes. No recomienda dosis: la dosis y la mezcla las define tu médico o farmacéutico.')+'</p>';
-}
-function vialCalc(){
-  var v=S.vial||{},mg=num(v.mg,0),ml=num(v.ml,0),dose=num(v.dose!=null?v.dose:S.tr.mg,0),u=num(v.u,0);
-  if(!(mg>0&&ml>0))return '<div class="mu">'+T('Escribe los mg del vial y los ml de agua que le pusiste.')+'</div>';
-  var c=mg/ml,o='<div class="mu">'+Tf('Concentración: {0} mg por ml',[nf(c,2)])+'</div>';
-  if(dose>0){var dml=dose/c,un=dml*100;
-    o+='<div style="margin:8px 0"><div class="mu">'+Tf('Para {0} mg',[nf(dose,2)])+'</div><div class="big" style="font-size:30px;color:var(--p)">'+Tf('{0} unidades',[nf(un,1)])+'</div><div class="mu">'+Tf('= {0} ml en la jeringa',[nf(dml,3)])+'</div></div>'+
-     '<div class="mu">'+Tf('El vial alcanza para {0} dosis.',[Math.floor(mg/dose+1e-9)])+'</div>';
-    if(dose>mg)o+='<div class="alert" style="margin:10px 0 0">'+T('La dosis es mayor que los mg que trae el vial. Revisa los datos.')+'</div>';
-    else if(un>100||un<5){var w=Math.round(0.2*mg/dose*10)/10;
-      o+='<div class="alert" style="margin:10px 0 0">'+(un>100?T('No cabe en una jeringa de 1 ml (100 unidades).'):T('Son muy pocas unidades: es difícil medirlas con precisión.'))+(w>0?' '+Tf('Con {0} ml de agua serían 20 unidades por dosis. Confírmalo con tu médico o farmacéutico.',[nf(w,1)]):'')+'</div>';}
-  }
-  if(u>0)o+='<div style="margin-top:10px"><b>'+Tf('{0} unidades = {1} mg',[nf(u,0),nf(u/100*c,3)])+'</b></div>';
-  return o;
-}
-// Guía según el síntoma (fuentes: Cleveland Clinic y fichas de los fabricantes de GLP-1)
-var SYMTIPS={'Náuseas':['Come porciones pequeñas y despacio; para cuando te sientas satisfecho(a).','Evita comidas grasosas, fritas o muy dulces.','Quédate sentado(a) 30 minutos después de comer; acostarte lo empeora.','Prueba té de jengibre o de menta sin azúcar.'],
- 'Vómitos':['Toma líquidos en sorbos pequeños y frecuentes; agrega suero oral o electrolitos.','Cuando puedas comer, empieza con alimentos suaves: arroz, galletas de soda, banano.','Si no toleras líquidos por más de 24 horas, consulta a tu médico.'],
- 'Diarrea':['Repón líquidos con agua y electrolitos.','Prefiere comidas suaves y bajas en fibra por unos días.','Limita café, alcohol y lácteos.'],
- 'Estreñimiento':['Toma suficiente agua durante el día.','Camina un rato después de comer para mover el intestino.','Sube la fibra de a poco (verduras, frutas, avena), no de golpe.','Usar un banquito bajo los pies en el baño ayuda.','Pregúntale a tu médico antes de usar laxantes.'],
- 'Dolor de estómago':['Come porciones más pequeñas y evita lo grasoso.','Si el dolor es fuerte, no cede o va hacia la espalda, busca atención médica de inmediato.'],
- 'Acidez':['Come porciones pequeñas y deja 3 horas entre la cena y acostarte.','Evita fritos, picante, café y alcohol.','Duerme con la cabecera un poco elevada.'],
- 'Dolor de cabeza':['Suele ser por poca agua o pocas calorías: hidrátate y no te saltes comidas.','Descansa y revisa cuánto dormiste.'],
- 'Fatiga':['Asegúrate de comer suficiente proteína y no saltarte comidas.','Toma agua y revisa tus horas de sueño.','Una caminata corta suele dar energía.'],
- 'Mareo':['Levántate despacio y toma agua o electrolitos.','No pases muchas horas sin comer.','Si te desmayas o el mareo no cede, consulta a tu médico.'],
- 'Poco apetito':['Es un efecto esperado: prioriza la proteína en cada comida.','Haz comidas pequeñas y frecuentes.','Sigue tomando agua aunque no tengas sed.']};
 function symTipsModal(){
   var l=tmp.symShow&&tmp.symShow.length?tmp.symShow:SYMS.map(function(s){return s[0];});
   return '<h3 style="margin-bottom:4px">'+T('Qué puede ayudarte')+'</h3><div class="mu" style="margin-bottom:12px">'+T('Consejos generales. Si un síntoma es fuerte o no cede, consulta a tu médico.')+'</div>'+
@@ -2631,7 +2598,7 @@ function pais(){var c='';try{(navigator.languages||[navigator.language]).some(fu
 // Señales de un síntoma en la pregunta (es/en/pt): si la IA no cerró con la advertencia, la app la agrega
 var SINTOMA=/dolor|duele|mare|n[aá]usea|v[oó]mit|fiebre|sangr|desmay|pecho|respir|ahog|diarrea|estre[ñn]|alergi|hinch|palpita|presi[oó]n|migra[ñn]|cabeza|cansancio|fatiga|deshidrat|pain|hurt|ache|dizz|nause|vomit|fever|bleed|faint|chest|breath|rash|swell|dor |d[oó]i|tontura|enjoo|febre|sangue|desmai|falta de ar/i;
 function cierreMedico(q,t){if(!t||/⚠️/.test(t)||!SINTOMA.test(q))return t;return t.replace(/\s+$/,'')+'\n\n⚠️ '+T('Si el malestar es fuerte, aparece de repente, empeora o no mejora en unas horas, consulta a un médico. Ve a urgencias si tienes dolor en el pecho, dificultad para respirar, desmayo, confusión, vómitos que no paran o sangrado.');}
-function sys(){return 'Eres Moki, un gato simpático y el asistente de la app MokiFit para personas en tratamiento para bajar de peso (incluidos medicamentos GLP-1) o subirlo de forma saludable.'+(kM()?' Este usuario quiere MANTENER su peso: ayúdale a sostener hábitos y a reaccionar si sube más de 1,5 kg.':'')+(gM()?' Este usuario quiere GANAR peso de forma saludable: prioriza superávit moderado, proteína y entrenamiento de fuerza.':'')+' El usuario vive en '+pais().n+'. Responde en '+({es:'español',en:'inglés',pt:'portugués'}[S.lang]||'español')+' con el vocabulario de ese país, cálido y directo, en máximo 120 palabras, con viñetas cortas si ayudan. Vocabulario: evita jergas, regionalismos y nombres de platos locales que en otro país signifiquen otra cosa o no se entiendan; nombra las comidas solo por sus ingredientes y preparación (por ejemplo «huevos revueltos con tomate y cebolla», no «huevos pericos») y no uses nombres locales de platos, ni siquiera entre paréntesis. Nunca escribas, en ningún país, palabras con doble sentido de drogas, sexual o vulgar en algún país de habla hispana, como: perico, perica, coca (salvo la marca Coca-Cola), merca, hierba (di «hierbas aromáticas»), polla, concha, bicho, cajeta, paja, pija, pico de gallo (di «salsa fresca de tomate, cebolla y cilantro»), chucha, cuca, chimba, papaya como jerga. Ante la duda, usa la palabra más neutra. Usa alimentos fáciles de conseguir en ese país. Usa los datos del usuario cuando sirvan. No eres médico: nunca indiques, cambies ni ajustes dosis de medicamentos; para eso remite a su médico. Si el usuario menciona un síntoma, malestar o algo que pueda ser peligroso, termina SIEMPRE con una línea final que empiece por «⚠️» indicando cuándo consultar a un médico y cuándo ir a urgencias (por ejemplo: dolor fuerte, repentino o que no cede, dolor en el pecho, dificultad para respirar, desmayo, confusión, vómitos que no paran, deshidratación, sangrado, fiebre alta o reacción alérgica); escribe esa línea completa aunque tengas que acortar el resto. No diagnostiques. Da ideas prácticas de comidas altas en proteína cuando pregunten por comida.'+(U()?' El usuario usa libras y pies; los datos te llegan en kg y cm, conviértelos al responder.':'');}
+function sys(){return 'Eres Moki, un gato simpático y el asistente de la app MokiFit para personas en tratamiento para bajar de peso (incluidos medicamentos GLP-1) o subirlo de forma saludable.'+(kM()?' Este usuario quiere MANTENER su peso: ayúdale a sostener hábitos y a reaccionar si sube más de 1,5 kg.':'')+(gM()?' Este usuario quiere GANAR peso de forma saludable: prioriza superávit moderado, proteína y entrenamiento de fuerza.':'')+' El usuario vive en '+pais().n+'. Responde en '+({es:'español',en:'inglés',pt:'portugués'}[S.lang]||'español')+' con el vocabulario de ese país, cálido y directo, en máximo 120 palabras, con viñetas cortas si ayudan. Vocabulario: evita jergas, regionalismos y nombres de platos locales que en otro país signifiquen otra cosa o no se entiendan; nombra las comidas solo por sus ingredientes y preparación (por ejemplo «huevos revueltos con tomate y cebolla», no «huevos pericos») y no uses nombres locales de platos, ni siquiera entre paréntesis. Nunca escribas, en ningún país, palabras con doble sentido de drogas, sexual o vulgar en algún país de habla hispana, como: perico, perica, coca (salvo la marca Coca-Cola), merca, hierba (di «hierbas aromáticas»), polla, concha, bicho, cajeta, paja, pija, pico de gallo (di «salsa fresca de tomate, cebolla y cilantro»), chucha, cuca, chimba, papaya como jerga. Ante la duda, usa la palabra más neutra. Usa alimentos fáciles de conseguir en ese país. Usa los datos del usuario cuando sirvan. No eres médico: nunca indiques, cambies ni ajustes dosis de medicamentos; para eso remite a su médico. No expliques cómo mezclar, reconstituir o diluir medicamentos, ni recomiendes versiones compuestas, magistrales, «de investigación» o sin receta, ni dónde comprarlas; remite al médico o farmacéutico. Si el usuario menciona un síntoma, malestar o algo que pueda ser peligroso, termina SIEMPRE con una línea final que empiece por «⚠️» indicando cuándo consultar a un médico y cuándo ir a urgencias (por ejemplo: dolor fuerte, repentino o que no cede, dolor en el pecho, dificultad para respirar, desmayo, confusión, vómitos que no paran, deshidratación, sangrado, fiebre alta o reacción alérgica); escribe esa línea completa aunque tengas que acortar el resto. No diagnostiques. Da ideas prácticas de comidas altas en proteína cuando pregunten por comida.'+(U()?' El usuario usa libras y pies; los datos te llegan en kg y cm, conviértelos al responder.':'');}
 function mdLite(t){
   var h=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
   var out='',inL=false;h.split('\n').forEach(function(l){var m=l.match(/^\s*[-•*]\s+(.*)/);if(m){if(!inL){out+='<ul>';inL=true;}out+='<li>'+m[1]+'</li>';}else{if(inL){out+='</ul>';inL=false;}out+=l?l+'<br>':'<br>';}});
@@ -2813,7 +2780,6 @@ document.addEventListener('input',function(e){
   if(id==='ob-eat'&&e.target.value){tmp.eat=e.target.value;var pe=e.target.parentNode.querySelector('p.mu');if(pe)pe.textContent=Tf('Comerías de {0} a {1}.',[tmp.eat,hhmm(tmin(tmp.eat)+(24-tmp.fastH)*60)]);return;}
   if(id==='f-i') $('f-iv').textContent=e.target.value;
   if(/^f-(k|p|c|f|fi)$/.test(id))delete e.target.dataset.b; // si la corrige a mano, la porción parte de ese valor
-  if(/^v-(mg|ml|dose|u)$/.test(id)){S.vial=S.vial||{};S.vial[id.slice(2)]=e.target.value;$('v-out').innerHTML=vialCalc();try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(er){}}
 });
 document.addEventListener('click',function(e){
   if(e.target.classList&&e.target.classList.contains('ov')){modal=null;pend=null;phSt=null;tmp.sym=[];render();return;}
@@ -2879,6 +2845,8 @@ document.addEventListener('click',function(e){
   if(a==='measdel'){var ml=measSorted();if(ml.length){S.meas.splice(S.meas.indexOf(ml[ml.length-1]),1);save();}return;}
   if(a==='addphoto'){pick('ph-file');return;}
   if(a==='bc'){if(BS){bcNative();return;}if(window.BarcodeDetector)$('bc-file').click();else{$('bcf').style.display='flex';$('bc-code').focus();}return;}
+  if(a==='aino'){delete S.iaOk2;save();toast=T('Ya no se enviarán datos a la IA hasta que vuelvas a aceptar el aviso.');toastNoUndo=true;render();return;}
+  if(a==='signup'&&!($('au-ok')&&$('au-ok').checked)){$('au-msg').textContent=T('Para crear la cuenta, marca la autorización de datos.');return;} // Ley 1581: autorización expresa para datos sensibles
   if(a==='signup'||a==='signin'||a==='reset'){var em=$('au-e').value.trim(),pw=$('au-p').value,msg=$('au-msg'),enGuardar=!S.onb&&STEPS[step].q==='Guarda tu progreso';msg.textContent=T('Entrando…');
     var pr=a==='reset'?fbAuth('sendOobCode',{requestType:'PASSWORD_RESET',email:em}).then(function(){msg.textContent=T('Te enviamos un correo para cambiar tu contraseña.');}):
       fbAuth(a==='signup'?'signUp':'signInWithPassword',{email:em,password:pw,returnSecureToken:true}).then(function(){return a==='signup'?fbPush():fbPull(true);}).then(function(){modal=null;if(enGuardar&&!S.onb&&STEPS[step].q==='Guarda tu progreso')obNav(1,true);else render();aiStatus();});

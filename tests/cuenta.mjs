@@ -69,7 +69,7 @@ async function avanzar(pg, hasta, donde) {
   fallas.push(`[${donde}] no llegó a donde debía`); return false;
 }
 async function entrar(pg, modo, email, pw = 'secreta1') { // modo: 'up' crear cuenta, 'in' entrar
-  await pg.waitForSelector('#au-e'); await pg.fill('#au-e', email); await pg.fill('#au-p', pw);
+  await pg.waitForSelector('#au-e'); await pg.fill('#au-e', email); await pg.fill('#au-p', pw); if (modo === 'up') await pg.check('#au-ok');
   await pg.evaluate(m => document.querySelector(`[data-act=${m === 'up' ? 'signup' : 'signin'}]`).click(), modo);
   await pg.waitForTimeout(900);
 }

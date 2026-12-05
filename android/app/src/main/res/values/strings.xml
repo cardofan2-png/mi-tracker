@@ -14,4 +14,5 @@
     <string name="wg_hoy">Hoy</string>
     <string name="wg_foto">Foto de comida</string>
     <string name="wg_abrir">Abre MokiFit para empezar</string>
+    <string name="health_connect_privacy_policy_url" translatable="false">https://mokifit.com/privacidad.html</string>
 </resources>
