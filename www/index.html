@@ -1924,7 +1924,7 @@ function finishOnb(){
   S.tr={stage:tmp.stage,med:tmp.stage==='none'?'':tmp.med,mg:tmp.mg,freq:tmp.freq};S.worries=tmp.worries;S.why=tmp.why;S.focus=tmp.focus;S.legal=true;S.diet=tmp.diet||[];S.dietOther=tmp.dother||'';S.sleepGoal={bed:tmp.bed||'22:30',wake:tmp.wake||'06:30'};S.devOk=!!tmp.dev;S.fastPlan=tmp.fastH?{h:tmp.fastH,eat:tmp.eat||'12:00'}:null;
   var t=today(),ws=S.weights.filter(function(w){return w.d===t;});
   if(!ws.length||ws[ws.length-1].kg!==tmp.w){S.weights=S.weights.filter(function(w){return w.d!==t;});S.weights.push({d:t,kg:tmp.w});}
-  S.onb=true;delete S.obd;tab='inicio';save();window.scrollTo(0,0);
+  S.onb=true;S.onbDay=today();delete S.obd;tab='inicio';save();window.scrollTo(0,0);
 }
 function qText(s){if(s.qf)return s.qf();var q=T(s.q);return (tmp.name&&step>2?esc(tmp.name)+', ':'')+q.charAt(0)[step>2&&tmp.name?'toLowerCase':'toUpperCase']()+q.slice(1);}
 function vOnb(){
@@ -1971,7 +1971,7 @@ function vInicio(){
   var sum=function(k){return ms.reduce(function(a,m){return a+(m[k]||0);},0);},k=sum('k'),pr=sum('p'),wl=(S.water[t]||0)/1000;
   var cw=curW(),pct=Math.max(0,Math.min(100,prog()*100));
   var now=new Date(),hh=now.getHours()+now.getMinutes()/60,expW=P.water*Math.max(0,Math.min(1,(hh-8)/13)),sed=hh>=10&&wl<expW-0.25;
-  var due=mealSched().filter(function(m){return hh>=m[0]+m[1]/60+1.5;}),missing=due.filter(function(m){return !mealsAfter(t,m[0]-2);}),lazy=missing.length?missing[missing.length-1][2]:'';
+  var due=mealSched().filter(function(m){return hh>=m[0]+m[1]/60+1.5;}),missing=due.filter(function(m){return !mealsAfter(t,m[0]-2);}),lazy=missing.length&&S.onbDay!==t?missing[missing.length-1][2]:''; // el día de la bienvenida Moki no regaña por comidas pasadas
   var hr=now.getHours(),greet=hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches',sk=streak(),D=now.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'});
   return '<div class="top"><div><div class="mu">'+D.charAt(0).toUpperCase()+D.slice(1)+'</div><h1>'+(S.name?Tf('Hola, {0}',[esc(S.name)]):T(greet))+'</h1></div>'+
     '<div class="hpill">'+(sk>0?'<span class="hsk" title="'+Tf('{0} días seguidos registrando',[sk])+'">'+ico('Calorías',20,'#ff8a5b','solid')+'<b>'+sk+'</b></span>':'')+'<button class="hav" data-tab="perfil" aria-label="'+T('Perfil')+'">'+mface(34)+'</button><button class="hmo" data-tab="perfil" aria-label="'+T('Ajustes')+'">⋮</button></div></div>'+alerts(1)+

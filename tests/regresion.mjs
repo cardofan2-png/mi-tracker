@@ -70,6 +70,7 @@ const marcas = [
   ['Retirar el permiso de la IA desde Ajustes', app, "a==='aino'"],
   ['Android: Health Connect muestra la política publicada', f('android/app/src/main/res/values/strings.xml'), 'health_connect_privacy_policy_url'],
   ['Moki no explica mezclas ni compuestos de medicamentos', app, 'No expliques cómo mezclar, reconstituir o diluir medicamentos'],
+  ['Moki no regaña el mismo día de la bienvenida', app, 'S.onbDay!==t'],
   ['Servidor: borrar contadores de la IA', wk, "op: 'borrar'"],
   ['IA: vocabulario del país del usuario', app, "' El usuario vive en '+pais().n"],
   ['IA: comidas por ingredientes, sin regionalismos', app, 'no «huevos pericos»'],
