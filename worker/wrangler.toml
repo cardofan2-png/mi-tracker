@@ -10,7 +10,7 @@ PREMIUM_DAILY = "80"     # consultas por día, usuario Premium
 FREE_BUDGET_USD = "5"    # gasto máximo al mes entre TODOS los usuarios gratis
 PRICE_IN = "0.10"        # USD por millón de tokens de entrada (Haiku 5.5)
 PRICE_OUT = "0.50"       # USD por millón de tokens de salida
-PREMIUM_UIDS = ""        # UIDs de Firebase con Premium, separados por coma (hasta conectar el pago)
+PREMIUM_UIDS = "s3FVHe4HX2fv5v7i1TSVRR8AQ8J2"        # UIDs de Firebase con Premium, separados por coma (hasta conectar el pago). s3FV…Q8J2 = cuenta demo de revisores (cardofan2+playreview@gmail.com)
 
 # Contador de cupos (SQLite en Durable Objects, incluido en el plan gratis)
 [[durable_objects.bindings]]
