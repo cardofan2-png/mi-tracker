@@ -1,0 +1,110 @@
+// Prueba de la IA de Moki sin cuenta (sesión anónima de Firebase), con Firebase y el worker simulados.
+// Verifica: el chat responde sin cuenta tras aceptar el aviso, se guarda 'mt-anon', no se crea otra sesión
+// en cada consulta, el token vencido se renueva, un 401 borra la sesión con un mensaje amable y,
+// con cuenta, nunca se crea una sesión anónima.   Uso: node tests/ia-sin-cuenta.mjs   (requiere playwright con chromium)
+import { chromium, devices } from 'playwright';
+import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+
+const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
+const HTML = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8');
+const MS_AI = HTML.match(/var MS_AI='([^']+)'/)[1];
+const DEMO = readFileSync(new URL('./estado-demo.json', import.meta.url), 'utf8');
+const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+
+// ---------- Firebase y worker simulados: nada sale a la red real ----------
+const n = { signUp: 0, refresh: 0, chat: 0 }, tokens = []; let modo = 'ok';
+async function red(ctx) {
+  await ctx.route('**/identitytoolkit.googleapis.com/**', r => {
+    if (/accounts:signUp/.test(r.request().url())) n.signUp++;
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ localId: 'anon1', idToken: 't1', refreshToken: 'r1', expiresIn: '3600' }) });
+  });
+  await ctx.route('**/securetoken.googleapis.com/**', r => { n.refresh++;
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ user_id: 'anon1', id_token: 't2', refresh_token: 'r2', expires_in: '3600' }) }); });
+  await ctx.route(MS_AI + '**', r => {
+    const cupo = { premium: false, usados: n.chat, max: 5, fotos: { usados: 0, max: 1 } };
+    if (r.request().method() !== 'POST') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ cupo, disponible: true }) });
+    n.chat++; tokens.push(r.request().headers().authorization);
+    if (modo === '401') return r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: { message: 'TOKEN' } }) });
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: `Hola, soy Moki. Respuesta de prueba ${n.chat}.` }], stop_reason: 'end_turn', cupo }) });
+  });
+}
+async function telefono(auth) {
+  const ctx = await b.newContext({ ...devices['iPhone 15'] });
+  await ctx.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => true }));
+  await red(ctx);
+  const pg = await ctx.newPage(); pg.__err = []; pg.on('pageerror', e => pg.__err.push(e.message));
+  await pg.goto(APP);
+  await pg.evaluate(([s, a]) => { localStorage.clear(); localStorage.setItem('mt-state', s); if (a) localStorage.setItem('mt-auth', JSON.stringify(a)); }, [DEMO, auth]);
+  await pg.reload(); await pg.waitForTimeout(600);
+  await pg.evaluate(() => document.querySelector('[data-tab=ia]')?.click()); await pg.waitForTimeout(300);
+  return pg;
+}
+const anon = pg => pg.evaluate(() => JSON.parse(localStorage.getItem('mt-anon') || 'null'));
+const texto = pg => pg.evaluate(() => document.body.innerText);
+async function preguntar(pg, q, espera) {
+  await pg.waitForSelector('#q:not([disabled])', { timeout: 5000 }); await pg.fill('#q', q); await pg.press('#q', 'Enter');
+  await pg.waitForTimeout(300);
+  if (await pg.$('[data-act=iaok]')) { await pg.click('[data-act=iaok]'); await pg.waitForTimeout(200); }
+  await pg.waitForFunction(t => document.body.innerText.includes(t), espera, { timeout: 5000 }).catch(() => {});
+}
+
+// ===== 1) Sin cuenta: aviso de IA, luego Moki responde y queda la sesión anónima guardada =====
+let pg = await telefono(null);
+ok(!(await pg.evaluate(() => localStorage.getItem('mt-auth'))), '1) el teléfono empezó con cuenta');
+await pg.fill('#q', '¿Cuánta proteína necesito?'); await pg.press('#q', 'Enter'); await pg.waitForTimeout(300);
+ok(!!(await pg.$('[data-act=iaok]')), '1) sin aceptar el aviso de IA no se mostró «Antes de hablar con Moki»');
+ok(n.signUp === 0 && n.chat === 0, '1) se llamó a Firebase o a la IA antes de aceptar el aviso');
+await pg.click('[data-act=iaok]');
+await pg.waitForFunction(() => document.body.innerText.includes('Respuesta de prueba 1'), null, { timeout: 5000 }).catch(() => {});
+ok((await texto(pg)).includes('Respuesta de prueba 1'), '1) sin cuenta, Moki no respondió tras aceptar el aviso');
+ok(n.signUp === 1, `1) se llamó a signUp ${n.signUp} veces (debía ser 1)`);
+ok(tokens[0] === 'Bearer t1', '1) la consulta no llevó el token anónimo: ' + tokens[0]);
+let a = await anon(pg);
+ok(a && a.uid === 'anon1' && a.tok === 't1' && a.ref === 'r1' && a.exp > Date.now(), "1) no se guardó 'mt-anon' con la sesión anónima: " + JSON.stringify(a));
+
+// ===== 2) Segunda consulta: reutiliza la sesión, no crea otra =====
+await preguntar(pg, '¿Y de agua?', 'Respuesta de prueba 2');
+ok((await texto(pg)).includes('Respuesta de prueba 2'), '2) la segunda consulta no respondió');
+ok(n.signUp === 1, `2) la segunda consulta volvió a llamar signUp (${n.signUp} veces)`);
+
+// ===== 3) Token vencido: se renueva con securetoken, sin crear otra sesión =====
+await pg.evaluate(() => { const x = JSON.parse(localStorage.getItem('mt-anon')); x.exp = 0; localStorage.setItem('mt-anon', JSON.stringify(x)); });
+await pg.reload(); await pg.waitForTimeout(600);
+await pg.evaluate(() => document.querySelector('[data-tab=ia]')?.click()); await pg.waitForTimeout(300);
+await preguntar(pg, '¿Puedo comer fruta?', 'Respuesta de prueba 3');
+ok((await texto(pg)).includes('Respuesta de prueba 3'), '3) con el token vencido Moki no respondió');
+ok(n.refresh >= 1 && n.signUp === 1, `3) el token vencido no se renovó bien (securetoken ${n.refresh}, signUp ${n.signUp})`);
+ok(tokens.at(-1) === 'Bearer t2', '3) la consulta no usó el token renovado: ' + tokens.at(-1));
+a = await anon(pg);
+ok(a && a.tok === 't2' && a.ref === 'r2', "3) 'mt-anon' no guardó el token renovado");
+
+// ===== 4) El worker responde 401: se borra la sesión anónima y el mensaje es amable =====
+modo = '401';
+await preguntar(pg, '¿Y mañana?', 'No pude conectar con Moki');
+ok(!(await anon(pg)), "4) con 401 no se borró 'mt-anon'");
+const t4 = await texto(pg);
+ok(t4.includes('No pude conectar con Moki. Intenta de nuevo.'), '4) con 401 no se mostró un mensaje amable');
+ok(!/sesión venció|TOKEN|401/.test(t4), '4) con 401 sin cuenta se mostró un mensaje técnico o de sesión vencida');
+ok(!(await pg.evaluate(() => localStorage.getItem('mt-auth'))), '4) apareció una cuenta que no existía');
+// tras el 401, la siguiente consulta crea una sesión nueva y vuelve a funcionar
+modo = 'ok'; const su4 = n.signUp;
+await preguntar(pg, 'Otra vez', 'Respuesta de prueba');
+ok(n.signUp === su4 + 1 && (await anon(pg))?.tok === 't1', '4) tras el 401 no se creó una sesión anónima nueva');
+let errs = pg.__err; await pg.context().close();
+
+// ===== 5) Con cuenta: nunca se llama signUp y se usa el token de la cuenta =====
+const su0 = n.signUp, ch0 = n.chat;
+pg = await telefono({ email: 'ana@correo.com', uid: 'u_ana', tok: 'ta', ref: 'ra', exp: Date.now() + 3600e3 });
+await preguntar(pg, '¿Cuánta proteína necesito?', 'Respuesta de prueba');
+ok(n.chat === ch0 + 1, '5) con cuenta Moki no respondió');
+ok(n.signUp === su0, '5) con cuenta se llamó a signUp (sesión anónima innecesaria)');
+ok(tokens.at(-1) === 'Bearer ta', '5) con cuenta no se usó el token de la cuenta: ' + tokens.at(-1));
+ok(!(await anon(pg)), "5) con cuenta se guardó 'mt-anon'");
+errs = errs.concat(pg.__err); await pg.context().close();
+
+ok(!errs.length, 'errores de la app: ' + errs.join(' | '));
+await b.close();
+if (fallas.length) { console.error('✘ IA sin cuenta:\n' + fallas.map(x => '  - ' + x).join('\n')); process.exit(1); }
+console.log('✔ IA sin cuenta: Moki responde sin registrarse, reutiliza y renueva la sesión anónima, maneja el 401 y respeta la cuenta.');
