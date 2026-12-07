@@ -71,7 +71,7 @@ const marcas = [
   ['Android: Health Connect muestra la política publicada', f('android/app/src/main/res/values/strings.xml'), 'health_connect_privacy_policy_url'],
   ['Moki no explica mezclas ni compuestos de medicamentos', app, 'No expliques cómo mezclar, reconstituir o diluir medicamentos'],
   ['Moki no regaña el mismo día de la bienvenida', app, 'S.onbDay!==t'],
-  ['IA sin cuenta: sesión anónima solo para la IA (revisores y usuarios sin registro)', app, 'function aiTok()'],
+  ['IA sin cuenta: sesión anónima solo para la IA (revisores y usuarios sin registro)', app, 'function aiTok(nuevo)'],
   ['Política: identificador anónimo de la IA', f('www/privacidad.html'), 'Identificador anónimo (si usas la IA sin cuenta)'],
   ['Servidor: borrar contadores de la IA', wk, "op: 'borrar'"],
   ['IA: vocabulario del país del usuario', app, "' El usuario vive en '+pais().n"],
