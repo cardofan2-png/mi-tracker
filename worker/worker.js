@@ -24,7 +24,7 @@ async function verify(tok) {
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(sig), new TextEncoder().encode(h + '.' + p));
   const now = Date.now() / 1000;
   if (!ok || pay.aud !== PROJECT || pay.iss !== 'https://securetoken.google.com/' + PROJECT || pay.exp < now || !pay.sub) throw 0;
-  return pay.sub;
+  return { uid: pay.sub, anon: (pay.firebase || {}).sign_in_provider === 'anonymous' };
 }
 
 const isPremium = (env, uid) => (env.PREMIUM_UIDS || '').split(',').map(s => s.trim()).includes(uid);
@@ -43,7 +43,8 @@ export class Cupos {
   async fetch(req) {
     const q = await req.json(), dia = q.dia, mes = dia.slice(0, 7);
     const usados = () => (this.sql.exec('SELECT n FROM uso WHERE uid = ? AND dia = ?', q.uid, dia).toArray()[0] || { n: 0 }).n;
-    const gastado = () => (this.sql.exec('SELECT usd FROM gasto WHERE mes = ?', mes).toArray()[0] || { usd: 0 }).usd;
+    const bolsa = mes + (q.bolsa || ''); // bolsa aparte para anónimos
+    const gastado = () => (this.sql.exec('SELECT usd FROM gasto WHERE mes = ?', bolsa).toArray()[0] || { usd: 0 }).usd;
     if (q.op === 'estado') return Response.json({ usados: usados(), gastado: gastado() });
     if (q.op === 'reservar') { // cuenta la consulta antes de llamar a Anthropic, para que no se pase por consultas simultáneas
       if (usados() >= q.max) return Response.json({ ok: false, motivo: 'LIMIT', usados: usados() });
@@ -52,7 +53,7 @@ export class Cupos {
       return Response.json({ ok: true, usados: usados() });
     }
     if (q.op === 'cobrar') { // gasto real según los tokens que reportó Anthropic
-      this.sql.exec('INSERT INTO gasto (mes, usd) VALUES (?, ?) ON CONFLICT (mes) DO UPDATE SET usd = usd + excluded.usd', mes, q.usd);
+      this.sql.exec('INSERT INTO gasto (mes, usd) VALUES (?, ?) ON CONFLICT (mes) DO UPDATE SET usd = usd + excluded.usd', bolsa, q.usd);
       return Response.json({ ok: true });
     }
     if (q.op === 'reportar') { // ponytail: se guardan los últimos 2.000; se revisan en el panel de Cloudflare (Durable Objects › Cupos › datos)
@@ -79,16 +80,22 @@ const hoy = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-    let uid;
-    try { uid = await verify((req.headers.get('authorization') || '').replace(/^Bearer /, '')); }
+    let uid, anon;
+    try { ({ uid, anon } = await verify((req.headers.get('authorization') || '').replace(/^Bearer /, ''))); }
     catch { return out(401, { error: { message: 'NOAUTH' } }); }
+    if (+(req.headers.get('content-length') || 0) > 2e6) return out(413, { error: { message: 'GRANDE' } });
 
     const premium = isPremium(env, uid);
-    const max = +(premium ? env.PREMIUM_DAILY || 80 : env.FREE_DAILY || 10);
-    const tope = premium ? null : +(env.FREE_BUDGET_USD || 5);
+    // Anónimos (sesión sin correo): cupo menor y bolsa mensual propia, para que un abuso no deje sin IA a los registrados
+    const max = +(premium ? env.PREMIUM_DAILY || 80 : anon ? env.ANON_DAILY || 5 : env.FREE_DAILY || 10);
+    const tope = premium ? null : +(anon ? env.ANON_BUDGET_USD || 2 : env.FREE_BUDGET_USD || 5);
+    const bolsa = anon ? ':anon' : undefined;
     const cupos = env.CUPOS.get(env.CUPOS.idFromName('global'));
-    const ask = body => cupos.fetch('https://cupos/', { method: 'POST', body: JSON.stringify({ uid, dia: hoy(), ...body }) }).then(r => r.json());
-    const fmax = +(env.FREE_PHOTOS || 2), diaF = hoy() + ':foto'; // las fotos gratis llevan su propio contador
+    const ask = body => cupos.fetch('https://cupos/', { method: 'POST', body: JSON.stringify({ uid, dia: hoy(), bolsa, ...body }) }).then(r => r.json());
+    // Por IP (solo anónimos): frena el script que crea UIDs sin fin. Generoso por el CGNAT de los operadores móviles.
+    const ip = (req.headers.get('cf-connecting-ip') || '?').split(':').slice(0, 4).join(':'); // IPv6: por /64
+    const porIp = op => ask({ op, uid: 'ip:' + ip, max: +(env.ANON_IP_DAILY || 40), tope: null });
+    const fmax = +(anon ? env.ANON_PHOTOS || 1 : env.FREE_PHOTOS || 2), diaF = hoy() + ':foto'; // las fotos gratis llevan su propio contador
     const cupo = (usados, fu) => premium ? { premium, usados, max } : { premium, usados, max, fotos: { usados: fu, max: fmax } };
 
     if (req.method === 'GET') { // estado del cupo para mostrar en la app
@@ -115,7 +122,9 @@ export default {
     const fg = foto && !premium; // foto de usuario gratis: descuenta del contador de fotos
     const cu = n => fg ? cupo(null, n) : cupo(n, null);
 
+    if (anon && !premium && !(await porIp('reservar')).ok) return out(429, { error: { message: 'LIMIT' }, cupo: cu(null) });
     const r0 = await ask(fg ? { op: 'reservar', max: fmax, tope, dia: diaF } : { op: 'reservar', max, tope });
+    if (!r0.ok && anon) await porIp('devolver');
     if (!r0.ok) return out(r0.motivo === 'LIMIT' ? 429 : 503, { error: { message: r0.motivo === 'LIMIT' && fg ? 'LIMIT_FOTO' : r0.motivo }, cupo: cu(r0.usados) });
 
     // El modelo y el tope de tokens los decide el servidor, no la app
@@ -129,7 +138,7 @@ export default {
       j = await r.json();
     } catch { r = { ok: false, status: 502 }; j = { error: { message: 'UPSTREAM' } }; }
 
-    if (!r.ok) { await ask(fg ? { op: 'devolver', dia: diaF } : { op: 'devolver' }); return out(r.status, { ...j, cupo: cu(Math.max(r0.usados - 1, 0)) }); }
+    if (!r.ok) { if (anon) await porIp('devolver'); await ask(fg ? { op: 'devolver', dia: diaF } : { op: 'devolver' }); return out(r.status, { ...j, cupo: cu(Math.max(r0.usados - 1, 0)) }); }
     const u = j.usage || {};
     const usd = ((u.input_tokens || 0) + (u.cache_creation_input_tokens || 0)) * (+env.PRICE_IN || 0.1) / 1e6
       + (u.cache_read_input_tokens || 0) * (+env.PRICE_IN || 0.1) / 1e7
