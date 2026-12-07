@@ -652,12 +652,11 @@ function limpio(t){MALAS.forEach(function(m){t=t.replace(m[0],function(x){var r=
 function aiCall(msgs,max,kind,sys){
   var am=msgs.map(function(x){return{role:x.role,content:typeof x.content==='string'?x.content:x.content.map(function(q){return q.img?{type:'image',source:{type:'base64',media_type:'image/jpeg',data:q.img}}:{type:'text',text:q.text};})};});
   if(!MS_AI)return Promise.reject({code:'off',message:T('La IA de Moki estará disponible muy pronto.')});
-  if(!AU)return Promise.reject({code:'noauth',message:T('Crea tu cuenta o inicia sesión en la pestaña Perfil para hablar con')+' Moki.'});
   if(!S.iaOk2){modal='iaok';render();return Promise.reject({code:'consent',message:T('Para usar la IA, acepta el aviso de privacidad de Moki.')});}
-  return fbTok().then(function(t){return fetch(MS_AI,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({max_tokens:max||800,messages:am,kind:kind||undefined,system:sys||undefined})});})
+  return aiTok().then(function(t){return fetch(MS_AI,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({max_tokens:max||800,messages:am,kind:kind||undefined,system:sys||undefined})});})
     .then(function(r){return r.json().catch(function(){return{};}).then(function(j){
       if(j.cupo){AIQ=AIQ||{ok:true};AIQ.premium=j.cupo.premium;AIQ.max=j.cupo.max;if(j.cupo.usados!=null)AIQ.usados=j.cupo.usados;if(j.cupo.fotos){AIQ.fotos=AIQ.fotos||{};AIQ.fotos.max=j.cupo.fotos.max;if(j.cupo.fotos.usados!=null)AIQ.fotos.usados=j.cupo.fotos.usados;}}
-      if(r.status===401){setAU(null);AIQ=null;throw{code:'noauth',message:T('Tu sesión venció. Inicia sesión de nuevo en la pestaña Perfil.')};}
+      if(r.status===401){AIQ=null;if(!AU){setAN(null);throw{code:'noauth',message:T('No pude conectar con Moki. Intenta de nuevo.')};}setAU(null);throw{code:'noauth',message:T('Tu sesión venció. Inicia sesión de nuevo en la pestaña Perfil.')};}
       var em=j.error&&(j.error.message||j.error),c=r.status===402?'premium':r.status===429&&em==='LIMIT'?'limit':r.status===429&&em==='LIMIT_FOTO'?'limitf':r.status===503&&em==='BUDGET'?'budget':'';
       if(c){if(c==='budget'&&AIQ)AIQ.ok=false;throw{code:c,message:pwText(c)};}
       if(r.status===429)throw{code:'rate_limited',message:T('Estoy recibiendo muchas preguntas. Intenta de nuevo en un momento.')};
@@ -669,8 +668,8 @@ function aiCall(msgs,max,kind,sys){
 }
 // Estado del cupo (para mostrar "te quedan X consultas")
 function aiStatus(){
-  if(!MS_AI||!AU)return;
-  fbTok().then(function(t){return fetch(MS_AI,{headers:{authorization:'Bearer '+t}});}).then(function(r){return r.json();})
+  if(!MS_AI||!(AU||AN))return;
+  aiTok().then(function(t){return fetch(MS_AI,{headers:{authorization:'Bearer '+t}});}).then(function(r){return r.json();})
    .then(function(j){if(!j.cupo)return;AIQ=j.cupo;AIQ.ok=j.disponible;if(tab==='ia'&&!busy&&!modal)render();}).catch(function(){});
 }
 var PBTN=VENTA?'<button class="link2 pwl2" type="button" data-m="premium">⭐ Premium</button>':'';
@@ -1130,7 +1129,7 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 'Moki está empezando contigo.':['Moki is starting out with you.','O Moki está começando com você.'],'¡Moki ya se siente con más ánimo!':['Moki already feels more upbeat!','O Moki já se sente mais animado!'],
 '¡Moki tiene energía de sobra!':['Moki has energy to spare!','O Moki está cheio de energia!'],'¡Moki está en forma y feliz!':['Moki is fit and happy!','O Moki está em forma e feliz!'],
 '¡Lo lograron! Moki llegó a la meta contigo.':['You did it! Moki reached the goal with you.','Vocês conseguiram! O Moki chegou à meta com você.'],
-'Ya tengo una cuenta':['I already have an account','Já tenho uma conta'],
+'Ya tengo una cuenta':['I already have an account','Já tenho uma conta'],'No pude conectar con Moki. Intenta de nuevo.':['I could not connect to Moki. Please try again.','Não consegui conectar com o Moki. Tente novamente.'],
 '¿Qué te impulsa a alcanzar esta meta?':['What drives you to reach this goal?','O que te motiva a alcançar essa meta?'],
 'Sentirme seguro(a) de nuevo':['Feel confident again','Me sentir seguro(a) de novo'],'Un nuevo comienzo':['A fresh start','Um novo começo'],'Más energía y vitalidad':['More energy and vitality','Mais energia e vitalidade'],
 'Mejorar mis análisis (colesterol, glucosa)':['Improve my lab results (cholesterol, glucose)','Melhorar meus exames (colesterol, glicose)'],'Ser un ejemplo para mis seres queridos':['Be an example for my loved ones','Ser um exemplo para quem eu amo'],
@@ -1651,6 +1650,14 @@ var AU=null;try{AU=JSON.parse(localStorage.getItem('mt-auth')||'null');}catch(e)
 function setAU(a){AU=a;try{a?localStorage.setItem('mt-auth',JSON.stringify(a)):localStorage.removeItem('mt-auth');}catch(e){}}
 function fbPost(url,body,form){return fetch(url,{method:'POST',headers:{'content-type':form?'application/x-www-form-urlencoded':'application/json'},body:form?body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw (j.error&&j.error.message)||'ERR';return j;});});}
 function fbAuth(kind,body){if(!FB.key)return Promise.reject('OFF');return fbPost('https://identitytoolkit.googleapis.com/v1/accounts:'+kind+'?key='+FB.key,body).then(function(j){if(j.idToken)setAU({email:j.email,uid:j.localId,tok:j.idToken,ref:j.refreshToken,exp:Date.now()+(+j.expiresIn||3600)*1000});return j;});}
+// Sesión anónima de Firebase solo para la IA: quien no tiene cuenta puede usar a Moki sin registrarse.
+// Siguen el cupo de 10 consultas/día por UID y el tope mensual gratis del servidor. No se sube nada a la nube.
+var AN=null;try{AN=JSON.parse(localStorage.getItem('mt-anon')||'null');}catch(e){}
+function setAN(a){AN=a;try{a?localStorage.setItem('mt-anon',JSON.stringify(a)):localStorage.removeItem('mt-anon');}catch(e){}}
+function aiTok(){if(AU)return fbTok();if(!FB.key)return Promise.reject('OFF');
+  if(AN&&Date.now()<AN.exp-60000)return Promise.resolve(AN.tok);
+  if(AN)return fbPost('https://securetoken.googleapis.com/v1/token?key='+FB.key,'grant_type=refresh_token&refresh_token='+encodeURIComponent(AN.ref),true).then(function(j){setAN({uid:j.user_id||AN.uid,tok:j.id_token,ref:j.refresh_token,exp:Date.now()+(+j.expires_in||3600)*1000});return AN.tok;},function(){setAN(null);return aiTok();});
+  return fbPost('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+FB.key,{returnSecureToken:true}).then(function(j){setAN({uid:j.localId,tok:j.idToken,ref:j.refreshToken,exp:Date.now()+(+j.expiresIn||3600)*1000});return AN.tok;});}
 function fbTok(){if(!AU)return Promise.reject('NOAUTH');if(Date.now()<AU.exp-60000)return Promise.resolve(AU.tok);
   return fbPost('https://securetoken.googleapis.com/v1/token?key='+FB.key,'grant_type=refresh_token&refresh_token='+encodeURIComponent(AU.ref),true).then(function(j){AU.tok=j.id_token;AU.ref=j.refresh_token;AU.exp=Date.now()+(+j.expires_in||3600)*1000;setAU(AU);return AU.tok;});}
 function fbDoc(){return 'https://firestore.googleapis.com/v1/projects/'+FB.project+'/databases/(default)/documents/users/'+AU.uid;}
@@ -2790,7 +2797,7 @@ document.addEventListener('click',function(e){
   if(d.repm){var R=tmp.rep||{};modal=tmp.repPrev||null;tmp.rep=null;
     var dn=function(ok){toastNoUndo=true;toast=ok?T('Gracias. Revisaremos esta respuesta.'):T('No se pudo enviar el reporte. Inténtalo de nuevo.');clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},5000);render();};
     if(!MS_AI){dn(false);return;}
-    fbTok().then(function(t){return fetch(MS_AI,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({reporte:{motivo:d.repm,tipo:R.k,texto:String(R.t||'').slice(0,4000)}})});}).then(function(r){dn(r.ok);}).catch(function(){dn(false);});return;}
+    aiTok().then(function(t){return fetch(MS_AI,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({reporte:{motivo:d.repm,tipo:R.k,texto:String(R.t||'').slice(0,4000)}})});}).then(function(r){dn(r.ok);}).catch(function(){dn(false);});return;}
   if(d.ob){obNav(+d.ob);return;}
   if(d.units){setUnits(d.units);return;}
   if(d.theme){S.theme=d.theme;save();render();return;}
@@ -2854,7 +2861,7 @@ document.addEventListener('click',function(e){
   if(a==='buy'){var pm=$('pw-msg');if(pm)pm.textContent=T('Muy pronto podrás suscribirte desde aquí. Te avisaremos cuando esté disponible.');return;}
   if(a==='iaok'){S.iaOk2=Date.now();save();modal=null;render();var pq=tmp.iaQ;tmp.iaQ=null;if(pq)ask(pq[0],pq[1]);return;}
   if(a==='delacc'){var dm=$('del-msg'),wipe=function(){try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0;}).forEach(function(k){localStorage.removeItem(k);});}catch(e){}location.reload();};
-    if(!AU){wipe();return;}
+    if(!AU){if(AN&&MS_AI){aiTok().then(function(t){return Promise.all([fetch(MS_AI,{method:'DELETE',headers:{authorization:'Bearer '+t}}),fbPost('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:t})]);}).catch(function(){}).then(wipe);return;}wipe();return;}
     var pw=($('del-p')||{}).value||'';if(!pw){dm.textContent=T('Escribe tu contraseña para confirmar.');return;}
     b.disabled=true;dm.textContent=T('Eliminando…');
     // 1) inicio de sesión reciente (Google lo exige para borrar), 2) datos en la nube, 3) la cuenta, 4) este teléfono

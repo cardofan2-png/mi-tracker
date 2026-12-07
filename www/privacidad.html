@@ -42,6 +42,7 @@ hr{border:0;border-top:1px solid #e6e3f0;margin:36px 0}
 <tr><td>Fotos de progreso</td><td>Comparar tu cambio físico</td><td>Solo en tu teléfono (no se suben a la nube)</td></tr>
 <tr><td>Conversaciones con Moki (últimos 30 mensajes)</td><td>Mostrar tu historial de chat</td><td>Solo en tu teléfono</td></tr>
 <tr><td>Cuenta (opcional): correo, contraseña e identificador de usuario</td><td>Respaldar tus datos y usarlos en otro teléfono</td><td>Google Firebase (la contraseña la gestiona Google; nosotros no la vemos)</td></tr>
+<tr><td>Identificador anónimo (si usas la IA sin cuenta): un código aleatorio, sin correo ni nombre</td><td>Aplicar el cupo gratuito de la IA y atender tus reportes sin pedirte que te registres</td><td>Google Firebase (genera el código) y nuestro servidor en Cloudflare (cuenta tus consultas)</td></tr>
 <tr><td>Fecha en que aceptaste el aviso de la IA</td><td>Conservar prueba de tu autorización</td><td>En tu teléfono y, si tienes cuenta, en la nube</td></tr>
 <tr><td>Uso de la IA: número de consultas por día y reportes que hagas de respuestas de Moki (motivo, tipo y texto de la respuesta reportada)</td><td>Aplicar el cupo gratuito, controlar el costo y revisar respuestas incorrectas, peligrosas u ofensivas</td><td>Nuestro servidor en Cloudflare, asociado a tu identificador de cuenta</td></tr>
 </table></div>
@@ -135,7 +136,7 @@ hr{border:0;border-top:1px solid #e6e3f0;margin:36px 0}
 <ul>
 <li>Todas las comunicaciones de la app viajan cifradas (HTTPS/TLS).</li>
 <li>Google cifra los datos guardados en Firebase, y las reglas de la base de datos permiten que solo tu cuenta lea y escriba tu información.</li>
-<li>Nuestro servidor solo atiende solicitudes con una sesión válida de tu cuenta; la clave de la IA se guarda en el servidor y nunca en la app.</li>
+<li>Nuestro servidor solo atiende solicitudes con una sesión válida (tu cuenta o, si no tienes cuenta, un identificador anónimo que la app crea solo para la IA); la clave de la IA se guarda en el servidor y nunca en la app.</li>
 <li>Los datos de tu teléfono quedan dentro del espacio privado de la app, protegido por el bloqueo de tu teléfono.</li>
 <li>El acceso interno a los datos está limitado al personal autorizado y solo para atender tus solicitudes o por seguridad.</li>
 </ul>
@@ -178,7 +179,7 @@ hr{border:0;border-top:1px solid #e6e3f0;margin:36px 0}
 <tr><th>Third party</th><th>Data</th><th>Purpose</th><th>Location</th></tr>
 <tr><td><a href="https://www.anthropic.com/legal/privacy">Anthropic</a></td><td>Only when you ask Moki: your text or meal/scale photo plus a profile summary (sex, age, height, weight and goal, daily plan, treatment and latest doses, sleep, recent symptoms and today’s meals)</td><td>Generate the answer</td><td>USA</td></tr>
 <tr><td><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>The same request in transit, plus your account ID; stores only usage counters and AI reports</td><td>Relay server: session check, quotas, keeps the AI key off the app</td><td>Global network, mainly USA</td></tr>
-<tr><td><a href="https://firebase.google.com/support/privacy">Google Firebase</a></td><td>If you create an account: email, password, user ID and a copy of your profile and logs (including imported health data)</td><td>Account, backup and sync</td><td>Google servers, USA or other countries</td></tr>
+<tr><td><a href="https://firebase.google.com/support/privacy">Google Firebase</a></td><td>If you create an account: email, password, user ID and a copy of your profile and logs (including imported health data). If you use the AI without an account: a random anonymous ID only (no email or name)</td><td>Account, backup and sync</td><td>Google servers, USA or other countries</td></tr>
 <tr><td>Health Connect / Apple Health</td><td>Read and write as you allow (section 6)</td><td>Import your health data; save logged water</td><td>On your phone</td></tr>
 <tr><td><a href="https://world.openfoodfacts.org/privacy">Open Food Facts</a></td><td>Only the scanned barcode number</td><td>Look up product nutrition</td><td>France / EU</td></tr>
 <tr><td><a href="https://developers.google.com/fonts/faq/privacy">Google Fonts</a></td><td>Connection data (IP address)</td><td>Load the app’s fonts</td><td>Google servers</td></tr>
@@ -203,7 +204,7 @@ hr{border:0;border-top:1px solid #e6e3f0;margin:36px 0}
 <p>Phone data: until you delete it or uninstall. Account and Firebase backup: while your account is active; deleted immediately when you delete your account in the app, or within 30 days if you ask by email. AI request content: not stored by our server; deleted by Anthropic within 30 days, subject to its exceptions. AI usage counters: while your account is active. AI reports: only the 2,000 most recent app-wide are kept; yours are deleted with your account. Request emails: up to 2 years after being handled. Delete everything under <b>Profile › Delete my account and data</b>, or see <a href="eliminar-cuenta.html">how to delete your account</a>. Water written to Health Connect or Apple Health stays there and can be deleted from those apps. Providers’ own backups may persist for a limited time until their systems delete them.</p>
 
 <h3>11. Security</h3>
-<p>All traffic is encrypted (HTTPS/TLS). Google encrypts data stored in Firebase, and database rules let only your account read and write your data. Our server only serves requests with a valid session, and the AI key is kept on the server, never in the app. Data on your phone stays in the app’s private storage, protected by your phone’s lock. We will notify the SIC and affected users of any incident that puts your data at risk.</p>
+<p>All traffic is encrypted (HTTPS/TLS). Google encrypts data stored in Firebase, and database rules let only your account read and write your data. Our server only serves requests with a valid session (your account or, without an account, an anonymous ID the app creates only for the AI), and the AI key is kept on the server, never in the app. Data on your phone stays in the app’s private storage, protected by your phone’s lock. We will notify the SIC and affected users of any incident that puts your data at risk.</p>
 
 <h3>12. Children</h3>
 <p>MokiFit is intended for people aged 16 and over. We do not process data of children under 16 and will delete it if we learn of it. Users aged 16–17 may use the app only with prior authorization from a parent or legal guardian.</p>
