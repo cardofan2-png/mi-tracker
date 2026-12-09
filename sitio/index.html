@@ -3,75 +3,149 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MokiFit · Calorías, peso y tratamiento GLP-1</title>
-<meta name="description" content="MokiFit es una app para registrar comidas con foto o voz, peso, agua, sueño, ayuno y tu tratamiento GLP-1, con Moki, tu gato que mejora contigo. Un producto de DCMP Desing Consultora y Promotora de Proyectos S.A.S.">
+<title>MokiFit · Calorías con una foto, peso, agua y ayuno</title>
+<meta name="description" content="MokiFit: cuenta calorías con una foto, lleva tu peso, agua, ayuno y tu tratamiento semanal, con Moki, el gato que mejora contigo. IA gratis, sin crear cuenta.">
+<meta property="og:title" content="MokiFit · Calorías con una foto">
+<meta property="og:description" content="IA gratis, sin cuenta. Peso, agua y ayuno en una sola app. Moki mejora contigo.">
+<meta property="og:image" content="https://mokifit.com/medios/calorias-con-una-foto.jpg">
+<meta property="og:url" content="https://mokifit.com/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icono.png"><link rel="apple-touch-icon" href="icono.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#faf7f2;--card:#fff;--tx:#1f1b2e;--mu:#615b6d;--ln:#e7e0d6;--p:#5b3df5;--o:#FF8A5B}
+:root{--bg:#F6F4FB;--card:#fff;--tx:#17142B;--mu:#615C78;--ln:#E6E1F2;--p:#5B3DF5;--o:#FF8A5B;--li:#CFC6FF}
 *{box-sizing:border-box}
-body{margin:0;font:400 16px/1.6 Inter,system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+body{margin:0;font:500 16px/1.6 'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--tx)}
 a{color:var(--p)}
-.w{max-width:960px;margin:0 auto;padding:0 20px}
-header{padding:20px 0}header .w{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.logo{font:700 22px 'Plus Jakarta Sans',sans-serif;text-decoration:none;color:var(--tx)}.logo span{color:var(--o)}
-nav a{margin-left:16px;font-weight:600;text-decoration:none;color:var(--mu)}
-.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:32px;align-items:center;padding:40px 0 56px}
-h1{font:700 clamp(32px,5vw,48px)/1.1 'Plus Jakarta Sans',sans-serif;margin:0 0 16px}
-.lead{font-size:18px;color:var(--mu);margin:0 0 24px}
-.btn{display:inline-block;background:var(--p);color:#fff;font-weight:600;padding:14px 22px;border-radius:14px;text-decoration:none;margin:0 10px 10px 0}
-.btn.sec{background:var(--card);color:var(--tx);border:1px solid var(--ln)}
-.moki{width:100%;max-width:340px;justify-self:center;border-radius:32px;background:#ece6ff}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:56px}
-.card{background:var(--card);border:1px solid var(--ln);border-radius:20px;padding:20px}
-.card b{display:block;font-size:17px;margin-bottom:6px}.card p{margin:0;color:var(--mu);font-size:15px}
-.firma{text-align:center;font:700 24px 'Plus Jakarta Sans',sans-serif;margin:0 0 56px}
-.legal{font-size:14px;color:var(--mu);background:var(--card);border:1px solid var(--ln);border-radius:20px;padding:20px;margin-bottom:24px}
+.w{max-width:1040px;margin:0 auto;padding:0 20px}
+header{padding:18px 0}header .w{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:24px;text-decoration:none;color:var(--tx)}.logo span{color:var(--o)}
+nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+nav a{font-weight:700;text-decoration:none;color:var(--mu)}
+.lang{display:flex;gap:4px;background:var(--card);border:1px solid var(--ln);border-radius:999px;padding:3px}
+.lang button{border:0;background:none;font:700 13px inherit;font-family:inherit;color:var(--mu);padding:6px 10px;border-radius:999px;cursor:pointer;min-height:32px}
+.lang button[aria-pressed="true"]{background:var(--p);color:#fff}
+.hero{background:var(--p);color:#fff;border-radius:32px;margin:8px 0 48px;padding:48px;display:grid;grid-template-columns:1.15fr 1fr;gap:40px;align-items:center;overflow:hidden}
+.pill{display:inline-block;background:var(--o);color:var(--tx);font-weight:800;font-size:14px;padding:8px 16px;border-radius:999px;margin-bottom:18px}
+h1{font-weight:800;font-size:clamp(36px,5.4vw,60px);line-height:1.03;letter-spacing:-.02em;margin:0 0 18px}
+.lead{font-size:18px;color:var(--li);margin:0 0 28px;max-width:520px}
+.btn{display:inline-flex;align-items:center;min-height:48px;background:#fff;color:var(--tx);font-weight:800;padding:12px 22px;border-radius:16px;text-decoration:none;margin:0 10px 10px 0}
+.btn.o{background:var(--o)}
+.btn.g{background:transparent;color:#fff;border:2px solid var(--li)}
+.soon{font-size:14px;color:var(--li);margin:6px 0 0}
+.phone{justify-self:center;width:100%;max-width:300px;aspect-ratio:9/16;border-radius:36px;border:10px solid #fff;overflow:hidden;background:#fff;box-shadow:0 30px 60px rgba(23,20,43,.35)}
+.phone video{width:100%;height:100%;object-fit:cover;display:block}
+h2{font-weight:800;font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:56px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:24px;padding:22px}
+.card b{display:block;font-size:18px;font-weight:800;margin-bottom:6px}.card p{margin:0;color:var(--mu);font-size:15px}
+.ic{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:56px;counter-reset:s}
+.steps div{background:var(--card);border:1px solid var(--ln);border-radius:24px;padding:22px}
+.steps div::before{counter-increment:s;content:counter(s);display:inline-flex;width:36px;height:36px;border-radius:50%;background:var(--p);color:#fff;font-weight:800;align-items:center;justify-content:center;margin-bottom:10px}
+.steps b{display:block;font-weight:800}.steps p{margin:4px 0 0;color:var(--mu);font-size:15px}
+.firma{display:flex;align-items:center;justify-content:center;gap:18px;font-weight:800;font-size:28px;margin:0 0 56px;text-align:center;flex-wrap:wrap}
+.firma img{width:120px;height:auto}
+.social{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:56px}
+.social a{display:inline-flex;align-items:center;gap:10px;min-height:48px;background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:10px 18px;text-decoration:none;color:var(--tx);font-weight:800}
+.legal{font-size:14px;color:var(--mu);background:var(--card);border:1px solid var(--ln);border-radius:24px;padding:22px;margin-bottom:24px}
 footer{border-top:1px solid var(--ln);padding:24px 0 40px;font-size:14px;color:var(--mu)}
 footer a{margin-right:16px}
-@media(max-width:760px){.hero{grid-template-columns:1fr}.grid{grid-template-columns:1fr}nav{display:none}}
+@media(max-width:820px){.hero{grid-template-columns:1fr;padding:32px 24px}.grid,.steps{grid-template-columns:1fr}.phone{max-width:240px}}
 </style>
 </head>
 <body>
 <header><div class="w">
   <a class="logo" href="/">Moki<span>Fit</span></a>
-  <nav><a href="#funciones">Funciones</a><a href="#empresa">Empresa</a><a href="privacidad.html">Privacidad</a></nav>
+  <nav aria-label="Principal">
+    <a href="#funciones" data-t="navF">Funciones</a>
+    <a href="#empresa" data-t="navE">Empresa</a>
+    <a href="privacidad.html" data-t="navP">Privacidad</a>
+    <div class="lang" role="group" aria-label="Idioma">
+      <button type="button" data-l="es" aria-pressed="true">ES</button>
+      <button type="button" data-l="en" aria-pressed="false">EN</button>
+      <button type="button" data-l="pt" aria-pressed="false">PT</button>
+    </div>
+  </nav>
 </div></header>
 
 <main class="w">
   <section class="hero">
     <div>
-      <h1>Tu día, tu peso y tu tratamiento GLP-1 en un solo lugar</h1>
-      <p class="lead">Registra tus comidas con una foto o con tu voz, lleva tu peso, agua, sueño y ayuno, y recuerda cada dosis. Moki, tu gato, se anima contigo cuando cumples tus hábitos.</p>
-      <a class="btn" href="app/">Abrir MokiFit en el navegador</a>
-      <a class="btn sec" href="https://testflight.apple.com/join/429aFYD9">Probar en iPhone</a>
+      <span class="pill" data-t="pill">IA gratis, sin cuenta</span>
+      <h1 data-t="h1">Calorías con una foto.</h1>
+      <p class="lead" data-t="lead">Tómale foto a tu plato y Moki estima calorías y proteína en segundos. Lleva tu peso, agua, ayuno y tu tratamiento semanal en la misma app.</p>
+      <a class="btn o" href="app/" data-t="cta">Probar gratis en el navegador</a>
+      <a class="btn g" href="https://testflight.apple.com/join/429aFYD9" data-t="ios">Probar en iPhone</a>
+      <p class="soon" data-t="soon">Muy pronto en Google Play y App Store.</p>
     </div>
-    <img class="moki" src="moki.png" alt="Moki, la mascota de MokiFit">
+    <div class="phone"><video src="medios/MokiFit-plato-es.mp4" autoplay muted loop playsinline aria-label="Moki calcula las calorías de un plato a partir de una foto"></video></div>
   </section>
 
-  <section id="funciones" class="grid">
-    <div class="card"><b>Comidas con foto o voz</b><p>Moki estima calorías, proteína, carbohidratos, grasas y fibra. Tú corriges las cantidades cuando quieras.</p></div>
-    <div class="card"><b>Tratamiento GLP-1</b><p>Registro de cada aplicación, sitio sugerido, recordatorios y nivel estimado del medicamento.</p></div>
-    <div class="card"><b>Peso y progreso</b><p>Gráfica hacia tu meta, IMC, medidas y fotos de progreso. Se conecta con Health Connect y Apple Salud.</p></div>
-    <div class="card"><b>Agua, sueño y ayuno</b><p>Tarjetas que se llenan de color hasta tu meta diaria.</p></div>
-    <div class="card"><b>Moki, tu asistente</b><p>Resuelve dudas de alimentación y hábitos con IA. No reemplaza a tu médico.</p></div>
-    <div class="card"><b>Tus datos son tuyos</b><p>No vendemos datos ni mostramos publicidad. Puedes borrar tu cuenta cuando quieras.</p></div>
-  </section>
+  <h2 id="funciones" data-t="fH">Todo tu día en una sola app</h2>
+  <div class="grid">
+    <div class="card"><div class="ic" style="background:#FFE9DF"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E4572E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="4"/></svg></div><b data-t="c1">Comidas con foto o voz</b><p data-t="c1p">Moki estima calorías, proteína, carbohidratos, grasas y fibra. Tú corriges las cantidades cuando quieras.</p></div>
+    <div class="card"><div class="ic" style="background:#DDF5EE"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F7A57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div><b data-t="c2">Peso y progreso</b><p data-t="c2p">Gráfica hacia tu meta, medidas y fotos de progreso. Se conecta con Health Connect y Apple Salud.</p></div>
+    <div class="card"><div class="ic" style="background:#E3EEFF"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2457C5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg></div><b data-t="c3">Agua, sueño y ayuno</b><p data-t="c3p">Tarjetas que se llenan de color hasta tu meta diaria, a tu ritmo.</p></div>
+    <div class="card"><div class="ic" style="background:#FFE6F1"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#B4235F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg></div><b data-t="c4">Tu tratamiento semanal</b><p data-t="c4p">Anota cada dosis como te la indicó tu médico, con recordatorios. Llegas a la consulta con todo anotado.</p></div>
+    <div class="card"><div class="ic" style="background:#EEEAFE"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5B3DF5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><b data-t="c5">Moki, tu asistente</b><p data-t="c5p">Resuelve dudas de alimentación y hábitos con IA. No reemplaza a tu médico.</p></div>
+    <div class="card"><div class="ic" style="background:#FFF3D6"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8A5A00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><b data-t="c6">Tus datos son tuyos</b><p data-t="c6p">No vendemos datos ni mostramos publicidad. Borra tus datos o tu cuenta cuando quieras.</p></div>
+  </div>
 
-  <p class="firma">Moki mejora contigo.</p>
+  <h2 data-t="sH">Empieza en un minuto</h2>
+  <div class="steps">
+    <div><b data-t="s1">Abre MokiFit</b><p data-t="s1p">En el navegador o en tu iPhone. No tienes que crear cuenta.</p></div>
+    <div><b data-t="s2">Tómale foto a tu plato</b><p data-t="s2p">La IA estima las calorías y tú ajustas lo que quieras.</p></div>
+    <div><b data-t="s3">Moki mejora contigo</b><p data-t="s3p">Cada hábito que cumples hace feliz a Moki y suma a tu progreso.</p></div>
+  </div>
 
-  <section id="empresa" class="legal">
-    <b style="color:var(--tx)">Quién desarrolla MokiFit</b><br>
-    MokiFit es un producto de <b style="color:var(--tx)">DCMP DESING CONSULTORA Y PROMOTORA DE PROYECTOS S.A.S.</b>, NIT 901.289.268-6, Medellín, Antioquia, Colombia.<br>
-    Contacto: <a href="mailto:contacto@mokifit.com">contacto@mokifit.com</a> · +57 317 743 5082<br><br>
-    MokiFit es una herramienta de bienestar. No diagnostica, trata, cura ni previene ninguna enfermedad. Consulta siempre a tu médico antes de cambiar tu tratamiento o tu alimentación.
+  <p class="firma"><img src="moki.png" alt="" width="120" height="113"><span data-t="firma">Moki mejora contigo.</span></p>
+
+  <h2 data-t="rH">Síguenos</h2>
+  <div class="social">
+    <a href="https://www.instagram.com/mokifitapp/" rel="noopener">Instagram · @mokifitapp</a>
+    <a href="https://www.tiktok.com/@mokifitapp" rel="noopener">TikTok · @mokifitapp</a>
+    <a href="https://www.facebook.com/1456003110936456" rel="noopener">Facebook · MokiFit</a>
+  </div>
+
+  <section class="legal" id="empresa">
+    <b data-t="eH">Quién desarrolla MokiFit</b>
+    <p><span data-t="e1">MokiFit es un producto de</span> <strong>DCMP DESING CONSULTORA Y PROMOTORA DE PROYECTOS S.A.S.</strong>, NIT 901.289.268-6, Medellín, Antioquia, Colombia.</p>
+    <p><span data-t="e2">Contacto:</span> <a href="mailto:contacto@mokifit.com">contacto@mokifit.com</a> · +57 317 743 5082</p>
+    <p data-t="e3">MokiFit es una herramienta de bienestar. No diagnostica, trata, cura ni previene ninguna enfermedad, y no vende ni receta medicamentos. Consulta siempre a tu médico antes de cambiar tu tratamiento o tu alimentación.</p>
   </section>
 </main>
 
 <footer><div class="w">
-  <a href="privacidad.html">Política de privacidad</a><a href="eliminar-cuenta.html">Eliminar cuenta</a><a href="app/">App web</a>
-  <div style="margin-top:10px">© 2026 DCMP DESING CONSULTORA Y PROMOTORA DE PROYECTOS S.A.S.</div>
+  <a href="privacidad.html" data-t="navP">Privacidad</a>
+  <a href="eliminar-cuenta.html" data-t="del">Eliminar cuenta o datos</a>
+  <a href="app/" data-t="web">App web</a>
+  <p>© 2026 DCMP DESING CONSULTORA Y PROMOTORA DE PROYECTOS S.A.S.</p>
 </div></footer>
+
+<script>
+var T = {
+  en: {navF:'Features',navE:'Company',navP:'Privacy',pill:'Free AI, no account',h1:'Calories from one photo.',lead:'Snap your plate and Moki estimates calories and protein in seconds. Track your weight, water, fasting and weekly treatment in the same app.',cta:'Try it free in your browser',ios:'Try it on iPhone',soon:'Coming soon to Google Play and the App Store.',fH:'Your whole day in one app',c1:'Meals by photo or voice',c1p:'Moki estimates calories, protein, carbs, fat and fiber. You can adjust amounts anytime.',c2:'Weight and progress',c2p:'A chart toward your goal, measurements and progress photos. Works with Health Connect and Apple Health.',c3:'Water, sleep and fasting',c3p:'Cards that fill with color as you reach your daily goal, at your pace.',c4:'Your weekly treatment',c4p:'Log each dose as your doctor prescribed, with reminders. Walk into your appointment with everything logged.',c5:'Moki, your assistant',c5p:'Answers food and habit questions with AI. It does not replace your doctor.',c6:'Your data is yours',c6p:'We don’t sell data or show ads. Delete your data or account anytime.',sH:'Get started in a minute',s1:'Open MokiFit',s1p:'In your browser or on your iPhone. No account needed.',s2:'Snap your plate',s2p:'The AI estimates the calories and you tweak anything you like.',s3:'Moki gets better with you',s3p:'Every habit you keep makes Moki happy and adds to your progress.',firma:'Moki gets better with you.',rH:'Follow us',eH:'Who develops MokiFit',e1:'MokiFit is a product of',e2:'Contact:',e3:'MokiFit is a wellness tool. It does not diagnose, treat, cure or prevent any disease, and it does not sell or prescribe medication. Always talk to your doctor before changing your treatment or diet.',del:'Delete account or data',web:'Web app'},
+  pt: {navF:'Funções',navE:'Empresa',navP:'Privacidade',pill:'IA grátis, sem conta',h1:'Calorias com uma foto.',lead:'Fotografe seu prato e o Moki estima calorias e proteína em segundos. Acompanhe peso, água, jejum e seu tratamento semanal no mesmo app.',cta:'Teste grátis no navegador',ios:'Testar no iPhone',soon:'Em breve no Google Play e na App Store.',fH:'Seu dia inteiro em um só app',c1:'Refeições por foto ou voz',c1p:'O Moki estima calorias, proteína, carboidratos, gorduras e fibras. Você ajusta as quantidades quando quiser.',c2:'Peso e progresso',c2p:'Gráfico até sua meta, medidas e fotos de progresso. Conecta com Health Connect e Saúde da Apple.',c3:'Água, sono e jejum',c3p:'Cartões que se enchem de cor até sua meta diária, no seu ritmo.',c4:'Seu tratamento semanal',c4p:'Registre cada dose como seu médico indicou, com lembretes. Chegue à consulta com tudo anotado.',c5:'Moki, seu assistente',c5p:'Tira dúvidas de alimentação e hábitos com IA. Não substitui seu médico.',c6:'Seus dados são seus',c6p:'Não vendemos dados nem mostramos anúncios. Apague seus dados ou sua conta quando quiser.',sH:'Comece em um minuto',s1:'Abra o MokiFit',s1p:'No navegador ou no seu iPhone. Não precisa criar conta.',s2:'Fotografe seu prato',s2p:'A IA estima as calorias e você ajusta o que quiser.',s3:'O Moki melhora com você',s3p:'Cada hábito cumprido deixa o Moki feliz e soma ao seu progresso.',firma:'O Moki melhora com você.',rH:'Siga a gente',eH:'Quem desenvolve o MokiFit',e1:'O MokiFit é um produto da',e2:'Contato:',e3:'O MokiFit é uma ferramenta de bem-estar. Não diagnostica, trata, cura nem previne nenhuma doença, e não vende nem receita medicamentos. Consulte sempre seu médico antes de mudar seu tratamento ou alimentação.',del:'Excluir conta ou dados',web:'App web'}
+};
+var V = {es:'medios/MokiFit-plato-es.mp4', en:'medios/MokiFit-plato-en.mp4', pt:'medios/MokiFit-plato-pt.mp4'};
+var ES = {};
+document.querySelectorAll('[data-t]').forEach(function(e){ ES[e.dataset.t] = ES[e.dataset.t] || e.textContent; });
+T.es = ES;
+function setLang(l){
+  if(!T[l]) l = 'es';
+  document.documentElement.lang = l;
+  document.querySelectorAll('[data-t]').forEach(function(e){ var s = T[l][e.dataset.t]; if(s) e.textContent = s; });
+  document.querySelectorAll('.lang button').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.l === l); });
+  var v = document.querySelector('.phone video'); if(v && v.getAttribute('src') !== V[l]){ v.src = V[l]; v.play && v.play().catch(function(){}); }
+  try{ localStorage.setItem('mf-lang', l); }catch(e){}
+}
+document.querySelectorAll('.lang button').forEach(function(b){ b.addEventListener('click', function(){ setLang(b.dataset.l); }); });
+var q = new URLSearchParams(location.search).get('lang'), saved = null;
+try{ saved = localStorage.getItem('mf-lang'); }catch(e){}
+setLang(q || saved || ((navigator.language || 'es').slice(0,2)));
+</script>
 </body>
 </html>
