@@ -1,4 +1,4 @@
-name: Compilar APK
+name: Compilar Android
 on:
   push:
     branches: [main]
@@ -9,30 +9,31 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { fetch-depth: 0 }
       # Versión visible igual en Android, iPhone y web: se cuenta por commits (v1.51 en adelante)
       - run: echo "VER=$(( $(git rev-list --count HEAD) - 40 ))" >> "$GITHUB_ENV"
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with: { distribution: temurin, java-version: '21' }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: '22' }
-      - run: npm ci || npm install
+      - run: npm ci
       # Loop de diseño: si algo se sale de la pantalla o una ventana no cierra, no se publica el APK
       - name: Probar diseño en todos los tamaños de pantalla
         run: |
-          npm i --no-save playwright@1
+          npm i --no-save playwright@1.65.2
           npx playwright install --with-deps chromium
-          node tests/regresion.mjs && node tests/lector-ia.mjs && node tests/diseno.mjs && node tests/widgets.mjs && node tests/cuenta.mjs && node tests/ia-sin-cuenta.mjs && node tests/ia-servidor.mjs && node tests/contraste.mjs
+          node tests/regresion.mjs && node tests/lector-ia.mjs && node tests/diseno.mjs && node tests/widgets.mjs && node tests/cuenta.mjs && node tests/ia-sin-cuenta.mjs && node tests/ia-servidor.mjs && node tests/contraste.mjs && node tests/seguridad-app.mjs
       - name: Capturas de los errores de diseño
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: diseno-fallas, path: diseno-fallas/ }
       # registerPlugin vive en @capacitor/core; sin esto la app abre en blanco
       - run: cp node_modules/@capacitor/core/dist/capacitor.js www/
       - run: sed -i "s/__VERSION__/1.${{ env.VER }}/g" www/index.html
       - run: npx cap sync android
-      - name: Compilar APK
+      # APK solo de prueba (llave de depuración de esta máquina): sirve al emulador de probar.yml, no se publica
+      - name: Compilar APK de prueba
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon && test -f wear/build/outputs/apk/release/wear-release.apk && echo "✔ App del reloj (Wear OS) compilada"
       # AAB para Play Console, firmado con la llave de subida guardada en los secretos de GitHub
@@ -53,22 +54,16 @@ jobs:
           rm -f "$RUNNER_TEMP/up.jks"
           keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | grep -E "Owner|SHA256:" | head -2
           test -f wear/build/outputs/bundle/release/wear-release.aab && echo "✔ AAB del reloj (Wear OS) compilado"
-      - name: Publicar descarga
+      # Solo los AAB para Play Console. El APK suelto ya no se publica: se instala desde Google Play
+      - name: Publicar AAB para Play Console
         if: github.ref == 'refs/heads/main'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          F=Mokifit-v1.${{ env.VER }}.apk
-          cp android/app/build/outputs/apk/release/app-release.apk $F
-          cp $F Mokifit.apk; cp $F MichiSalud.apk  # nombre viejo: los enlaces ya compartidos siguen funcionando
-          A=android/app/build/outputs/bundle/release/app-release.aab; FILES="$F Mokifit.apk MichiSalud.apk"
-          # .aab = el archivo que se sube a Play Console (Play no acepta .apk para apps nuevas)
-          if [ -f $A ]; then cp $A Mokifit-PlayStore-v1.${{ env.VER }}.aab; FILES="$FILES Mokifit-PlayStore-v1.${{ env.VER }}.aab"; fi
-          # App del reloj (Wear OS): APK para instalar a mano y AAB para el carril de Wear OS en Play Console
-          R=Mokifit-Reloj-v1.${{ env.VER }}.apk; cp android/wear/build/outputs/apk/release/wear-release.apk $R; FILES="$FILES $R"
-          W=android/wear/build/outputs/bundle/release/wear-release.aab
+          A=android/app/build/outputs/bundle/release/app-release.aab; W=android/wear/build/outputs/bundle/release/wear-release.aab
+          [ -f $A ] || { echo "::warning::Sin AAB (faltan los secretos de Play): no se publica nada"; exit 0; }
+          cp $A Mokifit-PlayStore-v1.${{ env.VER }}.aab; FILES="Mokifit-PlayStore-v1.${{ env.VER }}.aab"
           if [ -f $W ]; then cp $W Mokifit-Reloj-PlayStore-v1.${{ env.VER }}.aab; FILES="$FILES Mokifit-Reloj-PlayStore-v1.${{ env.VER }}.aab"; fi
           gh release delete ultima -y --cleanup-tag || true
-          gh release create ultima $FILES --latest -t "MokiFit v1.${{ env.VER }}" -n "APK: descárgalo en tu Android e instálalo. AAB: súbelo a Play Console. Reloj: Mokifit-Reloj (Wear OS)."
-      - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/main'
-        with: { name: Mokifit-apk, path: Mokifit.apk }
+          gh release create ultima $FILES --latest -t "MokiFit v1.${{ env.VER }}" -n "AAB para subir a Play Console (teléfono y reloj Wear OS). La app se instala desde Google Play."
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: Mokifit-apk-prueba, path: android/app/build/outputs/apk/release/app-release.apk, retention-days: 3 }

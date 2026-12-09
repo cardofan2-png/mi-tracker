@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       red_colgada: { default: 'no' }
-permissions: { contents: write }
+permissions: { contents: write, actions: read }
 jobs:
   emu:
     runs-on: ubuntu-latest
@@ -13,10 +13,11 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release download ultima -R ${{ github.repository }} -p Mokifit.apk
+        # APK de prueba de la última compilación de main (ya no se publica en Releases)
+        run: gh run download -R ${{ github.repository }} -n Mokifit-apk-prueba $(gh run list -R ${{ github.repository }} -w build.yml -b main -s success -L 1 --json databaseId -q '.[0].databaseId') && mv app-release.apk Mokifit.apk
       # Simula una red donde las conexiones a internet se quedan colgadas
       - run: (nohup nc -lk 8899 >/dev/null 2>&1 &)
-      - uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
           target: google_apis

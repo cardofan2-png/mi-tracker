@@ -9,7 +9,7 @@ jobs:
   web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { fetch-depth: 0 }
       # Versión visible igual en Android, iPhone y web: se cuenta por commits
       - run: echo "VER=$(( $(git rev-list --count HEAD) - 40 ))" >> "$GITHUB_ENV"
@@ -19,6 +19,7 @@ jobs:
       - run: |
           mkdir pub && cp -r www pub/app && cp -r sitio/. pub/
           cp www/privacidad.html www/privacypolicy.html www/eliminar-cuenta.html pub/
+          rm -f pub/app/index-texto.txt  # texto interno de revisión: no se publica
           echo mokifit.com > pub/CNAME
           cd pub
           git init -q -b gh-pages

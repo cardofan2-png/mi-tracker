@@ -574,7 +574,9 @@ body:not(:has(nav.nav5)){padding-left:0}
 <body>
 <div id="boot" style="padding:40vh 24px 0;text-align:center;font:16px sans-serif;color:#77738a">Cargando MokiFit…</div>
 <script>
-function mtFail(msg){document.body.innerHTML='<div style="padding:24px;font:15px sans-serif">MokiFit v__VERSION__ no pudo iniciar.<br><br><b>'+msg+'</b><br><br><button onclick="try{localStorage.clear()}catch(e){};location.reload()" style="padding:14px 18px;border-radius:12px;border:0;background:#5b3df5;color:#fff;font-size:15px">Borrar datos guardados y reintentar</button></div>';}
+// La app web no se deja mostrar dentro de otra página (contra el secuestro de clics); el teléfono no se ve afectado
+if(/(^|\.)mokifit\.com$/.test(location.hostname)&&top!==self){try{top.location.replace(location.href);}catch(e){document.documentElement.style.display='none';}}
+function mtFail(msg){document.body.innerHTML='<div style="padding:24px;font:15px sans-serif">MokiFit v__VERSION__ no pudo iniciar.<br><br><b id="mt-err"></b><br><br><button onclick="try{localStorage.clear()}catch(e){};location.reload()" style="padding:14px 18px;border-radius:12px;border:0;background:#5b3df5;color:#fff;font-size:15px">Borrar datos guardados y reintentar</button></div>';document.getElementById('mt-err').textContent=String(msg);}
 window.onerror=function(m,s,l){mtFail(m+' (línea '+l+')');};
 setTimeout(function(){if(document.getElementById('boot'))mtFail('La app no terminó de cargar.');},10000);
 </script>
@@ -585,10 +587,10 @@ setTimeout(function(){if(document.getElementById('boot'))mtFail('La app no termi
 (function(){
 var CODE=document.getElementById('code').textContent, CSS=document.getElementById('css').textContent; // render() reemplaza el body
 var S=JSON.parse(document.getElementById('st').textContent), DEF=JSON.parse(JSON.stringify(S));
-try{ var ls=JSON.parse(localStorage.getItem('mt-state')||'null'); if(ls&&ls._t>(S._t||0)) S=ls; }catch(e){}
+try{ var ls=JSON.parse(localStorage.getItem('mt-state')||'null'); if(ls&&typeof ls==='object'&&ls._t>(S._t||0)) S=ls; }catch(e){}
 // Migración desde versiones anteriores
 if(S.dose&&!S.tr){ S.tr={stage:'using',med:S.dose.med||'',mg:S.dose.mg||'',freq:S.dose.freq||7}; }
-for(var key in DEF) if(S[key]==null) S[key]=DEF[key];
+for(var key in DEF) if(S[key]==null) S[key]=DEF[key]; sano(S);
 if(S.v!==4){ S.v=4; S.onb=false; }
 
 var chat=[];try{chat=JSON.parse(localStorage.getItem('mt-chat')||'[]');}catch(e){}
@@ -802,7 +804,12 @@ function addDays(s,n){var d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);ret
 function fmt(s){return new Date(s+'T12:00:00').toLocaleDateString(LOC(),{day:'numeric',month:'short'});}
 function fmtY(s){return new Date(s+'T12:00:00').toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'});}
 function nowT(){var d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes());}
-function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+// Datos que llegan de afuera (copia local o nube): se fuerzan los campos que la app pinta sin escapar
+function sano(x){if(!x||typeof x!=='object')return x;var hm=/^\d\d:\d\d$/,dt=/^\d{4}-\d\d-\d\d$/;
+  if(x.inv&&typeof x.inv==='object'){x.inv.n=Math.max(0,Math.floor(+x.inv.n)||0);if(x.inv.exp&&!dt.test(x.inv.exp))x.inv.exp='';}
+  if(x.sleepGoal&&typeof x.sleepGoal==='object'){if(!hm.test(x.sleepGoal.bed))x.sleepGoal.bed='22:30';if(!hm.test(x.sleepGoal.wake))x.sleepGoal.wake='06:30';}
+  return x;}
 function $(id){return document.getElementById(id);}
 var TW=12,RC=null;// ancho de cada rayita de la regla
 // Regla horizontal: c={min,max,step,val,major,mid,unit,show(v),label(v),parse(s)}
@@ -1147,7 +1154,7 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 'Te enviamos un correo para cambiar tu contraseña.':['We sent you an email to reset your password.','Enviamos um e-mail para você trocar a senha.'],'Ese correo ya tiene una cuenta.':['That email already has an account.','Esse e-mail já tem uma conta.'],
 'Correo o contraseña incorrectos.':['Wrong email or password.','E-mail ou senha incorretos.'],'Correo no válido.':['Invalid email.','E-mail inválido.'],'La contraseña debe tener al menos 6 caracteres.':['Password must be at least 6 characters.','A senha deve ter pelo menos 6 caracteres.'],
 'No se pudo completar. Revisa tu conexión.':['Couldn’t complete it. Check your connection.','Não foi possível concluir. Verifique sua conexão.'],'Las cuentas aún no están activadas en esta versión.':['Accounts aren’t enabled in this version yet.','As contas ainda não estão ativadas nesta versão.'],
-'Cuenta':['Account','Conta'],'Cerrar sesión':['Log out','Sair'],'Versión':['Version','Versão'],'Sincronizado en la nube':['Synced to the cloud','Sincronizado na nuvem'],'Sin cuenta: tus datos están solo en este teléfono.':['No account: your data is only on this phone.','Sem conta: seus dados estão só neste telefone.'],
+'Cuenta':['Account','Conta'],'Verifica tu correo para usar a Moki sin límites reducidos: revisa tu bandeja de entrada.':['Verify your email to use Moki without reduced limits: check your inbox.','Verifique seu e-mail para usar o Moki sem limites reduzidos: confira sua caixa de entrada.'],'Reenviar correo':['Resend email','Reenviar e-mail'],'Enviado':['Sent','Enviado'],'Cerrar sesión':['Log out','Sair'],'Versión':['Version','Versão'],'Sincronizado en la nube':['Synced to the cloud','Sincronizado na nuvem'],'Sin cuenta: tus datos están solo en este teléfono.':['No account: your data is only on this phone.','Sem conta: seus dados estão só neste telefone.'],
 'Creando tu plan personalizado…':['Creating your personalized plan…','Criando seu plano personalizado…'],'Analizando tu perfil y respuestas':['Analyzing your profile and answers','Analisando seu perfil e respostas'],'Calculando metas y objetivos':['Calculating goals and targets','Calculando metas e objetivos'],'Finalizando tu plan':['Finishing your plan','Finalizando seu plano'],
 'Respaldado por la ciencia':['Backed by science','Respaldado pela ciência'],'Ecuación de gasto energético en reposo (Mifflin-St Jeor, 1990)':['Resting energy expenditure equation (Mifflin-St Jeor, 1990)','Equação de gasto energético em repouso (Mifflin-St Jeor, 1990)'],'Eficacia y riesgos de los GLP-1 (2025)':['Effectiveness and risks of GLP-1s (2025)','Eficácia e riscos dos GLP-1 (2025)'],
 'Progreso en fotos':['Progress photos','Progresso em fotos'],'Agregar foto':['Add photo','Adicionar foto'],'Las fotos se guardan solo en este teléfono.':['Photos are stored only on this phone.','As fotos ficam salvas só neste telefone.'],
@@ -1649,6 +1656,11 @@ var FB={key:'AIzaSyA87L7RDrjnL4HhKoyTVLL06oYl9MPlsRc',project:'mi-tracker-a6d2e'
 var AU=null;try{AU=JSON.parse(localStorage.getItem('mt-auth')||'null');}catch(e){}
 function setAU(a){AU=a;try{a?localStorage.setItem('mt-auth',JSON.stringify(a)):localStorage.removeItem('mt-auth');}catch(e){}}
 function fbPost(url,body,form){return fetch(url,{method:'POST',headers:{'content-type':form?'application/x-www-form-urlencoded':'application/json'},body:form?body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw (j.error&&j.error.message)||'ERR';return j;});});}
+// La IA da el cupo completo solo a correos verificados (frena cuentas falsas en masa)
+function sinVerif(){try{return !!AU&&!JSON.parse(atob(AU.tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email_verified;}catch(e){return false;}}
+function verifMail(nueva){try{if(!sinVerif())return;
+  var k='mt-verif',u=+localStorage.getItem(k)||0;if(!nueva&&Date.now()-u<864e5)return;localStorage.setItem(k,Date.now());
+  fbPost('https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key='+FB.key,{requestType:'VERIFY_EMAIL',idToken:AU.tok}).then(function(){if(!modal)render();}).catch(function(){});}catch(e){}}
 function fbAuth(kind,body){if(!FB.key)return Promise.reject('OFF');return fbPost('https://identitytoolkit.googleapis.com/v1/accounts:'+kind+'?key='+FB.key,body).then(function(j){if(j.idToken)setAU({email:j.email,uid:j.localId,tok:j.idToken,ref:j.refreshToken,exp:Date.now()+(+j.expiresIn||3600)*1000});return j;});}
 // Sesión anónima de Firebase solo para la IA: quien no tiene cuenta puede usar a Moki sin registrarse.
 // Siguen el cupo de 10 consultas/día por UID y el tope mensual gratis del servidor. No se sube nada a la nube.
@@ -1671,11 +1683,11 @@ function fbDoc(){return 'https://firestore.googleapis.com/v1/projects/'+FB.proje
 var pushT=null;
 function fbPush(){if(!AU||!FB.key)return Promise.resolve();if(S.uid&&S.uid!==AU.uid)return Promise.resolve(); // datos de otra cuenta: no se suben
   S.uid=AU.uid;var c=JSON.parse(JSON.stringify(S));delete c.key;delete c.aik;
-  return fbTok().then(function(t){return fetch(fbDoc(),{method:'PATCH',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({fields:{state:{stringValue:JSON.stringify(c)},t:{integerValue:String(S._t||0)}}})});}).catch(function(){});}
+  return fbTok().then(function(t){return fetch(fbDoc(),{method:'PATCH',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({fields:{state:{stringValue:JSON.stringify(c)},t:{integerValue:String(S._t||0)}}})});}).then(function(r){if(r&&!r.ok)console.warn('fbPush',r.status);return r;}).catch(function(){});}
 // force=true al iniciar sesión: manda la cuenta. Nunca un perfil sin terminar pisa uno terminado.
 function fbPull(force){if(!AU||!FB.key)return Promise.resolve();
   return fbTok().then(function(t){return fetch(fbDoc(),{headers:{authorization:'Bearer '+t}});}).then(function(r){if(r.status===404){if(S.uid&&S.uid!==AU.uid){var lg=S.lang,un=S.units;S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;tmp={};step=0;phase='ans';modal=null;try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}render();}return fbPush();}return r.json().then(function(j){
-    var c=j.fields&&j.fields.state&&JSON.parse(j.fields.state.stringValue);if(!c)return;var mine=!S.uid||S.uid===AU.uid,both=!c.onb&&!S.onb,ahead=(((c.obd||{}).s)|0)>=(((S.obd||{}).s)|0),take=!mine||(c.onb&&!S.onb)||(!(S.onb&&!c.onb)&&(force?(!both||ahead):(c._t||0)>(S._t||0)));/* dos bienvenidas a medias: gana la más avanzada */if(take){c.key=S.key;c.aik=S.aik;S=c;for(var k in DEF)if(S[k]==null)S[k]=DEF[k];try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}modal=null;tab='inicio';if(!S.onb){tmp={};step=0;phase='ans';obResume();}render();}else fbPush();});}).catch(function(){});}
+    var c=j.fields&&j.fields.state&&JSON.parse(j.fields.state.stringValue);if(!c)return;var mine=!S.uid||S.uid===AU.uid,both=!c.onb&&!S.onb,ahead=(((c.obd||{}).s)|0)>=(((S.obd||{}).s)|0),take=!mine||(c.onb&&!S.onb)||(!(S.onb&&!c.onb)&&(force?(!both||ahead):(c._t||0)>(S._t||0)));/* dos bienvenidas a medias: gana la más avanzada */if(take){sano(c);c.key=S.key;c.aik=S.aik;S=c;for(var k in DEF)if(S[k]==null)S[k]=DEF[k];try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}modal=null;tab='inicio';if(!S.onb){tmp={};step=0;phase='ans';obResume();}render();}else fbPush();});}).catch(function(){});}
 var AUERR={EMAIL_EXISTS:'Ese correo ya tiene una cuenta.',INVALID_LOGIN_CREDENTIALS:'Correo o contraseña incorrectos.',INVALID_PASSWORD:'Correo o contraseña incorrectos.',EMAIL_NOT_FOUND:'Correo o contraseña incorrectos.',INVALID_EMAIL:'Correo no válido.',MISSING_PASSWORD:'La contraseña debe tener al menos 6 caracteres.',OFF:'Las cuentas aún no están activadas en esta versión.'};
 function auErr(e){var k=String(e).split(' ')[0];return T(AUERR[k]||(/WEAK_PASSWORD/.test(k)?'La contraseña debe tener al menos 6 caracteres.':'No se pudo completar. Revisa tu conexión.'));}
 
@@ -2081,7 +2093,17 @@ function levelTile(){var lv=level(new Date());
    (!medInfo(S.tr.med)[1]?'<div class="mu" style="margin-top:10px">'+T('Elige tu medicamento para ver la curva estimada.')+'</div>':S.doses.length?levelChart(lvlRange):'<div class="mu" style="margin-top:10px">'+T('Registra aplicaciones para ver la curva.')+'</div>')+
    '<div class="mu" style="font-size:11px;margin-top:6px">'+Tf('Cálculo aproximado según la vida media del principio activo ({0}). Solo como referencia.',[medInfo(S.tr.med)[1]||T('genérico')])+'</div>'+'<div class="mu" style="font-size:11px;margin-top:2px">'+T('Vida media según la ficha técnica aprobada (FDA y EMA). No es un dispositivo médico: no lo uses para decidir dosis ni horarios.')+'</div>','','','wide wsolo');}
 function invTile(){var n=S.inv.n;
-  return tile('<span class="row" style="gap:8px">'+ict('Inventario',0,18)+T('Inventario')+'</span>','<div class="tb">'+n+'</div><div class="tm">'+T(n===1?'dosis restante':'dosis restantes')+'</div><div class="row" style="gap:5px;margin-top:14px">'+[0,1,2,3].map(function(i){return '<i style="flex:1;height:8px;border-radius:9px;background:'+(i<Math.min(4,n)?'#fbbf24':'var(--trk)')+'"></i>';}).join('')+'</div><div class="tm" style="margin-top:10px;font-size:12px">'+(S.inv.exp?Tf('Caduca el {0}',[fmtY(S.inv.exp)]):T('Sin fecha de caducidad'))+'</div>','','data-m="inv"');}
+  return tile('<span class="row" style="gap:8px">'+ict('Inventario',0,18)+T('Inventario')+'</span>','<div class="tb">'+esc(n)+'</div><div class="tm">'+T(n===1?'dosis restante':'dosis restantes')+'</div><div class="row" style="gap:5px;margin-top:14px">'+[0,1,2,3].map(function(i){return '<i style="flex:1;height:8px;border-radius:9px;background:'+(i<Math.min(4,n)?'#fbbf24':'var(--trk)')+'"></i>';}).join('')+'</div><div class="tm" style="margin-top:10px;font-size:12px">'+(S.inv.exp?Tf('Caduca el {0}',[fmtY(S.inv.exp)]):T('Sin fecha de caducidad'))+'</div>','','data-m="inv"');}
+var SYMTIPS={'Náuseas':['Come porciones pequeñas y despacio; para cuando te sientas satisfecho(a).','Evita comidas grasosas, fritas o muy dulces.','Quédate sentado(a) 30 minutos después de comer; acostarte lo empeora.','Prueba té de jengibre o de menta sin azúcar.'],
+ 'Vómitos':['Toma líquidos en sorbos pequeños y frecuentes; agrega suero oral o electrolitos.','Cuando puedas comer, empieza con alimentos suaves: arroz, galletas de soda, banano.','Si no toleras líquidos por más de 24 horas, consulta a tu médico.'],
+ 'Diarrea':['Repón líquidos con agua y electrolitos.','Prefiere comidas suaves y bajas en fibra por unos días.','Limita café, alcohol y lácteos.'],
+ 'Estreñimiento':['Toma suficiente agua durante el día.','Camina un rato después de comer para mover el intestino.','Sube la fibra de a poco (verduras, frutas, avena), no de golpe.','Usar un banquito bajo los pies en el baño ayuda.','Pregúntale a tu médico antes de usar laxantes.'],
+ 'Dolor de estómago':['Come porciones más pequeñas y evita lo grasoso.','Si el dolor es fuerte, no cede o va hacia la espalda, busca atención médica de inmediato.'],
+ 'Acidez':['Come porciones pequeñas y deja 3 horas entre la cena y acostarte.','Evita fritos, picante, café y alcohol.','Duerme con la cabecera un poco elevada.'],
+ 'Dolor de cabeza':['Suele ser por poca agua o pocas calorías: hidrátate y no te saltes comidas.','Descansa y revisa cuánto dormiste.'],
+ 'Fatiga':['Asegúrate de comer suficiente proteína y no saltarte comidas.','Toma agua y revisa tus horas de sueño.','Una caminata corta suele dar energía.'],
+ 'Mareo':['Levántate despacio y toma agua o electrolitos.','No pases muchas horas sin comer.','Si te desmayas o el mareo no cede, consulta a tu médico.'],
+ 'Poco apetito':['Es un efecto esperado: prioriza la proteína en cada comida.','Haz comidas pequeñas y frecuentes.','Sigue tomando agua aunque no tengas sed.']};
 function symTile(){var x=S.sym.slice().sort(function(a,b){return (a.d+(a.t||''))<(b.d+(b.t||''))?1:-1;})[0],lv,sub;
   if(!x){lv=T('Sin registros');sub=T('¿Cómo te sientes hoy?');}
   else if(!x.s.length){lv=T('Sin síntomas');sub=fmt(x.d);}
@@ -2151,7 +2173,7 @@ function vPerfil(){
    '<h2>Metas diarias</h2>'+goalsGrid(P)+
    '<div class="card" style="margin-top:12px"><div class="mu">'+(P.hc?'⌚ '+Tf('Calculado con tu reloj: reposo + la mitad de tus {0} kcal activas promedio de los últimos 7 días.',[S.hc.avgActive])+' ':'')+Tf('Gastas unas <b>{0} kcal</b> al día. Al ritmo elegido llegarías a {1} hacia el <b>{2}</b>.',[P.tdee,fW(p.target),fmtY(P.eta)])+'</div></div>'+
    '<div class="card slist"><div class="tlh">'+pti('Ajustes',T('Ajustes'))+'</div>'+
-    srow('Nube',T('Cuenta y respaldo'),AU?esc(AU.email)+' · '+T('Sincronizado en la nube'):T('Sin cuenta: tus datos están solo en este teléfono.'),AU?'<button class="btn sec sm" data-act="logout">Cerrar sesión</button>':'<button class="btn sm" data-m="auth" data-am="up">Crear cuenta</button>')+
+    srow('Nube',T('Cuenta y respaldo'),AU?esc(AU.email)+' · '+T('Sincronizado en la nube')+(sinVerif()?'<br><b>'+T('Verifica tu correo para usar a Moki sin límites reducidos: revisa tu bandeja de entrada.')+'</b> <button class="link2" data-act="reverif">'+T('Reenviar correo')+'</button>':''):T('Sin cuenta: tus datos están solo en este teléfono.'),AU?'<button class="btn sec sm" data-act="logout">Cerrar sesión</button>':'<button class="btn sm" data-m="auth" data-am="up">Crear cuenta</button>')+
     connCard()+aiCard()+themeCard()+legalCard()+privCard()+'</div>'+
    '<button class="btn" data-act="reonb" style="margin-top:8px">Rehacer mi plan</button><button class="link2" data-m="delacc" style="display:block;margin:14px auto 0;color:var(--bad)">'+T(AU?'Eliminar mi cuenta y mis datos':'Borrar mis datos de este teléfono')+'</button><p class="mu center" style="font-size:12px;margin:10px 0 0"><span>Versión</span> __VERSION__</p>'+
    '<p class="mu center" style="margin:16px 10px">Estimaciones con la fórmula Mifflin-St Jeor. La dosis y el ritmo de tu tratamiento los define tu médico.</p>';
@@ -2217,7 +2239,7 @@ function vModal(){
   if(m==='bodyrev') h=bodyModal();
   if(m==='legal') h=legalModal();
   if(m==='water') h='<h3 style="margin-bottom:14px">Agua</h3><div class="grid3">'+[[250,'Vaso'],[500,'Botella'],[1000,'1 litro']].map(function(x){return '<button class="act" data-water="'+x[0]+'" data-close="1"><span>💧</span>'+x[1]+'<br><span class="mu">'+x[0]+' ml</span></button>';}).join('')+'</div>';
-  if(m==='inv') h='<h3 style="margin-bottom:14px">Inventario de la pluma</h3><div class="grid2">'+field('Dosis restantes','<input id="f-n" type="number" inputmode="numeric" value="'+S.inv.n+'">')+field('Caducidad','<input id="f-e" type="date" value="'+S.inv.exp+'">')+'</div><p class="mu">Cada aplicación que registras se descuenta sola.</p><button class="btn" data-act="inv">Guardar</button>';
+  if(m==='inv') h='<h3 style="margin-bottom:14px">Inventario de la pluma</h3><div class="grid2">'+field('Dosis restantes','<input id="f-n" type="number" inputmode="numeric" value="'+esc(S.inv.n)+'">')+field('Caducidad','<input id="f-e" type="date" value="'+esc(S.inv.exp)+'">')+'</div><p class="mu">Cada aplicación que registras se descuenta sola.</p><button class="btn" data-act="inv">Guardar</button>';
   if(m==='tr') h='<h3 style="margin-bottom:14px">Mi tratamiento</h3>'+field('Medicamento','<select id="f-m"><option value="">Sin medicamento</option>'+MEDS.map(function(x){return '<option value="'+x[0]+'"'+(S.tr.med===x[0]?' selected':'')+'>'+x[0]+'</option>';}).join('')+'</select>')+
     '<div class="grid2">'+field('Dosis mg','<input id="f-mg" type="number" step="0.05" inputmode="decimal" value="'+esc(S.tr.mg)+'">')+field('Frecuencia','<select id="f-fr">'+[[1,'Diaria'],[7,'Semanal'],[14,'Cada 2 semanas'],[30,'Mensual']].concat([1,7,14,30].indexOf(+S.tr.freq)<0&&+S.tr.freq?[[+S.tr.freq,freqTxt(S.tr.freq)]]:[]).map(function(o){return '<option value="'+o[0]+'"'+(+S.tr.freq===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>')+'</div><p class="mu">La dosis la define tu médico.</p><button class="btn" data-act="tr">Guardar</button>';
   if(m==='premium'&&!VENTA) h='<div class="center">'+mface(64)+'<h3 style="font-size:20px;margin:8px 0 6px">'+T('Moki necesita un descanso')+'</h3><p class="pwwhy">'+esc(pwText(pwWhy||'premium'))+'</p></div><button class="btn" data-close="1">'+T('Entendido')+'</button>';
@@ -2442,7 +2464,7 @@ function sleepModal(){
   var t=today(),l=(S.sleep||[]).filter(function(x){return x.d===t;})[0]||{},g=S.sleepGoal||{};
   var q=tmp.sq||l.q||0,hs=tmp.sh&&tmp.sh.length?tmp.sh:(l.h||[]);tmp.sh=hs.slice();tmp.sq=q||null;
   return '<h3 style="margin-bottom:4px">🌙 Registrar sueño</h3><div class="mu" style="margin-bottom:12px">Anota cuándo te acostaste y cuándo te levantaste.</div>'+
-   '<div class="grid2">'+field('Me acosté','<input id="s-bed" type="time" value="'+(l.bed||g.bed||'22:30')+'">')+field('Me levanté','<input id="s-wake" type="time" value="'+(l.wake||g.wake||'06:30')+'">')+'</div>'+
+   '<div class="grid2">'+field('Me acosté','<input id="s-bed" type="time" value="'+esc(l.bed||g.bed||'22:30')+'">')+field('Me levanté','<input id="s-wake" type="time" value="'+esc(l.wake||g.wake||'06:30')+'">')+'</div>'+
    field('Día en que te despertaste','<input id="s-d" type="date" value="'+t+'">')+
    field('¿Tardaste en dormirte o te despertaste? (min despierto)','<input id="s-aw" type="number" inputmode="numeric" placeholder="0" value="'+(l.aw||'')+'">')+
    field('¿Cómo dormiste?','<div class="chips">'+[1,2,3,4,5].map(function(i){return '<button class="chip'+(q===i?' on':'')+'" data-sq="'+i+'">'+['','😫','😕','😐','🙂','😴'][i]+' '+SLEEPQ[i]+'</button>';}).join('')+'</div>')+
@@ -2465,7 +2487,7 @@ function sleepSection(){
   var av=sleepAvg(),bv=bedVar(),hy=hygieneScore(),g=S.sleepGoal||{bed:'22:30',wake:'06:30'},gm=goalMin();
   return '<h2>Sueño</h2><div class="card"><div class="row" style="margin-bottom:6px"><b class="f">Últimos 7 días</b><button class="btn sm" data-m="sleep">🌙 Registrar</button></div>'+sleepChart()+
    '<div class="grid3" style="margin-top:8px"><div><div class="mu" style="font-size:12px">Promedio</div><b>'+(av?hm(av).replace(' min',''):'—')+'</b></div><div><div class="mu" style="font-size:12px">Constancia</div><b>'+(bv==null?'—':T(bv<=30?'Buena':bv<=60?'Regular':'Irregular'))+'</b><div class="mu" style="font-size:10px">'+(bv==null?'3+ registros':Tf('±{0} min al acostarte',[bv]))+'</div></div><div><div class="mu" style="font-size:12px">Higiene</div><b>'+(hy==null?'—':hy+'%')+'</b><div class="mu" style="font-size:10px">hábitos cumplidos</div></div></div></div>'+
-   '<div class="card"><b>Mi horario de sueño</b><div class="grid2" style="margin-top:10px">'+field('Acostarme','<input id="g-bed" type="time" value="'+g.bed+'">')+field('Levantarme','<input id="g-wake" type="time" value="'+g.wake+'">')+'</div>'+
+   '<div class="card"><b>Mi horario de sueño</b><div class="grid2" style="margin-top:10px">'+field('Acostarme','<input id="g-bed" type="time" value="'+esc(g.bed)+'">')+field('Levantarme','<input id="g-wake" type="time" value="'+esc(g.wake)+'">')+'</div>'+
    '<div class="mu" style="font-size:13px;margin:-4px 0 10px;color:'+(gm<420?'var(--bad)':'var(--mu)')+'">'+(gm<420?'⚠️ '+Tf('Ese horario te da {0}. Los adultos necesitan 7 h o más.',[hm(gm)]):Tf('Te da {0} para dormir. 🔔 Moki te avisa 30 min antes.',[hm(gm)]))+'</div><button class="btn sec sm" data-act="sleepgoal">Guardar horario</button></div>'+
    '<div class="card"><div class="row"><b class="f">🛏️ Higiene del sueño</b><button class="link" data-sleeptips="1" style="padding:4px">'+(tmp.tips?'Ocultar':'Ver consejos')+'</button></div>'+
    (tmp.tips?'<ul style="margin-top:6px">'+[['⏰','Acuéstate y levántate a la misma hora todos los días, también los fines de semana.'],['📵','Deja el celular, la tablet y el computador una hora antes de dormir.'],['☕','Evita la cafeína después de las 5 p. m.: tomada 6 h antes de dormir puede quitarte más de 1 hora de sueño.'],['🍽️','Evita comidas grandes cerca de la hora de dormir.'],['🍷','Evita el alcohol y el cigarrillo 1 a 2 horas antes de acostarte.'],['🌑','Cuarto oscuro, silencioso y fresco. Usa antifaz o tapones si hace falta.'],['📖','Haz una rutina relajante: leer, respirar despacio, música tranquila.'],['🚶','Muévete durante el día; si el ejercicio de noche te desvela, hazlo más temprano.'],['📝','Si te preocupas, escribe tus pendientes antes de acostarte.'],['🔄','Si a los 20 minutos no te duermes, levántate, haz algo tranquilo y vuelve cuando tengas sueño.']].map(function(x){return '<li class="it" style="justify-content:flex-start;gap:10px;align-items:flex-start"><span>'+x[0]+'</span><span style="font-size:14px">'+x[1]+'</span></li>';}).join('')+'</ul>'+
@@ -2863,7 +2885,7 @@ document.addEventListener('click',function(e){
   if(a==='signup'&&!($('au-ok')&&$('au-ok').checked)){$('au-msg').textContent=T('Para crear la cuenta, marca la autorización de datos.');return;} // Ley 1581: autorización expresa para datos sensibles
   if(a==='signup'||a==='signin'||a==='reset'){var em=$('au-e').value.trim(),pw=$('au-p').value,msg=$('au-msg'),enGuardar=!S.onb&&STEPS[step].q==='Guarda tu progreso';msg.textContent=T('Entrando…');
     var pr=a==='reset'?fbAuth('sendOobCode',{requestType:'PASSWORD_RESET',email:em}).then(function(){msg.textContent=T('Te enviamos un correo para cambiar tu contraseña.');}):
-      fbAuth(a==='signup'?'signUp':'signInWithPassword',{email:em,password:pw,returnSecureToken:true}).then(function(){return a==='signup'?fbPush():fbPull(true);}).then(function(){modal=null;if(enGuardar&&!S.onb&&STEPS[step].q==='Guarda tu progreso')obNav(1,true);else render();aiStatus();});
+      fbAuth(a==='signup'?'signUp':'signInWithPassword',{email:em,password:pw,returnSecureToken:true}).then(function(){verifMail(a==='signup');return a==='signup'?fbPush():fbPull(true);}).then(function(){modal=null;if(enGuardar&&!S.onb&&STEPS[step].q==='Guarda tu progreso')obNav(1,true);else render();aiStatus();});
     pr.catch(function(e){msg.textContent=auErr(e);});return;}
   if(a==='buy'){var pm=$('pw-msg');if(pm)pm.textContent=T('Muy pronto podrás suscribirte desde aquí. Te avisaremos cuando esté disponible.');return;}
   if(a==='iaok'){S.iaOk2=Date.now();save();modal=null;render();var pq=tmp.iaQ;tmp.iaQ=null;if(pq)ask(pq[0],pq[1]);return;}
@@ -2879,6 +2901,7 @@ document.addEventListener('click',function(e){
      .then(function(){setAU(null);wipe();})
      .catch(function(e){b.disabled=false;dm.textContent=e==='DATA'?T('No se pudieron borrar tus datos en la nube. Revisa tu conexión e inténtalo de nuevo.'):auErr(e);});
     return;}
+  if(a==='reverif'){localStorage.removeItem('mt-verif');verifMail(false);b.textContent=T('Enviado');b.disabled=true;return;}
   if(a==='logout'){setAU(null);AIQ=null;render();return;}
   if(a==='obcancel'){S.onb=true;delete S.obd;tab='inicio';save();return;}
   if(a==='swacc'){setAU(null);AIQ=null;tmp.am='in';modal='auth';render();return;}

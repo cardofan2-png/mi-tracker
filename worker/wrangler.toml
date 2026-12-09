@@ -10,11 +10,12 @@ ANON_DAILY = "5"         # IA sin cuenta (sesión anónima): consultas de chat p
 ANON_PHOTOS = "1"        # IA sin cuenta: fotos de comida por día
 ANON_BUDGET_USD = "2"    # bolsa mensual aparte para anónimos (un abuso no deja sin IA a los registrados)
 ANON_IP_DAILY = "40"     # tope diario por IP solo para anónimos (generoso por el CGNAT móvil)
-PREMIUM_DAILY = "80"     # consultas por día, usuario Premium
+PREMIUM_DAILY = "30"     # consultas por día, usuario Premium
+PREMIUM_BUDGET_USD = "10" # techo mensual de gasto de todos los Premium juntos (incluye la cuenta demo de revisores)
 FREE_BUDGET_USD = "5"    # gasto máximo al mes entre TODOS los usuarios gratis
 PRICE_IN = "0.10"        # USD por millón de tokens de entrada (Haiku 5.5)
 PRICE_OUT = "0.50"       # USD por millón de tokens de salida
-PREMIUM_UIDS = "s3FVHe4HX2fv5v7i1TSVRR8AQ8J2"        # UIDs de Firebase con Premium, separados por coma (hasta conectar el pago). s3FV…Q8J2 = cuenta demo de revisores (cardofan2+playreview@gmail.com)
+PREMIUM_UIDS = "s3FVHe4HX2fv5v7i1TSVRR8AQ8J2"        # UIDs de Firebase con Premium, separados por coma (hasta conectar el pago)
 
 # Contador de cupos (SQLite en Durable Objects, incluido en el plan gratis)
 [[durable_objects.bindings]]

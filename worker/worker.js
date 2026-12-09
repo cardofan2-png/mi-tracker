@@ -12,20 +12,27 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 const out = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', ...cors } });
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
 
-let keys = null, keysExp = 0;
+let keys = null, keysExp = 0, keysAt = 0;
 async function verify(tok) {
   const [h, p, sig] = String(tok).split('.');
   if (!sig) throw 0;
   const head = JSON.parse(new TextDecoder().decode(b64u(h))), pay = JSON.parse(new TextDecoder().decode(b64u(p)));
-  if (Date.now() > keysExp) { const r = await fetch(JWKS); keys = (await r.json()).keys; keysExp = Date.now() + 3600e3; }
-  const jwk = keys.find(k => k.kid === head.kid);
+  const cargar = async () => { const r = await fetch(JWKS); keys = (await r.json()).keys; keysExp = Date.now() + 3600e3; keysAt = Date.now(); };
+  if (!keys || Date.now() > keysExp) await cargar();
+  let jwk = keys.find(k => k.kid === head.kid);
+  if (!jwk && Date.now() - keysAt > 60e3) { await cargar(); jwk = keys.find(k => k.kid === head.kid); } // Google rotó las claves
   if (!jwk || head.alg !== 'RS256') throw 0;
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(sig), new TextEncoder().encode(h + '.' + p));
   const now = Date.now() / 1000;
-  if (!ok || pay.aud !== PROJECT || pay.iss !== 'https://securetoken.google.com/' + PROJECT || pay.exp < now || !pay.sub) throw 0;
-  return { uid: pay.sub, anon: (pay.firebase || {}).sign_in_provider === 'anonymous' };
+  if (!ok || pay.aud !== PROJECT || pay.iss !== 'https://securetoken.google.com/' + PROJECT || typeof pay.exp !== 'number' || pay.exp < now
+    || typeof pay.iat !== 'number' || pay.iat > now + 60 || !pay.sub) throw 0;
+  // Cuenta con correo sin verificar = mismo cupo que una sesión anónima (frena las cuentas creadas en masa)
+  return { uid: pay.sub, anon: (pay.firebase || {}).sign_in_provider === 'anonymous' || pay.email_verified !== true };
 }
+
+// Instrucciones de sistema fijas en el servidor: la app no puede cambiarlas (evita usar el servidor como acceso libre a la IA)
+const SYS_FOTO = 'Eres un nutricionista experto en comida latinoamericana. Respondes ÚNICAMENTE con un objeto JSON válido en una sola línea: sin texto antes ni después, sin markdown, con números (no rangos ni unidades).';
 
 const isPremium = (env, uid) => (env.PREMIUM_UIDS || '').split(',').map(s => s.trim()).includes(uid);
 // ponytail: Premium se otorga a mano con PREMIUM_UIDS; al conectar el pago, el webhook escribirá aquí.
@@ -62,7 +69,7 @@ export class Cupos {
       return Response.json({ ok: true });
     }
     if (q.op === 'borrar') { // el usuario eliminó su cuenta: se borran sus contadores de uso y sus reportes
-      this.sql.exec('DELETE FROM uso WHERE uid = ?', q.uid);
+      this.sql.exec('DELETE FROM uso WHERE uid = ? AND dia < ?', q.uid, q.dia); // el uso de hoy se conserva: borrar la cuenta no reinicia el cupo
       this.sql.exec('DELETE FROM reporte WHERE uid = ?', q.uid);
       return Response.json({ ok: true });
     }
@@ -84,12 +91,15 @@ export default {
     try { ({ uid, anon } = await verify((req.headers.get('authorization') || '').replace(/^Bearer /, ''))); }
     catch { return out(401, { error: { message: 'NOAUTH' } }); }
     if (+(req.headers.get('content-length') || 0) > 2e6) return out(413, { error: { message: 'GRANDE' } });
+    let raw = null;
+    if (req.method === 'POST') { raw = await req.arrayBuffer(); if (raw.byteLength > 2e6) return out(413, { error: { message: 'GRANDE' } }); } // sin content-length también
 
     const premium = isPremium(env, uid);
     // Anónimos (sesión sin correo): cupo menor y bolsa mensual propia, para que un abuso no deje sin IA a los registrados
     const max = +(premium ? env.PREMIUM_DAILY || 80 : anon ? env.ANON_DAILY || 5 : env.FREE_DAILY || 10);
-    const tope = premium ? null : +(anon ? env.ANON_BUDGET_USD || 2 : env.FREE_BUDGET_USD || 5);
-    const bolsa = anon ? ':anon' : undefined;
+    const tope = +(premium ? env.PREMIUM_BUDGET_USD || 10 : anon ? env.ANON_BUDGET_USD || 2 : env.FREE_BUDGET_USD || 5);
+    const bolsa = premium ? ':prem' : anon ? ':anon' : undefined;
+    if (premium) anon = false;
     const cupos = env.CUPOS.get(env.CUPOS.idFromName('global'));
     const ask = body => cupos.fetch('https://cupos/', { method: 'POST', body: JSON.stringify({ uid, dia: hoy(), bolsa, ...body }) }).then(r => r.json());
     // Por IP (solo anónimos): frena el script que crea UIDs sin fin. Generoso por el CGNAT de los operadores móviles.
@@ -100,21 +110,27 @@ export default {
 
     if (req.method === 'GET') { // estado del cupo para mostrar en la app
       const e = await ask({ op: 'estado' }), f = premium ? {} : await ask({ op: 'estado', dia: diaF });
-      return out(200, { cupo: cupo(e.usados, f.usados), disponible: premium || e.gastado < tope });
+      return out(200, { cupo: cupo(e.usados, f.usados), disponible: e.gastado < tope });
     }
     if (req.method === 'DELETE') { await ask({ op: 'borrar' }); return out(200, { ok: true }); } // eliminar cuenta
     if (req.method !== 'POST') return out(405, { error: 'POST' });
 
     let b;
-    try { b = await req.json(); } catch { return out(400, { error: { message: 'JSON' } }); }
+    try { b = JSON.parse(new TextDecoder().decode(raw)); } catch { return out(400, { error: { message: 'JSON' } }); }
     if (b.reporte) { // reporte de una respuesta de la IA: no gasta cupo
       const r = b.reporte, m = ['incorrecta', 'peligrosa', 'ofensiva', 'otra'];
       if (!m.includes(r.motivo)) return out(400, { error: { message: 'motivo' } });
+      if (!(await ask({ op: 'reservar', max: 10, tope: null, dia: hoy() + ':rep' })).ok) return out(429, { error: { message: 'LIMIT' } });
       await ask({ op: 'reportar', motivo: r.motivo, tipo: r.tipo === 'foto' ? 'foto' : 'chat', texto: String(r.texto || '').slice(0, 4000) });
       console.log('REPORTE IA', r.motivo, r.tipo);
       return out(200, { ok: true });
     }
     if (!Array.isArray(b.messages) || !b.messages.length || b.messages.length > 40) return out(400, { error: { message: 'messages' } });
+    const okC = c => c && (c.type === 'text' && typeof c.text === 'string' && c.text.length <= 20000
+      || c.type === 'image' && c.source && c.source.type === 'base64' && /^image\/(jpeg|png|webp)$/.test(c.source.media_type) && typeof c.source.data === 'string');
+    if (!b.messages.every(m => m && ['user', 'assistant'].includes(m.role) && (typeof m.content === 'string' && m.content.length <= 20000 || Array.isArray(m.content) && m.content.length <= 6 && m.content.every(okC))))
+      return out(400, { error: { message: 'messages' } });
+    if (b.messages.flatMap(m => Array.isArray(m.content) ? m.content : []).filter(c => c.type === 'image').length > 1) return out(400, { error: { message: 'IMAGENES' } });
 
     // Planes/recetas: solo Premium. Fotos: 2 al día gratis. La foto se detecta aquí, no se confía en la app.
     const foto = b.messages.some(m => Array.isArray(m.content) && m.content.some(c => c && c.type === 'image'));
@@ -133,17 +149,17 @@ export default {
       r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: Math.min(+b.max_tokens || 800, 1200), system: typeof b.system === 'string' ? b.system.slice(0, 8000) : undefined, messages: b.messages }),
+        body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: Math.min(+b.max_tokens || 800, 1200), system: foto ? SYS_FOTO : undefined, messages: b.messages }),
       });
       j = await r.json();
     } catch { r = { ok: false, status: 502 }; j = { error: { message: 'UPSTREAM' } }; }
 
-    if (!r.ok) { if (anon) await porIp('devolver'); await ask(fg ? { op: 'devolver', dia: diaF } : { op: 'devolver' }); return out(r.status, { ...j, cupo: cu(Math.max(r0.usados - 1, 0)) }); }
+    if (!r.ok) { if (anon) await porIp('devolver'); await ask(fg ? { op: 'devolver', dia: diaF } : { op: 'devolver' }); console.log('UPSTREAM', r.status, JSON.stringify(j).slice(0, 300)); return out(r.status === 429 || r.status === 529 ? 503 : 502, { error: { message: 'UPSTREAM' }, cupo: cu(Math.max(r0.usados - 1, 0)) }); }
     const u = j.usage || {};
     const usd = ((u.input_tokens || 0) + (u.cache_creation_input_tokens || 0)) * (+env.PRICE_IN || 0.1) / 1e6
       + (u.cache_read_input_tokens || 0) * (+env.PRICE_IN || 0.1) / 1e7
       + (u.output_tokens || 0) * (+env.PRICE_OUT || 0.5) / 1e6;
-    if (!premium) await ask({ op: 'cobrar', usd }); // el tope de USD 5 cuenta solo lo que gastan los usuarios gratis
+    await ask({ op: 'cobrar', usd }); // cada grupo (gratis, anónimos, premium) cobra a su propia bolsa mensual
     return out(200, { ...j, cupo: cu(r0.usados) });
   },
 };

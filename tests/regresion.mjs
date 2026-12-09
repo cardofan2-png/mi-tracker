@@ -167,6 +167,17 @@ marcas.push(
   ['Tarjeta de foto con plato real arriba', app, 'url(platos/D06.webp) center 58%/cover'],
   ['Comidas de hoy: ver, corregir cantidades, porción y borrar', app, "if(d.mi!=null){tmp.mi=+d.mi;modal='medit';render();return;}"],
   ['Tarjeta de dosis: «Toca para registrar» que cabe', app, "T('Toca para registrar'))+'</div><div class=\"tm\">'+esc(S.tr.med)"],
+  ['Seguridad: esc() también escapa la comilla simple', app, "\"'\":'&#39;'"],
+  ['Seguridad: datos de la nube saneados antes de usarlos', app, 'if(take){sano(c);'],
+  ['Seguridad: copia local saneada al iniciar', app, 'S[key]=DEF[key]; sano(S);'],
+  ['Seguridad: inventario escapado en tarjeta y ventana', app, "'<div class=\"tb\">'+esc(n)+'</div>"],
+  ['Seguridad: el error de arranque se muestra como texto', app, "getElementById('mt-err').textContent"],
+  ['Síntomas: consejos (SYMTIPS) definidos', app, 'var SYMTIPS={'],
+  ['Seguridad: verificación de correo al crear la cuenta', app, "requestType:'VERIFY_EMAIL'"],
+  ['Seguridad IA: instrucciones de sistema fijas en el servidor', wk, 'system: foto ? SYS_FOTO : undefined'],
+  ['Seguridad IA: borrar la cuenta no reinicia el cupo', wk, "DELETE FROM uso WHERE uid = ? AND dia < ?"],
+  ['Seguridad IA: correo sin verificar = cupo anónimo', wk, 'pay.email_verified !== true'],
+  ['Seguridad IA: errores del proveedor no se reenvían', wk, "error: { message: 'UPSTREAM' }"],
 );
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
 if (/Michi/.test(app) || /Michi/.test(wk)) { console.error('✘ Moki para todos: volvió a aparecer el nombre «Michi» en la app o en la IA'); process.exit(1); }

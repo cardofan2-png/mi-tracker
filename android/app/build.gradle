@@ -19,16 +19,7 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Llave fija: sin esto cada compilación firma con una llave distinta y Android
-    // rechaza instalar la actualización ("App no instalada").
-    // ponytail: llave en el repo porque no hay secretos configurados; muévela a un secreto de GitHub si el repo deja de ser personal
     signingConfigs {
-        mitracker {
-            storeFile file('mitracker.jks')
-            storePassword 'e3dd823d446fb028efb5dacb6ab0f7cd'
-            keyAlias 'mitracker'
-            keyPassword 'e3dd823d446fb028efb5dacb6ab0f7cd'
-        }
         // Llave de subida a Google Play: solo existe en los secretos de GitHub, nunca en el repo (que es público)
         if (System.getenv("PLAY_KS")) {
             play {
@@ -40,10 +31,9 @@ android {
         }
     }
     buildTypes {
-        debug { signingConfig signingConfigs.mitracker }
-        release {
-            // APK para instalar a mano: llave de siempre (actualiza encima). AAB para Play: llave de subida secreta
-            signingConfig System.getenv("PLAY_KS") ? signingConfigs.play : signingConfigs.mitracker
+                release {
+            // AAB para Play: llave de subida secreta. Sin ella (pruebas): llave de depuración, nunca se publica
+            signingConfig System.getenv("PLAY_KS") ? signingConfigs.play : signingConfigs.debug // la llave vieja salió del repo: era pública
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
