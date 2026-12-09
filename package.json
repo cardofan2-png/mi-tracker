@@ -19,6 +19,6 @@
     "@capgo/capacitor-speech-recognition": "^8.5.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.0"
+    "@capacitor/cli": "9.1.0"
   }
 }
