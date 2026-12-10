@@ -10,12 +10,13 @@ const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 const pg = await b.newPage({ viewport: { width: 412, height: 915 } });
 const err = []; pg.on('pageerror', e => err.push(e.message));
 const X = '"><img src=x onerror="window.__pwn=1">';
-const st = { ...st0, iaOk2: Date.now(), _t: Date.now() * 2, inv: { ...(st0.inv || {}), on: true, n: X, exp: X }, sleepGoal: { bed: X, wake: X } };
+const st = { ...st0, iaOk2: Date.now(), _t: Date.now() * 2, inv: { ...(st0.inv || {}), on: true, n: X, exp: X }, sleepGoal: { bed: X, wake: X },
+  meals: [{ d: new Date().toISOString().slice(0, 10), t: X, n: 'Arepa', k: X, p: X, c: 1, f: 1 }], sym: [{ d: new Date().toISOString().slice(0, 10), t: X, s: ['Náuseas'], i: X, note: '' }], bowel: [{ d: new Date().toISOString().slice(0, 10), t: '08:00', b: 'x' }] };
 await pg.goto(APP);
-await pg.evaluate(s => localStorage.setItem('mt-state', s), JSON.stringify(st));
+await pg.evaluate(([s, X]) => { localStorage.setItem('mt-state', s); localStorage.setItem('mt-photos', JSON.stringify([{ d: '2026-12-01', img: 'x" onerror="window.__pwn=1' }])); }, [JSON.stringify(st), X]);
 await pg.reload(); await pg.waitForTimeout(700);
 const abrir = async m => { await pg.evaluate(m => { const x = document.createElement('button'); x.dataset.m = m; document.body.appendChild(x); x.click(); }, m); await pg.waitForTimeout(300); };
-for (const m of ['inv', 'sleepgoal', 'sleep']) { await abrir(m); await pg.keyboard.press('Escape'); }
+for (const m of ['inv', 'sleepgoal', 'sleep', 'meals']) { await abrir(m); await pg.keyboard.press('Escape'); }
 for (const t of ['inicio', 'tratamiento', 'progreso', 'perfil']) { await pg.evaluate(t => { const x = document.querySelector('[data-tab=' + t + ']'); x && x.click(); }, t); await pg.waitForTimeout(250); }
 ok(!(await pg.evaluate(() => window.__pwn)), 'datos guardados con HTML ejecutaron código');
 await abrir('inv'); ok(await pg.evaluate(() => /^\d+$/.test((document.getElementById('f-n') || {}).value || '')), 'el inventario no se sanea al cargar'); await pg.keyboard.press('Escape');

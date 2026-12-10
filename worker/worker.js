@@ -34,6 +34,9 @@ async function verify(tok) {
 // Instrucciones de sistema fijas en el servidor: la app no puede cambiarlas (evita usar el servidor como acceso libre a la IA)
 const SYS_FOTO = 'Eres un nutricionista experto en comida latinoamericana. Respondes ÚNICAMENTE con un objeto JSON válido en una sola línea: sin texto antes ni después, sin markdown, con números (no rangos ni unidades).';
 
+// Chat: marco fijo para que el servidor no sirva como IA de uso general (el contexto de la app sigue llegando en los mensajes)
+const SYS_CHAT = 'Eres Moki, el asistente de bienestar de la app MokiFit: alimentación, hábitos, peso, actividad, sueño, hidratación y seguimiento del tratamiento que indicó el médico del usuario. Sigue el contexto y las indicaciones de formato que trae la conversación. Si te piden algo ajeno a estos temas (programación, tareas escolares, textos sin relación, etc.), responde con amabilidad que solo ayudas con bienestar y MokiFit. No diagnosticas, no recetas ni cambias dosis; si algo puede ser peligroso, recomienda consultar al médico.';
+
 const isPremium = (env, uid) => (env.PREMIUM_UIDS || '').split(',').map(s => s.trim()).includes(uid);
 // ponytail: Premium se otorga a mano con PREMIUM_UIDS; al conectar el pago, el webhook escribirá aquí.
 
@@ -121,6 +124,7 @@ export default {
       const r = b.reporte, m = ['incorrecta', 'peligrosa', 'ofensiva', 'otra'];
       if (!m.includes(r.motivo)) return out(400, { error: { message: 'motivo' } });
       if (!(await ask({ op: 'reservar', max: 10, tope: null, dia: hoy() + ':rep' })).ok) return out(429, { error: { message: 'LIMIT' } });
+      if (anon && !premium && !(await ask({ op: 'reservar', uid: 'ip:' + ip, max: 20, tope: null, dia: hoy() + ':rep' })).ok) return out(429, { error: { message: 'LIMIT' } }); // anónimos: 20 reportes/día por IP
       await ask({ op: 'reportar', motivo: r.motivo, tipo: r.tipo === 'foto' ? 'foto' : 'chat', texto: String(r.texto || '').slice(0, 4000) });
       console.log('REPORTE IA', r.motivo, r.tipo);
       return out(200, { ok: true });
@@ -131,6 +135,11 @@ export default {
     if (!b.messages.every(m => m && ['user', 'assistant'].includes(m.role) && (typeof m.content === 'string' && m.content.length <= 20000 || Array.isArray(m.content) && m.content.length <= 6 && m.content.every(okC))))
       return out(400, { error: { message: 'messages' } });
     if (b.messages.flatMap(m => Array.isArray(m.content) ? m.content : []).filter(c => c.type === 'image').length > 1) return out(400, { error: { message: 'IMAGENES' } });
+    if (b.messages[b.messages.length - 1].role !== 'user') return out(400, { error: { message: 'messages' } });
+    const largo = b.messages.reduce((n, m) => n + (typeof m.content === 'string' ? m.content.length : m.content.reduce((k, c) => k + (c.type === 'text' ? c.text.length : 0), 0)), 0);
+    if (largo > 30000) return out(413, { error: { message: 'GRANDE' } }); // ~7.500 tokens: una consulta no puede vaciar la bolsa
+    const msgs = b.messages.map(m => ({ role: m.role, content: typeof m.content === 'string' ? m.content
+      : m.content.map(c => c.type === 'text' ? { type: 'text', text: c.text } : { type: 'image', source: { type: 'base64', media_type: c.source.media_type, data: c.source.data } }) }));
 
     // Planes/recetas: solo Premium. Fotos: 2 al día gratis. La foto se detecta aquí, no se confía en la app.
     const foto = b.messages.some(m => Array.isArray(m.content) && m.content.some(c => c && c.type === 'image'));
@@ -149,7 +158,7 @@ export default {
       r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: Math.min(+b.max_tokens || 800, 1200), system: foto ? SYS_FOTO : undefined, messages: b.messages }),
+        body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: Math.max(1, Math.min(+b.max_tokens || 800, 1200)) | 0, system: foto || b.system === SYS_FOTO ? SYS_FOTO : SYS_CHAT, messages: msgs }),
       });
       j = await r.json();
     } catch { r = { ok: false, status: 502 }; j = { error: { message: 'UPSTREAM' } }; }

@@ -24,7 +24,7 @@ android {
         }
     }
     buildTypes {
-                release {
+        release {
             signingConfig System.getenv("PLAY_KS") ? signingConfigs.play : signingConfigs.debug // la llave vieja salió del repo: era pública
             minifyEnabled false
         }

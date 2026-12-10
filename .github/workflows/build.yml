@@ -66,4 +66,4 @@ jobs:
           gh release delete ultima -y --cleanup-tag || true
           gh release create ultima $FILES --latest -t "MokiFit v1.${{ env.VER }}" -n "AAB para subir a Play Console (teléfono y reloj Wear OS). La app se instala desde Google Play."
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with: { name: Mokifit-apk-prueba, path: android/app/build/outputs/apk/release/app-release.apk, retention-days: 3 }
+        with: { name: Mokifit-apk-prueba, path: android/app/build/outputs/apk/release/app-release.apk, retention-days: 7 }

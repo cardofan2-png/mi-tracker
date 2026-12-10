@@ -31,7 +31,7 @@ android {
         }
     }
     buildTypes {
-                release {
+        release {
             // AAB para Play: llave de subida secreta. Sin ella (pruebas): llave de depuración, nunca se publica
             signingConfig System.getenv("PLAY_KS") ? signingConfigs.play : signingConfigs.debug // la llave vieja salió del repo: era pública
             minifyEnabled false

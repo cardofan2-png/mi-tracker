@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icono.png">
 <title>Política de privacidad · MokiFit</title>
 <style>
 body{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:0 auto;padding:24px 20px 60px;line-height:1.55;color:#17151f}
@@ -42,7 +43,7 @@ hr{border:0;border-top:1px solid #e6e3f0;margin:36px 0}
 <tr><td>Datos importados de Health Connect o Apple Salud (sección 6)</td><td>Completar tu progreso y ajustar tus metas a tu actividad real</td><td>En tu teléfono; en la nube solo si creas cuenta</td></tr>
 <tr><td>Fotos de progreso</td><td>Comparar tu cambio físico</td><td>Solo en tu teléfono (no se suben a la nube)</td></tr>
 <tr><td>Conversaciones con Moki (últimos 30 mensajes)</td><td>Mostrar tu historial de chat</td><td>Solo en tu teléfono</td></tr>
-<tr><td>Cuenta (opcional): correo, contraseña e identificador de usuario</td><td>Respaldar tus datos y usarlos en otro teléfono</td><td>Google Firebase (la contraseña la gestiona Google; nosotros no la vemos)</td></tr>
+<tr><td>Cuenta (opcional): correo, contraseña e identificador de usuario</td><td>Respaldar tus datos y usarlos en otro teléfono. Google te envía un correo para verificar tu dirección y, si lo pides, otro para cambiar tu contraseña</td><td>Google Firebase (la contraseña la gestiona Google; nosotros no la vemos)</td></tr>
 <tr><td>Identificador anónimo (si usas la IA sin cuenta): un código aleatorio, sin correo ni nombre</td><td>Aplicar el cupo gratuito de la IA y atender tus reportes sin pedirte que te registres</td><td>Google Firebase (genera el código) y nuestro servidor en Cloudflare (cuenta tus consultas)</td></tr>
 <tr><td>Fecha en que aceptaste el aviso de la IA</td><td>Conservar prueba de tu autorización</td><td>En tu teléfono y, si tienes cuenta, en la nube</td></tr>
 <tr><td>Uso de la IA: número de consultas por día y reportes que hagas de respuestas de Moki (motivo, tipo y texto de la respuesta reportada)</td><td>Aplicar el cupo gratuito, controlar el costo y revisar respuestas incorrectas, peligrosas u ofensivas</td><td>Nuestro servidor en Cloudflare, asociado a tu identificador de cuenta o anónimo</td></tr>
@@ -181,7 +182,7 @@ hr{border:0;border-top:1px solid #e6e3f0;margin:36px 0}
 <tr><th>Third party</th><th>Data</th><th>Purpose</th><th>Location</th></tr>
 <tr><td><a href="https://www.anthropic.com/legal/privacy">Anthropic</a></td><td>Only when you ask Moki: your text or meal/scale photo plus a profile summary (sex, age, height, weight and goal, daily plan, treatment and latest doses, sleep, recent symptoms and today’s meals)</td><td>Generate the answer</td><td>USA</td></tr>
 <tr><td><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></td><td>The same request in transit, plus your account ID; stores only usage counters and AI reports</td><td>Relay server: session check, quotas, keeps the AI key off the app</td><td>Global network, mainly USA</td></tr>
-<tr><td><a href="https://firebase.google.com/support/privacy">Google Firebase</a></td><td>If you create an account: email, password, user ID and a copy of your profile and logs (including imported health data). If you use the AI without an account: a random anonymous ID only (no email or name)</td><td>Account, backup and sync</td><td>Google servers, USA or other countries</td></tr>
+<tr><td><a href="https://firebase.google.com/support/privacy">Google Firebase</a></td><td>If you create an account (Google emails you to verify your address and, if you ask, to reset your password): email, password, user ID and a copy of your profile and logs (including imported health data). If you use the AI without an account: a random anonymous ID only (no email or name)</td><td>Account, backup and sync</td><td>Google servers, USA or other countries</td></tr>
 <tr><td>Health Connect / Apple Health</td><td>Read and write as you allow (section 6)</td><td>Import your health data; save logged water</td><td>On your phone</td></tr>
 <tr><td><a href="https://world.openfoodfacts.org/privacy">Open Food Facts</a></td><td>Only the scanned barcode number</td><td>Look up product nutrition</td><td>France / EU</td></tr>
 <tr><td><a href="https://developers.google.com/fonts/faq/privacy">Google Fonts</a></td><td>Connection data (IP address)</td><td>Load the app’s fonts</td><td>Google servers</td></tr>
