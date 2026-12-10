@@ -26,7 +26,7 @@ jobs:
           node tests/regresion.mjs && node tests/lector-ia.mjs && node tests/diseno.mjs && node tests/widgets.mjs && node tests/cuenta.mjs && node tests/ia-sin-cuenta.mjs && node tests/ia-servidor.mjs && node tests/contraste.mjs && node tests/seguridad-app.mjs
       - name: Capturas de los errores de diseño
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: diseno-fallas, path: diseno-fallas/ }
       # registerPlugin vive en @capacitor/core; sin esto la app abre en blanco
       - run: cp node_modules/@capacitor/core/dist/capacitor.js www/
@@ -65,5 +65,5 @@ jobs:
           if [ -f $W ]; then cp $W Mokifit-Reloj-PlayStore-v1.${{ env.VER }}.aab; FILES="$FILES Mokifit-Reloj-PlayStore-v1.${{ env.VER }}.aab"; fi
           gh release delete ultima -y --cleanup-tag || true
           gh release create ultima $FILES --latest -t "MokiFit v1.${{ env.VER }}" -n "AAB para subir a Play Console (teléfono y reloj Wear OS). La app se instala desde Google Play."
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: Mokifit-apk-prueba, path: android/app/build/outputs/apk/release/app-release.apk, retention-days: 7 }
