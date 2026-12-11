@@ -288,6 +288,14 @@ marcas.push(
   ['Android: ícono adaptable con monocromo (íconos temáticos)', f('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml'), '<monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>'],
   ['Android: nombre visible MokiFit', f('android/app/src/main/res/values/strings.xml'), '<string name="app_name">MokiFit</string>'],
 );
+marcas.push(
+  ['Sync: fusión por registro en vez de «el último gana»', app, 'if(fuse)return syAplicar(c);'],
+  ['Sync: borrados con marca (_del) para que no resuciten', app, "del[L+':'+k]=now"],
+  ['Sync: agua del día = máximo entre equipos', app, 'w[d]=Math.max(w[d]||0,+x[d]||0)'],
+  ['Sync: cada registro se marca al guardar', app, 'sySnap=syMarca(S,sySnap,S._t)'],
+  ['Sync: baja al volver a la app y cada minuto (no mientras se escribe)', app, "window.addEventListener('focus',syBajar);setInterval(syBajar,60000);"],
+  ['Sync: widgets y reloj se actualizan tras bajar de la nube', app, "try{scheduleReminders();}catch(e){}"],
+);
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
 if (/Michi/.test(app) || /Michi/.test(wk)) { console.error('✘ Moki para todos: volvió a aparecer el nombre «Michi» en la app o en la IA'); process.exit(1); }
 if (app.includes("['vial','Vial'") || app.includes('bacteriost')) { console.error('✘ Apple 1.4.2: la calculadora de viales volvió a la pantalla de herramientas'); process.exit(1); }

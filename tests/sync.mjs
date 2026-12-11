@@ -1,0 +1,151 @@
+// Prueba de sincronización entre equipos (celular, tableta, computador; el reloj entra por el celular).
+// 1) Fusión pura (syMarca/syFusion sacadas de www/index.html).  2) Dos equipos reales con una nube Firestore simulada.
+// Uso: node tests/sync.mjs   (requiere playwright con chromium)
+import fs from 'node:fs'; import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { pathToFileURL } from 'node:url';
+
+const src = fs.readFileSync(new URL('../www/index.html', import.meta.url), 'utf8');
+const a = src.indexOf('/* SYNC-INICIO'), z = src.indexOf('/* SYNC-FIN */');
+assert.ok(a > 0 && z > a, 'no está el bloque SYNC-INICIO/SYNC-FIN');
+const sy = new Function(src.slice(a, z) + src.slice(src.indexOf('function syCan('), src.indexOf('\n', src.indexOf('function syCan('))) + ';return {syMarca,syFusion,syCan};')();
+const C = o => JSON.parse(JSON.stringify(o));
+const ok1 = m => console.log('✔', m);
+
+// Estado común de partida (ya sincronizado una vez, de una versión anterior: sin _id ni _m)
+const base = { onb: true, _t: 1000, name: 'Ana', prof: { target: 70 }, meals: [{ d: '2026-12-10', t: '08:00', n: 'Arepa', k: 300 }],
+  weights: [{ d: '2026-12-09', kg: 80 }], sym: [], doses: [], sleep: [], meas: [], bowel: [], body: [], fastLog: [], supp: [], water: { '2026-12-10': 500 }, suppLog: {} };
+
+// Los dos equipos preparan lo viejo igual: mismo _id para la misma comida (no se duplica)
+let A = C(base), B = C(base); let sa = sy.syMarca(A, null, 1000), sb = sy.syMarca(B, null, 1000);
+assert.equal(A.meals[0]._id, B.meals[0]._id); ok1('registro antiguo: mismo _id en los dos equipos');
+assert.equal(sy.syFusion(A, B).meals.length, 1); ok1('registro antiguo: no se duplica al unir');
+
+// Dos equipos agregan comidas distintas sin conexión → ambas quedan
+A.meals.push({ d: '2026-12-11', t: '12:00', n: 'Pollo', k: 500 }); A._t = 2000; sa = sy.syMarca(A, sa, 2000);
+B.meals.push({ d: '2026-12-11', t: '13:00', n: 'Ensalada', k: 200 }); B._t = 2100; sb = sy.syMarca(B, sb, 2100);
+let M = sy.syFusion(A, B);
+assert.deepEqual(M.meals.map(m => m.n).sort(), ['Arepa', 'Ensalada', 'Pollo']); ok1('comidas agregadas offline en dos equipos: quedan las tres');
+// dos comidas idénticas el mismo minuto en un equipo: no se pisan
+const D = C(base); sy.syMarca(D, null, 1); D.meals.push({ d: '2026-12-11', t: '09:00', n: 'Café', k: 50 }, { d: '2026-12-11', t: '09:00', n: 'Café', k: 50 }); sy.syMarca(D, {meals:{}}, 5);
+assert.equal(new Set(D.meals.map(m => m._id)).size, 3); ok1('dos comidas iguales en el mismo minuto: _id distintos');
+
+// Uno borra → no resucita
+A = C(M); B = C(M); sa = sy.syMarca(A, null, 3000); sb = sy.syMarca(B, null, 3000);
+A.meals = A.meals.filter(m => m.n !== 'Pollo'); A._t = 3100; sa = sy.syMarca(A, sa, 3100);
+assert.ok(Object.keys(A._del).some(k => k.startsWith('meals:')), 'el borrado no dejó marca');
+B.water['2026-12-11'] = 750; B._t = 3200; sb = sy.syMarca(B, sb, 3200); // el otro sigue con su copia (más nueva) que aún tiene el Pollo
+M = sy.syFusion(B, A);
+assert.ok(!M.meals.some(m => m.n === 'Pollo')); ok1('comida borrada en un equipo: no resucita desde el otro');
+assert.ok(!sy.syFusion(A, B).meals.some(m => m.n === 'Pollo')); ok1('… en cualquier orden de fusión');
+
+// Agua del día = máximo (p. ej. 250 ml del reloj llegan al celular: 500 → 750; la tableta sigue en 500)
+const P = C(M), T = C(M); P.water['2026-12-10'] = 750; T.water['2026-12-10'] = 500; T._t = 9999;
+assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusion(T, P).water['2026-12-10'], 750); ok1('agua del día = máximo');
+
+// Perfil más reciente gana (sin perder registros del otro)
+const X = C(M), Y = C(M); X.prof.target = 65; X._t = 5000; Y.prof.target = 68; Y._t = 6000; Y.meals.push({ d: '2026-12-11', t: '19:00', n: 'Sopa', k: 250, _id: 'n1', _m: 6000 });
+X.meals.push({ d: '2026-12-11', t: '18:00', n: 'Fruta', k: 90, _id: 'n2', _m: 5000 });
+M = sy.syFusion(X, Y); assert.equal(M.prof.target, 68); assert.ok(M.meals.some(m => m.n === 'Fruta') && M.meals.some(m => m.n === 'Sopa'));
+assert.equal(sy.syFusion(Y, X).prof.target, 68); ok1('perfil: gana el más reciente y se conservan las comidas de ambos');
+
+// Peso del mismo día corregido en otro equipo: gana la corrección más nueva; se puede volver a registrar un día borrado
+const W1 = C(M), W2 = C(M); let s1 = sy.syMarca(W1, null, 7000), s2 = sy.syMarca(W2, null, 7000);
+W1.weights = W1.weights.filter(w => w.d !== '2026-12-09').concat([{ d: '2026-12-09', kg: 79 }]); sy.syMarca(W1, s1, 7100);
+assert.equal(sy.syFusion(W2, W1).weights.find(w => w.d === '2026-12-09').kg, 79); ok1('peso del día: gana la corrección más nueva');
+W2.weights = []; s2 = sy.syMarca(W2, s2, 7200); W2.weights.push({ d: '2026-12-09', kg: 78 }); sy.syMarca(W2, s2, 7300);
+assert.equal(sy.syFusion(W1, W2).weights.find(w => w.d === '2026-12-09').kg, 78); ok1('día borrado y registrado de nuevo: queda el nuevo');
+// Editar una comida en un equipo
+const E1 = C(M), E2 = C(M); const e1 = sy.syMarca(E1, null, 8000); sy.syMarca(E2, null, 8000); E1.meals[0].k = 999; sy.syMarca(E1, e1, 8100);
+assert.equal(sy.syFusion(E2, E1).meals.find(m => m._id === E1.meals[0]._id).k, 999); ok1('comida editada: gana la edición');
+// Suplementos del día = unión; comparación estable
+const U1 = C(M), U2 = C(M); U1.suppLog = { '2026-12-11': ['Omega'] }; U2.suppLog = { '2026-12-11': ['Magnesio'] };
+assert.deepEqual(sy.syFusion(U1, U2).suppLog['2026-12-11'].sort(), ['Magnesio', 'Omega']); ok1('suplementos del día: unión');
+const F = sy.syFusion(U1, U2); assert.equal(sy.syCan(sy.syFusion(F, F)), sy.syCan(F)); ok1('fusionar dos veces no cambia nada (no hay subidas en bucle)');
+
+// ---------- 2) Dos equipos reales con la misma cuenta ----------
+const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
+const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); else ok1(m); };
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+let doc = null, red = true, pulls = 0;
+const ini = { ...C(base), meals: [], weights: [{ d: '2026-11-01', kg: 82 }], water: {}, v: 4, lang: 'es', units: 'met', legal: true, uid: 'u1',
+  prof: { sex: 'F', age: 40, h: 165, act: 1.375, goal: 'lose', rate: 0.5, target: 70 }, tr: { stage: 'start', med: '', mg: '', freq: 7 } };
+// Capacitor de mentira (Android): puente de widgets/reloj que guarda lo enviado y deja simular agua sumada en el reloj
+const STUB = () => {
+  const L = {}, W = { updates: [], pend: '[]', L: {} }; window.__W = W; window.__L = L;
+  const lis = o => (ev, fn) => { (o[ev] = o[ev] || []).push(fn); return Promise.resolve({ remove() {} }); };
+  const plugins = { App: { addListener: lis(L), exitApp() {}, getLaunchUrl: () => Promise.resolve({ url: '' }) },
+    MokiWidgets: { addListener: lis(W.L), update(o) { W.updates.push(o); return Promise.resolve(); }, takeWater() { const r = { items: W.pend }; W.pend = '[]'; return Promise.resolve(r); } } };
+  window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', registerPlugin: n => plugins[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
+};
+async function equipo(nombre, nativo) {
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 } });
+  if (nativo) await ctx.addInitScript(STUB);
+  await ctx.addInitScript(([s]) => { Object.defineProperty(navigator, 'webdriver', { get: () => true });
+    if (!localStorage.getItem('mt-state')) { localStorage.setItem('mt-state', s); localStorage.setItem('mt-auth', JSON.stringify({ email: 'a@b.co', uid: 'u1', tok: 't', ref: 'r', exp: Date.now() + 36e5 })); } }, [JSON.stringify(ini)]);
+  await ctx.route('**/*.googleapis.com/**', r => r.fulfill({ contentType: 'application/json', body: '{}' }));
+  await ctx.route('**/firestore.googleapis.com/**', r => {
+    if (!red) return r.abort();
+    if (r.request().method() === 'PATCH') { doc = JSON.parse(r.request().postData()); return r.fulfill({ contentType: 'application/json', body: '{}' }); }
+    pulls++; if (!doc) return r.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify(doc) });
+  });
+  const pg = await ctx.newPage(); pg.__err = []; pg.on('pageerror', e => pg.__err.push(nombre + ': ' + e.message));
+  await pg.goto(APP); await pg.waitForTimeout(800); return pg;
+}
+const nube = () => doc && JSON.parse(doc.fields.state.stringValue);
+const est = pg => pg.evaluate(() => JSON.parse(localStorage.getItem('mt-state')));
+const clic = (pg, sel) => pg.evaluate(sel => { const x = document.querySelector(sel); if (x) x.click(); return !!x; }, sel);
+// Registra una comida por la ventana real «Agregar comida» (números a mano)
+async function comida(pg, n, k) {
+  await clic(pg, '[data-m=meal]'); await pg.waitForTimeout(150);
+  await pg.evaluate(([n, k]) => { document.getElementById('f-n').value = n; document.getElementById('f-k').value = k; }, [n, k]);
+  await clic(pg, '[data-act=meal]'); await pg.waitForTimeout(200);
+}
+const nombres = st => (st.meals || []).map(m => m.n).sort().join(',');
+const bajar = async pg => { await pg.evaluate(() => { document.activeElement && document.activeElement.blur(); window.dispatchEvent(new Event('focus')); }); await pg.waitForTimeout(600); };
+
+const cel = await equipo('celular'), tab = await equipo('tableta');
+ok(nube() && nube().onb, 'la nube recibe el estado al abrir');
+red = false; // sin conexión: cada equipo registra lo suyo
+await comida(cel, 'Pollo cel', 500); await comida(tab, 'Sopa tab', 250);
+ok(nombres(await est(cel)) === 'Pollo cel' && nombres(await est(tab)) === 'Sopa tab', 'cada equipo guarda su comida sin conexión');
+red = true;
+await cel.waitForTimeout(16000); // espera el límite entre bajadas (15 s)
+await bajar(cel); await cel.waitForTimeout(1800); await bajar(tab); await tab.waitForTimeout(1800);
+await cel.waitForTimeout(15500); await bajar(cel); await cel.waitForTimeout(800);
+ok(nombres(await est(tab)) === 'Pollo cel,Sopa tab', 'tableta: tiene las dos comidas → ' + nombres(await est(tab)));
+ok(nombres(await est(cel)) === 'Pollo cel,Sopa tab', 'celular: tiene las dos comidas al volver a la app → ' + nombres(await est(cel)));
+ok(nombres(nube()) === 'Pollo cel,Sopa tab', 'nube: tiene las dos comidas');
+// Borrar en el celular: la tableta no la resucita
+const ix = (await est(cel)).meals.findIndex(m => m.n === 'Sopa tab');
+await clic(cel, '[data-m=meals]'); await cel.waitForTimeout(150);
+await clic(cel, '[data-mi="' + ix + '"]'); await cel.waitForTimeout(150);
+await clic(cel, '[data-act=mdel]'); await cel.waitForTimeout(2000); // se sube a los 1,5 s
+await tab.waitForTimeout(14000); await bajar(tab); await tab.waitForTimeout(1500);
+ok(nombres(await est(tab)) === 'Pollo cel', 'comida borrada en el celular desaparece de la tableta → ' + nombres(await est(tab)));
+ok(nombres(nube()) === 'Pollo cel', 'la nube no la resucita → ' + nombres(nube()));
+// Mientras se escribe en una ventana no se baja nada (no se pisa lo que el usuario escribe)
+await clic(tab, '[data-m=meal]'); await tab.waitForTimeout(150);
+await tab.evaluate(() => { const f = document.getElementById('f-n'); f.focus(); f.value = 'escribiendo…'; });
+const antes = pulls; await tab.waitForTimeout(16000); await tab.evaluate(() => window.dispatchEvent(new Event('focus'))); await tab.waitForTimeout(500);
+ok(pulls === antes && (await tab.evaluate(() => (document.getElementById('f-n') || {}).value)) === 'escribiendo…', 'con una ventana abierta no se baja ni se redibuja');
+// Reloj → celular → nube → tableta, y tableta → nube → celular → reloj/widgets
+const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+await tab.evaluate(() => { document.activeElement && document.activeElement.blur(); const x = document.querySelector('[data-close]'); if (x) x.click(); });
+const and = await equipo('android', true); await and.waitForTimeout(800);
+ok(nombres(await est(and)) === 'Pollo cel', 'celular Android nuevo baja lo de la cuenta');
+await and.evaluate(d => { window.__W.pend = JSON.stringify([{ d, ml: 250 }]); window.__W.L.agua.forEach(f => f()); }, hoy()); await and.waitForTimeout(2200);
+ok((nube().water || {})[hoy()] === 250, 'agua sumada en el reloj llega a la nube → ' + JSON.stringify(nube().water));
+await tab.waitForTimeout(12000); await bajar(tab); await tab.waitForTimeout(800);
+ok(((await est(tab)).water || {})[hoy()] === 250, 'y de la nube a la tableta');
+const kAntes = JSON.parse((await and.evaluate(() => window.__W.updates.at(-1))).data).kcal;
+await comida(tab, 'Fruta tab', 90); await tab.waitForTimeout(2000);
+await and.evaluate(() => window.__L.resume.forEach(f => f())); await and.waitForTimeout(1800);
+const kDesp = JSON.parse((await and.evaluate(() => window.__W.updates.at(-1))).data).kcal;
+ok(nombres(await est(and)) === 'Fruta tab,Pollo cel', 'comida de la tableta llega al celular al volver a la app');
+ok(kDesp === kAntes + 90, 'widgets y reloj del celular se actualizan tras bajar de la nube (kcal ' + kAntes + ' → ' + kDesp + ')');
+for (const pg of [cel, tab, and]) ok(!pg.__err.length, 'sin errores de JavaScript ' + pg.__err.join(' | '));
+await b.close();
+if (fallas.length) { console.error('✘ Sincronización:\n' + fallas.map(x => '  - ' + x).join('\n')); process.exit(1); }
+console.log('✔ Sincronización entre equipos: todo bien.');

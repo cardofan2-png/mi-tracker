@@ -72,7 +72,7 @@ ok(/800/.test(await sync()) , 'en el mismo equipo un valor nuevo menor no se ref
 {
   const p2 = await b.newPage();
   await p2.addInitScript(STUB);
-  await p2.addInitScript(() => { window.__pide = 0; window.__pasos = 812; window.__perm = sessionStorage.getItem('perm') ? ['steps'] : []; const g = window.Capacitor.registerPlugin; window.Capacitor.getPlatform = () => 'ios';
+  await p2.addInitScript(() => { window.__pide = 0; window.__pasos = 812; window.__perm = localStorage.getItem('perm-prueba') ? ['steps'] : []; const g = window.Capacitor.registerPlugin; window.Capacitor.getPlatform = () => 'ios';
     window.Capacitor.registerPlugin = n => { const x = g(n); if (n === 'Health') { const r = x.requestAuthorization; x.requestAuthorization = o => { window.__pide++; return r(o); }; } return x; }; });
   await p2.goto(APP); await p2.waitForTimeout(300);
   await p2.evaluate(() => { const S = JSON.parse(localStorage.getItem('mt-state') || '{}'); Object.assign(S, { _t: Date.now(), onb: true, lang: 'es', name: 'Mar', prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: 0.5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72.5 }], hc: { on: true, granted: [] } }); S.tr = S.tr || { stage: 'none' }; localStorage.setItem('mt-state', JSON.stringify(S)); });
@@ -84,7 +84,7 @@ ok(/800/.test(await sync()) , 'en el mismo equipo un valor nuevo menor no se ref
   await p2.reload(); await p2.waitForTimeout(1200);
   ok(!(await p2.$('button[data-act="hc"]')), 'tras conectar, el botón vuelve a salir en el mismo equipo');
   // iPhone que ya tenía Salud antes de esta versión (sin marca local): se reconoce solo, sin botón ni ventana
-  await p2.evaluate(() => { localStorage.removeItem('mt-hk'); sessionStorage.setItem('perm', '1'); });
+  await p2.evaluate(() => { localStorage.removeItem('mt-hk'); localStorage.setItem('perm-prueba', '1'); });
   await p2.reload(); await p2.waitForTimeout(1500);
   ok(!(await p2.$('button[data-act="hc"]')) && await p2.evaluate(() => window.__pide) === 0, 'un iPhone que ya tenía permiso vuelve a ver el botón tras actualizar');
   await p2.close();
