@@ -6,6 +6,7 @@
 //   Gratis:  FREE_DAILY consultas de chat + FREE_PHOTOS fotos por día (hora de Colombia) y, entre todos los gratis,
 //            máximo FREE_BUDGET_USD al mes de gasto real en Anthropic.
 //   Premium: PREMIUM_DAILY consultas por día (chat y fotos juntos); planes/recetas solo Premium.
+//   VENTA="1": la IA (chat, fotos y planes) es solo Premium; Premium = PREMIUM_UIDS o entitlement activo en RevenueCat.
 const PROJECT = 'mi-tracker-a6d2e';
 const JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS' };
@@ -38,7 +39,51 @@ const SYS_FOTO = 'Eres un nutricionista experto en comida latinoamericana. Respo
 const SYS_CHAT = 'Eres Moki, el asistente de bienestar de la app MokiFit: alimentación, hábitos, peso, actividad, sueño, hidratación y seguimiento del tratamiento que indicó el médico del usuario. Sigue el contexto y las indicaciones de formato que trae la conversación. Si te piden algo ajeno a estos temas (programación, tareas escolares, textos sin relación, etc.), responde con amabilidad que solo ayudas con bienestar y MokiFit. No diagnosticas, no recetas ni cambias dosis; si algo puede ser peligroso, recomienda consultar al médico.';
 
 const isPremium = (env, uid) => (env.PREMIUM_UIDS || '').split(',').map(s => s.trim()).includes(uid);
-// ponytail: Premium se otorga a mano con PREMIUM_UIDS; al conectar el pago, el webhook escribirá aquí.
+
+// Premium por pago (RevenueCat). Solo se consulta con VENTA="1"; antes de eso manda PREMIUM_UIDS.
+// Caché de 10 min en el Durable Object; si RevenueCat falla se usa el último valor guardado (nunca se le falla al usuario por eso).
+const RC_CACHE_MS = 10 * 60e3;
+async function esPremium(env, uid, ask) {
+  if (isPremium(env, uid)) return true;
+  if (!env.RC_SECRET) return false;
+  const c = await ask({ op: 'premLeer', uid });
+  if (c.ts && Date.now() - c.ts < RC_CACHE_MS) return !!c.valor;
+  try {
+    const r = await fetch('https://api.revenuecat.com/v1/subscribers/' + encodeURIComponent(uid), {
+      headers: { authorization: 'Bearer ' + env.RC_SECRET, accept: 'application/json' }, signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw r.status;
+    const e = (((await r.json()).subscriber || {}).entitlements || {})[env.RC_ENTITLEMENT || 'premium'];
+    const futura = d => d != null && Date.parse(d) > Date.now();
+    const valor = !!e && (e.expires_date == null || futura(e.expires_date) || futura(e.grace_period_expires_date));
+    await ask({ op: 'premGuardar', uid, valor: valor ? 1 : 0 });
+    return valor;
+  } catch (err) {
+    console.log('REVENUECAT', String(err).slice(0, 100));
+    return !!c.valor; // último valor conocido (sin dato: no Premium)
+  }
+}
+
+// Comparación en tiempo constante (se comparan los SHA-256, así el largo tampoco se filtra)
+async function igualSeguro(a, b) {
+  const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(s))));
+  const [x, y] = await Promise.all([h(a), h(b)]);
+  let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
+  return d === 0;
+}
+
+// Webhook de RevenueCat: solo borra la caché de los uid del evento (la verdad se vuelve a pedir a RevenueCat). Sin CORS.
+async function rcWebhook(req, env) {
+  const res = (st, o) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json' } });
+  if (req.method !== 'POST') return res(405, { error: 'POST' });
+  if (!env.RC_WEBHOOK_AUTH || !(await igualSeguro(req.headers.get('authorization') || '', env.RC_WEBHOOK_AUTH))) return res(401, { error: 'NOAUTH' });
+  const raw = await req.arrayBuffer();
+  if (raw.byteLength > 64e3) return res(413, { error: 'GRANDE' });
+  let ev; try { ev = JSON.parse(new TextDecoder().decode(raw)).event || {}; } catch { return res(400, { error: 'JSON' }); }
+  const uids = [...new Set([ev.app_user_id, ev.original_app_user_id, ...[].concat(ev.aliases || [], ev.transferred_from || [], ev.transferred_to || [])]
+    .filter(u => typeof u === 'string' && u && u.length <= 200))].slice(0, 50);
+  if (uids.length) await env.CUPOS.get(env.CUPOS.idFromName('global')).fetch('https://cupos/', { method: 'POST', body: JSON.stringify({ op: 'premBorrar', uids, dia: hoy() }) });
+  return res(200, { ok: true });
+}
 
 // Contador de cupos: un solo Durable Object (SQLite, incluido en el plan gratis de Cloudflare).
 // ponytail: un objeto global atiende ~1.000 consultas/s; repartir por usuario si algún día no alcanza.
@@ -49,12 +94,20 @@ export class Cupos {
     this.sql.exec('CREATE TABLE IF NOT EXISTS gasto (mes TEXT PRIMARY KEY, usd REAL)');
     // Reportes de respuestas de la IA hechos desde la app (exigido por la política de IA generativa de Google Play)
     this.sql.exec('CREATE TABLE IF NOT EXISTS reporte (ts INTEGER, uid TEXT, motivo TEXT, tipo TEXT, texto TEXT)');
+    // Caché de Premium según RevenueCat (ts = 0: vencida, pero se conserva el valor por si RevenueCat falla)
+    this.sql.exec('CREATE TABLE IF NOT EXISTS premium (uid TEXT PRIMARY KEY, valor INTEGER, ts INTEGER)');
   }
   async fetch(req) {
     const q = await req.json(), dia = q.dia, mes = dia.slice(0, 7);
     const usados = () => (this.sql.exec('SELECT n FROM uso WHERE uid = ? AND dia = ?', q.uid, dia).toArray()[0] || { n: 0 }).n;
     const bolsa = mes + (q.bolsa || ''); // bolsa aparte para anónimos
     const gastado = () => (this.sql.exec('SELECT usd FROM gasto WHERE mes = ?', bolsa).toArray()[0] || { usd: 0 }).usd;
+    if (q.op === 'premLeer') return Response.json(this.sql.exec('SELECT valor, ts FROM premium WHERE uid = ?', q.uid).toArray()[0] || { valor: 0, ts: 0 });
+    if (q.op === 'premGuardar') {
+      this.sql.exec('INSERT INTO premium (uid, valor, ts) VALUES (?, ?, ?) ON CONFLICT (uid) DO UPDATE SET valor = excluded.valor, ts = excluded.ts', q.uid, q.valor ? 1 : 0, Date.now());
+      return Response.json({ ok: true });
+    }
+    if (q.op === 'premBorrar') { for (const u of q.uids || []) this.sql.exec('UPDATE premium SET ts = 0 WHERE uid = ?', String(u)); return Response.json({ ok: true }); }
     if (q.op === 'estado') return Response.json({ usados: usados(), gastado: gastado() });
     if (q.op === 'reservar') { // cuenta la consulta antes de llamar a Anthropic, para que no se pase por consultas simultáneas
       if (usados() >= q.max) return Response.json({ ok: false, motivo: 'LIMIT', usados: usados() });
@@ -89,6 +142,7 @@ const hoy = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
 
 export default {
   async fetch(req, env) {
+    if (new URL(req.url).pathname === '/rc-webhook') return rcWebhook(req, env); // antes de CORS y del token de Firebase
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     let uid, anon;
     try { ({ uid, anon } = await verify((req.headers.get('authorization') || '').replace(/^Bearer /, ''))); }
@@ -97,14 +151,16 @@ export default {
     let raw = null;
     if (req.method === 'POST') { raw = await req.arrayBuffer(); if (raw.byteLength > 2e6) return out(413, { error: { message: 'GRANDE' } }); } // sin content-length también
 
-    const premium = isPremium(env, uid);
+    const venta = env.VENTA === '1';
+    const cupos = env.CUPOS.get(env.CUPOS.idFromName('global'));
+    const ask = body => cupos.fetch('https://cupos/', { method: 'POST', body: JSON.stringify({ uid, dia: hoy(), bolsa, ...body }) }).then(r => r.json());
+    let bolsa; // se fija abajo; ask lo lee al llamarse
+    const premium = venta && req.method !== 'DELETE' ? await esPremium(env, uid, ask) : isPremium(env, uid);
     // Anónimos (sesión sin correo): cupo menor y bolsa mensual propia, para que un abuso no deje sin IA a los registrados
     const max = +(premium ? env.PREMIUM_DAILY || 80 : anon ? env.ANON_DAILY || 5 : env.FREE_DAILY || 10);
     const tope = +(premium ? env.PREMIUM_BUDGET_USD || 10 : anon ? env.ANON_BUDGET_USD || 2 : env.FREE_BUDGET_USD || 5);
-    const bolsa = premium ? ':prem' : anon ? ':anon' : undefined;
+    bolsa = premium ? ':prem' : anon ? ':anon' : undefined;
     if (premium) anon = false;
-    const cupos = env.CUPOS.get(env.CUPOS.idFromName('global'));
-    const ask = body => cupos.fetch('https://cupos/', { method: 'POST', body: JSON.stringify({ uid, dia: hoy(), bolsa, ...body }) }).then(r => r.json());
     // Por IP (solo anónimos): frena el script que crea UIDs sin fin. Generoso por el CGNAT de los operadores móviles.
     const ip = (req.headers.get('cf-connecting-ip') || '?').split(':').slice(0, 4).join(':'); // IPv6: por /64
     const porIp = op => ask({ op, uid: 'ip:' + ip, max: +(env.ANON_IP_DAILY || 40), tope: null });
@@ -143,7 +199,7 @@ export default {
 
     // Planes/recetas: solo Premium. Fotos: 2 al día gratis. La foto se detecta aquí, no se confía en la app.
     const foto = b.messages.some(m => Array.isArray(m.content) && m.content.some(c => c && c.type === 'image'));
-    if (!premium && b.kind === 'plan') return out(402, { error: { message: 'PREMIUM' }, cupo: cupo(null, null) });
+    if (!premium && (b.kind === 'plan' || venta)) return out(402, { error: { message: 'PREMIUM' }, cupo: cupo(null, null) }); // con VENTA=1 la IA es solo Premium
     const fg = foto && !premium; // foto de usuario gratis: descuenta del contador de fotos
     const cu = n => fg ? cupo(null, n) : cupo(n, null);
 
