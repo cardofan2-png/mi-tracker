@@ -1287,7 +1287,7 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 'Creando tu plan personalizado…':['Creating your personalized plan…','Criando seu plano personalizado…'],'Analizando tu perfil y respuestas':['Analyzing your profile and answers','Analisando seu perfil e respostas'],'Calculando metas y objetivos':['Calculating goals and targets','Calculando metas e objetivos'],'Finalizando tu plan':['Finishing your plan','Finalizando seu plano'],
 'Respaldado por la ciencia':['Backed by science','Respaldado pela ciência'],'Ecuación de gasto energético en reposo (Mifflin-St Jeor, 1990)':['Resting energy expenditure equation (Mifflin-St Jeor, 1990)','Equação de gasto energético em repouso (Mifflin-St Jeor, 1990)'],'Eficacia y riesgos de los GLP-1 (2025)':['Effectiveness and risks of GLP-1s (2025)','Eficácia e riscos dos GLP-1 (2025)'],
 'Progreso en fotos':['Progress photos','Progresso em fotos'],'Agregar foto':['Add photo','Adicionar foto'],'Las fotos se guardan solo en este teléfono.':['Photos are stored only on this phone.','As fotos ficam salvas só neste telefone.'],
-'Escanear código de barras':['Scan barcode','Escanear código de barras'],'Código de barras':['Barcode','Código de barras'],'Buscar':['Search','Buscar'],'Buscando el producto…':['Looking up the product…','Buscando o produto…'],'porción':['serving','porção'],
+'Activa el permiso de la cámara en Ajustes para escanear, o escríbelo:':['Allow camera access in Settings to scan, or type it:','Ative a permissão da câmera nos Ajustes para escanear, ou digite:'],'Escanear código de barras':['Scan barcode','Escanear código de barras'],'Código de barras':['Barcode','Código de barras'],'Buscar':['Search','Buscar'],'Buscando el producto…':['Looking up the product…','Buscando o produto…'],'porción':['serving','porção'],
 'No encontré ese código. Escríbelo a mano.':['I couldn’t find that code. Enter it manually.','Não encontrei esse código. Escreva à mão.'],'No pude leer el código. Escríbelo:':['I couldn’t read the code. Type it:','Não consegui ler o código. Digite:'],
 'Bienvenido a':['Welcome to','Bem-vindo ao'],
 'Control total de tu tratamiento en la palma de la mano.':['Full control of your treatment in the palm of your hand.','Controle total do seu tratamento na palma da mão.'],
@@ -1819,10 +1819,11 @@ function shrink(file,max,q){return new Promise(function(res,rej){var u=URL.creat
 // Android: lector de Google (ML Kit). No pide permiso de cámara; si el módulo aún no está, lo instala.
 function bcManual(t){$('ai-msg').textContent=T(t);$('bcf').style.display='flex';$('bc-code').focus();}
 function bcNative(){var msg=$('ai-msg');
-  BS.isGoogleBarcodeScannerModuleAvailable().then(function(r){
+  // iPhone/iPad: el lector es propio del plugin (no hay módulo de Google; esa consulta se rechaza en iOS y antes nunca se escaneaba)
+  (Capacitor.getPlatform()==='ios'?Promise.resolve({available:true}):BS.isGoogleBarcodeScannerModuleAvailable()).then(function(r){
     if(!r.available){BS.installGoogleBarcodeScannerModule().catch(function(){});bcManual('Estoy descargando el lector de códigos. Intenta en un minuto o escríbelo:');return;}
     return BS.scan({formats:['EAN_13','EAN_8','UPC_A','UPC_E']}).then(function(res){var b=res.barcodes&&res.barcodes[0];if(b)offLookup(b.rawValue);});
-  }).catch(function(e){if(/cancel/i.test(String(e&&e.message||e)))return;bcManual('No pude leer el código. Escríbelo:');});}
+  }).catch(function(e){var m=String(e&&e.message||e);if(/cancel/i.test(m))return;bcManual(/denied|permission|permiso/i.test(m)?'Activa el permiso de la cámara en Ajustes para escanear, o escríbelo:':'No pude leer el código. Escríbelo:');});}
 function offLookup(code){var msg=$('ai-msg');msg.textContent=T('Buscando el producto…');
   return fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,nutriments,serving_size').then(function(r){return r.json();}).then(function(j){
     var p=j&&j.product;if(!p||!p.nutriments)throw 0;var n=p.nutriments,sv=n['energy-kcal_serving']!=null,g=function(k){var v=n[k+(sv?'_serving':'_100g')];return v==null?'':Math.round(v);};

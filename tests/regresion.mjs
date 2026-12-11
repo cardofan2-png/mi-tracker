@@ -6,6 +6,7 @@ const f = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const app = f('www/index.html'), main = f('android/app/src/main/java/com/ricardo/mitracker/MainActivity.java'),
   man = f('android/app/src/main/AndroidManifest.xml'), pkg = f('package.json'), wk = f('worker/worker.js'), wt = f('worker/wrangler.toml');
 const marcas = [
+  ['Código de barras en iPhone/iPad: sin consultar el módulo de Google', app, "Capacitor.getPlatform()==='ios'?Promise.resolve({available:true}):BS.isGoogleBarcodeScannerModuleAvailable()"],
   ['iPhone: zona segura arriba (hora/batería)', app, 'viewport-fit=cover'],
   ['iPhone: contenido bajo la barra de estado', app, 'padding-top:env(safe-area-inset-top)'],
   ['Pasos: Health Connect colgado no bloquea la sincronización', app, 'setTimeout(r,20000,null)'],
