@@ -37,6 +37,12 @@ const marcas = [
   ['Cámara nativa', pkg, '"@capacitor/camera"'],
   ['Cámara/galería con pick()', app, 'function pick(id)'],
   ['Foto: estado que sobrevive al redibujo', app, 'function phShow'],
+  ['Foto: la imagen nativa va directo a usarFoto (sin fetch+DataTransfer+change)', app, '.then(camFile).then(function(f){usarFoto(id,f);})'],
+  ['Foto: ruta ilegible o HEIC (galería de iPhone/iPad) cae a la miniatura JPEG', app, 'fetch(m.webPath).then(function(r){if(!r.ok)throw'],
+  ['Foto: se normaliza a JPEG ≤1600 px antes de la IA', app, "Math.min(1,1600/Math.max(w,h))"],
+  ['Foto: error o permiso negado avisa con botón (nunca inp.click() fuera del toque)', app, "data-act=\"fotoinp\" data-inp=\"'+id+'\""],
+  ['Foto: cancelar no muestra nada', app, 'function camCancel(e)'],
+  ['iOS: textos de permiso de cámara y fotos', f('ios/App/App/Info.plist'), 'NSPhotoLibraryUsageDescription'],
   ['Foto: tiempo límite', app, 'La foto está tardando demasiado'],
   ['Autorizar Health Connect siempre visible', app, "'Autorizar y traer mis datos'"],
   ['Volver a autorizar con datos importados', app, "'Volver a autorizar y actualizar'"],
@@ -231,5 +237,6 @@ const dk = (app.match(/<style id="dk">([\s\S]*?)<\/style>/) || [, ''])[1];
 if (/\.pay|paysh|paycard/.test(dk)) { console.error('✘ Pagos: el CSS de la pantalla de pago no puede ir dentro de <style id="dk">'); process.exit(1); }
 if (/USD 2,99|USD 4,99|USD 29,99/.test(app)) { console.error('✘ Pagos (Apple 3.1.2): hay un precio escrito a mano; los precios salen siempre de la tienda'); process.exit(1); }
 if (/type="checkbox"[^>]*prueba|trial-toggle|toggle.*trial/i.test(app)) { console.error('✘ Pagos (Apple 3.1.2): no se permite un interruptor para la prueba gratis'); process.exit(1); }
+if (/new DataTransfer\(\)/.test(app)) { console.error('✘ Fotos: volvió DataTransfer (falla en WKWebView/iPad); entrega la foto directo a usarFoto()'); process.exit(1); }
 if (faltan.length) { console.error('✘ Se perdieron mejoras ya aprobadas:\n' + faltan.map(x => '  - ' + x[0]).join('\n')); process.exit(1); }
 console.log('✔ Regresión: las ' + marcas.length + ' mejoras aprobadas siguen en su lugar.');

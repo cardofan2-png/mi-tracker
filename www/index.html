@@ -638,13 +638,27 @@ var Health=NATIVE?Capacitor.registerPlugin('Health'):null, AppP=NATIVE?Capacitor
 // Dictado por voz: en el teléfono, el reconocimiento de Android (gratis, sin IA); en la web, el de Chrome
 var CamP=NATIVE?Capacitor.registerPlugin('Camera'):null;
 // En la app instalada la cámara y la galería se abren con el complemento nativo (el <input type=file> del WebView fallaba en algunos teléfonos).
-// El archivo se entrega al mismo <input>, así el resto del flujo no cambia.
+// La foto se entrega DIRECTO a usarFoto(id,archivo): sin fetch()+DataTransfer+evento 'change'. En iPhone/iPad la galería devuelve la
+// ruta del original (HEIC) dentro de Fotos: el WebView no siempre la lee ni la decodifica, y el respaldo inp.click() fuera del toque
+// lo bloquea Safari (no pasaba nada). Ahora: se normaliza a JPEG ≤1600 px; si no se puede, se usa la miniatura JPEG que da el complemento.
+function camCancel(e){return /cancel/i.test(String(e&&e.message||''))||/-00(06|13|17|20)$/.test(String(e&&e.code||''));}
+function b64Blob(b,t){var s=atob(String(b).replace(/^data:[^,]*,/,'')),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:t||'image/jpeg'});}
+function aJpeg(blob){return new Promise(function(res,rej){if(!blob||!blob.size)return rej({message:'vacia'});var u=URL.createObjectURL(blob),im=new Image();
+  im.onload=function(){var w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;if(!w||!h){URL.revokeObjectURL(u);return rej({message:'vacia'});}var k=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(b64Blob(c.toDataURL('image/jpeg',0.85)));};
+  im.onerror=function(){URL.revokeObjectURL(u);rej({message:'formato'});};im.src=u;});}
+function camFile(m){if(!m||(!m.webPath&&!m.thumbnail))return Promise.reject({message:'cancel'});
+  var mini=function(){if(!m.thumbnail)throw{message:'sin imagen'};return aJpeg(b64Blob(m.thumbnail));};
+  return (m.webPath?fetch(m.webPath).then(function(r){if(!r.ok)throw{message:'http '+r.status};return r.blob();}).then(aJpeg).catch(mini):mini())
+   .then(function(b){return new File([b],'foto.jpg',{type:'image/jpeg'});});}
+function fotoFallo(id,e,cam){var perm=/-000[35]$/.test(String(e&&e.code||''))||/permis|denied|access/i.test(String(e&&e.message||''));
+  var t=T(perm?(cam?'MokiFit no tiene permiso para usar la cámara. Actívalo en los Ajustes del teléfono.':'MokiFit no tiene permiso para ver tus fotos. Actívalo en los Ajustes del teléfono.'):(cam?'No pude abrir la cámara.':'No pude abrir tus fotos.'));
+  var msg=$('ai-msg');if(id==='ph-file'||!msg){payToast(t);render();return;}
+  msg.innerHTML=esc(t)+' <button class="link2" type="button" data-act="fotoinp" data-inp="'+id+'" style="display:inline;padding:0">'+T('Elegir otra foto')+'</button>';}
 function pick(id){
-  var inp=$(id);if(!inp)return;if(!CamP){inp.click();return;}
-  (inp.hasAttribute('capture')?CamP.takePhoto({quality:75,targetWidth:1600,targetHeight:1600,correctOrientation:true}):CamP.chooseFromGallery({limit:1}).then(function(r){return r.results[0];}))
-   .then(function(m){if(!m||!m.webPath)throw{message:'cancel'};return fetch(m.webPath);}).then(function(r){return r.blob();})
-   .then(function(b){var dt=new DataTransfer();dt.items.add(new File([b],'foto.jpg',{type:b.type||'image/jpeg'}));inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));})
-   .catch(function(e){if(!/cancel/i.test((e&&e.message)||''))inp.click();});
+  var inp=$(id);if(!inp)return;if(!CamP){inp.click();return;}var cam=inp.hasAttribute('capture');
+  (cam?CamP.takePhoto({quality:80,targetWidth:1600,targetHeight:1600,correctOrientation:true}):CamP.chooseFromGallery({limit:1}).then(function(r){return r&&r.results&&r.results[0];}))
+   .then(camFile).then(function(f){usarFoto(id,f);})
+   .catch(function(e){if(!camCancel(e))fotoFallo(id,e,cam);});
 }
 // Dictado por voz. Nativo (iOS/iPad y Android): resultados parciales + silencio propio, porque en iOS el reconocedor
 // de Apple (SFSpeechAudioBufferRecognitionRequest) no termina solo: sin partialResults la promesa de start() quedaba
@@ -1334,7 +1348,7 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 'Creando tu plan personalizado…':['Creating your personalized plan…','Criando seu plano personalizado…'],'Analizando tu perfil y respuestas':['Analyzing your profile and answers','Analisando seu perfil e respostas'],'Calculando metas y objetivos':['Calculating goals and targets','Calculando metas e objetivos'],'Finalizando tu plan':['Finishing your plan','Finalizando seu plano'],
 'Respaldado por la ciencia':['Backed by science','Respaldado pela ciência'],'Ecuación de gasto energético en reposo (Mifflin-St Jeor, 1990)':['Resting energy expenditure equation (Mifflin-St Jeor, 1990)','Equação de gasto energético em repouso (Mifflin-St Jeor, 1990)'],'Eficacia y riesgos de los GLP-1 (2025)':['Effectiveness and risks of GLP-1s (2025)','Eficácia e riscos dos GLP-1 (2025)'],
 'Progreso en fotos':['Progress photos','Progresso em fotos'],'Agregar foto':['Add photo','Adicionar foto'],'Las fotos se guardan solo en este teléfono.':['Photos are stored only on this phone.','As fotos ficam salvas só neste telefone.'],
-'Activa el permiso de la cámara en Ajustes para escanear, o escríbelo:':['Allow camera access in Settings to scan, or type it:','Ative a permissão da câmera nos Ajustes para escanear, ou digite:'],'Escanear código de barras':['Scan barcode','Escanear código de barras'],'Código de barras':['Barcode','Código de barras'],'Buscar':['Search','Buscar'],'Buscando el producto…':['Looking up the product…','Buscando o produto…'],'porción':['serving','porção'],
+'Activa el permiso de la cámara en Ajustes para escanear, o escríbelo:':['Allow camera access in Settings to scan, or type it:','Ative a permissão da câmera nos Ajustes para escanear, ou digite:'],'Escanear código de barras':['Scan barcode','Escanear código de barras'],'MokiFit no tiene permiso para usar la cámara. Actívalo en los Ajustes del teléfono.':['MokiFit doesn\'t have permission to use the camera. Turn it on in your phone Settings.','O MokiFit não tem permissão para usar a câmera. Ative-a nos Ajustes do telefone.'],'MokiFit no tiene permiso para ver tus fotos. Actívalo en los Ajustes del teléfono.':['MokiFit doesn\'t have permission to see your photos. Turn it on in your phone Settings.','O MokiFit não tem permissão para ver suas fotos. Ative-a nos Ajustes do telefone.'],'No pude abrir la cámara.':['I couldn\'t open the camera.','Não consegui abrir a câmera.'],'No pude abrir tus fotos.':['I couldn\'t open your photos.','Não consegui abrir suas fotos.'],'Elegir otra foto':['Choose another photo','Escolher outra foto'],'Código de barras':['Barcode','Código de barras'],'Buscar':['Search','Buscar'],'Buscando el producto…':['Looking up the product…','Buscando o produto…'],'porción':['serving','porção'],
 'No encontré ese código. Escríbelo a mano.':['I couldn’t find that code. Enter it manually.','Não encontrei esse código. Escreva à mão.'],'No pude leer el código. Escríbelo:':['I couldn’t read the code. Type it:','Não consegui ler o código. Digite:'],
 'Bienvenido a':['Welcome to','Bem-vindo ao'],
 'Control total de tu tratamiento en la palma de la mano.':['Full control of your treatment in the palm of your hand.','Controle total do seu tratamento na palma da mão.'],
@@ -3086,6 +3100,7 @@ document.addEventListener('click',function(e){
   if(d.delph!=null){PH.splice(+d.delph,1);savePH();render();return;}
   var a=d.act,ok=true,nextM=null;
   if(a==='aicam'||a==='aigal'){pick(a==='aicam'?'ai-file':'ai-gal');return;}
+  if(a==='fotoinp'){var fi=$(d.inp);if(fi)fi.click();return;}
   if(a==='recretry'){RECE=0;recLoad();render();return;}
   if(a==='recomi'){var rr=RECI[d.rid];if(!rr)return;var rv=rr.pl[mPlan()];if(rr.id.charAt(0)==='P')S.menuPrem=today();autoAdd({d:today(),t:nowT(),n:rN(rr),k:Math.round(rv[0]),p:Math.round(rv[1]),c:Math.round(rv[2]),f:Math.round(rv[3]),fi:Math.round(rv[4])});return;}
   if(a==='undo'){S.meals.pop();toast=null;save();return;}
@@ -3159,28 +3174,33 @@ document.addEventListener('click',function(e){
   if(ok){modal=nextM;save();}
 });
 document.addEventListener('submit',function(e){if(e.target.id==='bcf'){e.preventDefault();var c=$('bc-code').value.trim();if(c)offLookup(c);return;}if(e.target.id==='qf'){e.preventDefault();var v=$('qm').value.trim();if(v){$('qm').disabled=true;quickAdd(v,$('qmsg'));setTimeout(function(){var q=$('qm');if(q)q.disabled=false;},15000);}return;}if(e.target.id!=='chatf')return;e.preventDefault();var q=$('q').value.trim();if(q)ask(q);});
-// Foto → Claude estima la comida; el usuario revisa antes de agregar
-document.addEventListener('change',function(e){
-  var f=e.target.files&&e.target.files[0];
-  if(e.target.id==='ph-file'&&f){shrink(f,900,0.72).then(function(img){PH.push({d:today(),img:img});PH.sort(function(a,b){return a.d<b.d?-1:1;});if(!savePH()){PH.pop();}render();});return;}
-  if(e.target.id==='fp-eat'&&S.fastPlan&&e.target.value){S.fastPlan.eat=e.target.value;save();return;}
-  if(e.target.id==='sc-file'&&f){scaleRead(f);return;}
-  if(e.target.id==='bc-file'&&f){createImageBitmap(f).then(function(b){return new BarcodeDetector().detect(b);}).then(function(r){if(!r.length)throw 0;offLookup(r[0].rawValue);}).catch(function(){$('ai-msg').textContent=T('No pude leer el código. Escríbelo:');$('bcf').style.display='flex';});return;}
-  if((e.target.id!=='ai-file'&&e.target.id!=='ai-gal')||!e.target.files[0])return;
+// Foto lista (de la cámara nativa o del <input>): progreso → galería local; comida → IA. Mismo camino en iPhone, iPad y Android.
+function usarFoto(id,f){
+  if(id==='ph-file'){shrink(f,900,0.72).then(function(img){PH.push({d:today(),img:img});PH.sort(function(a,b){return a.d<b.d?-1:1;});if(!savePH()){PH.pop();}render();});return;}
+  if(id!=='ai-file'&&id!=='ai-gal')return;
   // El estado de la foto vive en phSt: si la pantalla se vuelve a dibujar (p. ej. al volver de la cámara y sincronizar
   // Health Connect), la foto, el "Analizando…" y los errores siguen visibles.
-  phSt={src:URL.createObjectURL(e.target.files[0]),html:'',busy:false};phShow();
+  phSt={src:URL.createObjectURL(f),html:'',busy:false};phShow();
   if(!ai){phShow(esc(T('La lectura de fotos con IA estará disponible muy pronto. Mientras, escribe qué es (ej: 2 arepas con queso) y lo calculo.')));return;}
   if(AIQ&&!AIQ.premium&&AIQ.fotos&&AIQ.fotos.usados>=AIQ.fotos.max){phShow(esc(pwText('limitf'))+PBTN);return;}
   phShow(esc(T('Analizando la foto…')),true);var fin=false;
   var tmo=setTimeout(function(){if(!fin){fin=true;phShow(esc(T('La foto está tardando demasiado. Revisa tu conexión e inténtalo de nuevo, o escríbelo a mano.')));}},60000);
-  ai.json('Mira la foto de comida. Identifica cada alimento, estima la porción visible en gramos y suma los valores de todo el plato. Responde SOLO JSON, sin texto adicional: {"nombre":"descripción corta en '+({es:'español',en:'inglés',pt:'portugués'}[S.lang]||'español')+' con porción","kcal":entero,"proteina_g":entero,"carbohidratos_g":entero,"grasas_g":entero,"fibra_g":entero,"azucar_g":entero,"sodio_mg":entero}. Si no hay comida en la foto, responde {"kcal":0}.',{images:[e.target.files[0]]})
+  ai.json('Mira la foto de comida. Identifica cada alimento, estima la porción visible en gramos y suma los valores de todo el plato. Responde SOLO JSON, sin texto adicional: {"nombre":"descripción corta en '+({es:'español',en:'inglés',pt:'portugués'}[S.lang]||'español')+' con porción","kcal":entero,"proteina_g":entero,"carbohidratos_g":entero,"grasas_g":entero,"fibra_g":entero,"azucar_g":entero,"sodio_mg":entero}. Si no hay comida en la foto, responde {"kcal":0}.',{images:[f]})
    .then(function(r){if(fin)return;fin=true;clearTimeout(tmo);var m=mealFrom(r,T('Comida'));if(!m.k)throw{code:'nofood'};pend=m;pendQ=1;pendImg=phSt&&phSt.src;phSt=null;modal='meal';render();window.scrollTo(0,0);})
    .catch(function(err){if(fin&&!(err&&err.code==='nofood'))return;fin=true;clearTimeout(tmo);
      if(err&&(err.code==='noauth'||err.code==='off'||err.code==='net'))return phShow(esc(err.message));
      if(VENTA&&err&&err.code==='premium'){phSt=null;paywall('premium');return;}
      if(isPW(err))return phShow(esc(err.code==='premium'?T(VENTA?'Calcular desde la foto es Premium. Escribe qué es (ej: 2 arepas con queso) y lo calculo gratis.':'Calcular desde la foto no está disponible ahora. Escribe qué es (ej: 2 arepas con queso) y lo calculo gratis.'):err.message)+PBTN);
      phShow(esc(T(err&&err.code==='rate_limited'?'Demasiadas fotos seguidas, espera un momento.':err&&err.code==='nofood'?'No reconocí comida en la foto. Intenta con otra más cerca y con buena luz, o escríbelo a mano.':'No pude analizar la foto. Escríbelo a mano.'))+(err&&err.code==='parse'&&err.raw?'<br><small>('+esc(err.raw.slice(0,120))+')</small>':'')+(err&&err.code==='api'&&err.message?'<br><small>('+esc(String(err.message).slice(0,80))+')</small>':''));});
+}
+// Foto → Claude estima la comida; el usuario revisa antes de agregar
+document.addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0];
+  if((e.target.id==='ph-file'||e.target.id==='ai-file'||e.target.id==='ai-gal')&&f){usarFoto(e.target.id,f);e.target.value='';return;}
+  if(e.target.id==='fp-eat'&&S.fastPlan&&e.target.value){S.fastPlan.eat=e.target.value;save();return;}
+  if(e.target.id==='sc-file'&&f){scaleRead(f);return;}
+  if(e.target.id==='bc-file'&&f){createImageBitmap(f).then(function(b){return new BarcodeDetector().detect(b);}).then(function(r){if(!r.length)throw 0;offLookup(r[0].rawValue);}).catch(function(){$('ai-msg').textContent=T('No pude leer el código. Escríbelo:');$('bcf').style.display='flex';});return;}
+
 });
 
 // Video de inicio antes del registro (usuario nuevo o al rehacer el plan); no sale si ya tiene su plan: video de Moki cayendo del cielo, transformándose y aterrizando en una nube sobre el logo MokiFit, con el halo "Nuevo cuerpo en construcción" en varios idiomas (español, inglés, portugués, francés y alemán) y "MF" en la camiseta, sin marcas de terceros (10 s completos, bienvenida.mp4, sin sonido).

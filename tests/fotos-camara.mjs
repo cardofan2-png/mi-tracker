@@ -1,0 +1,133 @@
+// Prueba: la foto de comida (cámara y galería nativas) llega a la IA igual en iPhone, iPad y Android.
+// Simula el complemento @capacitor/camera 8 (takePhoto / chooseFromGallery) y el lector de códigos.
+// Casos: webPath legible (Android), webPath ilegible o HEIC que el WebView no decodifica (galería de iPhone/iPad → miniatura),
+// cancelar (sin mensaje), permiso negado (aviso + botón dentro del toque), foto de progreso y código de barras en iOS.
+// Uso: node tests/fotos-camara.mjs   (requiere playwright con chromium)
+import { chromium } from 'playwright';
+import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+
+const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
+const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
+const MS_AI = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8').match(/var MS_AI='([^']+)'/)[1];
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+const STUB = ([plat, png]) => {
+  window.__cam = null; window.__gal = null; window.__clicks = 0; window.__scan = 0;
+  window.DataTransfer = function () { throw new Error('DataTransfer no debe usarse'); }; // WKWebView antiguo / camino frágil
+  const host = plat === 'ios' ? 'capacitor://localhost' : 'http://localhost';
+  const res = k => { const v = window[k]; return v && v.err ? Promise.reject(v.err) : Promise.resolve(v); };
+  const Camera = {
+    takePhoto: () => res('__cam'),
+    chooseFromGallery: () => res('__gal').then(m => ({ results: m ? [m] : [] })),
+  };
+  const BarcodeScanner = {
+    isGoogleBarcodeScannerModuleAvailable: () => plat === 'ios' ? Promise.reject({ code: 'UNIMPLEMENTED', message: 'not implemented on iOS' }) : Promise.resolve({ available: true }),
+    installGoogleBarcodeScannerModule: () => Promise.resolve(),
+    scan: () => { window.__scan++; return Promise.resolve({ barcodes: [{ rawValue: '7702001000000' }] }); },
+  };
+  const lis = () => Promise.resolve({ remove() {} });
+  const plugins = { Camera, BarcodeScanner, App: { addListener: lis, getLaunchUrl: () => Promise.resolve({ url: '' }) }, MokiWidgets: { addListener: lis, update: () => Promise.resolve(), takeWater: () => Promise.resolve({ items: '[]' }) } };
+  window.Capacitor = { isNativePlatform: () => true, getPlatform: () => plat, registerPlugin: n => plugins[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
+  window.__host = host; window.__png = png;
+  const oc = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') { window.__clicks++; return; } return oc.call(this); };
+  Object.defineProperty(navigator, 'webdriver', { get: () => true });
+};
+
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const errores = [];
+
+async function pagina(plat) {
+  const pg = await b.newPage({ viewport: plat === 'ios' ? { width: 820, height: 1180 } : { width: 412, height: 915 } }); // iPad / Android
+  pg.on('pageerror', e => errores.push(plat + ': ' + e.message));
+  await pg.addInitScript(STUB, [plat, PNG]);
+  // Archivos que sirve Capacitor: uno legible (JPEG/PNG), uno que no existe (ruta de Fotos fuera del sandbox) y un HEIC que no se decodifica.
+  await pg.route('**/_capacitor_file_/**', r => {
+    const u = r.request().url();
+    if (u.includes('falta')) return r.fulfill({ status: 404, body: '' });
+    if (u.includes('.HEIC')) return r.fulfill({ status: 200, contentType: 'application/octet-stream', body: Buffer.from('ftypheic-no-decodificable') });
+    return r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(PNG, 'base64') });
+  });
+  pg.__envios = [];
+  await pg.route('**/identitytoolkit.googleapis.com/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ localId: 'anon1', idToken: 't1', refreshToken: 'r1', expiresIn: '3600' }) }));
+  await pg.route('**/securetoken.googleapis.com/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ user_id: 'anon1', id_token: 't2', refresh_token: 'r2', expires_in: '3600' }) }));
+  await pg.route(u => u.href.startsWith(MS_AI), r => {
+    const cupo = { premium: false, usados: 0, max: 50, fotos: { usados: 0, max: 50 } };
+    if (r.request().method() !== 'POST') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ cupo, disponible: true }) });
+    const j = JSON.parse(r.request().postData() || '{}'), img = ((j.messages || [])[0]?.content || []).find?.(x => x.type === 'image');
+    pg.__envios.push(img ? img.source.data : null);
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: '{"nombre":"Arepa con queso (1 unidad)","kcal":321,"proteina_g":12,"carbohidratos_g":35,"grasas_g":11,"fibra_g":2,"azucar_g":1,"sodio_mg":400}' }], stop_reason: 'end_turn', cupo }) });
+  });
+  await pg.route('https://world.openfoodfacts.org/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ product: { product_name: 'Galletas', nutriments: { 'energy-kcal_100g': 480, proteins_100g: 6 } } }) }));
+  await pg.goto(APP); await pg.waitForTimeout(300);
+  await pg.evaluate(() => { const S = JSON.parse(localStorage.getItem('mt-state') || '{}');
+    Object.assign(S, { _t: Date.now(), onb: true, iaOk2: true, lang: 'es', units: 'met', name: 'Mar', prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: 0.5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72.5 }] });
+    S.tr = S.tr || { stage: 'none' }; localStorage.setItem('mt-state', JSON.stringify(S)); });
+  await pg.reload(); await pg.waitForTimeout(1200);
+  return pg;
+}
+
+// Abre «Agregar comida», toca el botón y espera el resultado de la IA (o el mensaje)
+const abrirComida = async pg => { await pg.evaluate(() => { const x = document.querySelector('[data-act="pendno"]') || document.querySelector('.mx[data-close]'); if (x) x.click(); }); await pg.waitForTimeout(150);
+  await pg.evaluate(() => { const t = document.querySelector('[data-tab="inicio"]'); if (t) t.click(); }); await pg.waitForTimeout(150);
+  await pg.$eval('[data-m="meal"]:not([data-cam]):not([data-voz])', e => e.click()); await pg.waitForTimeout(250); };
+async function foto(pg, act, set) {
+  await abrirComida(pg); pg.__envios.length = 0;
+  await pg.evaluate(s => Object.assign(window, s), set);
+  await pg.$eval(`button[data-act="${act}"]`, e => e.click());
+  await pg.waitForTimeout(1200);
+  return { envios: pg.__envios.slice(), txt: await pg.evaluate(() => document.body.innerText), clicks: await pg.evaluate(() => window.__clicks) };
+}
+const listo = r => /Arepa con queso/.test(r.txt) && /321/.test(r.txt);
+const esJpeg = b64 => !!b64 && Buffer.from(b64, 'base64').slice(0, 3).toString('hex') === 'ffd8ff';
+
+for (const plat of ['android', 'ios']) {
+  const pg = await pagina(plat), H = await pg.evaluate(() => window.__host);
+  // 1) Cámara: webPath legible → la IA recibe un JPEG y sale la revisión con las calorías
+  let r = await foto(pg, 'aicam', { __cam: { type: 0, uri: '/tmp/foto.jpg', webPath: H + '/_capacitor_file_/tmp/foto.jpg', thumbnail: PNG } });
+  ok(r.envios.length === 1 && esJpeg(r.envios[0]), plat + ': la foto de la cámara no llegó a la IA como JPEG');
+  ok(listo(r), plat + ': tras la foto de la cámara no aparece la revisión (321 kcal)');
+  // 2) Galería con ruta ilegible (original en Fotos de iPhone/iPad): se usa la miniatura, sin pantalla muda
+  r = await foto(pg, 'aigal', { __gal: { type: 0, uri: 'file:///var/mobile/Media/DCIM/falta.HEIC', webPath: H + '/_capacitor_file_/var/mobile/Media/DCIM/falta.HEIC', thumbnail: PNG } });
+  ok(r.envios.length === 1 && esJpeg(r.envios[0]) && listo(r), plat + ': galería con ruta ilegible no cayó a la miniatura');
+  // 3) HEIC que el WebView no decodifica (iOS < 17): miniatura
+  r = await foto(pg, 'aigal', { __gal: { type: 0, uri: 'file:///x/IMG_1.HEIC', webPath: H + '/_capacitor_file_/x/IMG_1.HEIC', thumbnail: PNG } });
+  ok(r.envios.length === 1 && esJpeg(r.envios[0]) && listo(r), plat + ': HEIC no decodificable no cayó a la miniatura');
+  // 4) Cancelar: sin mensaje, sin IA y sin abrir el <input> fuera del toque
+  const c0 = r.clicks;
+  r = await foto(pg, 'aicam', { __cam: { err: { code: 'OS-PLUG-CAMR-0006', message: "Couldn't take photo because the process was canceled." } } });
+  ok(!r.envios.length && r.clicks === c0 && !/No pude abrir/.test(r.txt), plat + ': cancelar la cámara mostró algo o abrió el selector');
+  // 5) Permiso negado: aviso claro + botón; el botón abre el selector del sistema dentro del toque
+  r = await foto(pg, 'aigal', { __gal: { err: { code: 'OS-PLUG-CAMR-0005', message: 'Couldn’t access your photo library.' } } });
+  ok(/no tiene permiso para ver tus fotos/.test(r.txt) && r.clicks === c0, plat + ': permiso de fotos negado sin aviso o con click fuera del toque');
+  const fb = await pg.$('button[data-act="fotoinp"]'); if (fb) await fb.evaluate(e => e.click());
+  ok(fb && await pg.evaluate(() => window.__clicks) === c0 + 1, plat + ': «Elegir otra foto» no abrió el selector');
+  // 6) Error cualquiera de la cámara: aviso, nunca silencio
+  r = await foto(pg, 'aicam', { __cam: { err: { code: 'OS-PLUG-CAMR-0007', message: 'No camera available' } } });
+  ok(/No pude abrir la cámara/.test(r.txt), plat + ': un error de la cámara quedó en silencio');
+  // 7) El <input type=file> (web / respaldo) usa el mismo camino
+  await abrirComida(pg); pg.__envios.length = 0;
+  await pg.setInputFiles('#ai-gal', { name: 'comida.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') });
+  await pg.waitForTimeout(1200);
+  ok(pg.__envios.length === 1 && listo({ txt: await pg.evaluate(() => document.body.innerText) }), plat + ': el <input> de galería no llegó a la IA');
+  // 8) Foto de progreso desde la galería nativa
+  const fotos = () => pg.evaluate(() => JSON.parse(localStorage.getItem('mt-photos') || '[]').length);
+  const n0 = await fotos();
+  await pg.evaluate(p => { window.__gal = { type: 0, webPath: window.__host + '/_capacitor_file_/falta.jpg', thumbnail: p }; }, PNG);
+  await pg.evaluate(() => { const x = document.querySelector('[data-act="pendno"]') || document.querySelector('.mx[data-close]'); if (x) x.click(); }); await pg.waitForTimeout(150);
+  await pg.evaluate(() => { const x = document.querySelector('.mx[data-close]'); if (x) x.click(); }); await pg.waitForTimeout(150);
+  await pg.$eval('[data-tab="progreso"]', e => e.click()); await pg.waitForTimeout(300);
+  const bt = await pg.$('button[data-act="addphoto"]');
+  if (bt) { await bt.evaluate(e => e.click()); await pg.waitForTimeout(800); }
+  ok(bt && await fotos() === n0 + 1, plat + ': la foto de progreso no se guardó');
+  // 9) Código de barras: en iOS no existe el chequeo del módulo de Google; debe escanear igual
+  await abrirComida(pg);
+  await pg.$eval('button[data-act="bc"]', e => e.click()); await pg.waitForTimeout(700);
+  ok(await pg.evaluate(() => window.__scan) === 1, plat + ': el lector de códigos no se abrió');
+  await pg.close();
+}
+
+ok(!errores.length, 'errores en la página: ' + errores.join(' | '));
+await b.close();
+if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); }
+console.log('✔ Fotos: cámara y galería nativas llegan a la IA como JPEG en Android e iOS/iPad (ruta ilegible y HEIC → miniatura), cancelar en silencio, permiso negado con aviso y botón, <input> de respaldo, foto de progreso y lector de códigos en iOS.');
