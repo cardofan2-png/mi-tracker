@@ -19,11 +19,17 @@ def capacitor_pods
   pod 'CapacitorShare', :path => '../../node_modules/@capacitor/share'
   pod 'CapgoCapacitorHealth', :path => '../../node_modules/@capgo/capacitor-health'
   pod 'CapgoCapacitorSpeechRecognition', :path => '../../node_modules/@capgo/capacitor-speech-recognition'
+  pod 'RevenuecatPurchasesCapacitor', :path => '../../node_modules/@revenuecat/purchases-capacitor'
 end
 
 target 'App' do
   capacitor_pods
   # Add your Pods here
+  # CocoaPods trunk quedó en solo lectura (dic-2026) y ya no recibe PurchasesHybridCommon 21.x ni RevenueCat 5.10x:
+  # se toman del repositorio oficial de RevenueCat con la versión exacta que pide @revenuecat/purchases-capacitor 15.2.0.
+  # Si se actualiza el plugin, ajustar estas etiquetas (ver su RevenuecatPurchasesCapacitor.podspec).
+  pod 'PurchasesHybridCommon', :git => 'https://github.com/RevenueCat/purchases-hybrid-common.git', :tag => '21.7.0'
+  pod 'RevenueCat', :git => 'https://github.com/RevenueCat/purchases-ios.git', :tag => '5.107.0'
 end
 
 post_install do |installer|

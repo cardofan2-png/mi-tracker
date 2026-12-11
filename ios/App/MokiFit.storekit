@@ -1,0 +1,104 @@
+{
+  "identifier" : "6F1E4C2A-9B3D-4E7A-8C51-2D7F0A9B3E61",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "es_CO",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21582740",
+      "localizations" : [
+        {
+          "description" : "Acceso completo a MokiFit Premium",
+          "displayName" : "MokiFit Premium",
+          "locale" : "es"
+        }
+      ],
+      "name" : "MokiFit Premium",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "29.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6747150002",
+          "introductoryOffer" : {
+            "internalID" : "6747150012",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "MokiFit Premium por un año, con 2 semanas gratis",
+              "displayName" : "Premium anual",
+              "locale" : "es"
+            },
+            {
+              "description" : "MokiFit Premium for one year, 2-week free trial",
+              "displayName" : "Premium yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.ricardo.mitracker.premium.anual",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "MokiFit Premium Anual",
+          "subscriptionGroupID" : "21582740",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6747150001",
+          "introductoryOffer" : {
+            "internalID" : "6747150011",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "MokiFit Premium por un mes, con 2 semanas gratis",
+              "displayName" : "Premium mensual",
+              "locale" : "es"
+            },
+            {
+              "description" : "MokiFit Premium for one month, 2-week free trial",
+              "displayName" : "Premium monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.ricardo.mitracker.premium.mensual",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "MokiFit Premium Mensual",
+          "subscriptionGroupID" : "21582740",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

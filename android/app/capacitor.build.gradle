@@ -11,11 +11,13 @@ apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"
 dependencies {
     implementation project(':capacitor-mlkit-barcode-scanning')
     implementation project(':capacitor-app')
+    implementation project(':capacitor-camera')
     implementation project(':capacitor-filesystem')
     implementation project(':capacitor-local-notifications')
     implementation project(':capacitor-share')
     implementation project(':capgo-capacitor-health')
     implementation project(':capgo-capacitor-speech-recognition')
+    implementation project(':revenuecat-purchases-capacitor')
 
 }
 
