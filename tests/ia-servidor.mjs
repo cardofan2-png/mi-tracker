@@ -7,7 +7,12 @@ const b64 = o => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toSt
 const tok = async (sub, prov, extra = {}) => { const h = b64({ alg: 'RS256', kid: 'k1' }), p = b64({ sub, aud: 'mi-tracker-a6d2e', iss: 'https://securetoken.google.com/mi-tracker-a6d2e', exp: Date.now()/1000+3600, iat: Date.now()/1000-10, email_verified: prov === 'password', firebase: { sign_in_provider: prov }, ...extra });
   const s = Buffer.from(await C.subtle.sign('RSASSA-PKCS1-v1_5', privateKey, new TextEncoder().encode(h+'.'+p))).toString('base64url'); return h+'.'+p+'.'+s; };
 let llamadas = 0, ultimo = null, fallar = false;
+// RevenueCat simulado: rcSubs[uid] = entitlements; rcCaido = responde 500; rcLlamadas cuenta las consultas
+const rcSubs = {}; let rcCaido = false, rcLlamadas = 0, rcAuth = null;
 globalThis.fetch = async (u, i) => { if (String(u).includes('googleapis')) return Response.json({ keys: [jwk] });
+  if (String(u).startsWith('https://api.revenuecat.com/v1/subscribers/')) { rcLlamadas++; rcAuth = new Headers(i.headers).get('authorization');
+    if (rcCaido) return new Response('caído', { status: 500 });
+    return Response.json({ subscriber: { entitlements: rcSubs[decodeURIComponent(String(u).split('/').pop())] || {} } }); }
   llamadas++; ultimo = JSON.parse(i.body); if (fallar) return Response.json({ error: { message: 'credit balance too low', request_id: 'req_x' } }, { status: 400 }); return Response.json({ content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 1e6, output_tokens: 0 } }); }; // USD 0,10 por llamada
 const db = new DatabaseSync(':memory:'); const sql = { exec: (q, ...a) => { const st = db.prepare(q); return /^\s*SELECT/i.test(q) ? { toArray: () => st.all(...a) } : (st.run(...a), { toArray: () => [] }); } };
 const obj = new W.Cupos({ storage: { sql } });
@@ -72,3 +77,73 @@ await post(P, { max_tokens: -5, messages: [{ role: 'user', content: 'hola' }] })
 ok(ultimo && ultimo.max_tokens === 1, 'max_tokens acotado');
 const s8 = []; for (let i = 0; i < 22; i++) s8.push((await post(await tok('ra' + i, 'anonymous'), { reporte: { motivo: 'otra', tipo: 'chat', texto: 'x' } })).status);
 ok(s8[19] === 200 && s8[20] === 429, 'reportes anónimos: máximo 20 al día por IP ' + s8.slice(18));
+
+// --- Venta con RevenueCat (VENTA / RC_SECRET / webhook) ---
+const fut = new Date(Date.now() + 864e5).toISOString(), pas = new Date(Date.now() - 864e5).toISOString();
+const envV = { ...env, VENTA: '1', RC_SECRET: 'sk_prueba', RC_ENTITLEMENT: 'premium', RC_WEBHOOK_AUTH: 'Bearer clave-webhook', PREMIUM_DAILY: '30', PREMIUM_BUDGET_USD: '100' };
+const pv = async (t, e, body = { messages: [{ role: 'user', content: 'hola' }] }) => W.default.fetch(new Request('https://w/', { method: 'POST', headers: { authorization: 'Bearer ' + t, 'cf-connecting-ip': '7.7.7.7', 'content-type': 'application/json' }, body: JSON.stringify(body) }), e);
+const gv = async (t, e) => (await W.default.fetch(new Request('https://w/', { headers: { authorization: 'Bearer ' + t } }), e)).json();
+const wh = (auth, body, m = 'POST') => W.default.fetch(new Request('https://w/rc-webhook', { method: m, headers: auth ? { authorization: auth, 'content-type': 'application/json' } : {}, body: m === 'POST' ? JSON.stringify(body) : undefined }), envV);
+
+const n0 = rcLlamadas, V0 = await tok('venta0', 'password');
+const rv0 = await pv(V0, { ...envV, VENTA: '0' });
+ok(rv0.status === 200 && rcLlamadas === n0 && (await rv0.json()).cupo.premium === false, 'VENTA=0: sin cambios (cupo gratis, no consulta RevenueCat)');
+ok((await pv(V0, { ...env, RC_SECRET: 'sk_prueba' })).status === 200 && rcLlamadas === n0, 'sin VENTA definida: igual que hoy');
+const NP = await tok('noprem', 'password');
+const r402 = await pv(NP, envV); const j402 = await r402.json();
+ok(r402.status === 402 && j402.error.message === 'PREMIUM' && j402.cupo.premium === false, 'VENTA=1: no Premium pide chat → 402 PREMIUM');
+ok((await pv(NP, envV, { messages: [{ role: 'user', content: [im] }] })).status === 402, 'VENTA=1: no Premium pide foto → 402');
+ok((await pv(NP, envV, { kind: 'plan', messages: [{ role: 'user', content: 'plan' }] })).status === 402, 'VENTA=1: no Premium pide plan → 402');
+ok((await pv(await tok('anonv', 'anonymous'), envV)).status === 402, 'VENTA=1: anónimo → 402');
+ok((await gv(NP, envV)).cupo.premium === false, 'GET cupo trae premium:false');
+ok((await pv(NP, envV, { reporte: { motivo: 'otra', tipo: 'chat', texto: 'x' } })).status === 200, 'VENTA=1: los reportes siguen funcionando');
+
+rcSubs['comprador 1'] = { premium: { expires_date: fut } };
+const CP = await tok('comprador 1', 'password'); const n1 = rcLlamadas;
+const rc1 = await pv(CP, envV); const jc1 = await rc1.json();
+ok(rc1.status === 200 && jc1.cupo.premium === true && jc1.cupo.max === 30 && !jc1.cupo.fotos, 'Premium por RevenueCat → 200 con límites Premium ' + JSON.stringify(jc1.cupo));
+ok(rcAuth === 'Bearer sk_prueba', 'RevenueCat recibe Authorization: Bearer RC_SECRET');
+ok((await pv(CP, envV, { kind: 'plan', messages: [{ role: 'user', content: 'plan' }] })).status === 200, 'Premium por RevenueCat puede pedir plan');
+const fotoP = await pv(CP, envV, { messages: [{ role: 'user', content: [im] }] }); 
+ok(fotoP.status === 200 && (await fotoP.json()).cupo.usados === 3, 'Premium: la foto cuenta en el cupo Premium (sin contador de fotos gratis)');
+ok(rcLlamadas === n1 + 1, 'caché: 4 consultas = 1 sola llamada a RevenueCat (' + (rcLlamadas - n1) + ')');
+ok((await gv(CP, envV)).cupo.premium === true, 'GET cupo trae premium:true');
+rcSubs['vitalicio'] = { premium: { expires_date: null } };
+ok((await pv(await tok('vitalicio', 'password'), envV)).status === 200, 'entitlement sin vencimiento (expires_date null) → Premium');
+rcSubs['vencido'] = { premium: { expires_date: pas } };
+ok((await pv(await tok('vencido', 'password'), envV)).status === 402, 'entitlement vencido → 402');
+rcSubs['otro'] = { pro: { expires_date: fut } };
+ok((await pv(await tok('otro', 'password'), envV)).status === 402, 'otro entitlement distinto de RC_ENTITLEMENT → 402');
+ok((await pv(PR, { ...envV, PREMIUM_UIDS: 's3FVHe4HX2fv5v7i1TSVRR8AQ8J2' })).status === 200, 'PREMIUM_UIDS sigue siendo Premium con VENTA=1');
+
+// caché vence a los 10 minutos
+const realNow = Date.now; Date.now = () => realNow() + 11 * 60e3; const n2 = rcLlamadas;
+ok((await pv(CP, envV)).status === 200 && rcLlamadas === n2 + 1, 'caché vencida (10 min) → vuelve a consultar RevenueCat');
+Date.now = realNow;
+
+// webhook
+ok((await wh(null, { event: { app_user_id: 'comprador 1' } })).status === 401, 'webhook sin clave → 401');
+ok((await wh('Bearer otra', { event: { app_user_id: 'comprador 1' } })).status === 401, 'webhook con clave errada → 401');
+ok((await wh('Bearer clave-webhook', null, 'GET')).status === 405, 'webhook solo acepta POST');
+const wo = await wh('Bearer clave-webhook', { event: { app_user_id: 'x' } }, 'OPTIONS');
+ok(!wo.headers.get('access-control-allow-origin'), 'webhook sin CORS abierto');
+ok(!(await W.default.fetch(new Request('https://w/rc-webhook', { method: 'POST', headers: { authorization: 'nada' }, body: '{}' }), { ...envV, RC_WEBHOOK_AUTH: '' })).ok, 'webhook sin RC_WEBHOOK_AUTH configurado → rechaza');
+rcSubs['comprador 1'] = { premium: { expires_date: pas } }; // reembolso / cancelación
+ok((await pv(CP, envV)).status === 200, 'antes del webhook se usa la caché (aún Premium)');
+const w1 = await wh('Bearer clave-webhook', { event: { type: 'EXPIRATION', app_user_id: '$RCAnonymousID:abc', aliases: ['comprador 1'] } });
+ok(w1.status === 200 && !w1.headers.get('access-control-allow-origin'), 'webhook con clave → 200 (sin CORS)');
+ok((await pv(CP, envV)).status === 402, 'tras el webhook (aliases) se borra la caché y deja de ser Premium');
+rcSubs['comprador 1'] = { premium: { expires_date: fut } };
+await wh('Bearer clave-webhook', { event: { type: 'RENEWAL', app_user_id: 'comprador 1' } });
+ok((await pv(CP, envV)).status === 200, 'webhook por app_user_id: vuelve a ser Premium al instante');
+
+// RevenueCat caído: se usa el último valor guardado
+await wh('Bearer clave-webhook', { event: { app_user_id: 'comprador 1', aliases: ['noprem'] } });
+rcCaido = true;
+ok((await pv(CP, envV)).status === 200, 'RevenueCat caído: Premium conserva el último valor (200)');
+ok((await pv(NP, envV)).status === 402, 'RevenueCat caído: no Premium conserva el último valor (402)');
+ok((await pv(await tok('nuevo-sin-dato', 'password'), envV)).status === 402, 'RevenueCat caído y sin dato previo → no Premium, sin error 5xx');
+Date.now = () => realNow() + 30 * 60e3;
+ok((await pv(CP, envV)).status === 200, 'RevenueCat caído con caché vencida → último valor (200)');
+Date.now = realNow; rcCaido = false;
+ok((await pv(await tok('sinclave', 'password'), { ...envV, RC_SECRET: '' })).status === 402 , 'VENTA=1 sin RC_SECRET → solo PREMIUM_UIDS');
