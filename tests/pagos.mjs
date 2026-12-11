@@ -59,7 +59,7 @@ function tienda(plat) {
   };
   window.Capacitor = { getPlatform: () => plat, Plugins: { Purchases } };
 }
-async function telefono({ pagina = 'venta.html', plat = 'ios', plugin = true, estado = {}, auth = { email: 'ana@correo.com', uid: 'u_ana', tok: 'ta', ref: 'ra', exp: Date.now() + 3600e3 }, ver = devices['iPhone 15'], tema, lang, propia = false, ia402 = false } = {}) {
+async function telefono({ pagina = 'venta.html', plat = 'ios', plugin = true, estado = {}, auth = { email: 'ana@correo.com', uid: 'u_ana', tok: 'ta', ref: 'ra', exp: Date.now() + 3600e3 }, ver = devices['iPhone 15'], tema, lang, propia = false, ia402 = false, premCuenta = false } = {}) {
   const ctx = await b.newContext({ ...ver });
   if (plugin) await ctx.addInitScript(tienda, plat);
   if (propia) await ctx.addInitScript(() => { window.__rcPropia = 1; });
@@ -69,7 +69,7 @@ async function telefono({ pagina = 'venta.html', plat = 'ios', plugin = true, es
   await ctx.route('**/fonts.googleapis.com/**', r => r.fulfill({ contentType: 'text/css', body: '' }));
   await ctx.route('**/fonts.gstatic.com/**', r => r.fulfill({ status: 404, body: '' }));
   await ctx.route(MS_AI + '**', r => {
-    const cupo = { premium: false, usados: 0, max: 8, fotos: { usados: 0, max: 2 } };
+    const cupo = premCuenta ? { premium: true, usados: 0, max: 80 } : { premium: false, usados: 0, max: 8, fotos: { usados: 0, max: 2 } };
     if (r.request().method() !== 'POST') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ cupo, disponible: true }) });
     if (ia402) return r.fulfill({ status: 402, contentType: 'application/json', body: JSON.stringify({ error: { message: 'PREMIUM' }, cupo }) });
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: 'Hola, soy Moki.' }], stop_reason: 'end_turn', cupo }) });
@@ -235,6 +235,19 @@ await bienvenida(pg, '10 rehacer plan'); await pg.waitForTimeout(300);
 ok(!(await hay(pg, '.paysh')), '10) la pantalla de pago salió dos veces al terminar la bienvenida');
 errs = errs.concat(pg.__err); await pg.context().close();
 
+// ===== 10b) iPad (app universal), horizontal: la hoja de pago se ve entera y compra =====
+for (const disp of ['iPad (gen 7)', 'iPad (gen 7) landscape']) {
+  pg = await telefono({ ver: devices[disp] });
+  await abrirPremium(pg);
+  ok(await hay(pg, '.paysh .payo'), `10b) [${disp}] no se ven los planes`);
+  const caja = await pg.evaluate(() => { const r = document.querySelector('.paysh').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; });
+  ok(caja, `10b) [${disp}] la hoja de pago se sale de la pantalla`);
+  await pg.evaluate(() => { window.__rc.modo = 'ok'; });
+  await pg.click('[data-act=paybuy]'); await pg.waitForTimeout(300);
+  ok((await llamadas(pg)).some(x => x[0] === 'purchasePackage'), `10b) [${disp}] el botón no abrió la compra de la tienda`);
+  errs = errs.concat(pg.__err); await pg.context().close();
+}
+
 // ===== 11) El servidor responde 402 'premium' en el chat: aparece la pantalla de pago =====
 pg = await telefono({ ia402: true });
 await tab(pg, 'ia');
@@ -253,6 +266,15 @@ const tiendas = await pg.evaluate(() => [...document.querySelectorAll('.paystore
 ok(tiendas.includes('https://play.google.com/store/apps/details?id=com.ricardo.mitracker') && tiendas.includes('https://apps.apple.com/app/id6840709801'), '12) faltan los botones a Google Play y App Store: ' + tiendas);
 ok(!(await hay(pg, '[data-act=paybuy]')), '12) en la web aparece un botón de compra');
 ok(await hay(pg, '.sheet .mx'), '12) en la web no hay ✕');
+errs = errs.concat(pg.__err); await pg.context().close();
+// 12b) Cuenta Premium (lo dice el servidor) abierta en el computador: Perfil y pantalla muestran el estado, sin vender ni mandar a descargar
+pg = await telefono({ plugin: false, premCuenta: true, ver: { viewport: { width: 1280, height: 800 } } });
+await tab(pg, 'perfil'); tx = await texto(pg);
+ok(tx.includes('Premium activo') && !(await hay(pg, '.paycard [data-m=premium]')), '12b) en la web el Perfil no muestra el Premium de la cuenta');
+await pg.evaluate(() => { const x = document.createElement('button'); x.dataset.m = 'premium'; document.body.appendChild(x); x.click(); });
+await pg.waitForSelector('.paysh', { timeout: 3000 }).catch(() => {}); tx = await texto(pg);
+ok(tx.includes('Tu cuenta tiene MokiFit Premium activo en todos tus equipos.'), '12b) en la web no se ve el Premium de la cuenta en la pantalla de pago');
+ok(!(await hay(pg, '.paystore')) && !(await hay(pg, '[data-act=paybuy]')), '12b) en la web con Premium se ofrece comprar o descargar');
 errs = errs.concat(pg.__err); await pg.context().close();
 
 // ===== 13) Idiomas en y pt =====

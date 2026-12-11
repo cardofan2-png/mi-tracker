@@ -827,6 +827,7 @@ function payModal(){
    '<p class="payfree">'+esc(T('Sin suscripción sigues registrando comidas, peso, agua, ayuno, sueño y tratamiento gratis.'))+'</p>';
   var links='<p class="paylk"><a href="'+PAY_EULA+'" target="_blank" rel="noopener">'+T('Términos de uso')+'</a> · <a href="'+PAY_PRIV+'" target="_blank" rel="noopener">'+T('Política de privacidad')+'</a></p>';
   if(PAY.st==='off'||!payOn()){
+    if(!NATIVE&&!rcP()&&AIQ&&AIQ.premium)return h+'<p class="paynote"><b>'+esc(T('Tu cuenta tiene MokiFit Premium activo en todos tus equipos.'))+'</b> '+esc(T('Para cambiarla o cancelarla, usa la tienda donde la compraste (App Store o Google Play).'))+'</p>'+links+'<button class="link2" data-close="1">'+T('Cerrar')+'</button>';
     if(!NATIVE&&!rcP())return h+'<p class="paynote">'+esc(T('La suscripción se hace desde la app de MokiFit en tu teléfono.'))+'</p><div class="paystore"><a class="btn sec" href="'+PAY_STORE.android+'" target="_blank" rel="noopener">'+T('Descargar en Google Play')+'</a><a class="btn sec" href="'+PAY_STORE.ios+'" target="_blank" rel="noopener">'+T('Descargar en App Store')+'</a></div>'+links+'<button class="link2" data-close="1">'+T('Ahora no')+'</button>';
     return h+'<p class="paynote">'+esc(T('Las suscripciones no están disponibles en este momento. Inténtalo más tarde.'))+'</p>'+links+'<button class="link2" data-close="1">'+T('Ahora no')+'</button>';}
   if(PAY.act)return h+'<p class="paynote"><b>'+esc(T(PAY.trial?'Tu prueba gratis de MokiFit Premium está activa.':'Ya tienes MokiFit Premium.'))+'</b></p><button class="btn sec" data-act="paymanage">'+T('Administrar suscripción')+'</button>'+links+'<button class="link2" data-close="1">'+T('Cerrar')+'</button>';
@@ -838,7 +839,7 @@ function payModal(){
      '<span class="ps">'+(dd?Tf('{0} días gratis',[dd])+(k==='a'&&pct?' · ':''):'')+(k==='a'&&pct?Tf('Ahorra {0} % frente al mensual',[pct]):'')+'</span></button>';};
   return h+'<div class="payopts" role="radiogroup" aria-label="'+T('Opciones de suscripción')+'">'+opt('a')+opt('m')+'</div>'+
    '<div class="payl">'+(dias?'<p><b>'+esc(Tf('{0} días gratis, luego {1}/{2}.',[dias,pr,per(PAY.sel)]))+'</b> '+esc(Tf('El primer cobro es el {0}.',[fmtY(addDays(today(),dias))]))+'</p>':'<p><b>'+esc(Tf('Se cobra {0}/{1} al confirmar.',[pr,per(PAY.sel)]))+'</b></p>')+
-   '<p>'+esc(Tf('Se renueva automáticamente; cancela cuando quieras en los ajustes de tu cuenta de {0} al menos 24 h antes de la renovación.',[os==='ios'?'Apple':'Google']))+' '+esc(T(os==='ios'?'Para cancelar en iPhone: Ajustes › tu nombre › Suscripciones.':'Para cancelar en Android: Play Store › tu perfil › Pagos y suscripciones › Suscripciones.'))+'</p></div>'+
+   '<p>'+esc(Tf('Se renueva automáticamente; cancela cuando quieras en los ajustes de tu cuenta de {0} al menos 24 h antes de la renovación.',[os==='ios'?'Apple':'Google']))+' '+esc(T(os==='ios'?'Para cancelar en iPhone o iPad: Ajustes › tu nombre › Suscripciones.':'Para cancelar en Android: Play Store › tu perfil › Pagos y suscripciones › Suscripciones.'))+'</p></div>'+
    '<div class="mu center" id="pw-msg" role="status" aria-live="polite" style="min-height:20px;margin:4px 0 8px">'+esc(PAY.msg)+'</div>'+
    '<button class="btn" data-act="paybuy"'+(PAY.busy?' disabled aria-busy="true"':'')+'>'+(dias?Tf('Probar gratis {0} días',[dias]):T('Suscribirme'))+'</button>'+
    '<button class="link2" data-act="payrest"'+(PAY.busy?' disabled':'')+'>'+T('Restaurar compras')+'</button>'+links;
@@ -846,7 +847,7 @@ function payModal(){
 function payClick(a,d){
   if(a==='payplan'){PAY.sel=d.plan;render();var o=document.querySelector('.payo[data-plan="'+d.plan+'"]');if(o)o.focus({preventScroll:true});return true;}
   if(a==='payretry'){PAY.st='';payOpen();render();return true;}
-  if(a==='paymanage'){window.open(PAY_MANAGE[payOS()],'_system');return true;}
+  if(a==='paymanage'){window.open(PAY.info&&PAY.info.managementURL||PAY_MANAGE[payOS()],'_system');return true;} // RevenueCat da la página de la tienda donde se compró
   if(a==='paybuy'||a==='payrest'){if(PAY.busy||!payOn())return true;var buy=a==='paybuy',pk=PAY.pk&&PAY.pk[PAY.sel];if(buy&&!pk)return true;
     PAY.busy=true;PAY.msg=T(buy?'Abriendo la tienda…':'Buscando tus compras…');render();
     payInit().then(function(){return buy?rcP().purchasePackage({aPackage:pk}):rcP().restorePurchases();}).then(function(r){PAY.busy=false;
@@ -1798,7 +1799,9 @@ var I18PAY={"Calcula calorías y nutrientes con una foto":["Get calories and nut
 "El primer cobro es el {0}.":["The first charge is on {0}.", "A primeira cobrança é em {0}."],
 "Se cobra {0}/{1} al confirmar.":["You are charged {0}/{1} when you confirm.", "Cobramos {0}/{1} ao confirmar."],
 "Se renueva automáticamente; cancela cuando quieras en los ajustes de tu cuenta de {0} al menos 24 h antes de la renovación.":["Renews automatically; cancel anytime in your {0} account settings at least 24 h before renewal.", "Renova automaticamente; cancele quando quiser nos ajustes da sua conta {0} pelo menos 24 h antes da renovação."],
-"Para cancelar en iPhone: Ajustes › tu nombre › Suscripciones.":["To cancel on iPhone: Settings › your name › Subscriptions.", "Para cancelar no iPhone: Ajustes › seu nome › Assinaturas."],
+"Para cancelar en iPhone o iPad: Ajustes › tu nombre › Suscripciones.":["To cancel on iPhone or iPad: Settings › your name › Subscriptions.", "Para cancelar no iPhone ou iPad: Ajustes › seu nome › Assinaturas."],
+"Tu cuenta tiene MokiFit Premium activo en todos tus equipos.":["Your account has MokiFit Premium active on all your devices.", "Sua conta tem o MokiFit Premium ativo em todos os seus dispositivos."],
+"Para cambiarla o cancelarla, usa la tienda donde la compraste (App Store o Google Play).":["To change or cancel it, use the store where you bought it (App Store or Google Play).", "Para alterar ou cancelar, use a loja onde você comprou (App Store ou Google Play)."],
 "Para cancelar en Android: Play Store › tu perfil › Pagos y suscripciones › Suscripciones.":["To cancel on Android: Play Store › your profile › Payments & subscriptions › Subscriptions.", "Para cancelar no Android: Play Store › seu perfil › Pagamentos e assinaturas › Assinaturas."],
 "Probar gratis {0} días":["Try free for {0} days", "Experimentar grátis por {0} dias"],
 "Suscribirme":["Subscribe", "Assinar"],

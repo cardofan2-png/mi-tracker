@@ -4,7 +4,8 @@
 import { readFileSync } from 'node:fs';
 const f = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const app = f('www/index.html'), main = f('android/app/src/main/java/com/ricardo/mitracker/MainActivity.java'),
-  man = f('android/app/src/main/AndroidManifest.xml'), pkg = f('package.json'), wk = f('worker/worker.js'), wt = f('worker/wrangler.toml');
+  man = f('android/app/src/main/AndroidManifest.xml'), pkg = f('package.json'), wk = f('worker/worker.js'), wt = f('worker/wrangler.toml'),
+  pv = f('www/privacidad.html'), ipl = f('ios/App/App/Info.plist'), ico = f('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json');
 const marcas = [
   ['Código de barras en iPhone/iPad: sin consultar el módulo de Google', app, "Capacitor.getPlatform()==='ios'?Promise.resolve({available:true}):BS.isGoogleBarcodeScannerModuleAvailable()"],
   ['iPhone: zona segura arriba (hora/batería)', app, 'viewport-fit=cover'],
@@ -274,9 +275,24 @@ marcas.push(
   if (!/viewport-fit=cover/.test(app)) mal.push('sin viewport-fit=cover, WebView 140+ no da env(safe-area-inset-*)');
   if (mal.length) { console.error('✘ Android:\n  - ' + mal.join('\n  - ')); process.exit(1); }
 }
+marcas.push(
+  ['Pagos: Administrar suscripción abre la tienda donde se compró (managementURL de RevenueCat)', app, "PAY.info&&PAY.info.managementURL||PAY_MANAGE[payOS()]"],
+  ['Pagos: en la web se muestra el Premium de la cuenta y no se vende por fuera de las tiendas', app, "if(!NATIVE&&!rcP()&&AIQ&&AIQ.premium)return"],
+  ['Pagos: cómo cancelar también en iPad (app universal)', app, 'Para cancelar en iPhone o iPad: Ajustes › tu nombre › Suscripciones.'],
+  ['Privacidad: RevenueCat declarado como tercero (ES y EN)', pv, 'revenuecat.com/privacy">revenuecat.com/privacy'],
+  ['Servidor: Premium por RevenueCat con período de gracia', wk, 'futura(e.grace_period_expires_date)'],
+  ['Servidor: webhook de RevenueCat con clave y comparación segura', wk, "igualSeguro(req.headers.get('authorization') || '', env.RC_WEBHOOK_AUTH)"],
+  ['iPad: las 4 orientaciones (multitarea)', ipl, '<key>UISupportedInterfaceOrientations~ipad</key>\n\t<array>\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t\t<string>UIInterfaceOrientationPortraitUpsideDown</string>'],
+  ['iOS: nombre visible MokiFit', ipl, '<key>CFBundleDisplayName</key>\n        <string>MokiFit</string>'],
+  ['iOS: ícono único 1024 con variantes oscura y teñida', ico, '"value": "tinted"'],
+  ['Android: ícono adaptable con monocromo (íconos temáticos)', f('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml'), '<monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>'],
+  ['Android: nombre visible MokiFit', f('android/app/src/main/res/values/strings.xml'), '<string name="app_name">MokiFit</string>'],
+);
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
 if (/Michi/.test(app) || /Michi/.test(wk)) { console.error('✘ Moki para todos: volvió a aparecer el nombre «Michi» en la app o en la IA'); process.exit(1); }
 if (app.includes("['vial','Vial'") || app.includes('bacteriost')) { console.error('✘ Apple 1.4.2: la calculadora de viales volvió a la pantalla de herramientas'); process.exit(1); }
+if (ipl.includes('UIRequiresFullScreen')) { console.error('✘ iPad: UIRequiresFullScreen desactiva la multitarea (y está en desuso en iPadOS 26)'); process.exit(1); }
+if (/AppIcon-[^"]*\.png/.test(ico) && !/"size": "1024x1024"/.test(ico)) { console.error('✘ iOS: falta el ícono de 1024'); process.exit(1); }
 const dk = (app.match(/<style id="dk">([\s\S]*?)<\/style>/) || [, ''])[1];
 if (/\.pay|paysh|paycard/.test(dk)) { console.error('✘ Pagos: el CSS de la pantalla de pago no puede ir dentro de <style id="dk">'); process.exit(1); }
 if (/USD 2,99|USD 4,99|USD 29,99/.test(app)) { console.error('✘ Pagos (Apple 3.1.2): hay un precio escrito a mano; los precios salen siempre de la tienda'); process.exit(1); }
