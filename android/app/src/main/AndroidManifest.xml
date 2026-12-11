@@ -14,7 +14,10 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true"
         android:theme="@style/AppTheme">
+        <!-- Atrás predictivo (Android 13+; ya es el predeterminado con targetSdk 36): el gesto pasa por OnBackPressedDispatcher → @capacitor/app «backButton» cierra la ventana abierta.
+             Tabletas y plegables: sin screenOrientation ni resizeableActivity=false (Android 16 los ignora en pantallas de 600 dp o más). -->
 
         <!-- Descarga el lector de códigos de Google al instalar la app -->
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui"/>

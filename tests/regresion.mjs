@@ -230,7 +230,51 @@ marcas.push(
   ['Pagos: la pantalla sale una vez al terminar la bienvenida', app, "if(VENTA&&!S.pwOnb){S.pwOnb=1;"],
   ['Pagos: el 402 de la foto con IA abre la pantalla de pago', app, "if(VENTA&&err&&err.code==='premium'){phSt=null;paywall('premium');return;}"],
   ['Pagos: estilos propios (fuera del tema oscuro)', app, '<style id="pagos">'],
-);const faltan = marcas.filter(([, src, m]) => !src.includes(m));
+);
+// ---- Android 13–16: borde a borde, pantallas grandes, Atrás predictivo, R8 y 16 KB (revisión sin dispositivo) ----
+const wman = f('android/wear/src/main/AndroidManifest.xml'), vars = f('android/variables.gradle'), raiz = f('android/build.gradle'),
+  appg = f('android/app/build.gradle'), wearg = f('android/wear/build.gradle'), wg = f('android/app/src/main/java/com/ricardo/mitracker/Widgets.java'),
+  capcfg = JSON.parse(f('capacitor.config.json')), wf = f('.github/workflows/build.yml');
+marcas.push(
+  ['Android: barras del sistema con el tema de la app (íconos legibles)', app, 'WG.barras({oscuro:dk'],
+  ['Android: la web pide las barras al puente nativo', wg, '@PluginMethod public void barras(PluginCall call)'],
+  ['Android: fondo detrás de las barras en WebView < 140 y se repone al girar/plegar', main, 'public void onConfigurationChanged(Configuration c)'],
+  ['iPhone: barras con SystemBars del núcleo de Capacitor 8', app, 'capacitorExports.SystemBars'],
+  ['Teléfono en horizontal: nada debajo de la cámara ni de la barra de 3 botones', app, 'html{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}'],
+  ['Android: Atrás predictivo activado', man, 'android:enableOnBackInvokedCallback="true"'],
+  ['Android: Atrás cierra la ventana abierta', app, "AppP.addListener('backButton',function(){\n    if(modal){modal=null;"],
+  ['Plegables/tabletas: girar o plegar no reinicia la app', man, 'orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout'],
+  ['Android 13+: permiso de notificaciones al activar recordatorios', app, "LN.requestPermissions().then(function(p){S.notif=p.display==='granted'"],
+  ['Health Connect: botón para abrir sus ajustes', app, 'Health.openHealthConnectSettings()'],
+  ['Play (feb-2027): R8 en el teléfono', appg, 'minifyEnabled true'],
+  ['Play (feb-2027): R8 en el reloj', wearg, 'minifyEnabled true'],
+  ['R8: Capacitor y complementos conservados', f('android/app/proguard-rules.pro'), '-keep class com.getcapacitor.** { *; }'],
+  ['Play 16 KB: revisión de bibliotecas nativas en la compilación', wf, 'tests/android-16kb.mjs'],
+  ['Wear OS: declara que es app de reloj', wman, 'android.hardware.type.watch'],
+  ['Wear OS: standalone declarado (necesita la app del teléfono)', wman, 'com.google.android.wearable.standalone'],
+  ['Wear OS: tile y complicación', wman, 'androidx.wear.tiles.action.BIND_TILE_PROVIDER'],
+  ['Wear OS: el reloj recibe los datos del teléfono', wman, 'android:pathPrefix="/mokifit"'],
+  ['Wear OS: +vaso viaja al teléfono', f('android/wear/src/main/java/com/ricardo/mitracker/Estado.java'), 'sendMessage(n.getId(), "/agua", b)'],
+);
+{
+  const mal = [];
+  if (/android:screenOrientation/.test(man)) mal.push('el manifiesto bloquea la orientación (Android 16 lo ignora en tabletas y plegables; diseña para ambas)');
+  if (/resizeableActivity="false"|maxAspectRatio|minAspectRatio/.test(man)) mal.push('el manifiesto impide cambiar de tamaño (pantalla dividida, plegables)');
+  if (/USE_EXACT_ALARM|READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_EXTERNAL_STORAGE/.test(man)) mal.push('permiso que Play rechaza para esta app (alarmas exactas o acceso a todas las fotos: se usa el selector de fotos)');
+  if (/android\.permission\.CAMERA"(?![^>]*tools:node="remove")/.test(man)) mal.push('declarar CAMERA obliga a pedirlo antes de abrir la cámara del sistema (la foto fallaría)');
+  const tsdk = +(vars.match(/targetSdkVersion\s*=\s*(\d+)/) || [])[1];
+  if (!(tsdk >= 35)) mal.push('targetSdk menor que 35 (Play lo exige)');
+  const agp = (raiz.match(/com\.android\.tools\.build:gradle:(\d+)\.(\d+)\.(\d+)/) || []).slice(1).map(Number);
+  if (!(agp.length && (agp[0] > 8 || (agp[0] === 8 && (agp[1] > 5 || (agp[1] === 5 && agp[2] >= 1)))))) mal.push('AGP menor que 8.5.1: las bibliotecas nativas no quedan alineadas a 16 KB');
+  if (/useLegacyPackaging\s*(=\s*)?true/.test(appg + wearg)) mal.push('useLegacyPackaging comprime las bibliotecas nativas (rompe la alineación de 16 KB)');
+  if (/Capacitor\.Plugins\.StatusBar/.test(app)) mal.push('Capacitor.Plugins.StatusBar no existe en Capacitor 8 (usa SystemBars / MokiWidgets.barras)');
+  const sb = (capcfg.plugins || {}).SystemBars || {};
+  if (sb.insetsHandling === 'disable') mal.push('SystemBars.insetsHandling="disable": nadie protegería el contenido de las barras');
+  if (((capcfg.plugins || {}).Keyboard || {}).resizeOnFullScreen !== undefined) mal.push('Keyboard.resizeOnFullScreen choca con SystemBars de Capacitor 8');
+  if (!/viewport-fit=cover/.test(app)) mal.push('sin viewport-fit=cover, WebView 140+ no da env(safe-area-inset-*)');
+  if (mal.length) { console.error('✘ Android:\n  - ' + mal.join('\n  - ')); process.exit(1); }
+}
+const faltan = marcas.filter(([, src, m]) => !src.includes(m));
 if (/Michi/.test(app) || /Michi/.test(wk)) { console.error('✘ Moki para todos: volvió a aparecer el nombre «Michi» en la app o en la IA'); process.exit(1); }
 if (app.includes("['vial','Vial'") || app.includes('bacteriost')) { console.error('✘ Apple 1.4.2: la calculadora de viales volvió a la pantalla de herramientas'); process.exit(1); }
 const dk = (app.match(/<style id="dk">([\s\S]*?)<\/style>/) || [, ''])[1];

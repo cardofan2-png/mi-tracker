@@ -9,8 +9,9 @@ import { LETRA_GRANDE } from './letra.mjs';
 
 const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
 const OUT = new URL('../diseno-fallas/', import.meta.url).pathname;
-// 320 px ≈ teléfono pequeño o letra grande de Android; 412 = Galaxy S25; tabletas y escritorio
-const SIZES = (process.env.SOLO ? [[+process.env.SOLO, 915]] : [[320, 640], [360, 760], [412, 915], [768, 1024], [1280, 800], [1440, 900]]);
+// 320 px ≈ teléfono pequeño o letra grande de Android; 412 = Galaxy S25; 600/840 = plegable abierto y tableta pequeña
+// (límites de ventana «mediana» y «expandida» de Android); 768 = iPad; 1280/1440 = tableta horizontal y escritorio
+const SIZES = (process.env.SOLO ? [[+process.env.SOLO, 915]] : [[320, 640], [360, 760], [412, 915], [600, 960], [768, 1024], [840, 1000], [1280, 800], [1440, 900]]);
 const LETRA = 1.3; // letra grande del teléfono (en la app se limita a 115 %; aquí se prueba más grande para tener margen)
 const fallas = [];
 
@@ -118,6 +119,35 @@ for (const [w, h] of SIZES) {
     await pg.close();
   }
 }
+// Borde a borde (Android 15+ / WebView 140+ y iPhone): con las barras del sistema encima de la app, nada se puede tocar
+// ni leer debajo de ellas. Se simulan las zonas seguras reales: vertical (hora arriba, gestos abajo), horizontal con
+// la cámara a un lado y la barra de 3 botones al otro, y un plegable abierto.
+const ZONAS = [[412, 915, { top: 48, bottom: 24, left: 0, right: 0 }, 'teléfono vertical'],
+  [915, 412, { top: 24, bottom: 0, left: 48, right: 48 }, 'teléfono horizontal (cámara y 3 botones a los lados)'],
+  [840, 1000, { top: 32, bottom: 24, left: 0, right: 0 }, 'plegable abierto']];
+const MEDIR_ZONA = `((i)=>{const W=innerWidth,H=innerHeight,out=[];
+  const desc=e=>(e.tagName.toLowerCase()+(e.className&&typeof e.className==='string'?'.'+e.className.trim().split(/\\s+/).join('.'):'')+' "'+(e.innerText||e.value||e.alt||'').trim().slice(0,24)+'"');
+  for(const e of document.querySelectorAll('body *')){const r=e.getBoundingClientRect();if(r.width<2||r.height<2||r.bottom<=0||r.top>=H)continue;
+    const cs=getComputedStyle(e);if(cs.visibility==='hidden'||cs.opacity==='0')continue;
+    if(!(/^(BUTTON|INPUT|SELECT|TEXTAREA|IMG)$/i.test(e.tagName)||[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())))continue;
+    let fijo=false,scroll=false;for(let p=e;p&&p!==document.body;p=p.parentElement){const ps=getComputedStyle(p);if(ps.position==='fixed')fijo=true;if(p!==e&&/auto|scroll/.test(ps.overflowX))scroll=true;}
+    const mal=[];if(r.top<i.top-.5)mal.push('arriba');if(!scroll&&r.left<i.left-.5)mal.push('izquierda');if(!scroll&&r.right>W-i.right+.5)mal.push('derecha');if(fijo&&r.bottom>H-i.bottom+.5)mal.push('abajo');
+    if(mal.length)out.push(desc(e)+' queda debajo de la barra del sistema ('+mal.join('/')+')');}
+  return [...new Set(out)].slice(0,6);})`;
+if (estado) for (const [w, h, ins, nombre] of ZONAS) {
+  const pg = await b.newPage({ viewport: { width: w, height: h } });
+  const cdp = await pg.context().newCDPSession(pg);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: ins });
+  await pg.addInitScript(s => localStorage.setItem('mt-state', s), estado);
+  await pg.goto(APP); await pg.waitForTimeout(600);
+  for (const t of ['inicio', 'tratamiento', 'ayuno', 'ia', 'progreso', 'perfil']) {
+    await pg.evaluate(t => { const x = document.querySelector('nav button[data-tab=' + t + ']'); if (x) x.click(); window.scrollTo(0, 0); }, t);
+    await pg.waitForTimeout(250);
+    const m = await pg.evaluate(MEDIR_ZONA + '(' + JSON.stringify(ins) + ')');
+    if (m.length) { const f = `${OUT}${fallas.length}.png`; await pg.screenshot({ path: f }); fallas.push(`[${nombre} ${w}×${h} pestaña ${t}] ${m.join(' | ')}  (captura: ${f})`); }
+  }
+  await pg.close();
+}
 await b.close();
 if (fallas.length) { console.error(`✘ ${fallas.length} problemas de diseño:\n` + fallas.join('\n')); process.exit(1); }
-console.log(`✔ Diseño correcto en ${SIZES.map(s => s[0] + 'px').join(', ')} (es/en/pt en 320 px): nada se sale de la pantalla y todas las ventanas cierran con ✕.`);
+console.log(`✔ Diseño correcto en ${SIZES.map(s => s[0] + 'px').join(', ')} (es/en/pt en 320 px): nada se sale de la pantalla y todas las ventanas cierran con ✕. Zonas seguras (vertical, horizontal y plegable): nada queda debajo de las barras del sistema.`);

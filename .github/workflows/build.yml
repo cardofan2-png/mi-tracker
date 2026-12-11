@@ -36,6 +36,9 @@ jobs:
       - name: Compilar APK de prueba
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon && test -f wear/build/outputs/apk/release/wear-release.apk && echo "✔ App del reloj (Wear OS) compilada"
+      # Play: páginas de 16 KB (targetSdk 35+). Bibliotecas nativas alineadas en el APK del teléfono y del reloj
+      - name: Revisar páginas de 16 KB
+        run: node tests/android-16kb.mjs android/app/build/outputs/apk/release/app-release.apk android/wear/build/outputs/apk/release/wear-release.apk
       # AAB para Play Console, firmado con la llave de subida guardada en los secretos de GitHub
       - name: Compilar AAB para Play
         working-directory: android

@@ -67,6 +67,15 @@ public class Widgets {
             call.resolve(r);
         }
 
+        /** Barras del sistema con el tema de la app: oscuro = íconos blancos; color = fondo detrás de las barras. */
+        @PluginMethod public void barras(PluginCall call) {
+            boolean oscuro = Boolean.TRUE.equals(call.getBoolean("oscuro", true));
+            int color;
+            try { color = android.graphics.Color.parseColor(call.getString("color", "#14121f")); } catch (Exception e) { color = 0xFF14121F; }
+            final int fondo = color;
+            getActivity().runOnUiThread(() -> { MainActivity.barras(getActivity(), oscuro, fondo); call.resolve(); });
+        }
+
         void avisarAgua() { notifyListeners("agua", new JSObject()); }
     }
 

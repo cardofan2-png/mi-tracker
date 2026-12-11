@@ -545,6 +545,17 @@ nav.nav5 button{color:#a7a3bf}nav.nav5 button.on{color:#fff}nav.nav5 button.on .
   .composer .in,.toast{max-width:680px}
 }
 </style>
+<style id="lados">
+/* Teléfono en horizontal: la cámara (muesca) o la barra de 3 botones quedan a un lado. Con borde a borde (Android 15+, WebView 140+) nada puede quedar debajo. */
+@media (max-width:1023px){
+  html{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  nav.nav5{left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right))}
+  .toast{left:calc(16px + env(safe-area-inset-left));right:calc(16px + env(safe-area-inset-right))}
+  .mokib{right:calc(16px + env(safe-area-inset-right))}
+  .composer{padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+  .ov{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+}
+</style>
 <style id="desk">
 /* escritorio y tabletas horizontales (≥1024 px): menú lateral, contenido ancho en 2 columnas, ventanas centradas */
 @media (min-width:1024px){
@@ -3019,7 +3030,11 @@ function iosx(h){
 // Apariencia: 'dark' (predeterminado), 'light' o 'auto' (como el sistema)
 function applyTheme(){var m=S.theme||'dark',e=document.getElementById('dk');if(e)e.media=m==='dark'?'all':m==='light'?'not all':'(prefers-color-scheme: dark)';
   var dk=m==='dark'||(m==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);[].forEach.call(document.querySelectorAll('meta[name=theme-color]'),function(x){x.content=dk?'#14121f':'#f6f4fb';});
-  try{var SB=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.StatusBar;if(SB){SB.setStyle({style:dk?'DARK':'LIGHT'});SB.setBackgroundColor&&SB.setBackgroundColor({color:dk?'#14121f':'#f6f4fb'}).catch(function(){});}}catch(e){}}
+  // Barras del sistema (Capacitor 8 no trae el complemento StatusBar: el objeto de ese complemento nunca existía y los íconos quedaban del color del sistema, invisibles sobre el tema oscuro).
+  // Android: el puente MokiWidgets pinta íconos y fondo (WebView viejo deja una franja arriba/abajo); iPhone: SystemBars del núcleo. Solo se llama si cambió.
+  try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&applyTheme.sb!==dk){var SYS=window.capacitorExports&&capacitorExports.SystemBars;
+    if(Capacitor.getPlatform()==='android'){if(typeof WG!=='undefined'&&WG){applyTheme.sb=dk;WG.barras({oscuro:dk,color:dk?'#14121f':'#f6f4fb'}).catch(function(){});}}
+    else if(SYS){applyTheme.sb=dk;SYS.setStyle({style:dk?'DARK':'LIGHT'}).catch(function(){});}}}catch(e){}}
 function themeCard(){return srow('Despertar',T('Apariencia'),T('«Sistema» sigue el modo claro u oscuro de tu teléfono.'),'','<div class="seg seg3" role="radiogroup" aria-label="'+T('Apariencia')+'">'+[['dark','Oscuro'],['light','Claro'],['auto','Sistema']].map(function(x){var on=(S.theme||'dark')===x[0];return '<button data-theme="'+x[0]+'" role="radio" aria-checked="'+on+'" class="'+(on?'on':'')+'">'+T(x[1])+'</button>';}).join('')+'</div>');}
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(S.theme==='auto')applyTheme();});}catch(e){}
 function render(){

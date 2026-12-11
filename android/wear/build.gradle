@@ -26,7 +26,8 @@ android {
     buildTypes {
         release {
             signingConfig System.getenv("PLAY_KS") ? signingConfigs.play : signingConfigs.debug // la llave vieja salió del repo: era pública
-            minifyEnabled false
+            minifyEnabled true // Play (feb-2027): DEX optimizado con R8, igual que el teléfono
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
     compileOptions {

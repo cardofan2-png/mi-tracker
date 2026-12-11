@@ -9,12 +9,12 @@ const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 
 // Capacitor de mentira: guarda lo que la app le manda al puente y deja disparar eventos
 const STUB = () => {
-  const L = {}, W = { updates: [], pend: '[]', L: {} };
+  const L = {}, W = { updates: [], pend: '[]', L: {}, barras: [] };
   window.__W = W; window.__L = L; window.__exit = 0;
   const lis = (o) => (ev, fn) => { o[ev] = fn; return Promise.resolve({ remove() {} }); };
   const plugins = {
     App: { addListener: lis(L), exitApp() { window.__exit++; }, getLaunchUrl: () => Promise.resolve({ url: window.__launch || '' }) },
-    MokiWidgets: { addListener: lis(W.L), update(o) { W.updates.push(o); return Promise.resolve(); }, takeWater() { const r = { items: W.pend }; W.pend = '[]'; return Promise.resolve(r); } },
+    MokiWidgets: { addListener: lis(W.L), update(o) { W.updates.push(o); return Promise.resolve(); }, takeWater() { const r = { items: W.pend }; W.pend = '[]'; return Promise.resolve(r); }, barras(o) { W.barras.push(o); return Promise.resolve(); } },
   };
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', registerPlugin: n => plugins[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
   Object.defineProperty(navigator, 'webdriver', { get: () => true }); // sin video de inicio
@@ -88,6 +88,14 @@ ok(await pg.evaluate(() => location.hash === '#inicio' && window.__exit === 0), 
 await pg.evaluate(() => window.__L.backButton({}));
 ok(await pg.evaluate(() => window.__exit === 1), 'Atrás en Hoy no salió de la app');
 
+// 6b) Borde a borde: las barras del sistema siguen el tema de la app (oscuro por defecto) y solo se piden al cambiar
+let br = await pg.evaluate(() => window.__W.barras);
+ok(br.length >= 1 && br.at(-1).oscuro === true && br.at(-1).color === '#14121f', 'las barras del sistema no recibieron el tema oscuro: ' + JSON.stringify(br.at(-1)));
+await pg.evaluate(() => { const S = JSON.parse(localStorage.getItem('mt-state')); S.theme = 'light'; localStorage.setItem('mt-state', JSON.stringify(S)); });
+await pg.reload(); await pg.waitForTimeout(600);
+br = await pg.evaluate(() => window.__W.barras);
+ok(br.length === 1 && br[0].oscuro === false && br[0].color === '#f6f4fb', 'con tema claro las barras debían ir con íconos oscuros, una sola vez: ' + JSON.stringify(br));
+
 // 7) Moki en el widget: imagen real (no vacía)
 const tam = await pg.evaluate(() => { const u = window.__W.updates.find(x => x.moki && JSON.parse(x.data).onb); return u ? u.moki.length : 0; });
 ok(tam > 20000, 'la imagen de Moki para el widget está vacía o muy pequeña: ' + tam);
@@ -95,4 +103,4 @@ ok(tam > 20000, 'la imagen de Moki para el widget está vacía o muy pequeña: '
 ok(!errores.length, 'errores de la app: ' + errores.join(' | '));
 await b.close();
 if (fallas.length) { console.error('✘ Widgets:\n' + fallas.map(x => '  - ' + x).join('\n')); process.exit(1); }
-console.log('✔ Widgets: datos, agua desde el widget, enlace a la cámara y gesto Atrás funcionan.');
+console.log('✔ Widgets: datos, agua desde el widget, enlace a la cámara, gesto Atrás y color de las barras del sistema funcionan.');

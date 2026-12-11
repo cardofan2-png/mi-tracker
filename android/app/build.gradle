@@ -34,8 +34,10 @@ android {
         release {
             // AAB para Play: llave de subida secreta. Sin ella (pruebas): llave de depuración, nunca se publica
             signingConfig System.getenv("PLAY_KS") ? signingConfigs.play : signingConfigs.debug // la llave vieja salió del repo: era pública
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // Play (feb-2027): el DEX debe ir optimizado/reducido (R8, ≥25 %). Las clases que Capacitor usa por reflexión se conservan en proguard-rules.pro.
+            // shrinkResources sigue apagado: los íconos de notificación (ic_stat_notify, mochi_zz, mochi_sed) se buscan por nombre.
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
