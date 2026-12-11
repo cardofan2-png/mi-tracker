@@ -6,6 +6,17 @@ const f = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const app = f('www/index.html'), main = f('android/app/src/main/java/com/ricardo/mitracker/MainActivity.java'),
   man = f('android/app/src/main/AndroidManifest.xml'), pkg = f('package.json'), wk = f('worker/worker.js'), wt = f('worker/wrangler.toml');
 const marcas = [
+  ['iPhone: zona segura arriba (hora/batería)', app, 'viewport-fit=cover'],
+  ['iPhone: contenido bajo la barra de estado', app, 'padding-top:env(safe-area-inset-top)'],
+  ['Pasos: Health Connect colgado no bloquea la sincronización', app, 'setTimeout(r,20000,null)'],
+  ['Pasos: la tarjeta dice por qué no hay pasos', app, "T('Permitir pasos')"],
+  ['Pasos: respaldo con registros de Samsung Health', app, "com.sec.android.app.shealth"],
+  ['Calorías: piso 1200/1500 sin supervisión médica', app, "pr.sex==='F'?1200:1500"],
+  ['Calorías: el reloj solo sube el gasto', app, 'Math.max(bmr*pr.act,bmr*1.2'],
+  ['Pasos: número sin partir y sin rojo al pasar la meta', app, "ring(Math.min(st,8000),8000,64"],
+  ['Zona segura también en vista ancha (iPad)', app, 'body{padding:env(safe-area-inset-top) 0'],
+  ['Contraseña con botón ver/ocultar', app, "d.act==='eye'"],
+  ['Calorías: resumen = Hoy (mismo cálculo con reloj)', app, 'P=plan(pr,t.w,1)'],
   ['✕ en todas las ventanas', app, 'class="mx" data-close="1"'],
   ['Guía de medidas con Moki', app, 'function measGuide'],
   ['Medidas con ícono propio (cinta)', app, "['meas','Medidas','Medidas']"],

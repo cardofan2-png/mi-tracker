@@ -106,7 +106,7 @@ await pg.waitForFunction(() => /Sesión iniciada como/.test(document.body.innerT
 tx = await texto(pg);
 ok(/Sesión iniciada como ana@correo\.com/.test(tx), '3) con sesión abierta, la bienvenida no dice qué cuenta está usando');
 ok(/Usar otra cuenta/.test(tx), '3) con sesión abierta no hay forma de entrar con otra cuenta');
-await tocar(pg, 'Usar otra cuenta'); await pg.waitForTimeout(200);
+await tocar(pg, 'Usar otra cuenta'); await pg.waitForSelector('#au-e', { timeout: 3000 }).catch(() => {}); // a veces el servidor de pruebas tarda más de 200 ms
 ok(!!(await pg.$('#au-e')) && /Entrar/.test(await texto(pg)), '3) «Usar otra cuenta» no abrió la ventana para entrar');
 Object.assign(docs, guardado);
 await pg.context().close();
