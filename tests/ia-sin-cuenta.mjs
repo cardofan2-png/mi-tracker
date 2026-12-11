@@ -26,15 +26,18 @@ async function red(ctx) {
     const cupo = { premium: false, usados: n.chat, max: 5, fotos: { usados: 0, max: 1 } };
     if (r.request().method() !== 'POST') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ cupo, disponible: true }) });
     n.chat++; tokens.push(r.request().headers().authorization);
+    if (modo === 'caida') return r.abort('failed'); // sin red / servidor caído (iPhone: «Load failed»; Android: «Failed to fetch»)
+    if (modo === 'colgado') return; // nunca responde (CapacitorHttp no corta solo: iOS espera 600 s, Android sin límite)
     if (modo === '401') return r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: { message: 'TOKEN' } }) });
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: `Hola, soy Moki. Respuesta de prueba ${n.chat}.` }], stop_reason: 'end_turn', cupo }) });
   });
 }
-async function telefono(auth) {
+async function telefono(auth, reloj) {
   const ctx = await b.newContext({ ...devices['iPhone 15'] });
   await ctx.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => true }));
   await red(ctx);
   const pg = await ctx.newPage(); pg.__err = []; pg.on('pageerror', e => pg.__err.push(e.message));
+  if (reloj) await pg.clock.install(); // el tiempo corre normal; fastForward salta el tiempo límite de la IA
   await pg.goto(APP);
   await pg.evaluate(([s, a]) => { localStorage.clear(); localStorage.setItem('mt-state', s); if (a) localStorage.setItem('mt-auth', JSON.stringify(a)); }, [DEMO, auth]);
   await pg.reload(); await pg.waitForTimeout(600);
@@ -102,6 +105,31 @@ ok(n.chat === ch0 + 1, '5) con cuenta Moki no respondió');
 ok(n.signUp === su0, '5) con cuenta se llamó a signUp (sesión anónima innecesaria)');
 ok(tokens.at(-1) === 'Bearer ta', '5) con cuenta no se usó el token de la cuenta: ' + tokens.at(-1));
 ok(!(await anon(pg)), "5) con cuenta se guardó 'mt-anon'");
+errs = errs.concat(pg.__err); await pg.context().close();
+
+// ===== 6) Red caída: mensaje amable, sin texto técnico, y Probar IA muestra el detalle para diagnosticar =====
+pg = await telefono(null);
+await preguntar(pg, 'Hola', 'Respuesta de prueba');
+modo = 'caida';
+await preguntar(pg, '¿Sigues ahí?', 'No pude conectar con Moki');
+const t6 = await texto(pg);
+ok(t6.includes('No pude conectar con Moki. Intenta de nuevo.'), '6) con la red caída no se mostró el mensaje de conexión');
+ok(!/Failed to fetch|Load failed|TypeError|net::/.test(t6), '6) con la red caída se mostró un error técnico');
+ok(await pg.evaluate(() => !document.querySelector('#q')?.disabled), '6) tras la red caída el chat quedó bloqueado');
+
+// ===== 7) Servidor que no responde: la app corta sola a los 60 s (reloj simulado) y libera el chat =====
+errs = errs.concat(pg.__err); await pg.context().close();
+modo = 'ok'; pg = await telefono(null, true);
+await preguntar(pg, 'Hola', 'Respuesta de prueba');
+modo = 'colgado';
+await pg.waitForSelector('#q:not([disabled])', { timeout: 5000 }); await pg.fill('#q', '¿Y ahora?'); await pg.press('#q', 'Enter');
+await pg.waitForTimeout(500);
+ok(!(await texto(pg)).includes('Moki está tardando demasiado'), '7) cortó antes del tiempo límite');
+await pg.clock.fastForward(61000);
+await pg.waitForFunction(() => document.body.innerText.includes('Moki está tardando demasiado'), null, { timeout: 5000 }).catch(() => {});
+ok((await texto(pg)).includes('Moki está tardando demasiado. Revisa tu conexión e intenta de nuevo.'), '7) sin respuesta del servidor el chat quedó esperando para siempre');
+ok(await pg.evaluate(() => !document.querySelector('#q')?.disabled), '7) tras el tiempo límite el chat quedó bloqueado');
+modo = 'ok';
 errs = errs.concat(pg.__err); await pg.context().close();
 
 ok(!errs.length, 'errores de la app: ' + errs.join(' | '));

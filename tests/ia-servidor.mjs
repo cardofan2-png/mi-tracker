@@ -147,3 +147,25 @@ Date.now = () => realNow() + 30 * 60e3;
 ok((await pv(CP, envV)).status === 200, 'RevenueCat caído con caché vencida → último valor (200)');
 Date.now = realNow; rcCaido = false;
 ok((await pv(await tok('sinclave', 'password'), { ...envV, RC_SECRET: '' })).status === 402 , 'VENTA=1 sin RC_SECRET → solo PREMIUM_UIDS');
+
+// --- iPhone y Android: orígenes del WebView y CORS (dic-2026) ---
+// iPhone (WKWebView): capacitor://localhost (ionic://localhost en apps viejas); Android: https://localhost; web: mokifit.com
+for (const origen of ['capacitor://localhost', 'ionic://localhost', 'https://localhost', 'https://mokifit.com']) {
+  const pf = await W.default.fetch(new Request('https://w/', { method: 'OPTIONS', headers: { origin: origen, 'access-control-request-method': 'POST', 'access-control-request-headers': 'authorization,content-type' } }), env);
+  const h = n => pf.headers.get(n) || '';
+  ok(pf.status === 204 && (h('access-control-allow-origin') === '*' || h('access-control-allow-origin') === origen)
+    && /authorization/i.test(h('access-control-allow-headers')) && /content-type/i.test(h('access-control-allow-headers'))
+    && /POST/.test(h('access-control-allow-methods')) && /GET/.test(h('access-control-allow-methods')) && /DELETE/.test(h('access-control-allow-methods'))
+    && +h('access-control-max-age') >= 600, 'preflight OPTIONS desde ' + origen + ' (' + pf.status + ')');
+}
+const cOrig = await W.default.fetch(new Request('https://w/', { method: 'POST', headers: { origin: 'capacitor://localhost', authorization: 'Bearer ' + P, 'content-type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: 'hola' }] }) }), env);
+ok(cOrig.status === 200 && cOrig.headers.get('access-control-allow-origin') === '*', 'POST desde capacitor://localhost responde con CORS');
+const c401 = await W.default.fetch(new Request('https://w/', { method: 'POST', headers: { origin: 'capacitor://localhost', authorization: 'Bearer malo' }, body: '{}' }), env);
+ok(c401.status === 401 && c401.headers.get('access-control-allow-origin') === '*', '401 también lleva CORS (el iPhone ve el error y no «Load failed»)');
+const cGet = await W.default.fetch(new Request('https://w/', { headers: { origin: 'capacitor://localhost', authorization: 'Bearer ' + await tok('estado-ios', 'anonymous') } }), env);
+ok(cGet.status === 200 && (await cGet.json()).cupo && cGet.headers.get('access-control-allow-origin') === '*', 'GET del cupo desde el iPhone (anónimo) con CORS');
+const envRoto = { ...env, CUPOS: { idFromName: () => 0, get: () => ({ fetch: async () => { throw new Error('DO caído'); } }) } };
+const c500 = await W.default.fetch(new Request('https://w/', { method: 'POST', headers: { origin: 'capacitor://localhost', authorization: 'Bearer ' + P, 'content-type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: 'hola' }] }) }), envRoto);
+ok(c500.status === 500 && c500.headers.get('access-control-allow-origin') === '*' && (await c500.json()).error.message === 'SERVIDOR', 'error inesperado → 500 JSON con CORS (no página 1101 sin CORS)');
+const cWh = await W.default.fetch(new Request('https://w/rc-webhook', { method: 'OPTIONS', headers: { origin: 'capacitor://localhost' } }), env);
+ok(!cWh.headers.get('access-control-allow-origin'), 'el webhook de RevenueCat sigue sin CORS');

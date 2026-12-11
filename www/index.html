@@ -646,25 +646,62 @@ function pick(id){
    .then(function(b){var dt=new DataTransfer();dt.items.add(new File([b],'foto.jpg',{type:b.type||'image/jpeg'}));inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));})
    .catch(function(e){if(!/cancel/i.test((e&&e.message)||''))inp.click();});
 }
-var SR=NATIVE?Capacitor.registerPlugin('SpeechRecognition'):null, oyendo=false;
+// Dictado por voz. Nativo (iOS/iPad y Android): resultados parciales + silencio propio, porque en iOS el reconocedor
+// de Apple (SFSpeechAudioBufferRecognitionRequest) no termina solo: sin partialResults la promesa de start() quedaba
+// abierta hasta 1 min y al tocar 🎤 para parar se descartaba lo dicho. Web: webkitSpeechRecognition con tiempo límite.
+var SR=NATIVE?Capacitor.registerPlugin('SpeechRecognition'):null, oyendo=false, vozFin=null, vozLangs=null;
+var VT=window.__vozT||{}, VOZ_SIL=VT.sil||1800, VOZ_ESPERA=VT.espera||8000, VOZ_MAX=VT.max||20000; // silencio tras hablar, espera sin oír nada, tope total (ms); __vozT solo lo usan las pruebas
 function vozLang(){return {es:'es-CO',en:'en-US',pt:'pt-BR'}[S.lang]||'es-CO';}
+// iPhone/iPad: si el equipo no trae la variante (p. ej. es-CO), usa otra del mismo idioma que sí tenga (es-MX, es-US, es-ES…).
+function vozIdioma(){var l=vozLang(),ios=Capacitor.getPlatform&&Capacitor.getPlatform()==='ios';if(!ios||!SR.getSupportedLanguages)return Promise.resolve(l);
+  return Promise.race([vozLangs?Promise.resolve(vozLangs):SR.getSupportedLanguages().then(function(r){return vozLangs=(r&&r.languages)||[];}),new Promise(function(r){setTimeout(r,1500,[]);})]).catch(function(){return [];})
+   .then(function(ls){var n=function(x){return String(x).replace('_','-').toLowerCase();},L=ls.map(n),b=l.slice(0,2),i,pref=[n(l)].concat({es:['es-mx','es-us','es-419','es-es','es-cl'],en:['en-us','en-gb'],pt:['pt-br','pt-pt']}[b]||[]);
+     if(!L.length)return l;for(i=0;i<pref.length;i++)if(L.indexOf(pref[i])>=0)return ls[L.indexOf(pref[i])];
+     for(i=0;i<L.length;i++)if(L[i].slice(0,3)===b+'-')return ls[i];return l;});}
+function vozErr(e){var m=String((e&&(e.message||e.errorMessage))||e||'');
+  return e&&e.code&&!/^[A-Z_0-9]+$/.test(e.code)?e:/permission|denied|not authorized|autoriz/i.test(m)?{code:'perm'}:/locale|language/i.test(m)?{code:'idioma'}:/unavailable|not available|UNAVAILABLE|unimplemented/i.test(m)||(e&&e.code==='UNAVAILABLE')?{code:'nodisp'}:{code:'err'};}
 function escuchar(){
-  if(SR)return SR.requestPermissions().then(function(p){if(p.speechRecognition!=='granted')throw{code:'perm'};return SR.start({language:vozLang(),maxResults:1,partialResults:false,popup:false});}).then(function(r){return (r&&r.matches||[])[0]||'';});
+  if(SR)return new Promise(function(res,rej){
+    var txt='',hs=[],fin=false,listo=false,sid=null,tSil=0,tMax=0,tPar=0;
+    function off(){clearTimeout(tSil);clearTimeout(tMax);clearTimeout(tPar);vozFin=null;hs.forEach(function(h){Promise.resolve(h).then(function(x){if(x&&x.remove)x.remove();}).catch(function(){});});}
+    function ok(){if(fin)return;fin=true;off();res(txt);}
+    function mal(e){if(fin)return;fin=true;off();SR.forceStop&&SR.forceStop().catch(function(){});rej(e);}
+    // stop() deja que el reconocedor entregue el texto final; si no llega a tiempo, se entrega lo ya escuchado.
+    function parar(){if(fin||tPar)return;tPar=setTimeout(ok,2500);SR.stop().catch(function(){});}
+    vozFin=parar;
+    hs.push(SR.addListener('partialResults',function(e){var m=e&&((e.matches&&e.matches[0])||e.accumulatedText||e.accumulated)||'';
+      if(m){txt=String(m);clearTimeout(tSil);tSil=setTimeout(parar,VOZ_SIL);}}));
+    hs.push(SR.addListener('listeningState',function(e){e=e||{};var st=e.state||e.status;
+      if(st==='startingListening'||st==='started'){if(sid==null)sid=e.sessionId;return;}
+      if(st==='stopped'&&listo&&(sid==null||e.sessionId==null||e.sessionId===sid))setTimeout(ok,60);}));
+    (SR.checkPermissions?SR.checkPermissions():Promise.resolve({})).catch(function(){return {};})
+     .then(function(p){return p&&p.speechRecognition==='granted'?p:SR.requestPermissions();})
+     .then(function(p){if(!p||p.speechRecognition!=='granted')throw{code:'perm'};return vozIdioma();})
+     .then(function(l){if(fin)return;listo=true;tSil=setTimeout(parar,VOZ_ESPERA);tMax=setTimeout(parar,VOZ_MAX);
+       return SR.start({language:l,maxResults:1,partialResults:true,popup:false});})
+     .catch(function(e){if(/stopped before/i.test(String(e&&e.message)))return ok();mal(vozErr(e));});
+  });
   var W=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!W)return Promise.reject({code:'nosup'});
-  return new Promise(function(res,rej){var r=new W(),got='';r.lang=vozLang();r.interimResults=false;r.maxAlternatives=1;
-    r.onresult=function(e){got=e.results[0][0].transcript;};r.onerror=function(e){rej({code:e.error==='not-allowed'||e.error==='service-not-allowed'?'perm':e.error==='no-speech'?'vacio':'err'});};r.onend=function(){res(got);};r.start();});
+  return new Promise(function(res,rej){var r=new W(),got='',t;r.lang=vozLang();r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+    vozFin=function(){try{r.stop();}catch(x){}};t=setTimeout(vozFin,VOZ_MAX);
+    r.onresult=function(e){var s='';for(var i=0;i<e.results.length;i++)s+=e.results[i][0].transcript;got=s;};
+    r.onerror=function(e){var c=e.error;if(c==='aborted'||c==='no-speech')return;clearTimeout(t);vozFin=null;rej({code:c==='not-allowed'||c==='service-not-allowed'||c==='audio-capture'?'perm':c==='language-not-supported'?'idioma':'err'});};
+    r.onend=function(){clearTimeout(t);vozFin=null;res(got);};
+    try{r.start();}catch(x){clearTimeout(t);vozFin=null;rej({code:'err'});}});
 }
 function voz(b){
-  if(oyendo){if(SR)SR.stop().catch(function(){});return;}
-  var inp=$(b.dataset.mic),go=b.dataset.go,msg=b.dataset.msg&&$(b.dataset.msg),ph=inp?inp.placeholder:'';
+  if(oyendo){if(vozFin)vozFin();return;} // 🎤 otra vez = terminar y usar lo escuchado
+  var id=b.dataset.mic,inp=$(id),go=b.dataset.go,mid=b.dataset.msg,msg=mid&&$(mid),ph=inp?inp.placeholder:'',ios=NATIVE&&Capacitor.getPlatform&&Capacitor.getPlatform()==='ios';
   if(!inp)return;
   oyendo=true;b.classList.add('on');inp.placeholder=T('Escuchando… habla ahora');if(msg)msg.textContent='';
-  escuchar().then(function(t){t=(t||'').trim();if(!t)throw{code:'vacio'};inp.value=t;inp.placeholder=ph;
+  escuchar().then(function(t){t=(t||'').trim();if(!t)throw{code:'vacio'};var i2=$(id)||inp;i2.value=t;i2.placeholder=ph;
       if(go==='meal'){var a=document.querySelector('[data-act=meal]');if(a)a.click();}else if(go){var f=$(go);if(f&&f.requestSubmit)f.requestSubmit();}})
-   .catch(function(e){var c=e&&e.code,t=T(c==='perm'?'Activa el permiso del micrófono para registrar con la voz.':c==='nosup'?'Este teléfono no permite dictar aquí. Usa el micrófono del teclado.':'No te escuché bien. Toca 🎤 e intenta de nuevo.');
-      if(msg){msg.textContent=t;inp.placeholder=ph;}else inp.placeholder=t;})
-   .then(function(){oyendo=false;b.classList.remove('on');});
+   .catch(function(e){var c=e&&e.code,i2=$(id)||inp,m=mid&&$(mid),t=T(c==='perm'?(ios?'Activa Micrófono y Reconocimiento de voz para MokiFit en Ajustes.':'Activa el permiso del micrófono para registrar con la voz.'):
+        c==='nosup'?'Este equipo no permite dictar aquí. Usa el micrófono del teclado.':c==='nodisp'?(ios?'El dictado de Apple no está disponible. Activa Dictado en Ajustes › General › Teclado y revisa tu internet.':'Este equipo no tiene servicio de dictado. Usa el micrófono del teclado.'):
+        c==='idioma'?'Tu equipo no reconoce este idioma por voz. Usa el micrófono del teclado.':'No te escuché bien. Toca 🎤 e intenta de nuevo.');
+      if(m){m.textContent=t;i2.placeholder=ph;}else i2.placeholder=t;})
+   .then(function(){oyendo=false;vozFin=null;b.classList.remove('on');[].forEach.call(document.querySelectorAll('.mic.on'),function(x){x.classList.remove('on');});});
 }
 var MIC=function(inp,go,msg){return '<button class="btn sec sm mic" type="button" data-mic="'+inp+'" data-go="'+go+'"'+(msg?' data-msg="'+msg+'"':'')+' aria-label="'+T('Dictar con la voz')+'">🎤</button>';};
 var hcBusy=false, hcErr='';
@@ -674,6 +711,7 @@ function persist(){S._t=Date.now();try{localStorage.setItem('mt-state',JSON.stri
 var MS_AI='https://michi-salud-ia.cardofan2.workers.dev/';
 function aiOn(){return !!MS_AI;}
 // msgs: [{role:'user'|'assistant', content: texto | [{img:base64}|{text:...}]}]
+var AI_TMO=60000; // tiempo límite de cada consulta a la IA (ms)
 var AIQ=null; // cupo de IA que informa el servidor: {premium, usados, max, ok}
 // ponytail: Premium oculto hasta conectar el cobro real (compras dentro de la app de Apple / Google Play Billing).
 // Un botón de compra que no cobra hizo que Apple rechazara la 1.52 (pautas 2.1 y 3.1.1). Al conectarlo: VENTA=true.
@@ -691,7 +729,10 @@ function aiCall(msgs,max,kind,sys){
   var am=msgs.map(function(x){return{role:x.role,content:typeof x.content==='string'?x.content:x.content.map(function(q){return q.img?{type:'image',source:{type:'base64',media_type:'image/jpeg',data:q.img}}:{type:'text',text:q.text};})};});
   if(!MS_AI)return Promise.reject({code:'off',message:T('La IA de Moki estará disponible muy pronto.')});
   if(!S.iaOk2){modal='iaok';render();return Promise.reject({code:'consent',message:T('Para usar la IA, acepta el aviso de privacidad de Moki.')});}
-  return aiTok().then(function(t){return fetch(MS_AI,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({max_tokens:max||800,messages:am,kind:kind||undefined,system:sys||undefined})});})
+  // CapacitorHttp (capacitor.config.json) manda el fetch por la red nativa en iPhone y Android: no hay CORS, pero tampoco
+  // AbortSignal (iOS espera hasta 600 s y Android sin límite), así que el tiempo límite lo pone la app.
+  var tmo,lento=new Promise(function(_,rej){tmo=setTimeout(function(){rej({code:'timeout',message:T('Moki está tardando demasiado. Revisa tu conexión e intenta de nuevo.')});},AI_TMO);});
+  return Promise.race([lento,aiTok().then(function(t){return fetch(MS_AI,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({max_tokens:max||800,messages:am,kind:kind||undefined,system:sys||undefined})});})
     .then(function(r){return r.json().catch(function(){return{};}).then(function(j){
       if(j.cupo){AIQ=AIQ||{ok:true};AIQ.premium=j.cupo.premium||(VENTA&&PAY.act);AIQ.max=j.cupo.max;if(j.cupo.usados!=null)AIQ.usados=j.cupo.usados;if(j.cupo.fotos){AIQ.fotos=AIQ.fotos||{};AIQ.fotos.max=j.cupo.fotos.max;if(j.cupo.fotos.usados!=null)AIQ.fotos.usados=j.cupo.fotos.usados;}}
       if(r.status===401){AIQ=null;if(!AU){setAN(null);throw{code:'noauth',message:T('No pude conectar con Moki. Intenta de nuevo.')};}setAU(null);throw{code:'noauth',message:T('Tu sesión venció. Inicia sesión de nuevo en la pestaña Perfil.')};}
@@ -699,7 +740,9 @@ function aiCall(msgs,max,kind,sys){
       if(c){if(c==='budget'&&AIQ)AIQ.ok=false;throw{code:c,message:pwText(c)};}
       if(r.status===429)throw{code:'rate_limited',message:T('Estoy recibiendo muchas preguntas. Intenta de nuevo en un momento.')};
       if(!r.ok)throw{code:'api',message:em||String(r.status)};
-      return j;});})
+      return j;});})])
+    // Sin código = falló la red o Firebase (iPhone: «Load failed», Android: «Failed to fetch», o un código de Firebase): mensaje claro y el detalle para Probar IA
+    .then(function(j){clearTimeout(tmo);return j;},function(e){clearTimeout(tmo);if(e&&e.code)throw e;throw{code:'net',message:T('No pude conectar con Moki. Intenta de nuevo.'),det:String(e&&e.message||e).slice(0,120)};})
     .then(function(j){var t=limpio((j.content||[]).map(function(c){return c.text||'';}).join(''));
       if(j.stop_reason==='max_tokens'){var k=Math.max(t.lastIndexOf('. '),t.lastIndexOf('.\n'),t.lastIndexOf('! '),t.lastIndexOf('?\n'),t.lastIndexOf('\n'));if(k>0)t=t.slice(0,k+1);} // nunca mostrar una frase a medias
       return t;});
@@ -707,7 +750,7 @@ function aiCall(msgs,max,kind,sys){
 // Estado del cupo (para mostrar "te quedan X consultas")
 function aiStatus(){
   if(!MS_AI||!(AU||AN))return;
-  aiTok().then(function(t){return fetch(MS_AI,{headers:{authorization:'Bearer '+t}});}).then(function(r){return r.json();})
+  aiTok().then(function(t){return fetch(MS_AI,{headers:{authorization:'Bearer '+t},cache:'no-store'});}).then(function(r){return r.json();})
    .then(function(j){if(!j.cupo)return;AIQ=j.cupo;AIQ.ok=j.disponible;if(VENTA&&PAY.act)AIQ.premium=true;if(tab==='ia'&&!busy&&!modal)render();}).catch(function(){});
 }
 var PBTN=VENTA?'<button class="link2 pwl2" type="button" data-m="premium">⭐ Premium</button>':'';
@@ -1201,7 +1244,11 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 "Health Connect no mostró el permiso o no lo aceptaste.":["Health Connect didn’t show the permission or you didn’t accept it.", "O Health Connect não mostrou a permissão ou você não aceitou."],
 "Escuchando… habla ahora":["Listening… speak now", "Ouvindo… fale agora"],
 "Activa el permiso del micrófono para registrar con la voz.":["Turn on the microphone permission to log by voice.", "Ative a permissão do microfone para registrar por voz."],
-"Este teléfono no permite dictar aquí. Usa el micrófono del teclado.":["This phone doesn’t allow dictation here. Use the keyboard’s microphone.", "Este telefone não permite ditar aqui. Use o microfone do teclado."],
+"Este equipo no permite dictar aquí. Usa el micrófono del teclado.":["This device doesn’t allow dictation here. Use the keyboard’s microphone.", "Este aparelho não permite ditar aqui. Use o microfone do teclado."],
+"Activa Micrófono y Reconocimiento de voz para MokiFit en Ajustes.":["Turn on Microphone and Speech Recognition for MokiFit in Settings.", "Ative Microfone e Reconhecimento de fala para o MokiFit em Ajustes."],
+"El dictado de Apple no está disponible. Activa Dictado en Ajustes › General › Teclado y revisa tu internet.":["Apple dictation isn’t available. Turn on Dictation in Settings › General › Keyboard and check your internet.", "O ditado da Apple não está disponível. Ative o Ditado em Ajustes › Geral › Teclado e verifique sua internet."],
+"Este equipo no tiene servicio de dictado. Usa el micrófono del teclado.":["This device has no dictation service. Use the keyboard’s microphone.", "Este aparelho não tem serviço de ditado. Use o microfone do teclado."],
+"Tu equipo no reconoce este idioma por voz. Usa el micrófono del teclado.":["Your device doesn’t recognize this language by voice. Use the keyboard’s microphone.", "Seu aparelho não reconhece este idioma por voz. Use o microfone do teclado."],
 "No te escuché bien. Toca 🎤 e intenta de nuevo.":["I didn’t hear you well. Tap 🎤 and try again.", "Não te ouvi bem. Toque em 🎤 e tente de novo."],
 "Dictar con la voz":["Dictate by voice", "Ditar por voz"],
 "Usaste tus {0} consultas gratis de hoy. Se renuevan a medianoche, o desbloquea Premium.":["You used your {0} free questions for today. They renew at midnight, or unlock Premium.", "Você usou suas {0} consultas grátis de hoje. Elas renovam à meia-noite, ou desbloqueie o Premium."],
@@ -1265,7 +1312,7 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 'Moki está empezando contigo.':['Moki is starting out with you.','O Moki está começando com você.'],'¡Moki ya se siente con más ánimo!':['Moki already feels more upbeat!','O Moki já se sente mais animado!'],
 '¡Moki tiene energía de sobra!':['Moki has energy to spare!','O Moki está cheio de energia!'],'¡Moki está en forma y feliz!':['Moki is fit and happy!','O Moki está em forma e feliz!'],
 '¡Lo lograron! Moki llegó a la meta contigo.':['You did it! Moki reached the goal with you.','Vocês conseguiram! O Moki chegou à meta com você.'],
-'Ya tengo una cuenta':['I already have an account','Já tenho uma conta'],'No pude conectar con Moki. Intenta de nuevo.':['I could not connect to Moki. Please try again.','Não consegui conectar com o Moki. Tente novamente.'],
+'Ya tengo una cuenta':['I already have an account','Já tenho uma conta'],'No pude conectar con Moki. Intenta de nuevo.':['I could not connect to Moki. Please try again.','Não consegui conectar com o Moki. Tente novamente.'],'Moki está tardando demasiado. Revisa tu conexión e intenta de nuevo.':['Moki is taking too long. Check your connection and try again.','O Moki está demorando demais. Verifique sua conexão e tente novamente.'],
 '¿Qué te impulsa a alcanzar esta meta?':['What drives you to reach this goal?','O que te motiva a alcançar essa meta?'],
 'Sentirme seguro(a) de nuevo':['Feel confident again','Me sentir seguro(a) de novo'],'Un nuevo comienzo':['A fresh start','Um novo começo'],'Más energía y vitalidad':['More energy and vitality','Mais energia e vitalidade'],
 'Mejorar mis análisis (colesterol, glucosa)':['Improve my lab results (cholesterol, glucose)','Melhorar meus exames (colesterol, glicose)'],'Ser un ejemplo para mis seres queridos':['Be an example for my loved ones','Ser um exemplo para quem eu amo'],
@@ -2832,7 +2879,7 @@ function ask(q,kind){
   if(chat.length>3) msgs[msgs.length-1].content='(Datos actualizados: '+ctx()+')\n\n'+q;
   llm(msgs,{kind:kind,modelTier:'default',cache:false,onText:function(r){chat[chat.length-1].content=r.text;var el=$('last');if(el){el.innerHTML=mdLite(r.text);scrollChat();}}})
    .then(function(r){chat[chat.length-1].content=cierreMedico(q,r.text);})
-   .catch(function(e){if(isPW(e))pw=e.code;chat[chat.length-1].content=e&&(e.code==='noauth'||e.code==='rate_limited'||isPW(e))&&e.message?e.message:T(e&&e.code==='rate_limited'?'Estoy recibiendo muchas preguntas. Intenta de nuevo en un momento.':'No pude responder ahora. Intenta de nuevo.');})
+   .catch(function(e){if(isPW(e))pw=e.code;chat[chat.length-1].content=e&&(e.code==='noauth'||e.code==='rate_limited'||e.code==='net'||e.code==='timeout'||isPW(e))&&e.message?e.message:T(e&&e.code==='rate_limited'?'Estoy recibiendo muchas preguntas. Intenta de nuevo en un momento.':'No pude responder ahora. Intenta de nuevo.');})
    .then(function(){busy=false;try{localStorage.setItem('mt-chat',JSON.stringify(chat.slice(-30)));}catch(e){}if(pw){paywall(pw);return;}if(tab==='ia'){render();scrollChat();var i=$('q');if(i)i.focus();}});
 }
 function scrollChat(){window.scrollTo(0,document.body.scrollHeight);}
@@ -3042,7 +3089,7 @@ document.addEventListener('click',function(e){
   if(a==='recretry'){RECE=0;recLoad();render();return;}
   if(a==='recomi'){var rr=RECI[d.rid];if(!rr)return;var rv=rr.pl[mPlan()];if(rr.id.charAt(0)==='P')S.menuPrem=today();autoAdd({d:today(),t:nowT(),n:rN(rr),k:Math.round(rv[0]),p:Math.round(rv[1]),c:Math.round(rv[2]),f:Math.round(rv[3]),fi:Math.round(rv[4])});return;}
   if(a==='undo'){S.meals.pop();toast=null;save();return;}
-  if(a==='aitest'){var st=$('ai-st');st.textContent=T('Probando…');aiCall([{role:'user',content:'Responde solo con la palabra OK.'}],40).then(function(t){st.textContent='✓ '+T('Conectado')+': '+String(t).trim().slice(0,40);}).catch(function(er){st.textContent='✕ '+((er&&er.message)||T('No se pudo conectar.'));});return;}
+  if(a==='aitest'){var st=$('ai-st');st.textContent=T('Probando…');aiCall([{role:'user',content:'Responde solo con la palabra OK.'}],40).then(function(t){st.textContent='✓ '+T('Conectado')+': '+String(t).trim().slice(0,40);}).catch(function(er){st.textContent='✕ '+((er&&er.message)||T('No se pudo conectar.'))+(er&&er.det?' ('+er.det+')':'');});return;}
   if(a==='usesug'){RC.cur=rW(+d.kg);RC.touched=false;rGo(RC.cur,true);rShow();if(STEPS[step].live)STEPS[step].live();return;}
   if(a==='usemid'){tmp.target=Math.round(goalEval(tmp).mid*10)/10;render();return;}
   if(a==='pendadd'){var q=pendQ,x=JSON.parse(JSON.stringify(pend));['k','p','c','f','fi','az','na'].forEach(function(k){if(x[k]!=null)x[k]=Math.round(x[k]*q);});if(q!==1)x.n+=' (×'+String(q).replace('.',',')+')';pend=null;autoAdd(x);return;}
@@ -3130,7 +3177,7 @@ document.addEventListener('change',function(e){
   ai.json('Mira la foto de comida. Identifica cada alimento, estima la porción visible en gramos y suma los valores de todo el plato. Responde SOLO JSON, sin texto adicional: {"nombre":"descripción corta en '+({es:'español',en:'inglés',pt:'portugués'}[S.lang]||'español')+' con porción","kcal":entero,"proteina_g":entero,"carbohidratos_g":entero,"grasas_g":entero,"fibra_g":entero,"azucar_g":entero,"sodio_mg":entero}. Si no hay comida en la foto, responde {"kcal":0}.',{images:[e.target.files[0]]})
    .then(function(r){if(fin)return;fin=true;clearTimeout(tmo);var m=mealFrom(r,T('Comida'));if(!m.k)throw{code:'nofood'};pend=m;pendQ=1;pendImg=phSt&&phSt.src;phSt=null;modal='meal';render();window.scrollTo(0,0);})
    .catch(function(err){if(fin&&!(err&&err.code==='nofood'))return;fin=true;clearTimeout(tmo);
-     if(err&&(err.code==='noauth'||err.code==='off'))return phShow(esc(err.message));
+     if(err&&(err.code==='noauth'||err.code==='off'||err.code==='net'))return phShow(esc(err.message));
      if(VENTA&&err&&err.code==='premium'){phSt=null;paywall('premium');return;}
      if(isPW(err))return phShow(esc(err.code==='premium'?T(VENTA?'Calcular desde la foto es Premium. Escribe qué es (ej: 2 arepas con queso) y lo calculo gratis.':'Calcular desde la foto no está disponible ahora. Escribe qué es (ej: 2 arepas con queso) y lo calculo gratis.'):err.message)+PBTN);
      phShow(esc(T(err&&err.code==='rate_limited'?'Demasiadas fotos seguidas, espera un momento.':err&&err.code==='nofood'?'No reconocí comida en la foto. Intenta con otra más cerca y con buena luz, o escríbelo a mano.':'No pude analizar la foto. Escríbelo a mano.'))+(err&&err.code==='parse'&&err.raw?'<br><small>('+esc(err.raw.slice(0,120))+')</small>':'')+(err&&err.code==='api'&&err.message?'<br><small>('+esc(String(err.message).slice(0,80))+')</small>':''));});

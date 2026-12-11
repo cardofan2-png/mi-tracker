@@ -9,7 +9,10 @@
 //   VENTA="1": la IA (chat, fotos y planes) es solo Premium; Premium = PREMIUM_UIDS o entitlement activo en RevenueCat.
 const PROJECT = 'mi-tracker-a6d2e';
 const JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
-const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS' };
+// CORS abierto ('*', sin cookies): sirve igual al WebView de iPhone (origen capacitor://localhost; ionic://localhost en apps viejas),
+// al de Android (https://localhost) y a la web (mokifit.com). Con CapacitorHttp la app va por la red nativa y no hay CORS,
+// pero si se apaga, el WebView pide preflight: max-age lo guarda un día. 'authorization' va escrito: el comodín no lo cubre.
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS', 'access-control-max-age': '86400' };
 const out = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', ...cors } });
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
 
@@ -143,7 +146,16 @@ const hoy = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
 export default {
   async fetch(req, env) {
     if (new URL(req.url).pathname === '/rc-webhook') return rcWebhook(req, env); // antes de CORS y del token de Firebase
-    if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    // Un error inesperado (p. ej. el Durable Object) responde JSON con CORS: sin esto Cloudflare da una página 1101
+    // sin CORS y el WebView lo ve como «sin conexión» (iPhone: «Load failed»; Android: «Failed to fetch»).
+    try { return await atender(req, env); }
+    catch (e) { console.log('ERROR', String(e && e.stack || e).slice(0, 300)); return out(500, { error: { message: 'SERVIDOR' } }); }
+  },
+};
+
+async function atender(req, env) {
+  {
     let uid, anon;
     try { ({ uid, anon } = await verify((req.headers.get('authorization') || '').replace(/^Bearer /, ''))); }
     catch { return out(401, { error: { message: 'NOAUTH' } }); }
@@ -226,5 +238,5 @@ export default {
       + (u.output_tokens || 0) * (+env.PRICE_OUT || 0.5) / 1e6;
     await ask({ op: 'cobrar', usd }); // cada grupo (gratis, anónimos, premium) cobra a su propia bolsa mensual
     return out(200, { ...j, cupo: cu(r0.usados) });
-  },
-};
+  }
+}
