@@ -53,12 +53,42 @@ await pg.evaluate(() => { window.__pasos = 5210; });
 ok(/5\.210|5,210/.test(await sync()), '↻ no actualizó los pasos');
 
 // 4) Agregación vacía (Samsung Health sin prioridad en Health Connect): suma los registros, Samsung Health primero
-await pg.evaluate(() => { window.__pasos = null; window.__raw = [{ value: 3000, sourceId: 'com.sec.android.app.shealth' }, { value: 3000, sourceId: 'com.google.android.apps.fitness' }]; });
-ok(/3\.000|3,000/.test(await sync()), 'con la agregación vacía no se usaron los registros de Samsung Health');
+await pg.evaluate(() => { window.__pasos = null; window.__raw = [{ value: 6000, sourceId: 'com.sec.android.app.shealth' }, { value: 6000, sourceId: 'com.google.android.apps.fitness' }]; });
+ok(/6\.000|6,000/.test(await sync()), 'con la agregación vacía no se usaron los registros de Samsung Health');
 
 // 5) Si una sincronización falla, no se borra el último valor bueno
 await pg.evaluate(() => { window.__raw = []; });
-ok(/3\.000|3,000/.test(await sync()), 'una sincronización vacía borró los pasos de hoy');
+ok(/6\.000|6,000/.test(await sync()), 'una sincronización vacía borró los pasos de hoy');
+
+// 5b) Pasos de otro equipo (el iPhone, vía la cuenta) no se bajan con un valor atrasado de este (el iPad)
+await pg.evaluate(() => { const d = new Date(), td = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const S = JSON.parse(localStorage.getItem('mt-state')); S.hc.day = { date: td, by: 'otro-equipo', steps: 9000 }; S._t = Date.now() + 1e6; localStorage.setItem('mt-state', JSON.stringify(S)); window.__pasos = 1000; window.__raw = []; });
+await pg.reload(); await pg.waitForTimeout(1500);
+ok(/9\.000|9,000/.test(await pg.evaluate(() => document.body.innerText)), 'un valor atrasado de este equipo bajó los pasos que trajo la cuenta');
+await pg.evaluate(() => { window.__pasos = 800; });
+ok(/800/.test(await sync()) , 'en el mismo equipo un valor nuevo menor no se reflejó (Health Connect corrigió el día)');
+
+// 6) iPhone/iPad: «conectado» viene de la cuenta, pero el permiso de Salud es de cada equipo: se pide solo al tocar el botón
+{
+  const p2 = await b.newPage();
+  await p2.addInitScript(STUB);
+  await p2.addInitScript(() => { window.__pide = 0; window.__pasos = 812; window.__perm = sessionStorage.getItem('perm') ? ['steps'] : []; const g = window.Capacitor.registerPlugin; window.Capacitor.getPlatform = () => 'ios';
+    window.Capacitor.registerPlugin = n => { const x = g(n); if (n === 'Health') { const r = x.requestAuthorization; x.requestAuthorization = o => { window.__pide++; return r(o); }; } return x; }; });
+  await p2.goto(APP); await p2.waitForTimeout(300);
+  await p2.evaluate(() => { const S = JSON.parse(localStorage.getItem('mt-state') || '{}'); Object.assign(S, { _t: Date.now(), onb: true, lang: 'es', name: 'Mar', prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: 0.5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72.5 }], hc: { on: true, granted: [] } }); S.tr = S.tr || { stage: 'none' }; localStorage.setItem('mt-state', JSON.stringify(S)); });
+  await p2.reload(); await p2.waitForTimeout(1500);
+  ok(await p2.evaluate(() => window.__pide) === 0, 'en iOS se pidió el permiso de Salud sin que el usuario tocara nada (riesgo de rechazo de Apple)');
+  ok(await p2.$('button[data-act="hc"]'), 'en un iPad nuevo no aparece «Conectar Apple Salud aquí»');
+  await p2.$eval('button[data-act="hc"]', e => e.click()); await p2.waitForTimeout(1500);
+  ok(await p2.evaluate(() => window.__pide) >= 1 && /812/.test(await p2.evaluate(() => document.body.innerText)), 'al tocar el botón no se pidió el permiso o no llegaron los pasos');
+  await p2.reload(); await p2.waitForTimeout(1200);
+  ok(!(await p2.$('button[data-act="hc"]')), 'tras conectar, el botón vuelve a salir en el mismo equipo');
+  // iPhone que ya tenía Salud antes de esta versión (sin marca local): se reconoce solo, sin botón ni ventana
+  await p2.evaluate(() => { localStorage.removeItem('mt-hk'); sessionStorage.setItem('perm', '1'); });
+  await p2.reload(); await p2.waitForTimeout(1500);
+  ok(!(await p2.$('button[data-act="hc"]')) && await p2.evaluate(() => window.__pide) === 0, 'un iPhone que ya tenía permiso vuelve a ver el botón tras actualizar');
+  await p2.close();
+}
 
 // 4) Resumen del plan = calorías de «Hoy» (con reloj conectado): se prueba la función plan() del código real
 const src = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8').match(/function plan\(pr,w,hc\)\{[\s\S]*?\n\}\n/)[0];
@@ -86,4 +116,4 @@ ok(await pg.getAttribute('#au-p', 'type') === 'password', 'el ojo no volvió a o
 ok(!errores.length, 'errores en la página: ' + errores.join(' | '));
 await b.close();
 if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); }
-console.log('✔ Pasos: ↻, aviso sin pasos o sin permiso, respaldo con registros y sin borrar el último valor; resumen = Hoy en calorías y contraseña con ojo.');
+console.log('✔ Pasos: permiso de Salud por equipo al tocar el botón (iOS), los de otro equipo no bajan, ↻, aviso sin pasos o sin permiso, respaldo con registros y sin borrar el último valor; resumen = Hoy en calorías y contraseña con ojo.');
