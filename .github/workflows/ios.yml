@@ -1,7 +1,7 @@
 name: Compilar iPhone
 on:
   push:
-    branches: [main]
+    branches: [main, auditoria] # en auditoria solo compila: publicar exige refs/heads/main
   workflow_dispatch:
     inputs:
       mac:
