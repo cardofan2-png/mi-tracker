@@ -99,6 +99,7 @@
 		B2C0FFEE0000000000000003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B2C0FFEE0000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B2C0FFEE0000000000000006 /* MokiWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MokiWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D0C0FFEE00000000000000A1 /* MokiFit.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = MokiFit.storekit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -139,6 +140,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3061FED79650016851F /* App */,
+				D0C0FFEE00000000000000A1 /* MokiFit.storekit */,
 				A1F0CA5E000000000000000D /* MokiWidgets */,
 				B2C0FFEE0000000000000008 /* MokiWatch */,
 				504EC3051FED79650016851F /* Products */,
