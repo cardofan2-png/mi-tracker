@@ -47,7 +47,7 @@ const marcas = [
   ['Pasar a mantenimiento al llegar a la meta', app, 'data-act="tokeep"'],
   ['Tarjeta de mantenimiento', app, 'function keepCard'],
   ['IA gratis: aviso de fotos agotadas', app, 'LIMIT_FOTO'],
-  ['Tabla Gratis vs Premium', app, 'class="pwt"'],
+  ['Pagos: lo gratis vs Premium dicho en la pantalla de pago (3 beneficios + lo que sigue gratis)', app, 'class="payfree"'],
   ['Fotos restantes junto a la cámara', app, 'fotos gratis hoy'],
   ['Servidor: 2 fotos gratis', wt, 'FREE_PHOTOS = "2"'],
   ['Servidor: contador de fotos aparte', wk, "':foto'"],
@@ -118,7 +118,8 @@ marcas.push(
   ['Progreso: cuadrícula IMC/Medidas/Sueño/Informe', app, 'function progTiles(P)'],
   ['Progreso: informe desde la tarjeta azul', app, 'data-act="report" style="color:#1b3f9e"'],
   ['Perfil: ajustes en lista con íconos propios', app, 'function srow(n,t,sub,right,extra,attr)'],
-  ['Perfil: tarjeta Premium solo si no es Premium (y si la venta está activa)', app, "(VENTA&&MS_AI&&!prem?'<div class=\"card ctile pfpr\""],
+  ['Perfil: tarjeta Premium solo si la venta está activa, y el botón Premium solo si no es Premium', app, "(VENTA?'<div class=\"card paycard\">"],
+  ['Perfil: botón Premium oculto si ya es Premium', app, "(PAY.act||prem?'':'<button class=\"btn sm f\" data-m=\"premium\">⭐ Premium</button>')"],
   ['Apple 2.1/3.1.1: sin botón de compra mientras no haya cobro real', app, 'var VENTA=false;'],
   ['Apple 5.1.2: aviso y permiso antes de enviar datos a la IA (Anthropic)', app, "if(!S.iaOk2){modal='iaok';"],
 );
@@ -193,9 +194,31 @@ marcas.push(
   ['Seguridad IA: borrar la cuenta no reinicia el cupo', wk, "DELETE FROM uso WHERE uid = ? AND dia < ?"],
   ['Seguridad IA: correo sin verificar = cupo anónimo', wk, 'pay.email_verified !== true'],
   ['Seguridad IA: errores del proveedor no se reenvían', wk, "error: { message: 'UPSTREAM' }"],
-);
-const faltan = marcas.filter(([, src, m]) => !src.includes(m));
+  ['Pagos: envoltorio de RevenueCat (Capacitor Purchases) solo con VENTA', app, "function payOn(){return !!(VENTA&&rcP()&&payKey());}"],
+  ['Pagos: claves de RevenueCat por plataforma', app, "var RC_KEY_IOS="],
+  ['Pagos: logIn con el uid de la cuenta o de la sesión anónima', app, 'rcP().logIn({appUserID:u})'],
+  ['Pagos: offering «default» con $rc_annual y $rc_monthly', app, "f('$rc_annual','ANNUAL'),m:f('$rc_monthly','MONTHLY')"],
+  ['Pagos: derecho «premium» de la tienda', app, 'ci.entitlements.active.premium'],
+  ['Pagos: precio siempre de la tienda (priceString)', app, "esc(x.product.priceString)+'<small>"],
+  ['Pagos: ahorro calculado con los precios de la tienda', app, 'a.product.price/(m.product.price*12)'],
+  ['Pagos: prueba gratis solo si la tienda la ofrece y la cuenta puede usarla', app, 'checkTrialOrIntroductoryPriceEligibility'],
+  ['Pagos: renovación automática, 24 h y cómo cancelar', app, 'al menos 24 h antes de la renovación'],
+  ['Pagos: qué se puede usar sin pagar (Google Play)', app, 'Sin suscripción sigues registrando comidas, peso, agua, ayuno, sueño y tratamiento gratis.'],
+  ['Pagos: Restaurar compras', app, "T('Restaurar compras')"],
+  ['Pagos: Términos de uso (EULA) y Privacidad', app, "PAY_EULA='https://www.apple.com/legal/internet-services/itunes/dev/stdeula/', PAY_PRIV='https://mokifit.com/privacidad.html'"],
+  ['Pagos: Administrar suscripción en Apple y Google', app, "PAY_MANAGE={ios:'https://apps.apple.com/account/subscriptions',android:'https://play.google.com/store/account/subscriptions'}"],
+  ['Pagos: en la web se suscribe desde las tiendas', app, "PAY_STORE={android:'https://play.google.com/store/apps/details?id=com.ricardo.mitracker',ios:'https://apps.apple.com/app/id6840709801'}"],
+  ['Pagos: compra cancelada sin cobro', app, 'Compra cancelada. No se hizo ningún cobro.'],
+  ['Pagos: pantalla accesible (diálogo con título y opciones tipo radio)', app, 'role="radiogroup"'],
+  ['Pagos: la pantalla sale una vez al terminar la bienvenida', app, "if(VENTA&&!S.pwOnb){S.pwOnb=1;"],
+  ['Pagos: el 402 de la foto con IA abre la pantalla de pago', app, "if(VENTA&&err&&err.code==='premium'){phSt=null;paywall('premium');return;}"],
+  ['Pagos: estilos propios (fuera del tema oscuro)', app, '<style id="pagos">'],
+);const faltan = marcas.filter(([, src, m]) => !src.includes(m));
 if (/Michi/.test(app) || /Michi/.test(wk)) { console.error('✘ Moki para todos: volvió a aparecer el nombre «Michi» en la app o en la IA'); process.exit(1); }
 if (app.includes("['vial','Vial'") || app.includes('bacteriost')) { console.error('✘ Apple 1.4.2: la calculadora de viales volvió a la pantalla de herramientas'); process.exit(1); }
+const dk = (app.match(/<style id="dk">([\s\S]*?)<\/style>/) || [, ''])[1];
+if (/\.pay|paysh|paycard/.test(dk)) { console.error('✘ Pagos: el CSS de la pantalla de pago no puede ir dentro de <style id="dk">'); process.exit(1); }
+if (/USD 2,99|USD 4,99|USD 29,99/.test(app)) { console.error('✘ Pagos (Apple 3.1.2): hay un precio escrito a mano; los precios salen siempre de la tienda'); process.exit(1); }
+if (/type="checkbox"[^>]*prueba|trial-toggle|toggle.*trial/i.test(app)) { console.error('✘ Pagos (Apple 3.1.2): no se permite un interruptor para la prueba gratis'); process.exit(1); }
 if (faltan.length) { console.error('✘ Se perdieron mejoras ya aprobadas:\n' + faltan.map(x => '  - ' + x[0]).join('\n')); process.exit(1); }
 console.log('✔ Regresión: las ' + marcas.length + ' mejoras aprobadas siguen en su lugar.');
