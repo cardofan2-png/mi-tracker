@@ -35,12 +35,26 @@ if os.environ.get('ENVIAR') == 'si':
 # 2) versión editable (la rechazada) → número de versión y compilación nuevos
 vs = api('GET', f'/v1/apps/{aid}/appStoreVersions?filter[platform]=IOS&limit=5')['data']
 print('VERSIONES', [(x['attributes']['versionString'], x['attributes']['appStoreState']) for x in vs])
+ED = ('REJECTED', 'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'METADATA_REJECTED', 'READY_FOR_REVIEW', 'INVALID_BINARY')
+if not any(x['attributes']['appStoreState'] in ED for x in vs):  # la anterior ya está a la venta: se crea la versión de la actualización
+    nv = api('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': ver, 'releaseType': 'AFTER_APPROVAL'},
+             'relationships': {'app': {'data': {'type': 'apps', 'id': aid}}}}})['data']
+    print('VERSION NUEVA', ver, nv['id']); vs = [nv] + vs
 v = [x for x in vs
      if x['attributes']['appStoreState'] in ('REJECTED', 'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'METADATA_REJECTED', 'READY_FOR_REVIEW', 'INVALID_BINARY', 'DEVELOPER_REJECTED')][0]
 vid = v['id']; print('VERSION', v['attributes']['versionString'], '→', ver)
 if v['attributes']['versionString'] != ver:
     api('PATCH', f'/v1/appStoreVersions/{vid}', {'data': {'type': 'appStoreVersions', 'id': vid, 'attributes': {'versionString': ver}}})
 api('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': b['id']}})
+# 2b) novedades de la versión (obligatorias en actualizaciones)
+NOV = {'es': 'Mejoras de estabilidad y seguridad: registrar síntomas muestra sus consejos, correo para verificar tu cuenta, contraseñas de mínimo 8 caracteres y datos guardados más protegidos.',
+       'en': 'Stability and security improvements: logging symptoms shows its tips, email to verify your account, passwords of at least 8 characters and better protection for your saved data.'}
+for loc in api('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']:
+    try:
+        api('PATCH', f'/v1/appStoreVersionLocalizations/{loc["id"]}', {'data': {'type': 'appStoreVersionLocalizations', 'id': loc['id'],
+            'attributes': {'whatsNew': NOV['es' if loc['attributes']['locale'].startswith('es') else 'en']}}})
+        print('NOVEDADES', loc['attributes']['locale'])
+    except Exception: print('NOVEDADES: no se pudo en', loc['attributes']['locale'])
 # 3) nota para los revisores
 priv = 'https://mokifit.com/privacidad.html'
 assert urllib.request.urlopen(priv).status == 200
@@ -54,12 +68,11 @@ for l in api('GET', f'/v1/appInfos/{ai}/appInfoLocalizations')['data']:
 print('PRIVACIDAD', priv, urllib.request.urlopen(priv).status)
 rd = api('GET', f'/v1/appStoreVersions/{vid}/appStoreReviewDetail')['data']
 a = rd['attributes']; print('CUENTA DEMO', 'sí' if a.get('demoAccountName') else 'NO', '· requerida:', a.get('demoAccountRequired'))
-nota = ("Thank you for the review. This build fixes Guideline 2.1(a) (the app did not load on Apple Watch after opening it on iPhone) and includes a full compliance review:\n"
- "1) Apple Watch: the watch app now shows useful content immediately on first launch, with no account and even before the short welcome on iPhone is completed (Moki, today's water and a button to add water). Calories appear after completing the welcome on iPhone (no sign-up required). We also fixed the iPhone side so the watch and the widgets always receive the data, and the watch requests it when it opens. Verified with a clean install launching the paired Apple Watch app; the watch binary includes arm64 and arm64_32. If the watch app is not installed automatically, install it from the Watch app on iPhone > Available Apps.\n"
- "2) Guideline 1.4.2: the app no longer includes any dose or vial calculator.\n"
- "3) Guideline 1.4.1: the estimated medication level is clearly labeled as an approximation for reference only, cites its source (half-life from the FDA/EMA approved prescribing information) and states that it is not a medical device and must not be used to decide doses or timing.\n"
- "4) Guideline 5.1.1: the privacy policy is available in Settings (" + priv + "); account deletion is in Profile > Delete my account. A privacy manifest is included.\n"
- "Previous fixes remain: no in-app purchases or subscriptions (every feature is free); explicit consent before any data is sent to the AI assistant.")[:3900]
+nota = ("Thank you for approving version 1.97. This update contains stability and security fixes only, with no new features:\n"
+ "- Logging a symptom now shows its tips correctly.\n"
+ "- New accounts receive an email to verify the address; passwords require at least 8 characters.\n"
+ "- Stored data is validated before it is displayed, and the AI assistant server enforces fixed instructions and stricter limits.\n"
+ "Everything reviewed in 1.97 is unchanged: no dose or vial calculator, the estimated level is labeled as an approximation with its source, privacy policy in Settings (" + priv + "), account deletion in Profile, explicit consent before any data is sent to the AI assistant, and no in-app purchases.")[:3900]
 api('PATCH', f'/v1/appStoreReviewDetails/{rd["id"]}', {'data': {'type': 'appStoreReviewDetails', 'id': rd['id'], 'attributes': {'notes': nota}}})
 print('NOTA PARA EL REVISOR:\n' + nota)
 if os.environ.get('ENVIAR') != 'si': raise SystemExit(0)  # solo preparar: se envía cuando Ricardo dé el visto bueno
