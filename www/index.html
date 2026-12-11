@@ -535,6 +535,14 @@ nav.nav5 button{color:#a7a3bf}nav.nav5 button.on{color:#fff}nav.nav5 button.on .
 .btn:not(.sec):not(.wb),.nav5 .navadd,.tn .btn:not(.sec),.fhero .btn,.tn .fbtn{color:#fff!important}
 .nav5{box-shadow:0 8px 30px rgba(0,0,0,.4)!important}
 </style>
+<style id="tablet">
+/* tabletas en vertical y iPad (700–1023 px): aprovecha el ancho sin pasar al menú lateral */
+@media (min-width:700px) and (max-width:1023px){
+  .wrap{max-width:720px;padding:0 24px}
+  nav.nav5{max-width:640px}
+  .composer .in,.toast{max-width:680px}
+}
+</style>
 <style id="desk">
 /* escritorio y tabletas horizontales (≥1024 px): menú lateral, contenido ancho en 2 columnas, ventanas centradas */
 @media (min-width:1024px){
