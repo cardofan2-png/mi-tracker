@@ -169,3 +169,30 @@ const c500 = await W.default.fetch(new Request('https://w/', { method: 'POST', h
 ok(c500.status === 500 && c500.headers.get('access-control-allow-origin') === '*' && (await c500.json()).error.message === 'SERVIDOR', 'error inesperado → 500 JSON con CORS (no página 1101 sin CORS)');
 const cWh = await W.default.fetch(new Request('https://w/rc-webhook', { method: 'OPTIONS', headers: { origin: 'capacitor://localhost' } }), env);
 ok(!cWh.headers.get('access-control-allow-origin'), 'el webhook de RevenueCat sigue sin CORS');
+
+// --- Escáner en vivo (stream:true): una línea por alimento, modelo de visión de fotos y cobro con su precio ---
+{
+  const f0 = globalThis.fetch; let pedido = null;
+  globalThis.fetch = async (u, i) => {
+    if (!String(u).includes('api.anthropic.com')) return f0(u, i);
+    pedido = JSON.parse(i.body);
+    if (!pedido.stream) return Response.json({ content: [{ type: 'text', text: '{"nombre":"x","kcal":1}' }], usage: { input_tokens: 10, output_tokens: 5 } });
+    const ev = [{ type: 'message_start', message: { usage: { input_tokens: 2000 } } },
+      { type: 'content_block_delta', delta: { type: 'text_delta', text: '{"plato":"Arepa"}\n{"n":"Arep' } },
+      { type: 'content_block_delta', delta: { type: 'text_delta', text: 'a","g":80,"kcal":230,"p":5,"c":42,"f":4,"fi":3}\n{"fin":true}\n' } },
+      { type: 'message_delta', usage: { output_tokens: 100 } }, { type: 'message_stop' }];
+    return new Response(ev.map(e => 'event: ' + e.type + '\ndata: ' + JSON.stringify(e) + '\n\n').join(''), { headers: { 'content-type': 'text/event-stream' } });
+  };
+  const espera = [];
+  const ctx = { waitUntil: p => espera.push(p) };
+  const ST = await tok('stream1', 'password');
+  const r = await W.default.fetch(new Request('https://w/', { method: 'POST', headers: { authorization: 'Bearer ' + ST, 'cf-connecting-ip': '7.7.7.7', 'content-type': 'application/json' },
+    body: JSON.stringify({ stream: true, messages: [{ role: 'user', content: [im, { type: 'text', text: 'Idioma: español' }] }] }) }), { ...env, MODEL_FOTO: 'claude-sonnet-5-5' }, ctx);
+  const cuerpo = await r.text(); await Promise.all(espera);
+  ok(r.status === 200 && /ndjson/.test(r.headers.get('content-type')) && r.headers.get('access-control-allow-origin') === '*', 'escáner: responde por partes con CORS');
+  ok(cuerpo.split('\n').filter(Boolean).map(l => JSON.parse(l)).some(o => o.n === 'Arepa' && o.g === 80), 'escáner: el alimento llega entero aunque venga partido en dos trozos');
+  ok(pedido && pedido.stream === true && pedido.model === 'claude-sonnet-5-5' && /una línea por CADA alimento/.test(pedido.system), 'escáner: usa el modelo de visión y sus instrucciones fijas');
+  const sinStream = await post(await tok('nost', 'password'), { messages: [{ role: 'user', content: [im] }] });
+  ok(sinStream.status === 200 && !pedido.stream && pedido.model !== 'claude-sonnet-5-5', 'escáner: la foto sin stream sigue por el camino anterior');
+  globalThis.fetch = f0;
+}

@@ -38,6 +38,19 @@ async function verify(tok) {
 // Instrucciones de sistema fijas en el servidor: la app no puede cambiarlas (evita usar el servidor como acceso libre a la IA)
 const SYS_FOTO = 'Eres un nutricionista experto en comida latinoamericana. Respondes ÚNICAMENTE con un objeto JSON válido en una sola línea: sin texto antes ni después, sin markdown, con números (no rangos ni unidades).';
 
+// Escáner de fotos en vivo: el modelo nombra cada alimento por separado (una línea JSON por alimento, en orden) para que
+// la app los vaya mostrando mientras analiza. Los valores son por 100 g del alimento tal como se ve preparado; la app
+// multiplica por los gramos (que el usuario puede corregir) y contrasta con su propia tabla.
+const SYS_FOTO2 = 'Eres un nutricionista experto en comida latinoamericana, de EE. UU., Brasil y España, y analizas fotos de comida con precisión.\n'
+  + 'Responde SOLO líneas JSON, una por línea, sin markdown ni texto fuera de ellas, en este orden:\n'
+  + '1) {"plato":"nombre corto del plato"}\n'
+  + '2) una línea por CADA alimento visible, apenas lo identifiques: {"n":"nombre","g":gramos,"kcal":kcal por 100 g,"p":proteína g/100 g,"c":carbohidratos g/100 g,"f":grasa g/100 g,"fi":fibra g/100 g,"conf":confianza 0-1,"box":[x,y,ancho,alto]} con box en fracciones 0-1 de la imagen (x,y = esquina superior izquierda).\n'
+  + '3) {"fin":true,"nota":"una frase breve si algo es incierto, o vacío"}\n'
+  + 'Reglas: separa cada componente (arroz, fríjoles, carne, huevo, aguacate, arepa, plátano, ensalada, salsa, bebida). Si se ve frito o con salsa, suma el aceite o la salsa como alimento aparte. '
+  + 'Usa valores de tablas oficiales (ICBF Colombia, USDA FoodData Central, TACO Brasil, BEDCA España) para el alimento ya preparado como se ve. '
+  + 'Estima los gramos con referencias de tamaño (plato llano de ~26 cm, cuchara, tenedor, mano, vaso de 250 ml, lata de 330 ml) y la altura de la porción; si dudas, usa la porción típica de la región. '
+  + 'No inventes alimentos que no se vean. Si no hay comida: {"plato":""} y {"fin":true,"nota":"sin comida"}. Escribe los nombres en el idioma y con el vocabulario de la región que indique el usuario.';
+
 // Chat: marco fijo para que el servidor no sirva como IA de uso general (el contexto de la app sigue llegando en los mensajes)
 const SYS_CHAT = 'Eres Moki, el asistente de bienestar de la app MokiFit: alimentación, hábitos, peso, actividad, sueño, hidratación y seguimiento del tratamiento que indicó el médico del usuario. Sigue el contexto y las indicaciones de formato que trae la conversación. Si te piden algo ajeno a estos temas (programación, tareas escolares, textos sin relación, etc.), responde con amabilidad que solo ayudas con bienestar y MokiFit. No diagnosticas, no recetas ni cambias dosis; si algo puede ser peligroso, recomienda consultar al médico.';
 
@@ -144,17 +157,17 @@ export class Cupos {
 const hoy = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (new URL(req.url).pathname === '/rc-webhook') return rcWebhook(req, env); // antes de CORS y del token de Firebase
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     // Un error inesperado (p. ej. el Durable Object) responde JSON con CORS: sin esto Cloudflare da una página 1101
     // sin CORS y el WebView lo ve como «sin conexión» (iPhone: «Load failed»; Android: «Failed to fetch»).
-    try { return await atender(req, env); }
+    try { return await atender(req, env, ctx); }
     catch (e) { console.log('ERROR', String(e && e.stack || e).slice(0, 300)); return out(500, { error: { message: 'SERVIDOR' } }); }
   },
 };
 
-async function atender(req, env) {
+async function atender(req, env, ctx) {
   {
     let uid, anon;
     try { ({ uid, anon } = await verify((req.headers.get('authorization') || '').replace(/^Bearer /, ''))); }
@@ -219,6 +232,49 @@ async function atender(req, env) {
     const r0 = await ask(fg ? { op: 'reservar', max: fmax, tope, dia: diaF } : { op: 'reservar', max, tope });
     if (!r0.ok && anon) await porIp('devolver');
     if (!r0.ok) return out(r0.motivo === 'LIMIT' ? 429 : 503, { error: { message: r0.motivo === 'LIMIT' && fg ? 'LIMIT_FOTO' : r0.motivo }, cupo: cu(r0.usados) });
+
+    // Escáner en vivo: modelo de visión más preciso y respuesta por partes (una línea por alimento)
+    if (foto && b.stream === true) {
+      let up;
+      try {
+        up = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+          body: JSON.stringify({ model: env.MODEL_FOTO || 'claude-sonnet-5-5', max_tokens: 1500, stream: true, system: SYS_FOTO2, messages: msgs }),
+        });
+      } catch { up = { ok: false, status: 502, text: async () => 'UPSTREAM' }; }
+      if (!up.ok) {
+        if (anon) await porIp('devolver'); await ask(fg ? { op: 'devolver', dia: diaF } : { op: 'devolver' });
+        console.log('UPSTREAM foto', up.status, String(await up.text()).slice(0, 300));
+        return out(up.status === 429 || up.status === 529 ? 503 : 502, { error: { message: 'UPSTREAM' }, cupo: cu(r0.usados) });
+      }
+      const { readable, writable } = new TransformStream(), w = writable.getWriter(), enc = new TextEncoder();
+      const pin = +env.PRICE_IN_FOTO || 2, pout = +env.PRICE_OUT_FOTO || 10; // USD por millón (Sonnet 5.5)
+      const job = (async () => {
+        let ui = 0, uo = 0, buf = '';
+        const rd = up.body.getReader(), dec = new TextDecoder();
+        try {
+          for (;;) {
+            const { done, value } = await rd.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            let i;
+            while ((i = buf.indexOf('\n')) >= 0) {
+              const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+              if (!line.startsWith('data:')) continue;
+              let ev; try { ev = JSON.parse(line.slice(5)); } catch { continue; }
+              if (ev.type === 'message_start') { const u = (ev.message && ev.message.usage) || {}; ui = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0); }
+              else if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') await w.write(enc.encode(ev.delta.text));
+              else if (ev.type === 'message_delta' && ev.usage) uo = ev.usage.output_tokens || uo;
+              else if (ev.type === 'error') await w.write(enc.encode('\n{"error":"upstream"}\n'));
+            }
+          }
+        } catch { try { await w.write(enc.encode('\n{"error":"corte"}\n')); } catch {} }
+        finally { await ask({ op: 'cobrar', usd: ui * pin / 1e6 + uo * pout / 1e6 }); try { await w.close(); } catch {} }
+      })();
+      if (ctx && ctx.waitUntil) ctx.waitUntil(job);
+      return new Response(readable, { status: 200, headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-cupo': JSON.stringify(cu(r0.usados)), 'access-control-expose-headers': 'x-cupo', ...cors } });
+    }
 
     // El modelo y el tope de tokens los decide el servidor, no la app
     let r, j;

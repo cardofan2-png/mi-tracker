@@ -15,6 +15,9 @@ PREMIUM_BUDGET_USD = "10" # techo mensual de gasto de todos los Premium juntos (
 FREE_BUDGET_USD = "5"    # gasto máximo al mes entre TODOS los usuarios gratis
 PRICE_IN = "0.10"        # USD por millón de tokens de entrada (Haiku 5.5)
 PRICE_OUT = "0.50"       # USD por millón de tokens de salida
+MODEL_FOTO = "claude-sonnet-5-5"   # escáner de fotos en vivo: más preciso que Haiku
+PRICE_IN_FOTO = "2"      # USD por millón (Sonnet 5.5, platform.claude.com/docs/en/about-claude/pricing)
+PRICE_OUT_FOTO = "10"
 PREMIUM_UIDS = "s3FVHe4HX2fv5v7i1TSVRR8AQ8J2"        # UIDs de Firebase con Premium, separados por coma (cuentas demo/manuales; siempre Premium)
 VENTA = "0"              # "1" = venta activa: la IA es solo Premium (PREMIUM_UIDS o RevenueCat). "0" = cupos gratis actuales
 RC_ENTITLEMENT = "premium" # identificador del entitlement de RevenueCat

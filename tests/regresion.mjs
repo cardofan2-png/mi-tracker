@@ -7,6 +7,9 @@ const app = f('www/index.html'), main = f('android/app/src/main/java/com/ricardo
   man = f('android/app/src/main/AndroidManifest.xml'), pkg = f('package.json'), wk = f('worker/worker.js'), wt = f('worker/wrangler.toml'),
   pv = f('www/privacidad.html'), ipl = f('ios/App/App/Info.plist'), ico = f('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json');
 const marcas = [
+  ['Escáner en vivo: respuesta por partes con el fetch del WebView', app, 'var F=window.CapacitorWebFetch||fetch'],
+  ['Escáner: tabla propia corrige alimentos simples', app, 'function scFood(it)'],
+  ['Escáner: gramos editables por alimento', app, "class=\"sc-g\""],
   ['Código de barras en iPhone/iPad: sin consultar el módulo de Google', app, "Capacitor.getPlatform()==='ios'?Promise.resolve({available:true}):BS.isGoogleBarcodeScannerModuleAvailable()"],
   ['iPhone: zona segura arriba (hora/batería)', app, 'viewport-fit=cover'],
   ['iPhone: contenido bajo la barra de estado', app, 'padding-top:env(safe-area-inset-top)'],

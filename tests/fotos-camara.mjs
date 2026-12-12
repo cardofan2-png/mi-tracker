@@ -56,6 +56,7 @@ async function pagina(plat) {
     if (r.request().method() !== 'POST') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ cupo, disponible: true }) });
     const j = JSON.parse(r.request().postData() || '{}'), img = ((j.messages || [])[0]?.content || []).find?.(x => x.type === 'image');
     pg.__envios.push(img ? img.source.data : null);
+    if (j.stream) return r.fulfill({ contentType: 'application/x-ndjson', body: '{"plato":"Arepa con queso"}\n{"n":"Arepa con queso","g":100,"kcal":321,"p":12,"c":35,"f":11,"fi":2,"conf":0.9,"box":[0.1,0.1,0.6,0.6]}\n{"fin":true}\n' }); // escáner en vivo
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: '{"nombre":"Arepa con queso (1 unidad)","kcal":321,"proteina_g":12,"carbohidratos_g":35,"grasas_g":11,"fibra_g":2,"azucar_g":1,"sodio_mg":400}' }], stop_reason: 'end_turn', cupo }) });
   });
   await pg.route('https://world.openfoodfacts.org/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ product: { product_name: 'Galletas', nutriments: { 'energy-kcal_100g': 480, proteins_100g: 6 } } }) }));
