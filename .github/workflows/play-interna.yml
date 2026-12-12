@@ -1,0 +1,52 @@
+name: Subir a prueba interna de Play
+# Después de cada «Compilar Android» exitoso en main, sube los AAB de la release «ultima»
+# a la PRUEBA INTERNA (teléfono y reloj Wear OS). Nunca toca producción: eso se envía a mano.
+# Necesita el secreto PLAY_SERVICE_ACCOUNT_JSON (cuenta de servicio con permiso de versiones de prueba).
+on:
+  workflow_run:
+    workflows: ["Compilar Android"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: play-interna, cancel-in-progress: false }
+jobs:
+  subir:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comprobar el secreto
+        id: sa
+        env: { SA: '${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}' }
+        run: |
+          if [ -z "$SA" ]; then echo "::warning::Falta el secreto PLAY_SERVICE_ACCOUNT_JSON: no se sube nada"; echo "ok=no" >> "$GITHUB_OUTPUT"; else echo "ok=si" >> "$GITHUB_OUTPUT"; fi
+      - name: Descargar los AAB de la release «ultima»
+        if: steps.sa.outputs.ok == 'si'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download ultima -R "$GITHUB_REPOSITORY" -p '*.aab' -D aab
+          ls -l aab
+          mkdir -p notas
+          printf 'Versión de prueba: mejoras y correcciones de MokiFit.' > notas/whatsnew-es-419
+          printf 'Test build: MokiFit improvements and fixes.' > notas/whatsnew-en-US
+      - name: Teléfono → prueba interna
+        if: steps.sa.outputs.ok == 'si'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.ricardo.mitracker
+          releaseFiles: aab/Mokifit-PlayStore-*.aab
+          tracks: internal
+          status: completed
+          whatsNewDirectory: notas
+      - name: Reloj Wear OS → prueba interna «Solo en Wear OS»
+        if: steps.sa.outputs.ok == 'si' && hashFiles('aab/Mokifit-Reloj-PlayStore-*.aab') != ''
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.ricardo.mitracker
+          releaseFiles: aab/Mokifit-Reloj-PlayStore-*.aab
+          tracks: wear:qa
+          status: completed
+          whatsNewDirectory: notas
