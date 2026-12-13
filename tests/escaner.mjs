@@ -56,13 +56,24 @@ const txt = pg => pg.evaluate(() => document.body.innerText);
 let pg = await abrir('ok');
 await pg.waitForSelector('.scf.vivo', { timeout: 5000 }).catch(() => {});
 ok(await pg.$('.scf.vivo .scl'), '1) no se ve la línea de escaneo mientras analiza');
-await pg.waitForFunction(() => document.querySelectorAll('.scb').length === 1, null, { timeout: 5000 }).catch(() => {});
-const parcial = await pg.evaluate(() => ({ cajas: document.querySelectorAll('.scb').length, vivo: !!document.querySelector('.scf.vivo') }));
+await pg.waitForFunction(() => document.querySelectorAll('.sct').length === 1, null, { timeout: 5000 }).catch(() => {});
+const parcial = await pg.evaluate(() => ({ cajas: document.querySelectorAll('.sct').length, vivo: !!document.querySelector('.scf.vivo') }));
 ok(parcial.cajas === 1 && parcial.vivo, '1) no se vio un alimento mientras seguía el análisis (en vivo): ' + JSON.stringify(parcial));
 await pg.waitForFunction(() => document.querySelector('[data-act=scgo]'), null, { timeout: 8000 }).catch(() => {});
 let t = await txt(pg);
 ok(/Bandeja de prueba/.test(t) && /Arroz blanco/.test(t) && /Fríjoles rojos/.test(t) && /Huevo frito/.test(t), '1) faltan alimentos o el nombre del plato');
-ok(await pg.evaluate(() => document.querySelectorAll('.scb').length) === 3, '1) no hay una caja por alimento');
+ok(await pg.evaluate(() => document.querySelectorAll('.sct').length) === 3, '1) no hay una etiqueta por alimento');
+const lay = await pg.evaluate(() => {
+  const f = document.querySelector('.scf').getBoundingClientRect();
+  const r = [...document.querySelectorAll('.sct')].map(e => e.getBoundingClientRect());
+  let choques = 0;
+  for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++)
+    if (r[i].left < r[j].right && r[j].left < r[i].right && r[i].top < r[j].bottom && r[j].top < r[i].bottom) choques++;
+  const fuera = r.filter(b => b.left < f.left - 1 || b.right > f.right + 1 || b.top < f.top - 1 || b.bottom > f.bottom + 1).length;
+  const ocultas = [...document.querySelectorAll('.sct,.scd')].filter(e => getComputedStyle(e).visibility !== 'visible').length;
+  return { choques, fuera, ocultas, flechas: document.querySelectorAll('.scv path').length, cajas: document.querySelectorAll('.scb').length };
+});
+ok(lay.choques === 0 && lay.fuera === 0 && lay.ocultas === 0 && lay.flechas === 3 && lay.cajas === 0, '1) etiquetas encimadas, fuera de la foto, ocultas o sin flecha: ' + JSON.stringify(lay));
 const req = await pg.evaluate(() => window.__pedidos[0]);
 ok(req && req.stream === true && req.messages[0].content[0].type === 'image', '1) no se pidió el análisis en vivo con la foto');
 // Huevo frito: la tabla propia (USDA 143 kcal/100 g) corrige los 60 kcal de la IA
