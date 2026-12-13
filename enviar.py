@@ -47,8 +47,8 @@ if v['attributes']['versionString'] != ver:
     api('PATCH', f'/v1/appStoreVersions/{vid}', {'data': {'type': 'appStoreVersions', 'id': vid, 'attributes': {'versionString': ver}}})
 api('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': b['id']}})
 # 2b) novedades de la versión (obligatorias en actualizaciones)
-NOV = {'es': 'Mejoras de estabilidad y seguridad: registrar síntomas muestra sus consejos, correo para verificar tu cuenta, contraseñas de mínimo 8 caracteres y datos guardados más protegidos.',
-       'en': 'Stability and security improvements: logging symptoms shows its tips, email to verify your account, passwords of at least 8 characters and better protection for your saved data.'}
+NOV = {'es': 'Nuevo escáner de comida con IA: toma una foto y MokiFit nombra cada alimento en vivo, con gramos y calorías que puedes ajustar. Ahora también en iPad. Además: pasos de Apple Salud en iPhone y iPad, botón para ver la contraseña, calorías del plan iguales en todas las pantallas, dictado por voz y fotos más confiables, lector de códigos de barras en iPhone y tus registros sincronizados entre todos tus equipos.',
+       'en': 'New AI food scanner: take a photo and MokiFit names each food live, with grams and calories you can adjust. Now on iPad too. Also: Apple Health steps on iPhone and iPad, show-password button, plan calories consistent across screens, more reliable voice dictation and photos, barcode scanner on iPhone, and your logs synced across all your devices.'}
 for loc in api('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']:
     try:
         api('PATCH', f'/v1/appStoreVersionLocalizations/{loc["id"]}', {'data': {'type': 'appStoreVersionLocalizations', 'id': loc['id'],
@@ -68,27 +68,32 @@ for l in api('GET', f'/v1/appInfos/{ai}/appInfoLocalizations')['data']:
 print('PRIVACIDAD', priv, urllib.request.urlopen(priv).status)
 rd = api('GET', f'/v1/appStoreVersions/{vid}/appStoreReviewDetail')['data']
 a = rd['attributes']; print('CUENTA DEMO', 'sí' if a.get('demoAccountName') else 'NO', '· requerida:', a.get('demoAccountRequired'))
-nota = ("Thank you for approving version 1.97. This update contains stability and security fixes only, with no new features:\n"
- "- Logging a symptom now shows its tips correctly.\n"
- "- New accounts receive an email to verify the address; passwords require at least 8 characters.\n"
- "- Stored data is validated before it is displayed, and the AI assistant server enforces fixed instructions and stricter limits.\n"
- "Everything reviewed in 1.97 is unchanged: no dose or vial calculator, the estimated level is labeled as an approximation with its source, privacy policy in Settings (" + priv + "), account deletion in Profile, explicit consent before any data is sent to the AI assistant, and no in-app purchases.")[:3900]
+nota = ("Thank you for approving version 1.112. What is new in this update:\n"
+ "- iPad support (universal app). The layout adapts to the larger screen.\n"
+ "- AI food scanner: after the user takes or picks a meal photo, the AI assistant lists each food with estimated grams and calories as it identifies them. "
+ "The photo is only sent after the same explicit in-app consent reviewed before (Settings lets the user withdraw it). Results are labeled as AI estimates and are fully editable.\n"
+ "- Apple Health: steps are read only after the user taps 'Connect Apple Health here' on each device (no permission prompt at launch). Health data is not used for advertising.\n"
+ "- Fixes: status-bar safe areas on iPhone, show-password button, consistent calorie plan, more reliable dictation, photos and barcode scanning, and sync of logs across the user's devices.\n"
+ "Unchanged from the approved version: no dose or vial calculator, the estimated medication level is labeled as an approximation with its source, privacy policy in Settings (" + priv + "), account deletion in Profile, and no in-app purchases in this version.")[:3900]
 api('PATCH', f'/v1/appStoreReviewDetails/{rd["id"]}', {'data': {'type': 'appStoreReviewDetails', 'id': rd['id'], 'attributes': {'notes': nota}}})
 print('NOTA PARA EL REVISOR:\n' + nota)
 if os.environ.get('ENVIAR') != 'si': raise SystemExit(0)  # solo preparar: se envía cuando Ricardo dé el visto bueno
-# 3b) capturas del Apple Watch (obligatorias porque la compilación incluye la app del reloj)
+# 3b) capturas del Apple Watch y del iPad de 13 in (obligatorias: la compilación incluye el reloj y ahora es universal)
 import glob, hashlib, struct
-TIPOS = {(422, 514): 'APP_WATCH_ULTRA', (410, 502): 'APP_WATCH_ULTRA', (416, 496): 'APP_WATCH_SERIES_10', (396, 484): 'APP_WATCH_SERIES_7', (368, 448): 'APP_WATCH_SERIES_4'}
+TIPOS = {(2048, 2732): 'APP_IPAD_PRO_3GEN_129', (2064, 2752): 'APP_IPAD_PRO_3GEN_129', (422, 514): 'APP_WATCH_ULTRA', (410, 502): 'APP_WATCH_ULTRA', (416, 496): 'APP_WATCH_SERIES_10', (396, 484): 'APP_WATCH_SERIES_7', (368, 448): 'APP_WATCH_SERIES_4'}
 def tam(f): w, h = struct.unpack('>II', open(f, 'rb').read()[16:24]); return w, h
 for loc in api('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']:
     lang = 'es' if loc['attributes']['locale'].startswith('es') else 'en'
+    borrados = set()
     sets = {x['attributes']['screenshotDisplayType']: x['id'] for x in api('GET', f'/v1/appStoreVersionLocalizations/{loc["id"]}/appScreenshotSets')['data']}
-    for f in sorted(glob.glob(f'shots/{lang}/*.png')):
+    for f in sorted(glob.glob(f'shots/{lang}/*.png') + glob.glob(f'shots-ipad/{lang}/*.png')):
         t = TIPOS.get(tam(f)); print('CAPTURA', loc['attributes']['locale'], f, tam(f), t)
         if not t: continue
-        if t in sets:
+        if t in sets and t not in borrados:
+            borrados.add(t)
             for sc in api('GET', f'/v1/appScreenshotSets/{sets[t]}/appScreenshots')['data']: api('DELETE', f'/v1/appScreenshots/{sc["id"]}')
-        else:
+        elif t not in sets:
+            borrados.add(t)
             sets[t] = api('POST', '/v1/appScreenshotSets', {'data': {'type': 'appScreenshotSets', 'attributes': {'screenshotDisplayType': t},
                       'relationships': {'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': loc['id']}}}}})['data']['id']
         datos = open(f, 'rb').read()
@@ -101,9 +106,9 @@ for loc in api('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations'
         api('PATCH', f'/v1/appScreenshots/{sc["id"]}', {'data': {'type': 'appScreenshots', 'id': sc['id'], 'attributes': {'uploaded': True, 'sourceFileChecksum': hashlib.md5(datos).hexdigest()}}})
 for i in range(20):  # Apple procesa las capturas antes de permitir el envío
     estados = [x['attributes'].get('assetDeliveryState', {}).get('state') for loc in api('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']
-               for st in api('GET', f'/v1/appStoreVersionLocalizations/{loc["id"]}/appScreenshotSets')['data'] if st['attributes']['screenshotDisplayType'].startswith('APP_WATCH')
+               for st in api('GET', f'/v1/appStoreVersionLocalizations/{loc["id"]}/appScreenshotSets')['data'] if st['attributes']['screenshotDisplayType'].startswith(('APP_WATCH', 'APP_IPAD'))
                for x in api('GET', f'/v1/appScreenshotSets/{st["id"]}/appScreenshots')['data']]
-    print('capturas reloj:', estados)
+    print('capturas reloj/iPad:', estados)
     if estados and all(e == 'COMPLETE' for e in estados): break
     time.sleep(15)
 # 4) reenviar
@@ -141,8 +146,8 @@ for s in api('GET', f'/v1/reviewSubmissions?filter[app]={aid}&limit=3')['data']:
 print('ESTADO', api('GET', f'/v1/appStoreVersions/{vid}')['data']['attributes']['appStoreState'])
 
 # 5) TestFlight: la misma compilación al grupo externo (con notas de qué probar) y a revisión beta
-QUE = {'es-MX': 'Nuevo ícono de MokiFit. Widgets y Apple Watch ahora reciben tus datos. El Apple Watch ahora muestra el agua y el botón para sumarla desde el primer momento. Edición de comidas ya registradas, fotos HD de los platos y vista de escritorio en la web. Prueba registrar comidas (foto, texto o voz), agua, peso y dosis, y cuéntanos cualquier error.',
-       'en-US': 'New MokiFit icon. Widgets and Apple Watch now receive your data. The Apple Watch app now shows water and the add-water button right away. Edit logged meals, HD meal photos and a desktop layout on the web. Try logging meals (photo, text or voice), water, weight and doses, and tell us about any bug.'}
+QUE = {'es-MX': 'Escáner de comida con IA en vivo: toma una foto y mira cómo nombra cada alimento con una flecha. Ahora también en iPad. Prueba los pasos de Apple Salud, el dictado por voz, el lector de códigos de barras y que tus registros aparezcan en todos tus equipos; cuéntanos cualquier error.',
+       'en-US': 'Live AI food scanner: take a photo and watch it name each food with an arrow. Now on iPad too. Try Apple Health steps, voice dictation, the barcode scanner and that your logs show up on all your devices; tell us about any bug.'}
 locs = {x['attributes']['locale']: x['id'] for x in api('GET', f'/v1/builds/{b["id"]}/betaBuildLocalizations')['data']}
 for loc, txt in QUE.items():
     if loc in locs: api('PATCH', f'/v1/betaBuildLocalizations/{locs[loc]}', {'data': {'type': 'betaBuildLocalizations', 'id': locs[loc], 'attributes': {'whatsNew': txt}}})
