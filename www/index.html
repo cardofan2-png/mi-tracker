@@ -44,7 +44,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 input,select,textarea{font-family:inherit;width:100%;padding:14px 16px;border:1.5px solid #dcd8e8;border-radius:16px;font-size:17px;background:#fff;color:var(--tx);outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--p)}
 .scf{position:relative;border-radius:18px;overflow:hidden;background:#000;line-height:0}.scf img{width:100%;max-height:52vh;object-fit:contain}
-.scv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.sct{position:absolute;top:0;max-width:46%;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:999px;background:rgba(18,16,28,.78);color:#fff;font:600 12px/1.25 Inter,system-ui,sans-serif;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 2px 8px rgba(0,0,0,.25);visibility:hidden}.sct>i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--c)}.sct>span{overflow:hidden;text-overflow:ellipsis}.sct.nv,.scd.nv{animation:fd .35s ease}.scd{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.3);visibility:hidden}
+.scv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.sct{position:absolute;top:0;max-width:38%;display:flex;align-items:center;gap:6px;padding:5px 11px 5px 9px;border-radius:999px;background:rgba(255,255,255,.94);color:#1f1b2e;font:600 12px/1.25 Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.25);visibility:hidden}.sct>i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--c)}.sct>span{overflow:hidden;text-overflow:ellipsis}.sct.nv,.scd.nv{animation:fd .35s ease}.scd{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.3);visibility:hidden}
 .scl{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,#8b78ff,transparent);box-shadow:0 0 18px 4px rgba(139,120,255,.7);animation:scl 1.6s ease-in-out infinite alternate}@keyframes scl{from{top:4%}to{top:94%}}
 .scr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(127,127,127,.18)}.scr>.f{flex:1;min-width:0}.scr>.f b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#scfx .f{flex:1;min-width:0}#scfx .chip{flex:none}.scr>i{width:10px;height:10px;border-radius:50%;flex:none}.scg{display:flex;align-items:center;gap:4px;font-size:14px}.scg input{width:74px;min-height:44px;text-align:right;padding:8px}
 @media (prefers-reduced-motion:reduce){.scl{animation:none;top:50%}.sct.nv,.scd.nv{animation:none}}
@@ -3301,35 +3301,42 @@ function scHTML(){
      '<p class="mu center" style="font-size:11px;margin:4px 0 0">'+T('Estimación con IA: ajusta los gramos si hace falta.')+'</p>');
 }
 function scPaint(){if(modal!=='scan'||!SC)return;var b=document.getElementById('sc-body');if(b)b.innerHTML=scHTML();else render();SC.nuevo=-1;scLay();}
-// Etiquetas junto a su alimento, hacia el borde más cercano. Cada una busca el primer hueco libre (arriba/abajo,
-// o al otro lado del punto) que no tape otra etiqueta ni el punto de otro alimento; una flecha corta la une al alimento.
-function scLay(){var f=document.querySelector('.scf'),im=f&&f.querySelector('img');if(!im)return;
+// Etiquetas fuera de la comida: cada una busca en la foto el lugar libre (mesa, fondo) que no tape ningún alimento,
+// ni otra etiqueta, ni un punto, ni cruce otra línea, y que quede lo más cerca de su ingrediente. Una línea lo señala.
+// ponytail: búsqueda en rejilla de 8 px (≈2.000 lugares × alimentos); suficiente para ≤12 alimentos en un teléfono.
+function scLay(){var f=document.querySelector('.scf'),im=f&&f.querySelector('img');if(!im||!SC)return;
   if(!im.complete||!im.naturalWidth){im.onload=scLay;return;}
-  var W=f.clientWidth,H=f.clientHeight,k=Math.min(W/im.naturalWidth,H/im.naturalHeight),iw=im.naturalWidth*k,ih=im.naturalHeight*k,ox=(W-iw)/2,oy=(H-ih)/2,M=6,G=5,D=22,
+  var W=f.clientWidth,H=f.clientHeight,k=Math.min(W/im.naturalWidth,H/im.naturalHeight),iw=im.naturalWidth*k,ih=im.naturalHeight*k,ox=(W-iw)/2,oy=(H-ih)/2,M=6,G=5,P=8,
+    comida=SC.items.map(function(x){var b=x.box;if(!b||b.length!==4)return null;var px=b[2]*iw*.04,py=b[3]*ih*.04;
+      return{x:ox+iw*b[0]-px,y:oy+ih*b[1]-py,w:iw*b[2]+2*px,h:ih*b[3]+2*py};}).filter(Boolean),
     os=[].map.call(f.querySelectorAll('.sct'),function(e){return{e:e,ax:ox+iw*e.dataset.x,ay:oy+ih*e.dataset.y,w:e.offsetWidth,h:e.offsetHeight};}),
-    puestas=[],lineas=[],
+    puestas=[],lineas=[],sep=function(){for(var n=0;n<12;n++)for(var i=0;i<os.length;i++)for(var j=i+1;j<os.length;j++){var a=os[i],b=os[j],dx=b.ax-a.ax,dy=b.ay-a.ay,d=Math.hypot(dx,dy);
+      if(d<18){if(d<.5){dx=1;dy=0;d=1;}var m=(18-d)/2;a.ax-=dx/d*m;a.ay-=dy/d*m;b.ax+=dx/d*m;b.ay+=dy/d*m;}}}, // puntos encimados (alimentos en capas): se separan un poco
+    inter=function(a,b){var w=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),h=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);return w>0&&h>0?w*h:0;},
     ini=function(r,o){var x=Math.max(r.x,Math.min(r.x+r.w,o.ax));return x>r.x&&x<r.x+r.w?[x,o.ay<r.y?r.y:r.y+r.h]:[o.ax<r.x?r.x:r.x+r.w,r.y+r.h/2];},
-    corta=function(a,b,q){var t0=0,t1=1,dx=b[0]-a[0],dy=b[1]-a[1],P=[-dx,dx,-dy,dy],Q=[a[0]-q.x,q.x+q.w-a[0],a[1]-q.y,q.y+q.h-a[1]];
-      for(var i=0;i<4;i++){if(!P[i]){if(Q[i]<0)return 0;}else{var t=Q[i]/P[i];if(P[i]<0)t0=Math.max(t0,t);else t1=Math.min(t1,t);}}return t0<t1-0.02;},
-    choca=function(r,yo,nv){if(r.x<M||r.y<M||r.x+r.w>W-M||r.y+r.h>H-M)return 1;
-      for(var i=0;i<puestas.length;i++){var q=puestas[i];if(r.x<q.x+q.w+G&&q.x<r.x+r.w+G&&r.y<q.y+q.h+G&&q.y<r.y+r.h+G)return 1;}
-      for(i=0;i<os.length;i++){var o=os[i];if((nv<2||o===yo)&&o.ax>r.x-10&&o.ax<r.x+r.w+10&&o.ay>r.y-10&&o.ay<r.y+r.h+10)return 1;} // ningún punto bajo la etiqueta, ni el propio
-      if(nv)return 0;var a=ini(r,yo),b=[yo.ax,yo.ay];for(i=0;i<puestas.length;i++)if(corta(a,b,puestas[i]))return 1;
-      for(i=0;i<lineas.length;i++)if(corta(lineas[i][0],lineas[i][1],r))return 1;return 0;};
-  os.sort(function(a,b){return a.ay-b.ay;}).forEach(function(o){
-    var izq=o.ax<W/2,xs=[izq?o.ax-D-o.w:o.ax+D,izq?o.ax+D:o.ax-D-o.w].map(function(x){return Math.max(M,Math.min(W-M-o.w,x));}),r=null,paso=o.h+G;
-    // nivel 0: sin tapar etiquetas, puntos ni flechas; 1: se permiten cruces de flechas; 2: solo sin encimar etiquetas
-    for(var nv=0;nv<3&&!r;nv++)for(var n=0;n<30&&!r;n++){var dy=(n%2?1:-1)*Math.ceil(n/2)*paso;
-      for(var xi=0;xi<2&&!r;xi++){var c={x:xs[xi],y:o.ay-o.h/2+dy,w:o.w,h:o.h};if(!choca(c,o,nv))r=c;}}
-    if(!r)r={x:xs[0],y:Math.max(M,Math.min(H-M-o.h,o.ay-o.h/2)),w:o.w,h:o.h};
-    o.r=r;puestas.push(r);lineas.push([ini(r,o),[o.ax,o.ay]]);});
-  var ln='';os.forEach(function(o){var r=o.r,c=o.e.style.getPropertyValue('--c'),p0=ini(r,o),x1=p0[0],y1=p0[1];
-    var dx=o.ax-x1,dy=o.ay-y1,d=Math.hypot(dx,dy)||1,x2=o.ax-dx/d*9,y2=o.ay-dy/d*9;
+    corta=function(a,b,q){var t0=0,t1=1,dx=b[0]-a[0],dy=b[1]-a[1],Pp=[-dx,dx,-dy,dy],Q=[a[0]-q.x,q.x+q.w-a[0],a[1]-q.y,q.y+q.h-a[1]];
+      for(var i=0;i<4;i++){if(!Pp[i]){if(Q[i]<0)return 0;}else{var t=Q[i]/Pp[i];if(Pp[i]<0)t0=Math.max(t0,t);else t1=Math.min(t1,t);}}return t0<t1-0.02;},
+    cruza=function(a,b,c,d){var o=function(p,q,r){return(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);};return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0;};
+  sep();
+  // primero los alimentos con menos espacio libre alrededor (los del centro del plato)
+  os.sort(function(a,b){return Math.min(a.ax,W-a.ax,a.ay,H-a.ay)-Math.min(b.ax,W-b.ax,b.ay,H-b.ay);}).forEach(function(o){var mejor=null,mp=1e18;
+    for(var y=M;y<=H-M-o.h;y+=P)for(var x=M;x<=W-M-o.w;x+=P){var r={x:x,y:y,w:o.w,h:o.h},i,pen=0;
+      for(i=0;i<puestas.length;i++)if(inter({x:r.x-G,y:r.y-G,w:r.w+2*G,h:r.h+2*G},puestas[i]))break;if(i<puestas.length)continue;
+      for(i=0;i<os.length;i++)if(os[i].ax>r.x-10&&os[i].ax<r.x+r.w+10&&os[i].ay>r.y-10&&os[i].ay<r.y+r.h+10)break;if(i<os.length)continue;
+      var a=ini(r,o),b=[o.ax,o.ay];
+      for(i=0;i<comida.length;i++)pen+=inter(r,comida[i])/(r.w*r.h)*900;       // tapar comida pesa mucho
+      for(i=0;i<puestas.length;i++)if(corta(a,b,puestas[i]))pen+=400;          // su línea pasa sobre otra etiqueta
+      for(i=0;i<lineas.length;i++){if(corta(lineas[i][0],lineas[i][1],r))pen+=400;if(cruza(a,b,lineas[i][0],lineas[i][1]))pen+=250;}
+      pen+=Math.hypot(b[0]-a[0],b[1]-a[1]);                                     // y lo más cerca posible
+      if(pen<mp){mp=pen;mejor=r;}}
+    if(!mejor)mejor={x:Math.max(M,Math.min(W-M-o.w,o.ax+14)),y:Math.max(M,Math.min(H-M-o.h,o.ay-o.h/2)),w:o.w,h:o.h};
+    o.r=mejor;puestas.push(mejor);lineas.push([ini(mejor,o),[o.ax,o.ay]]);});
+  var ln='';os.forEach(function(o){var r=o.r,c=o.e.style.getPropertyValue('--c'),p0=ini(r,o),x1=p0[0],y1=p0[1],dx=o.ax-x1,dy=o.ay-y1,d=Math.hypot(dx,dy)||1,x2=o.ax-dx/d*9,y2=o.ay-dy/d*9;
     o.e.style.left=r.x+'px';o.e.style.top=r.y+'px';o.e.style.visibility='visible';
     var p=f.querySelector('.scd[data-i="'+o.e.dataset.i+'"]');if(p){p.style.left=o.ax+'px';p.style.top=o.ay+'px';p.style.visibility='visible';}
     if(d>12){var hx=dx/d,hy=dy/d;
-      ln+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".85"/><line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="2" stroke-linecap="round"/>'+
-        '<path d="M'+x2+' '+y2+'L'+(x2-hx*7-hy*4)+' '+(y2-hy*7+hx*4)+'L'+(x2-hx*7+hy*4)+' '+(y2-hy*7-hx*4)+'Z" fill="'+c+'" stroke="#fff" stroke-width="1"/>';}});
+      ln+='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="rgba(0,0,0,.35)" stroke-width="3.5" stroke-linecap="round"/><line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'+
+        '<path d="M'+x2+' '+y2+'L'+(x2-hx*7-hy*4)+' '+(y2-hy*7+hx*4)+'L'+(x2-hx*7+hy*4)+' '+(y2-hy*7-hx*4)+'Z" fill="#fff" stroke="rgba(0,0,0,.35)" stroke-width="1"/>';}});
   var svg=f.querySelector('.scv');if(svg){svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML=ln;}}
 window.addEventListener('resize',function(){if(modal==='scan'&&SC)scLay();});
 function scAnalizar(f,pista){
