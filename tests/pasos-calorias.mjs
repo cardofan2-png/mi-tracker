@@ -60,6 +60,20 @@ await pg.evaluate(() => { const d = new Date(), td = d.getFullYear() + '-' + Str
   const S = JSON.parse(localStorage.getItem('mt-state')); S.hc.granted = []; S.hc.day = { date: td, by: 'ipad', steps: null }; localStorage.setItem('mt-state', JSON.stringify(S)); window.__pasos = null; });
 await pg.reload(); await pg.waitForTimeout(400);
 ok(!(await pg.$('button[data-act="hcpasos"]')) && /4\.466|4,466/.test(await pg.evaluate(() => document.body.innerText)), 'la cuenta (otro equipo) borró los pasos o pidió permiso en este teléfono');
+// 2f) «Desconectar» en el iPad (S.hc.on=false por la cuenta) no apaga la lectura en este teléfono
+await pg.evaluate(() => { const S = JSON.parse(localStorage.getItem('mt-state')); S.hc = { on: false }; localStorage.setItem('mt-state', JSON.stringify(S)); });
+await pg.reload(); await pg.waitForTimeout(400); await pg.evaluate(() => { window.__pasos = 4500; });
+ok(await pg.$('button[data-act="hcsync"]'), 'el «Desconectar» de otro equipo desconectó este teléfono');
+ok(/4\.500|4,500/.test(await sync()), 'tras el «Desconectar» de otro equipo no se leyeron los pasos aquí');
+// 2g) Si quitan el permiso de pasos, no se queda el valor viejo: aparece «Permitir pasos»
+await pg.evaluate(() => { window.__perm = ['calories']; window.__pasos = null; });
+await sync();
+ok(await pg.$('button[data-act="hcpasos"]'), 'sin permiso de pasos se siguió mostrando el valor viejo en vez de «Permitir pasos»');
+// 2h) Si no se puede abrir Health Connect, el botón avisa
+await pg.evaluate(() => { window.__permPide = ['calories']; window.Capacitor.registerPlugin('MokiWidgets').permisosHC = () => Promise.reject(new Error('x')); });
+await pg.$eval('button[data-act="hcpasos"]', e => e.click()); await pg.waitForTimeout(600);
+ok(/No pude abrir Health Connect/.test(await pg.evaluate(() => document.body.innerText)), 'si Health Connect no abre, «Permitir pasos» no avisa nada');
+await pg.evaluate(() => { window.__permPide = null; window.__perm = ['steps', 'calories']; location.reload(); }); await pg.waitForTimeout(1500);
 await pg.evaluate(() => { window.__perm = ['steps', 'calories']; window.__pasos = 4706; });
 
 // 3) ↻ trae los pasos (agregados de Health Connect)
