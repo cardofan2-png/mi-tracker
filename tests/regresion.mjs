@@ -15,6 +15,8 @@ const marcas = [
   ['iPhone: contenido bajo la barra de estado', app, 'padding-top:env(safe-area-inset-top)'],
   ['Pasos: Health Connect colgado no bloquea la sincronización', app, 'setTimeout(r,20000,null)'],
   ['Pasos: la tarjeta dice por qué no hay pasos', app, "T('Permitir pasos')"],
+  ['Pasos: permisos y últimos pasos de Health Connect son de cada equipo', app, "localStorage.setItem('mt-hcg'"],
+  ['Pasos: consulta hasta medianoche (Samsung Health)', app, "endDate:iso(d1),bucket:'day'"],
   ['iPhone/iPad: permiso de Apple Salud por equipo, solo al tocar', app, "T('Conectar Apple Salud aquí')"],
   ['Pasos de otro equipo no bajan (iPad recibe tarde por iCloud)', app, 'prev!=null&&(st==null||(otro&&prev>st))'],
   ['Pasos: respaldo con registros de Samsung Health', app, "com.sec.android.app.shealth"],

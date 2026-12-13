@@ -76,6 +76,18 @@ public class Widgets {
             getActivity().runOnUiThread(() -> { MainActivity.barras(getActivity(), oscuro, fondo); call.resolve(); });
         }
 
+        /** Abre los permisos de MokiFit dentro de Health Connect (Android 14+). Antes de 14 no existe: la web cae a la pantalla general. */
+        @PluginMethod public void permisosHC(PluginCall call) {
+            if (android.os.Build.VERSION.SDK_INT < 34) { call.reject("antes de Android 14"); return; }
+            try {
+                Intent i = new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS");
+                i.putExtra(Intent.EXTRA_PACKAGE_NAME, getContext().getPackageName());
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+            } catch (Exception e) { call.reject(e.getMessage()); }
+        }
+
         void avisarAgua() { notifyListeners("agua", new JSObject()); }
     }
 

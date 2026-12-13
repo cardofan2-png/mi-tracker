@@ -12,13 +12,13 @@ const STUB = () => {
   window.__pasos = null; window.__raw = []; window.__perm = ['steps', 'calories'];
   const r = (v, ms) => new Promise(res => setTimeout(() => res(v), ms || 300)); // Health responde tarde, como en el teléfono
   const Health = {
-    isAvailable: () => r({ available: true }, 1), requestAuthorization: () => r({ readAuthorized: ['steps', 'calories'] }, 1),
+    isAvailable: () => r({ available: true }, 1), requestAuthorization: () => { window.__pideA = (window.__pideA || 0) + 1; return r({ readAuthorized: window.__permPide || ['steps', 'calories'] }, 1); },
     checkAuthorization: () => r({ readAuthorized: window.__perm }, 1),
     readSamples: o => r({ samples: o.dataType === 'steps' ? window.__raw : [] }), queryWorkouts: () => r({ workouts: [] }),
-    queryAggregated: o => r({ samples: o.dataType === 'steps' ? (window.__pasos == null ? [] : [{ value: window.__pasos }]) : o.dataType === 'calories' ? [{ value: 250 }, { value: 250 }] : [] }),
+    queryAggregated: o => (o.dataType === 'steps' && (window.__fin = o.endDate), r({ samples: o.dataType === 'steps' ? (window.__pasos == null ? [] : [{ value: window.__pasos }]) : o.dataType === 'calories' ? [{ value: 250 }, { value: 250 }] : [] })),
   };
   const lis = () => Promise.resolve({ remove() {} });
-  const plugins = { Health, App: { addListener: lis, getLaunchUrl: () => Promise.resolve({ url: '' }) }, MokiWidgets: { addListener: lis, update: () => Promise.resolve(), takeWater: () => Promise.resolve({ items: '[]' }) } };
+  const plugins = { Health, App: { addListener: lis, getLaunchUrl: () => Promise.resolve({ url: '' }) }, MokiWidgets: { addListener: lis, update: () => Promise.resolve(), takeWater: () => Promise.resolve({ items: '[]' }), permisosHC: () => { window.__abre = (window.__abre || 0) + 1; return Promise.resolve(); } } };
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', registerPlugin: n => plugins[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
   Object.defineProperty(navigator, 'webdriver', { get: () => true }); // sin video de inicio
 };
@@ -44,7 +44,22 @@ ok(/Sin pasos hoy/.test(await pg.evaluate(() => document.body.innerText)), 'sin 
 
 // 2) Le quitaron el permiso de pasos en Health Connect: botón para darlo
 await pg.evaluate(() => { window.__perm = ['calories']; });
-ok(/Permitir pasos/.test(await sync()) && await pg.$('button[data-act="hcset"]'), 'sin permiso de pasos no aparece «Permitir pasos»');
+ok(/Permitir pasos/.test(await sync()) && await pg.$('button[data-act="hcpasos"]'), 'sin permiso de pasos no aparece «Permitir pasos»');
+// 2b) «Permitir pasos»: primero la ventana de Android; si la sigue negando, abre los permisos de MokiFit en Health Connect
+await pg.evaluate(() => { window.__permPide = ['calories']; });
+await pg.$eval('button[data-act="hcpasos"]', e => e.click()); await pg.waitForTimeout(600);
+ok(await pg.evaluate(() => window.__pideA) >= 1 && await pg.evaluate(() => window.__abre) === 1, '«Permitir pasos» no pidió el permiso ni abrió los permisos de MokiFit');
+// 2c) Con permiso, el botón trae los pasos sin más pasos
+await pg.evaluate(() => { window.__permPide = null; window.__perm = ['steps', 'calories']; window.__pasos = 4466; });
+await pg.$eval('button[data-act="hcpasos"]', e => e.click()); await pg.waitForTimeout(1200);
+ok(/4\.466|4,466/.test(await pg.evaluate(() => document.body.innerText)), 'tras dar el permiso no llegaron los pasos');
+// 2d) Los pasos se piden hasta medianoche (Samsung Health guarda el día en un registro 00:00–23:59)
+ok(await pg.evaluate(() => { const f = new Date(window.__fin); return f.getHours() === 0 && f > new Date(); }), 'los pasos se consultan solo hasta «ahora» y Samsung Health queda por fuera');
+// 2e) Lo que sube otro equipo (iPad: sin permiso de pasos y sin pasos) no tapa los de este teléfono
+await pg.evaluate(() => { const d = new Date(), td = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const S = JSON.parse(localStorage.getItem('mt-state')); S.hc.granted = []; S.hc.day = { date: td, by: 'ipad', steps: null }; localStorage.setItem('mt-state', JSON.stringify(S)); window.__pasos = null; });
+await pg.reload(); await pg.waitForTimeout(400);
+ok(!(await pg.$('button[data-act="hcpasos"]')) && /4\.466|4,466/.test(await pg.evaluate(() => document.body.innerText)), 'la cuenta (otro equipo) borró los pasos o pidió permiso en este teléfono');
 await pg.evaluate(() => { window.__perm = ['steps', 'calories']; window.__pasos = 4706; });
 
 // 3) ↻ trae los pasos (agregados de Health Connect)
