@@ -3394,7 +3394,7 @@ var INTRO_POSTER='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxI
 // ?v= cambia en cada versión: Safari/Chrome no reutilizan un video viejo guardado en caché al cambiar bienvenida.mp4
 var INTRO_VID='bienvenida.mp4?v=__VERSION__';
 function intro(){
-  // Solo el video que subió Ricardo (bienvenida.mp4), completo y sin nada encima. Sin animación de respaldo:
+  // Solo el video de bienvenida (bienvenida.mp4), completo y sin nada encima. Sin animación de respaldo:
   // ni "reducir movimiento" ni un error cambian el video por otra cosa; si no se puede reproducir, la intro se cierra.
   if(navigator.webdriver||document.getElementById('intro'))return;
   var d=document.createElement('div');d.id='intro';d.setAttribute('role','dialog');d.setAttribute('aria-label','MokiFit');

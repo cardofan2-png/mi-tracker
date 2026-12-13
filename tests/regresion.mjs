@@ -76,7 +76,7 @@ const marcas = [
   ['Video de bienvenida de Moki', app, 'function intro()'],
   ['Video de inicio siempre al abrir la app', app, 'intro(); // video de inicio: SIEMPRE al abrir la app'],
   ['Video al rehacer el plan', app, "S.onb=false;render();intro();"],
-  ['Intro = solo el video subido, sin textos ni animación de respaldo', app, 'Solo el video que subió Ricardo (bienvenida.mp4)'],
+  ['Intro = solo el video subido, sin textos ni animación de respaldo', app, 'Solo el video de bienvenida (bienvenida.mp4)'],
   ['Video cargado en memoria (blob) para reproducir en cualquier celular', app, "fetch(INTRO_VID,{cache:'no-cache'})"],
   ['Video sin caché vieja (cambia con cada versión)', app, "var INTRO_VID='bienvenida.mp4?v=__VERSION__'"],
   ['Play: solo permisos de salud usados', man, 'android.permission.health.READ_BLOOD_GLUCOSE" tools:node="remove"'],
