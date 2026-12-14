@@ -11,7 +11,7 @@ import { RESTAURANTES } from './restaurantes.js';
 //            PRUEBA_USD en toda la prueba gratis de la tienda, PREMIUM_UID_USD al mes (PREMIUM_UIDS).
 //   VENTA="1": la IA (chat, fotos y planes) es solo Premium; Premium = PREMIUM_UIDS o entitlement activo en RevenueCat.
 //            Probadita: si la prueba de la tienda terminó sin pago, PROBA_DIAS días más con PROBA_CHAT chats y
-//            PROBA_FOTOS fotos por semana (sin planes). Después, la IA queda cerrada hasta pagar.
+//            PROBA_FOTOS fotos por semana (sin planes; 2 semanas contadas desde el fin de la prueba). Después, la IA queda cerrada hasta pagar.
 const PROJECT = 'mi-tracker-a6d2e';
 const JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 // CORS abierto ('*', sin cookies): sirve igual al WebView de iPhone (origen capacitor://localhost; ionic://localhost en apps viejas),
@@ -98,13 +98,16 @@ async function estadoPago(env, uid, ask) {
     if (!r.ok) throw r.status;
     const s = (await r.json()).subscriber || {}, e = (s.entitlements || {})[env.RC_ENTITLEMENT || 'premium'];
     const futura = d => d != null && Date.parse(d) > Date.now();
-    const valor = !!e && (e.expires_date == null || futura(e.expires_date) || futura(e.grace_period_expires_date));
-    const pid = (e && e.product_identifier) || '', prueba = ((s.subscriptions || {})[pid] || {}).period_type === 'trial';
+    const pid = (e && e.product_identifier) || '', base = (e && e.product_plan_identifier) || '', subs = s.subscriptions || {};
+    // Google Play: la suscripción puede venir como «producto:plan-base»
+    const sub = subs[pid] || subs[pid + ':' + base] || subs[Object.keys(subs).find(k => k.startsWith(pid + ':')) || ''] || {};
+    const prueba = sub.period_type === 'trial', reembolso = !!sub.refunded_at; // reembolso: sin acceso ni probadita
+    const valor = !!e && !reembolso && (e.expires_date == null || futura(e.expires_date) || futura(e.grace_period_expires_date));
     // ponytail: el plan anual se reconoce por el id del producto (p. ej. mokifit_anual); si se crean otros ids, que lo digan
-    const plan = !valor ? '' : prueba ? 'prueba' : /anual|annual|year|p1y/i.test(pid) ? 'anual' : 'mensual';
+    const plan = !valor ? '' : prueba ? 'prueba' : /(^|[:_\-])(anual|annual|yearly|year|p1y)\b/i.test(pid + ':' + base) ? 'anual' : 'mensual';
     // Probadita: la prueba de la tienda venció sin pago → PROBA_DIAS días más con cupo semanal pequeño
     const fin = e && e.expires_date ? Date.parse(e.expires_date) : 0;
-    const o = { valor: valor ? 1 : 0, plan, proba: !valor && prueba && fin ? fin + (+env.PROBA_DIAS || 14) * 864e5 : 0 };
+    const o = { valor: valor ? 1 : 0, plan, proba: !valor && prueba && !reembolso && fin ? fin + (+env.PROBA_DIAS || 14) * 864e5 : 0 };
     await ask({ op: 'premGuardar', uid, ...o });
     return de(o);
   } catch (err) {
@@ -165,13 +168,14 @@ export class Cupos {
     if (q.op === 'reservar') { // cuenta la consulta antes de llamar a Anthropic, para que no se pase por consultas simultáneas
       if (usados() >= q.max) return Response.json({ ok: false, motivo: 'LIMIT', usados: usados() });
       if (q.tope != null && gastado() >= q.tope) return Response.json({ ok: false, motivo: 'BUDGET', usados: usados() });
-      if (q.claveU && gastado(q.claveU) >= q.topeU) return Response.json({ ok: false, motivo: 'TOPE_U', usados: usados() }); // tope de gasto propio del usuario
+      if (q.claveU && gastado(q.claveU) + (+q.est || 0) > q.topeU) return Response.json({ ok: false, motivo: 'TOPE_U', usados: usados() }); // tope de gasto propio del usuario
+      if (q.claveU) sumar(q.claveU, +q.est || 0); // se aparta el costo máximo estimado ya: consultas simultáneas no pasan del tope
       this.sql.exec('INSERT INTO uso (uid, dia, n) VALUES (?, ?, 1) ON CONFLICT (uid, dia) DO UPDATE SET n = n + 1', q.uid, dia);
       return Response.json({ ok: true, usados: usados() });
     }
     if (q.op === 'cobrar') { // gasto real según los tokens que reportó Anthropic: a la bolsa del grupo y, si hay, a la del usuario
       sumar(bolsa, q.usd);
-      if (q.claveU) sumar(q.claveU, q.usd);
+      if (q.claveU) sumar(q.claveU, q.usd - (+q.est || 0)); // se ajusta lo apartado al costo real
       return Response.json({ ok: true });
     }
     if (q.op === 'reportar') { // ponytail: se guardan los últimos 2.000; se revisan en el panel de Cloudflare (Durable Objects › Cupos › datos)
@@ -182,10 +186,13 @@ export class Cupos {
     if (q.op === 'borrar') { // el usuario eliminó su cuenta: se borran sus contadores de uso y sus reportes
       this.sql.exec('DELETE FROM uso WHERE uid = ? AND dia < ?', q.uid, q.dia); // el uso de hoy se conserva: borrar la cuenta no reinicia el cupo
       this.sql.exec('DELETE FROM reporte WHERE uid = ?', q.uid);
+      this.sql.exec("DELETE FROM gasto WHERE mes LIKE '%:u:' || ?", q.uid); // gasto propio y estado de pago: datos ligados al uid
+      this.sql.exec('DELETE FROM premium2 WHERE uid = ?', q.uid);
       return Response.json({ ok: true });
     }
     if (q.op === 'devolver') { // Anthropic falló: no se descuenta la consulta
       this.sql.exec('UPDATE uso SET n = MAX(n - 1, 0) WHERE uid = ? AND dia = ?', q.uid, dia);
+      if (q.claveU) sumar(q.claveU, -(+q.est || 0));
       return Response.json({ ok: true });
     }
     return Response.json({ error: 'op' }, { status: 400 });
@@ -194,8 +201,6 @@ export class Cupos {
 
 // Día en hora de Colombia (UTC-5, sin horario de verano): el cupo se renueva a medianoche local.
 const hoy = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
-// Semana (lunes a domingo, hora de Colombia) para el cupo de la probadita: 'sAAAA-MM-DD' del lunes
-const semana = () => { const d = new Date(Date.now() - 5 * 3600e3); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return 's' + d.toISOString().slice(0, 10); };
 
 export default {
   async fetch(req, env, ctx) {
@@ -226,17 +231,20 @@ async function atender(req, env, ctx) {
     const proba = venta && !premium && !anon && pago.proba > Date.now(); // probadita tras la prueba de la tienda
     // Anónimos (sesión sin correo): cupo menor y bolsa mensual propia, para que un abuso no deje sin IA a los registrados
     const max = +(premium ? env.PREMIUM_DAILY || 80 : proba ? env.PROBA_CHAT || 3 : anon ? env.ANON_DAILY || 5 : env.FREE_DAILY || 10);
-    const tope = +(premium ? env.PREMIUM_BUDGET_USD || 10 : anon ? env.ANON_BUDGET_USD || 2 : env.FREE_BUDGET_USD || 5);
-    bolsa = premium ? ':prem' : anon ? ':anon' : undefined;
+    const tope = +(premium ? env.PREMIUM_BUDGET_USD || 10 : proba ? env.PROBA_BUDGET_USD || 30 : anon ? env.ANON_BUDGET_USD || 2 : env.FREE_BUDGET_USD || 5);
+    bolsa = premium ? ':prem' : proba ? ':proba' : anon ? ':anon' : undefined;
     if (premium) anon = false;
     // Tope de gasto propio de cada Premium (el de PREMIUM_BUDGET_USD es el techo de todos juntos)
     const topeU = premium ? +({ prueba: env.PRUEBA_USD || 1.5, anual: env.PREMIUM_ANUAL_USD || 2, mensual: env.PREMIUM_MES_USD || 3, uid: env.PREMIUM_UID_USD || 10 }[pago.plan] || env.PREMIUM_MES_USD || 3) : null;
     const claveU = premium ? (pago.plan === 'prueba' ? 'prueba' : hoy().slice(0, 7)) + ':u:' + uid : undefined;
+    // Costo máximo estimado que se aparta al reservar (foto: Sonnet 5.5 con 4.000 de salida; chat: Haiku 5.5)
     // Por IP (solo anónimos): frena el script que crea UIDs sin fin. Generoso por el CGNAT de los operadores móviles.
     const ip = (req.headers.get('cf-connecting-ip') || '?').split(':').slice(0, 4).join(':'); // IPv6: por /64
     const porIp = op => ask({ op, uid: 'ip:' + ip, max: +(env.ANON_IP_DAILY || 40), tope: null });
     const fmax = +(proba ? env.PROBA_FOTOS || 1 : anon ? env.ANON_PHOTOS || 1 : env.FREE_PHOTOS || 2);
-    const diaC = proba ? semana() + ':pc' : hoy(), diaF = proba ? semana() + ':pf' : hoy() + ':foto'; // las fotos gratis llevan su propio contador
+    // Semana de la probadita: bloques de 7 días contados hacia atrás desde su fin (14 días = exactamente 2 semanas)
+    const sem = proba ? 'p' + pago.proba + ':' + Math.floor((pago.proba - Date.now()) / (7 * 864e5)) : '';
+    const diaC = proba ? sem + ':pc' : hoy(), diaF = proba ? sem + ':pf' : hoy() + ':foto'; // las fotos gratis llevan su propio contador
     const cupo = (usados, fu) => premium ? { premium, usados, max } : { premium, usados, max, fotos: { usados: fu, max: fmax },
       ...(proba ? { periodo: 'semana', hasta: new Date(pago.proba - 5 * 3600e3).toISOString().slice(0, 10) } : {}) };
 
@@ -277,7 +285,8 @@ async function atender(req, env, ctx) {
     const cu = n => fg ? cupo(null, n) : cupo(n, null);
 
     if (anon && !premium && !(await porIp('reservar')).ok) return out(429, { error: { message: 'LIMIT' }, cupo: cu(null) });
-    const r0 = await ask(fg ? { op: 'reservar', max: fmax, tope, dia: diaF } : { op: 'reservar', max, tope, dia: diaC, claveU, topeU });
+    const est = claveU ? +(foto ? env.EST_FOTO || 0.05 : env.EST_CHAT || 0.003) : 0;
+    const r0 = await ask(fg ? { op: 'reservar', max: fmax, tope, dia: diaF } : { op: 'reservar', max, tope, dia: diaC, claveU, topeU, est });
     if (!r0.ok && anon) await porIp('devolver');
     if (!r0.ok) return out(r0.motivo === 'BUDGET' ? 503 : 429, { error: { message: r0.motivo === 'TOPE_U' ? 'LIMIT_MES' : r0.motivo === 'LIMIT' && fg ? 'LIMIT_FOTO' : r0.motivo }, cupo: cu(r0.usados) });
 
@@ -294,7 +303,7 @@ async function atender(req, env, ctx) {
         });
       } catch { up = { ok: false, status: 502, text: async () => 'UPSTREAM' }; }
       if (!up.ok) {
-        if (anon) await porIp('devolver'); await ask(fg ? { op: 'devolver', dia: diaF } : { op: 'devolver', dia: diaC });
+        if (anon) await porIp('devolver'); await ask(fg ? { op: 'devolver', dia: diaF } : { op: 'devolver', dia: diaC, claveU, est });
         console.log('UPSTREAM foto', up.status, String(await up.text()).slice(0, 300));
         return out(up.status === 429 || up.status === 529 ? 503 : 502, { error: { message: 'UPSTREAM' }, cupo: cu(r0.usados) });
       }
@@ -327,7 +336,7 @@ async function atender(req, env, ctx) {
           }
           if (txt) await w.write(enc.encode(linea(txt)));
         } catch { try { await w.write(enc.encode('\n{"error":"corte"}\n')); } catch {} }
-        finally { await ask({ op: 'cobrar', claveU, usd: ui * pin / 1e6 + uo * pout / 1e6 }); try { await w.close(); } catch {} }
+        finally { await ask({ op: 'cobrar', claveU, est, usd: ui * pin / 1e6 + uo * pout / 1e6 }); try { await w.close(); } catch {} }
       })();
       if (ctx && ctx.waitUntil) ctx.waitUntil(job);
       return new Response(readable, { status: 200, headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-cupo': JSON.stringify(cu(r0.usados)), 'access-control-expose-headers': 'x-cupo', ...cors } });
@@ -344,12 +353,12 @@ async function atender(req, env, ctx) {
       j = await r.json();
     } catch { r = { ok: false, status: 502 }; j = { error: { message: 'UPSTREAM' } }; }
 
-    if (!r.ok) { if (anon) await porIp('devolver'); await ask(fg ? { op: 'devolver', dia: diaF } : { op: 'devolver', dia: diaC }); console.log('UPSTREAM', r.status, JSON.stringify(j).slice(0, 300)); return out(r.status === 429 || r.status === 529 ? 503 : 502, { error: { message: 'UPSTREAM' }, cupo: cu(Math.max(r0.usados - 1, 0)) }); }
+    if (!r.ok) { if (anon) await porIp('devolver'); await ask(fg ? { op: 'devolver', dia: diaF } : { op: 'devolver', dia: diaC, claveU, est }); console.log('UPSTREAM', r.status, JSON.stringify(j).slice(0, 300)); return out(r.status === 429 || r.status === 529 ? 503 : 502, { error: { message: 'UPSTREAM' }, cupo: cu(Math.max(r0.usados - 1, 0)) }); }
     const u = j.usage || {};
     const usd = ((u.input_tokens || 0) + (u.cache_creation_input_tokens || 0)) * (+env.PRICE_IN || 0.1) / 1e6
       + (u.cache_read_input_tokens || 0) * (+env.PRICE_IN || 0.1) / 1e7
       + (u.output_tokens || 0) * (+env.PRICE_OUT || 0.5) / 1e6;
-    await ask({ op: 'cobrar', claveU, usd }); // cada grupo (gratis, anónimos, premium) cobra a su propia bolsa mensual
+    await ask({ op: 'cobrar', claveU, est, usd }); // cada grupo (gratis, anónimos, premium) cobra a su propia bolsa mensual
     return out(200, { ...j, cupo: cu(r0.usados) });
   }
 }

@@ -261,3 +261,29 @@ ok(!cWh.headers.get('access-control-allow-origin'), 'el webhook de RevenueCat si
   ok((await gv(await tok('t-proba', 'password'), { ...envV, PROBA_DIAS: '0' })).cupo.periodo === 'semana', 'la caché de 10 min conserva la probadita');
   ok((await pv(await tok('t-proba-v0', 'password'), { ...envV, VENTA: '0' })).status === 200, 'VENTA=0: cupos gratis de hoy sin cambios');
 }
+// --- Auditoría 14-dic: consultas simultáneas, Google Play (producto:plan-base), borrar cuenta ---
+{
+  const dia = 864e5, iso = ms => new Date(ms).toISOString();
+  rcSubs['t-par'] = { premium: { expires_date: iso(Date.now() + 9 * dia), product_identifier: 'mokifit_mensual' } }; rcSubsX['t-par'] = { mokifit_mensual: { period_type: 'normal' } };
+  const TPa = await tok('t-par', 'password'), e2 = { ...envV, PREMIUM_MES_USD: '0.15', EST_CHAT: '0.1' };
+  const par = await Promise.all(Array.from({ length: 10 }, () => pv(TPa, e2)));
+  ok(par.filter(r => r.status === 200).length === 1, 'consultas simultáneas no pasan el tope propio (aparta el costo estimado): ' + par.map(r => r.status).join());
+  rcSubs['t-gp'] = { premium: { expires_date: iso(Date.now() + 9 * dia), product_identifier: 'mokifit_premium', product_plan_identifier: 'anual' } };
+  rcSubsX['t-gp'] = { 'mokifit_premium:anual': { period_type: 'trial' } };
+  ok((await pv(await tok('t-gp', 'password'), { ...envV, PRUEBA_USD: '0.05', PREMIUM_ANUAL_USD: '5', PREMIUM_MES_USD: '5' })).status === 200
+     && (await (await pv(await tok('t-gp', 'password'), { ...envV, PRUEBA_USD: '0.05', PREMIUM_ANUAL_USD: '5', PREMIUM_MES_USD: '5' })).json()).error.message === 'LIMIT_MES', 'Google Play «producto:plan-base»: reconoce la prueba');
+  rcSubs['t-gp2'] = { premium: { expires_date: iso(Date.now() + 90 * dia), product_identifier: 'mokifit_premium', product_plan_identifier: 'anual' } };
+  rcSubsX['t-gp2'] = { 'mokifit_premium:anual': { period_type: 'normal' } };
+  const G2 = await tok('t-gp2', 'password'), e3 = { ...envV, PREMIUM_ANUAL_USD: '0.05', PREMIUM_MES_USD: '5' };
+  ok([await pv(G2, e3), await pv(G2, e3)].map(r => r.status).join() === '200,429', 'Google Play: el plan base «anual» usa el tope anual');
+  await W.default.fetch(new Request('https://w/', { method: 'DELETE', headers: { authorization: 'Bearer ' + G2 } }), e3);
+  ok(db.prepare("SELECT COUNT(*) n FROM gasto WHERE mes LIKE '%:u:t-gp2'").get().n === 0 && db.prepare("SELECT COUNT(*) n FROM premium2 WHERE uid = 't-gp2'").get().n === 0, 'borrar la cuenta elimina su gasto propio y su estado de pago');
+}
+{
+  const dia = 864e5, iso = ms => new Date(ms).toISOString();
+  rcSubs['t-semi'] = { premium: { expires_date: iso(Date.now() + 90 * dia), product_identifier: 'mokifit_semianual' } }; rcSubsX['t-semi'] = { mokifit_semianual: { period_type: 'normal' } };
+  const S1 = await tok('t-semi', 'password'), e4 = { ...envV, PREMIUM_ANUAL_USD: '5', PREMIUM_MES_USD: '0.05' };
+  ok([await pv(S1, e4), await pv(S1, e4)].map(r => r.status).join() === '200,429', '«semianual» no se confunde con el plan anual');
+  rcSubs['t-reemb'] = { premium: { expires_date: iso(Date.now() + 20 * dia), product_identifier: 'mokifit_mensual' } }; rcSubsX['t-reemb'] = { mokifit_mensual: { period_type: 'trial', refunded_at: iso(Date.now() - dia) } };
+  ok((await pv(await tok('t-reemb', 'password'), envV)).status === 402, 'reembolso: sin Premium ni probadita → 402');
+}

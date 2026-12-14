@@ -746,14 +746,14 @@ var AIQ=null; // cupo de IA que informa el servidor: {premium, usados, max, ok}
 // ponytail: Premium oculto hasta conectar el cobro real (compras dentro de la app de Apple / Google Play Billing).
 // Un botón de compra que no cobra hizo que Apple rechazara la 1.52 (pautas 2.1 y 3.1.1). Al conectarlo: VENTA=true.
 var VENTA=false;
-var PWMSG=VENTA?{limitf:'Usaste tus {0} fotos gratis de hoy. Se renuevan a medianoche; mientras, escribe qué comiste y lo calculo gratis, o desbloquea Premium.',limit:'Usaste tus {0} consultas gratis de hoy. Se renuevan a medianoche, o desbloquea Premium.',budget:'La IA gratuita llegó a su límite este mes. Con Premium sigue disponible.',premium:'Esta función es parte de Premium.',limitS:'Usaste tus {0} consultas gratis de esta semana. Desbloquea Premium para seguir.',limitfS:'Usaste tu foto gratis de esta semana. Escribe qué comiste para registrarlo, o desbloquea Premium.',mes:'Llegaste al uso máximo de IA de este mes. Se renueva el próximo mes.'}
- :{limitf:'Usaste tus {0} fotos gratis de hoy. Se renuevan a medianoche; mientras, escribe qué comiste y lo calculo gratis.',limit:'Usaste tus {0} consultas gratis de hoy. Se renuevan a medianoche.',budget:'La IA gratuita llegó a su límite este mes. Vuelve a estar disponible el próximo mes.',premium:'Esta función estará disponible muy pronto.',limitS:'Usaste tus {0} consultas gratis de esta semana. Desbloquea Premium para seguir.',limitfS:'Usaste tu foto gratis de esta semana. Escribe qué comiste para registrarlo, o desbloquea Premium.',mes:'Llegaste al uso máximo de IA de este mes. Se renueva el próximo mes.'};
+var PWMSG=VENTA?{limitf:'Usaste tus {0} fotos gratis de hoy. Se renuevan a medianoche; mientras, escribe qué comiste y lo calculo gratis, o desbloquea Premium.',limit:'Usaste tus {0} consultas gratis de hoy. Se renuevan a medianoche, o desbloquea Premium.',budget:'La IA gratuita llegó a su límite este mes. Con Premium sigue disponible.',premium:'Esta función es parte de Premium.',limitS:'Usaste tus {0} consultas gratis de esta semana. Desbloquea Premium para seguir.',limitfS:'Usaste tu foto gratis de esta semana. Escribe qué comiste para registrarlo, o desbloquea Premium.',mes:'Llegaste al uso máximo de IA de tu plan por ahora. Se renueva en tu próximo periodo.'}
+ :{limitf:'Usaste tus {0} fotos gratis de hoy. Se renuevan a medianoche; mientras, escribe qué comiste y lo calculo gratis.',limit:'Usaste tus {0} consultas gratis de hoy. Se renuevan a medianoche.',budget:'La IA gratuita llegó a su límite este mes. Vuelve a estar disponible el próximo mes.',premium:'Esta función estará disponible muy pronto.',limitS:'Usaste tus {0} consultas gratis de esta semana.',limitfS:'Usaste tu foto gratis de esta semana. Escribe qué comiste para registrarlo.',mes:'Llegaste al uso máximo de IA de tu plan por ahora. Se renueva en tu próximo periodo.'};
 var pwWhy='';
-function pwText(c){var w=AIQ&&AIQ.sem;return c==='limit'?Tf(w?PWMSG.limitS:PWMSG.limit,[AIQ&&AIQ.max||8]):c==='limitf'?Tf(w?PWMSG.limitfS:PWMSG.limitf,[AIQ&&AIQ.fotos&&AIQ.fotos.max||2]):T(PWMSG[c]);}
+function pwText(c){var w=AIQ&&AIQ.sem;if(c==='limit'&&AIQ&&AIQ.premium)return T('Llegaste al máximo de IA de hoy. Vuelve mañana.');return c==='limit'?Tf(w?PWMSG.limitS:PWMSG.limit,[AIQ&&AIQ.max||8]):c==='limitf'?Tf(w?PWMSG.limitfS:PWMSG.limitf,[AIQ&&AIQ.fotos&&AIQ.fotos.max||2]):T(PWMSG[c]);}
 // Fecha corta en el idioma de la app (fin de la probadita)
-function fDia(d){try{return new Date(d+'T12:00:00').toLocaleDateString(S.lang==='en'?'en-US':S.lang==='pt'?'pt-BR':'es-CO',{day:'numeric',month:'long'});}catch(e){return d;}}
+function fDia(d){if(!/^\d{4}-\d{2}-\d{2}$/.test(d||''))return '';try{return new Date(d+'T12:00:00').toLocaleDateString(S.lang==='en'?'en-US':S.lang==='pt'?'pt-BR':'es-CO',{day:'numeric',month:'long'});}catch(e){return d;}}
 function paywall(why){pwWhy=why||'';modal='premium';if(VENTA)payOpen();render();}
-function isPW(e){return !!e&&(e.code==='limit'||e.code==='limitf'||e.code==='premium'||e.code==='budget');}
+function isPW(e){return !!e&&(e.code==='limit'||e.code==='limitf'||e.code==='premium'||e.code==='budget'||e.code==='mes');}
 // Palabras que en otro país significan drogas o algo vulgar: la app las cambia aunque la IA las use
 var MALAS=[[/\s*\((?:huevos\s+)?pericos?\)/gi,''],[/huevos?\s+(?:a\s+la\s+)?pericos?/gi,'huevos revueltos con tomate y cebolla'],[/\bpericos?\b/gi,'huevos revueltos con tomate y cebolla'],[/pico\s+de\s+gallo/gi,'salsa fresca de tomate, cebolla y cilantro']];
 function limpio(t){MALAS.forEach(function(m){t=t.replace(m[0],function(x){var r=m[1],k=x.search(/\S/);return k>=0&&/[A-ZÁÉÍÓÚÑ]/.test(x[k])?r.charAt(0).toUpperCase()+r.slice(1):r;});});return t.replace(/huevos revueltos con tomate y cebolla(\s+)huevos revueltos con tomate y cebolla/gi,'Huevos revueltos con tomate y cebolla');}
@@ -783,7 +783,7 @@ function aiCall(msgs,max,kind,sys){
 function aiStatus(){
   if(!MS_AI||!(AU||AN))return;
   aiTok().then(function(t){return fetch(MS_AI,{headers:{authorization:'Bearer '+t},cache:'no-store'});}).then(function(r){return r.json();})
-   .then(function(j){if(!j.cupo)return;AIQ=j.cupo;AIQ.ok=j.disponible;if(VENTA&&PAY.act)AIQ.premium=true;if(tab==='ia'&&!busy&&!modal)render();}).catch(function(){});
+   .then(function(j){if(!j.cupo)return;AIQ=j.cupo;AIQ.ok=j.disponible;AIQ.sem=j.cupo.periodo==='semana';AIQ.hasta=j.cupo.hasta||'';if(VENTA&&PAY.act)AIQ.premium=true;if(tab==='ia'&&!busy&&!modal)render();}).catch(function(){});
 }
 var PBTN=VENTA?'<button class="link2 pwl2" type="button" data-m="premium">⭐ Premium</button>':'';
 // ---------- Pagos: suscripción con RevenueCat (compras dentro de la app de Apple y Google Play) ----------
@@ -802,7 +802,7 @@ function payOn(){return !!(VENTA&&rcP()&&payKey());}
 function payUid(){return (AU&&AU.uid)||(AN&&AN.uid)||'';}
 function payInfo(r){var ci=r&&r.customerInfo||r,e=ci&&ci.entitlements&&ci.entitlements.active&&ci.entitlements.active.premium;
   PAY.info=ci||null;PAY.act=!!(e&&e.isActive!==false);PAY.trial=PAY.act&&e.periodType==='TRIAL';
-  if(PAY.act){AIQ=AIQ||{ok:true};AIQ.premium=true;}return PAY.act;}
+  if(PAY.act){AIQ=AIQ||{ok:true};AIQ.premium=true;AIQ.sem=false;AIQ.hasta='';}return PAY.act;}
 function payInit(){if(!payOn())return Promise.resolve(false);if(payP)return payP;var P=rcP(),u=payUid();
   payP=Promise.resolve(P.configure(u?{apiKey:payKey(),appUserID:u}:{apiKey:payKey()})).then(function(){PAY.uid=u;return P.getCustomerInfo();})
    .then(function(r){payInfo(r);payRef();return true;}).catch(function(){payP=null;return false;});
@@ -846,7 +846,9 @@ function payModal(){
      '<span class="ps">'+(dd?Tf('{0} días gratis',[dd])+(k==='a'&&pct?' · ':''):'')+(k==='a'&&pct?Tf('Ahorra {0} % frente al mensual',[pct]):'')+'</span></button>';};
   return h+'<div class="payopts" role="radiogroup" aria-label="'+T('Opciones de suscripción')+'">'+opt('a')+opt('m')+'</div>'+
    '<div class="payl">'+(dias?'<p><b>'+esc(Tf('{0} días gratis, luego {1}/{2}.',[dias,pr,per(PAY.sel)]))+'</b> '+esc(Tf('El primer cobro es el {0}.',[fmtY(addDays(today(),dias))]))+'</p>':'<p><b>'+esc(Tf('Se cobra {0}/{1} al confirmar.',[pr,per(PAY.sel)]))+'</b></p>')+
-   '<p>'+esc(Tf('Se renueva automáticamente; cancela cuando quieras en los ajustes de tu cuenta de {0} al menos 24 h antes de la renovación.',[os==='ios'?'Apple':'Google']))+' '+esc(T(os==='ios'?'Para cancelar en iPhone o iPad: Ajustes › tu nombre › Suscripciones.':'Para cancelar en Android: Play Store › tu perfil › Pagos y suscripciones › Suscripciones.'))+'</p></div>'+
+   '<p>'+esc(Tf('Se renueva automáticamente; cancela cuando quieras en los ajustes de tu cuenta de {0} al menos 24 h antes de la renovación.',[os==='ios'?'Apple':'Google']))+' '+esc(T(os==='ios'?'Para cancelar en iPhone o iPad: Ajustes › tu nombre › Suscripciones.':'Para cancelar en Android: Play Store › tu perfil › Pagos y suscripciones › Suscripciones.'))+'</p>'+
+   '<p>'+esc(T('IA con uso razonable: hasta 28 consultas al día y un límite mensual. Si lo alcanzas, la IA vuelve en tu siguiente periodo; el resto de la app sigue funcionando.'))+'</p>'+
+   (dias?'<p>'+esc(T('Si no te suscribes al terminar la prueba, tienes 14 días más con 3 consultas y 1 foto de IA por semana. El registro manual, el código de barras y los widgets siempre son gratis.'))+'</p>':'')+'</div>'+
    '<div class="mu center" id="pw-msg" role="status" aria-live="polite" style="min-height:20px;margin:4px 0 8px">'+esc(PAY.msg)+'</div>'+
    '<button class="btn" data-act="paybuy"'+(PAY.busy?' disabled aria-busy="true"':'')+'>'+(dias?Tf('Probar gratis {0} días',[dias]):T('Suscribirme'))+'</button>'+
    '<button class="link2" data-act="payrest"'+(PAY.busy?' disabled':'')+'>'+T('Restaurar compras')+'</button>'+links;
@@ -1301,10 +1303,15 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 "Te quedan {0} de {1} consultas gratis esta semana":["{0} of {1} free questions left this week", "Restam {0} de {1} consultas grátis nesta semana"],
 "Te quedan {0} de {1} fotos gratis esta semana":["{0} of {1} free photos left this week", "Restam {0} de {1} fotos grátis nesta semana"],
 "hasta el {0}":["until {0}", "até {0}"],
-"Prueba extendida hasta el {0}: {1} consultas de chat y {2} foto de comida por semana.":["Extended trial until {0}: {1} chat questions and {2} food photo per week.", "Teste estendido até {0}: {1} consultas de chat e {2} foto de comida por semana."],
-"Usaste tus {0} consultas gratis de esta semana. Desbloquea Premium para seguir.":["You used your {0} free questions this week. Unlock Premium to keep going.", "Você usou suas {0} consultas grátis desta semana. Desbloqueie o Premium para continuar."],
+"IA con uso razonable: hasta 28 consultas al día y un límite mensual. Si lo alcanzas, la IA vuelve en tu siguiente periodo; el resto de la app sigue funcionando.":["AI under a fair-use policy: up to 28 requests a day and a monthly limit. If you reach it, AI comes back in your next period; the rest of the app keeps working.", "IA com uso justo: até 28 consultas por dia e um limite mensal. Se você atingir, a IA volta no seu próximo período; o resto do app continua funcionando."],
+"Si no te suscribes al terminar la prueba, tienes 14 días más con 3 consultas y 1 foto de IA por semana. El registro manual, el código de barras y los widgets siempre son gratis.":["If you don't subscribe when the trial ends, you get 14 more days with 3 AI questions and 1 AI photo per week. Manual logging, barcode scanning and widgets are always free.", "Se você não assinar ao fim do teste, tem mais 14 dias com 3 consultas e 1 foto de IA por semana. O registro manual, o código de barras e os widgets são sempre grátis."],
+"Llegaste al máximo de IA de hoy. Vuelve mañana.":["You've reached today's AI limit. Come back tomorrow.", "Você atingiu o limite de IA de hoje. Volte amanhã."],
+"Prueba extendida hasta el {0}: {1} consultas de chat y {2} foto de comida por semana.":["Extended trial until {0}: {1} chat questions and {2} food photo per week.", "Avaliação estendida até {0}: {1} consultas de chat e {2} foto de comida por semana."],
+"Usaste tus {0} consultas gratis de esta semana. Desbloquea Premium para seguir.":["You've used your {0} free questions for this week. Unlock Premium to keep going.", "Você usou suas {0} consultas grátis desta semana. Desbloqueie o Premium para continuar."],
 "Usaste tu foto gratis de esta semana. Escribe qué comiste para registrarlo, o desbloquea Premium.":["You used your free photo this week. Type what you ate to log it, or unlock Premium.", "Você usou sua foto grátis desta semana. Escreva o que comeu para registrar, ou desbloqueie o Premium."],
-"Llegaste al uso máximo de IA de este mes. Se renueva el próximo mes.":["You reached this month's maximum AI use. It renews next month.", "Você atingiu o uso máximo de IA deste mês. Ele renova no próximo mês."],
+"Llegaste al uso máximo de IA de tu plan por ahora. Se renueva en tu próximo periodo.":["You've reached your plan's AI limit for now. It resets in your next period.", "Você atingiu o limite de IA do seu plano por enquanto. Renova no seu próximo período."],
+"Usaste tus {0} consultas gratis de esta semana.":["You've used your {0} free questions for this week.", "Você usou suas {0} consultas grátis desta semana."],
+"Usaste tu foto gratis de esta semana. Escribe qué comiste para registrarlo.":["You've used your free photo for this week. Type what you ate to log it.", "Você usou sua foto grátis desta semana. Escreva o que comeu para registrar."],
 "Premium activo":["Premium active", "Premium ativo"],
 "Plan gratis: {0} consultas al día.":["Free plan: {0} questions a day.", "Plano grátis: {0} consultas por dia."],
 "🍽️ Plan de comidas de hoy":["🍽️ Today’s meal plan", "🍽️ Plano de refeições de hoje"],
@@ -2980,7 +2987,7 @@ function ask(q,kind){
   llm(msgs,{kind:kind,modelTier:'default',cache:false,onText:function(r){chat[chat.length-1].content=r.text;var el=$('last');if(el){el.innerHTML=mdLite(r.text);scrollChat();}}})
    .then(function(r){chat[chat.length-1].content=cierreMedico(q,r.text);})
    .catch(function(e){if(isPW(e))pw=e.code;chat[chat.length-1].content=e&&(e.code==='noauth'||e.code==='rate_limited'||e.code==='net'||e.code==='timeout'||isPW(e))&&e.message?e.message:T(e&&e.code==='rate_limited'?'Estoy recibiendo muchas preguntas. Intenta de nuevo en un momento.':'No pude responder ahora. Intenta de nuevo.');})
-   .then(function(){busy=false;try{localStorage.setItem('mt-chat',JSON.stringify(chat.slice(-30)));}catch(e){}if(pw){paywall(pw);return;}if(tab==='ia'){render();scrollChat();var i=$('q');if(i)i.focus();}});
+   .then(function(){busy=false;try{localStorage.setItem('mt-chat',JSON.stringify(chat.slice(-30)));}catch(e){}if(pw&&pw!=='mes'){paywall(pw);return;}if(tab==='ia'){render();scrollChat();var i=$('q');if(i)i.focus();}});
 }
 function scrollChat(){window.scrollTo(0,document.body.scrollHeight);}
 
@@ -3368,7 +3375,7 @@ function scAnalizar(f,pista){
     return F(MS_AI,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+r[1]},
       body:JSON.stringify({stream:true,max_tokens:1500,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:txt}]}]})});
   }).then(function(r){
-    var cu=r.headers.get('x-cupo');if(cu)try{cu=JSON.parse(cu);if(cu.fotos){AIQ=AIQ||{ok:true};AIQ.fotos=AIQ.fotos||{};AIQ.fotos.max=cu.fotos.max;if(cu.fotos.usados!=null)AIQ.fotos.usados=cu.fotos.usados;AIQ.sem=cu.periodo==='semana';AIQ.hasta=cu.hasta||'';}}catch(e){}
+    var cu=r.headers.get('x-cupo');if(cu)try{cu=JSON.parse(cu);if(cu.fotos){AIQ=AIQ||{ok:true};AIQ.fotos=AIQ.fotos||{};AIQ.fotos.max=cu.fotos.max;if(cu.fotos.usados!=null)AIQ.fotos.usados=cu.fotos.usados;}if(AIQ){AIQ.sem=cu.periodo==='semana';AIQ.hasta=cu.hasta||'';}}catch(e){}
     if(!r.ok||!/ndjson/.test(r.headers.get('content-type')||''))return r.json().catch(function(){return{};}).then(function(j){
       var em=j.error&&(j.error.message||j.error),c=r.status===402?'premium':r.status===429&&em==='LIMIT_MES'?'mes':r.status===429&&em==='LIMIT_FOTO'?'limitf':r.status===429&&em==='LIMIT'?'limit':r.status===503&&em==='BUDGET'?'budget':'';
       if(r.status===401)throw{message:T('Tu sesión venció. Inicia sesión de nuevo en la pestaña Perfil.')};
