@@ -2917,7 +2917,8 @@ function quickAdd(desc,msgEl,done){
     [].forEach.call(document.querySelectorAll('.sheet button[disabled],#qm'),function(x){x.disabled=false;});
     if(!modal){modal='meal';render();$('f-n').value=desc;msgEl=$('ai-msg');}
     msgEl.textContent=T(why||'No reconocí esos alimentos. Escríbelos más simple (ej: 2 huevos y 1 arepa) o pon los números.');var d=document.querySelector('details.man');if(d&&!why)d.open=true;return false;};
-  if(!llm||!(AIQ&&AIQ.premium)){local();return;} // ponytail: gratis no gasta su cupo de IA en comidas escritas
+  // Gratis: primero la tabla propia (no gasta cupo); si no reconoce la comida y ya aceptó el aviso, pregunta a la IA
+  if(!llm||!(AIQ&&AIQ.premium)){var lr=localEstimate(desc);if(lr||!llm||!MS_AI||!S.iaOk2){local();return;}}
   msgEl.textContent=T('Calculando calorías y nutrientes…');
   estimate(desc).then(function(r){var m=mealFrom(r,desc);if(!m.k)throw{};if(done)done();autoAdd(m);})
    .catch(function(e){local(e&&e.code==='rate_limited'?'Muchas consultas seguidas, espera un momento.':null);});
@@ -3211,7 +3212,7 @@ document.addEventListener('click',function(e){
     pr.catch(function(e){msg.textContent=auErr(e);});return;}
   if(VENTA&&/^pay/.test(a||'')&&payClick(a,d))return;
   if(a==='buy'){var pm=$('pw-msg');if(pm)pm.textContent=T('Muy pronto podrás suscribirte desde aquí. Te avisaremos cuando esté disponible.');return;}
-  if(a==='iaok'){S.iaOk2=Date.now();save();modal=null;render();var pq=tmp.iaQ;tmp.iaQ=null;if(pq)ask(pq[0],pq[1]);return;}
+  if(a==='iaok'){S.iaOk2=Date.now();save();modal=null;render();var pq=tmp.iaQ;tmp.iaQ=null;if(pq)ask(pq[0],pq[1]);var pf=tmp.iaF;tmp.iaF=null;if(pf)usarFoto(pf[0],pf[1]);return;}
   if(a==='delacc'){var dm=$('del-msg'),wipe=function(){try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0;}).forEach(function(k){localStorage.removeItem(k);});}catch(e){}location.reload();};
     if(!AU){if(AN&&MS_AI){var bd=document.querySelector('[data-act=delacc]');if(bd)bd.disabled=true;aiTok(false).then(function(t){return Promise.all([fetch(MS_AI,{method:'DELETE',headers:{authorization:'Bearer '+t}}),fbPost('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:t})]);}).catch(function(){}).then(wipe);return;}wipe();return;}
     var pw=($('del-p')||{}).value||'';if(!pw){dm.textContent=T('Escribe tu contraseña para confirmar.');return;}
@@ -3265,6 +3266,7 @@ function usarFoto(id,f){
   if(id!=='ai-file'&&id!=='ai-gal')return;
   // El estado de la foto vive en phSt: si la pantalla se vuelve a dibujar (p. ej. al volver de la cámara y sincronizar
   // Health Connect), la foto, el "Analizando…" y los errores siguen visibles.
+  if(ai&&MS_AI&&!S.iaOk2){tmp.iaF=[id,f];modal='iaok';render();return;} // primero el aviso; la foto se analiza al aceptar
   if(ai&&MS_AI&&S.iaOk2&&!(AIQ&&!AIQ.premium&&AIQ.fotos&&AIQ.fotos.usados>=AIQ.fotos.max)){scInicio(f);return;} // escáner en vivo
   phSt={src:URL.createObjectURL(f),html:'',busy:false};phShow();
   if(!ai){phShow(esc(T('La lectura de fotos con IA estará disponible muy pronto. Mientras, escribe qué es (ej: 2 arepas con queso) y lo calculo.')));return;}

@@ -76,6 +76,8 @@ const marcas = [
   ['Video de bienvenida de Moki', app, 'function intro()'],
   ['Video de inicio siempre al abrir la app', app, 'intro(); // video de inicio: SIEMPRE al abrir la app'],
   ['Video al rehacer el plan', app, "S.onb=false;render();intro();"],
+  ['Foto sin aviso aceptado: abre el aviso y analiza al aceptar', app, "tmp.iaF=[id,f];modal='iaok'"],
+  ['Comida escrita gratis: si la tabla no la reconoce, pregunta a la IA', app, 'if(lr||!llm||!MS_AI||!S.iaOk2){local();return;}'],
   ['Intro = solo el video subido, sin textos ni animación de respaldo', app, 'Solo el video de bienvenida (bienvenida.mp4)'],
   ['Video cargado en memoria (blob) para reproducir en cualquier celular', app, "fetch(INTRO_VID,{cache:'no-cache'})"],
   ['Video sin caché vieja (cambia con cada versión)', app, "var INTRO_VID='bienvenida.mp4?v=__VERSION__'"],
