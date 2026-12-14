@@ -42,6 +42,27 @@ assert.ok(!sy.syFusion(A, B).meals.some(m => m.n === 'Pollo')); ok1('… en cual
 // Agua del día = máximo (p. ej. 250 ml del reloj llegan al celular: 500 → 750; la tableta sigue en 500)
 const P = C(M), T = C(M); P.water['2026-12-10'] = 750; T.water['2026-12-10'] = 500; T._t = 9999;
 assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusion(T, P).water['2026-12-10'], 750); ok1('agua del día = máximo');
+// Agua que se RESTA (bug iPhone 14-dic: bajaba a 3 L y volvía a 4 L): gana el cambio más nuevo del día, aunque sea menor
+{ const R = C(M), V = C(M); V.water['2026-12-14'] = 4000; V.waterT = { '2026-12-14': 100 }; R.water['2026-12-14'] = 3000; R.waterT = { '2026-12-14': 200 }; V._t = 9999;
+  assert.equal(sy.syFusion(R, V).water['2026-12-14'], 3000); assert.equal(sy.syFusion(V, R).water['2026-12-14'], 3000);
+  const U = C(M); U.water['2026-12-14'] = 4000; // copia de una versión vieja (sin hora): no pisa una resta con hora
+  assert.equal(sy.syFusion(R, U).water['2026-12-14'], 3000); assert.equal(sy.syFusion(U, R).waterT['2026-12-14'], 200);
+  ok1('agua restada: gana el cambio más nuevo (no vuelve el valor viejo de la nube)'); }
+// Lectura de Apple Salud / Health Connect: solo suma lo que entró por otras apps, nunca deshace un «−»
+{ const fn = n => { const i = src.indexOf('function ' + n + '('); return src.slice(i, src.indexOf('\n', src.indexOf('\n', i) + 1)); };
+  const rd = src.slice(src.indexOf('var wd=today(),vis=hkW(wd);'), src.indexOf(' // ponytail: Salud nunca resta'));
+  assert.ok(rd.length > 40, 'no está la lectura del agua de Salud');
+  const env = new Function('S', 'LS', 'H', `var localStorage={getItem:k=>LS[k]??null,setItem:(k,v)=>{LS[k]=v;}};var today=()=>'2026-12-14',addDays=()=>'2026-12-07',hcOn=()=>true,Health=H;
+    ${fn('wAdd')}\n${fn('hkW')}\nreturn {wAdd, hkW, leer(hw){${rd}}};`);
+  const S = { water: { '2026-12-14': 4000 } }, LS = {}, guard = [], H = { saveSample: x => { guard.push(x.value); return Promise.resolve(); } };
+  const f = env(S, LS, H);
+  f.leer(4000); assert.equal(S.water['2026-12-14'], 4000);            // primera lectura en este equipo: no duplica
+  f.wAdd('2026-12-14', -250); f.wAdd('2026-12-14', -250); f.wAdd('2026-12-14', -500); assert.equal(S.water['2026-12-14'], 3000);
+  f.leer(4000); assert.equal(S.water['2026-12-14'], 3000);            // vuelve a la app: Salud sigue en 4 L → MokiFit se queda en 3 L
+  f.wAdd('2026-12-14', 250); assert.deepEqual(guard, [0.25]); f.leer(4250); assert.equal(S.water['2026-12-14'], 3250); // su propio vaso no se cuenta dos veces
+  f.leer(4750); assert.equal(S.water['2026-12-14'], 3750);            // 500 ml de otra app sí entran
+  const S2 = { water: {} }, f2 = env(S2, {}, H); f2.leer(1500); assert.equal(S2.water['2026-12-14'], 1500); // equipo nuevo sin agua: toma la de Salud
+  ok1('Salud: el «−» se respeta al volver a la app; solo entra agua de otras apps'); }
 
 // Perfil más reciente gana (sin perder registros del otro)
 const X = C(M), Y = C(M); X.prof.target = 65; X._t = 5000; Y.prof.target = 68; Y._t = 6000; Y.meals.push({ d: '2026-12-11', t: '19:00', n: 'Sopa', k: 250, _id: 'n1', _m: 6000 });
