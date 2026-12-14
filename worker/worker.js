@@ -233,6 +233,8 @@ async function atender(req, env, ctx) {
     if (!r0.ok && anon) await porIp('devolver');
     if (!r0.ok) return out(r0.motivo === 'LIMIT' ? 429 : 503, { error: { message: r0.motivo === 'LIMIT' && fg ? 'LIMIT_FOTO' : r0.motivo }, cupo: cu(r0.usados) });
 
+    // Sonnet 5.5: max_tokens incluye el razonamiento; sin razonamiento previo (between_tools) la lista de alimentos ya no se corta.
+    // Haiku 5.5 (chat/texto): +2048 de margen para su razonamiento adaptativo.
     // Escáner en vivo: modelo de visión más preciso y respuesta por partes (una línea por alimento)
     if (foto && b.stream === true) {
       let up;
@@ -240,7 +242,7 @@ async function atender(req, env, ctx) {
         up = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-          body: JSON.stringify({ model: env.MODEL_FOTO || 'claude-sonnet-5-5', max_tokens: 1500, stream: true, system: SYS_FOTO2, messages: msgs }),
+          body: JSON.stringify({ model: env.MODEL_FOTO || 'claude-sonnet-5-5', max_tokens: 4000, thinking: { type: 'between_tools' }, stream: true, system: SYS_FOTO2, messages: msgs }),
         });
       } catch { up = { ok: false, status: 502, text: async () => 'UPSTREAM' }; }
       if (!up.ok) {
@@ -282,7 +284,7 @@ async function atender(req, env, ctx) {
       r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: Math.max(1, Math.min(+b.max_tokens || 800, 1200)) | 0, system: foto || b.system === SYS_FOTO ? SYS_FOTO : SYS_CHAT, messages: msgs }),
+        body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: (Math.max(1, Math.min(+b.max_tokens || 800, 1200)) + 2048) | 0, system: foto || b.system === SYS_FOTO ? SYS_FOTO : SYS_CHAT, messages: msgs }),
       });
       j = await r.json();
     } catch { r = { ok: false, status: 502 }; j = { error: { message: 'UPSTREAM' } }; }

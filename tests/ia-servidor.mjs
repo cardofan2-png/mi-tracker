@@ -74,7 +74,7 @@ ok((await post(P, { messages: [{ role: 'user', content: 'a'.repeat(19000) }, { r
 await post(P, { messages: [{ role: 'user', content: [{ type: 'text', text: 'hola', cache_control: { type: 'ephemeral' } }] }] });
 ok(ultimo && !JSON.stringify(ultimo.messages).includes('cache_control'), 'se quitan campos extra de los bloques');
 await post(P, { max_tokens: -5, messages: [{ role: 'user', content: 'hola' }] });
-ok(ultimo && ultimo.max_tokens === 1, 'max_tokens acotado');
+ok(ultimo && ultimo.max_tokens === 1 + 2048, 'max_tokens acotado (+2048 para el razonamiento)');
 const s8 = []; for (let i = 0; i < 22; i++) s8.push((await post(await tok('ra' + i, 'anonymous'), { reporte: { motivo: 'otra', tipo: 'chat', texto: 'x' } })).status);
 ok(s8[19] === 200 && s8[20] === 429, 'reportes anónimos: máximo 20 al día por IP ' + s8.slice(18));
 
