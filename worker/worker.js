@@ -1,3 +1,4 @@
+import { RESTAURANTES } from './restaurantes.js';
 // IA de MokiFit: recibe la conversación de la app, verifica que el usuario tenga sesión
 // (token de Firebase), aplica los cupos y la reenvía a Anthropic con la clave guardada aquí.
 // La app nunca ve la clave.
@@ -52,6 +53,27 @@ const SYS_FOTO2 = 'Eres un nutricionista experto en comida latinoamericana, de E
   + 'No inventes alimentos que no se vean. Si no hay comida: {"plato":""} y {"fin":true,"nota":"sin comida"}. Escribe los nombres en el idioma y con el vocabulario de la región que indique el usuario.';
 
 // Chat: marco fijo para que el servidor no sirva como IA de uso general (el contexto de la app sigue llegando en los mensajes)
+// Menús oficiales de restaurantes: el modelo marca el plato con su id y el servidor pone los valores publicados
+const PLATOS = new Map(RESTAURANTES.flatMap(r => r.platos.map(p => [p.id, { ...p, marca: r.marca, fuente: r.fuente }])));
+const menuTxt = r => `${r.marca} (${r.ciudad}; se reconoce por: ${r.alias.join(', ')}${r.logo ? '; ' + r.logo : ''}): `
+  + r.platos.map(p => `${p.id} = ${p.n} [${p.desc}] ${p.kcal} kcal, P ${p.p} g, C ${p.c} g por unidad`).join('; ');
+const SYS_FOTO2_MENUS = SYS_FOTO2 + '\nMenús OFICIALES publicados por restaurantes (valores reales, más fiables que cualquier estimación):\n'
+  + RESTAURANTES.map(menuTxt).join('\n')
+  + '\nSi en la foto se ve el logo o el nombre de uno de estos restaurantes, o el usuario dice que es de allí, y el producto coincide con un plato de su menú, '
+  + 'escribe ese alimento como {"n":"nombre del menú","id":"<id>","g":gramos,"conf":0.9,"box":[x,y,ancho,alto]} (sin kcal ni macros: el servidor pone los oficiales), una línea por unidad. '
+  + 'Elige el plato por lo que se ve (ej.: borde de crema de maní y brownie o galleta = super especial; crocante y chantilly sin borde = especial). Los demás alimentos van como siempre.';
+// Estimación por texto: solo los menús de los restaurantes que el usuario nombró
+const menusEn = t => { t = String(t || '').toLowerCase(); return RESTAURANTES.filter(r => r.alias.some(a => new RegExp('\\b' + a.replace(/ /g, '\\s+') + '\\b').test(t))); };
+const textoDe = msgs => msgs.map(m => typeof m.content === 'string' ? m.content : m.content.map(c => c.text || '').join(' ')).join(' ');
+const menusSys = rs => rs.length ? '\nValores OFICIALES publicados por el restaurante (por unidad); si lo que comió es de este menú, usa exactamente estos valores: ' + rs.map(menuTxt).join(' | ') : '';
+// Línea del escáner con id de un plato oficial → valores publicados repartidos por 100 g (la app multiplica por g)
+function oficial(o, usados) {
+  const p = PLATOS.get(o.id); if (!p) return null; // id inventado: sin valores oficiales ni estimación → se descarta
+  const g = Math.max(50, Math.min(2000, +o.g || p.g)), k = 100 / g, r1 = x => Math.round(x * k * 10) / 10;
+  usados.add(p.marca + ' (' + p.fuente + ')');
+  return { n: p.n + ', ' + p.marca, g, kcal: r1(p.kcal), p: r1(p.p), c: r1(p.c), f: r1(p.f), fi: r1(p.fi || 0), conf: 0.95, box: o.box, of: p.marca };
+}
+
 const SYS_CHAT = 'Eres Moki, el asistente de bienestar de la app MokiFit: alimentación, hábitos, peso, actividad, sueño, hidratación y seguimiento del tratamiento que indicó el médico del usuario. Sigue el contexto y las indicaciones de formato que trae la conversación. Si te piden algo ajeno a estos temas (programación, tareas escolares, textos sin relación, etc.), responde con amabilidad que solo ayudas con bienestar y MokiFit. No diagnosticas, no recetas ni cambias dosis; si algo puede ser peligroso, recomienda consultar al médico.';
 
 const isPremium = (env, uid) => (env.PREMIUM_UIDS || '').split(',').map(s => s.trim()).includes(uid);
@@ -242,7 +264,7 @@ async function atender(req, env, ctx) {
         up = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-          body: JSON.stringify({ model: env.MODEL_FOTO || 'claude-sonnet-5-5', max_tokens: 4000, thinking: { type: 'between_tools' }, stream: true, system: SYS_FOTO2, messages: msgs }),
+          body: JSON.stringify({ model: env.MODEL_FOTO || 'claude-sonnet-5-5', max_tokens: 4000, thinking: { type: 'between_tools' }, stream: true, system: SYS_FOTO2_MENUS, messages: msgs }),
         });
       } catch { up = { ok: false, status: 502, text: async () => 'UPSTREAM' }; }
       if (!up.ok) {
@@ -253,7 +275,13 @@ async function atender(req, env, ctx) {
       const { readable, writable } = new TransformStream(), w = writable.getWriter(), enc = new TextEncoder();
       const pin = +env.PRICE_IN_FOTO || 2, pout = +env.PRICE_OUT_FOTO || 10; // USD por millón (Sonnet 5.5)
       const job = (async () => {
-        let ui = 0, uo = 0, buf = '';
+        let ui = 0, uo = 0, buf = '', txt = '';
+        const usados = new Set();
+        // Cada línea del modelo pasa por aquí: platos con id → valores oficiales; al final, la nota dice de dónde salieron
+        const linea = l => { const t = l.trim(); if (!t.startsWith('{')) return l; let o; try { o = JSON.parse(t); } catch { return l; }
+          if (o.id) { const x = oficial(o, usados); return x ? JSON.stringify(x) : ''; }
+          if (o.fin && usados.size) { o.nota = ['Valores oficiales del menú de ' + [...usados].join(', ') + '.', o.nota || ''].join(' ').trim(); return JSON.stringify(o); }
+          return l; };
         const rd = up.body.getReader(), dec = new TextDecoder();
         try {
           for (;;) {
@@ -266,11 +294,12 @@ async function atender(req, env, ctx) {
               if (!line.startsWith('data:')) continue;
               let ev; try { ev = JSON.parse(line.slice(5)); } catch { continue; }
               if (ev.type === 'message_start') { const u = (ev.message && ev.message.usage) || {}; ui = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0); }
-              else if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') await w.write(enc.encode(ev.delta.text));
+              else if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') { txt += ev.delta.text; let k; while ((k = txt.indexOf('\n')) >= 0) { await w.write(enc.encode(linea(txt.slice(0, k)) + '\n')); txt = txt.slice(k + 1); } }
               else if (ev.type === 'message_delta' && ev.usage) uo = ev.usage.output_tokens || uo;
               else if (ev.type === 'error') await w.write(enc.encode('\n{"error":"upstream"}\n'));
             }
           }
+          if (txt) await w.write(enc.encode(linea(txt)));
         } catch { try { await w.write(enc.encode('\n{"error":"corte"}\n')); } catch {} }
         finally { await ask({ op: 'cobrar', usd: ui * pin / 1e6 + uo * pout / 1e6 }); try { await w.close(); } catch {} }
       })();
@@ -284,7 +313,7 @@ async function atender(req, env, ctx) {
       r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: (Math.max(1, Math.min(+b.max_tokens || 800, 1200)) + 2048) | 0, system: foto || b.system === SYS_FOTO ? SYS_FOTO : SYS_CHAT, messages: msgs }),
+        body: JSON.stringify({ model: env.MODEL || 'claude-haiku-5-5', max_tokens: (Math.max(1, Math.min(+b.max_tokens || 800, 1200)) + 2048) | 0, system: foto || b.system === SYS_FOTO ? SYS_FOTO + menusSys(foto ? RESTAURANTES : menusEn(textoDe(msgs))) : SYS_CHAT, messages: msgs }),
       });
       j = await r.json();
     } catch { r = { ok: false, status: 502 }; j = { error: { message: 'UPSTREAM' } }; }

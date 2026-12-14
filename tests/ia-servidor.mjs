@@ -196,3 +196,34 @@ ok(!cWh.headers.get('access-control-allow-origin'), 'el webhook de RevenueCat si
   ok(sinStream.status === 200 && !pedido.stream && pedido.model !== 'claude-sonnet-5-5', 'escáner: la foto sin stream sigue por el camino anterior');
   globalThis.fetch = f0;
 }
+
+// --- Menús oficiales de restaurantes: el modelo marca el plato con id y el servidor pone los valores publicados ---
+{
+  const f0 = globalThis.fetch; let pedido = null;
+  globalThis.fetch = async (u, i) => {
+    if (!String(u).includes('api.anthropic.com')) return f0(u, i);
+    pedido = JSON.parse(i.body);
+    if (!pedido.stream) return Response.json({ content: [{ type: 'text', text: '{"nombre":"x","kcal":1}' }], usage: { input_tokens: 10, output_tokens: 5 } });
+    const ev = [{ type: 'message_start', message: { usage: { input_tokens: 2000 } } },
+      { type: 'content_block_delta', delta: { type: 'text_delta', text: '{"plato":"Batidos OLO"}\n{"n":"Batido super especial","id":"olo-batido-super","g":450,"conf":0.9,"box":[0.1,0.1,0.3,0.5]}\n{"n":"x","id":"no-existe","g":100,"kcal":50,"p":1,"c":1,"f":1,"fi":0}\n' } },
+      { type: 'content_block_delta', delta: { type: 'text_delta', text: '{"fin":true,"nota":""}' } },
+      { type: 'message_delta', usage: { output_tokens: 100 } }, { type: 'message_stop' }];
+    return new Response(ev.map(e => 'event: ' + e.type + '\ndata: ' + JSON.stringify(e) + '\n\n').join(''), { headers: { 'content-type': 'text/event-stream' } });
+  };
+  const espera = [], ctx = { waitUntil: p => espera.push(p) };
+  const r = await W.default.fetch(new Request('https://w/', { method: 'POST', headers: { authorization: 'Bearer ' + await tok('menu1', 'password'), 'cf-connecting-ip': '7.7.7.8', 'content-type': 'application/json' },
+    body: JSON.stringify({ stream: true, messages: [{ role: 'user', content: [im, { type: 'text', text: 'Idioma: español' }] }] }) }), env, ctx);
+  const ls = (await r.text()).split('\n').filter(Boolean).map(l => JSON.parse(l)); await Promise.all(espera);
+  const b = ls.find(o => o.of);
+  ok(b && b.n === 'Batido de proteína super especial, OLO Protein House' && /,/.test(b.n) && Math.round(b.kcal * b.g / 100) === 270 && Math.round(b.p * b.g / 10) / 10 === 34.7, 'menú oficial: el batido super especial de OLO suma 270 kcal y 34,7 g de proteína');
+  ok(!ls.some(o => o.n === 'x' || o.id), 'menú oficial: un id inventado se descarta (no llega un alimento en 0 kcal)');
+  ok(ls.some(o => o.fin && /Valores oficiales del menú de OLO Protein House/.test(o.nota)), 'menú oficial: la nota final dice de dónde salen los valores (la última línea sin salto también se procesa)');
+  ok(/olo-batido-super/.test(pedido.system), 'menú oficial: el escáner recibe los menús en sus instrucciones');
+  await post(await tok('menu2', 'password'), { system: SF, messages: [{ role: 'user', content: 'Estima: 2 batidos especiales de Olo House' }] });
+  ok(/olo-batido-especial/.test(pedido.system) && pedido.system.startsWith(SF), 'menú oficial: la estimación por texto recibe el menú del restaurante nombrado');
+  await post(await tok('menu3', 'password'), { system: SF, messages: [{ role: 'user', content: 'Estima: arepa con queso' }] });
+  ok(pedido.system === SF, 'menú oficial: sin restaurante nombrado, las instrucciones no cambian');
+  await post(await tok('menu4', 'password'), { system: SF, messages: [{ role: 'user', content: 'Estima: un polo de fresa' }] });
+  ok(pedido.system === SF, 'menú oficial: «polo» no se confunde con «olo»');
+  globalThis.fetch = f0;
+}

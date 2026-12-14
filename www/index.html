@@ -2855,7 +2855,7 @@ var FOODS=[
  [/yogur griego|greek/,97,9,3.6,5,0,150],[/yogur|yogurt|iogurte/,61,3.5,4.7,3.3,0,150],[/leche|milk|leite/,61,3.2,4.8,3.3,0,240],
  [/queso|cheese|queijo/,300,18,3,24,0,30],[/mantequilla|butter|manteiga/,717,0.9,0.1,81,0,14],[/aceite|oil|azeite|oleo/,884,0,0,100,0,14],
  [/almendra|nuez|nueces|almond|walnut|castanha/,579,21,22,50,12.5,30],[/mani|peanut|amendoim/,567,26,16,49,8.5,30],
- [/proteina|whey|scoop/,400,80,8,6,0,30],[/galleta|cookie|biscoito/,480,6,65,22,2,10],[/azucar|sugar|acucar/,387,0,100,0,0,5],
+ [/proteina en polvo|whey|scoop|protein powder|proteina em po/,400,80,8,6,0,30],[/galleta|cookie|biscoito/,480,6,65,22,2,10],[/azucar|sugar|acucar/,387,0,100,0,0,5],
  [/pizza/,266,11,33,10,2.3,110],[/hamburguesa|burger/,254,13,30,9,1,220],[/bandeja paisa/,140,7,12,7,2,800],
  [/cafe con leche|latte|cafe com leite/,42,2.2,3.4,2.1,0,240],[/cafe|tinto|coffee/,2,0.3,0,0,0,240],
  [/jugo|juice|suco/,45,0.7,10.4,0.2,0.2,240],[/gaseosa|soda|refresco|refrigerante|coca/,42,0,10.6,0,0,350],[/cerveza|beer|cerveja/,43,0.5,3.6,0,0,330]
@@ -3367,7 +3367,7 @@ function scAnalizar(f,pista){
     var buf='',linea=function(l){l=l.trim();if(!l||l[0]!=='{')return;var o;try{o=JSON.parse(l);}catch(e){return;}
       if(o.error)throw{message:T('Se cortó el análisis. Inténtalo de nuevo.')};
       if(o.plato!=null){SC.plato=String(o.plato).slice(0,80);scPaint();}
-      else if(o.n){var it=scFood({n:String(o.n).slice(0,60),g:Math.max(0,Math.min(3000,+o.g||0)),kcal:+o.kcal||0,p:+o.p||0,c:+o.c||0,f:+o.f||0,fi:+o.fi||0,conf:o.conf!=null?+o.conf:null,box:Array.isArray(o.box)?o.box.map(Number):null});SC.items.push(it);SC.nuevo=SC.items.length-1;scPaint();}
+      else if(o.n){var it=(o.of?function(x){return x;}:scFood)({n:String(o.n).slice(0,60),g:Math.max(0,Math.min(3000,+o.g||0)),kcal:+o.kcal||0,p:+o.p||0,c:+o.c||0,f:+o.f||0,fi:+o.fi||0,conf:o.conf!=null?+o.conf:null,box:Array.isArray(o.box)?o.box.map(Number):null});SC.items.push(it);SC.nuevo=SC.items.length-1;scPaint();}
       else if(o.fin){SC.nota=o.nota||'';}};
     var trozo=function(t){buf+=t;var i;while((i=buf.indexOf('\n'))>=0){linea(buf.slice(0,i));buf=buf.slice(i+1);}};
     var rd=r.body&&r.body.getReader&&r.body.getReader(),dec=new TextDecoder();
