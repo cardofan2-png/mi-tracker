@@ -197,6 +197,7 @@ nav button.on{background:var(--grad);color:#fff;box-shadow:0 6px 16px rgba(91,61
 .snap b{display:block;font-size:17px;margin:4px 0 2px}
 .snap.busy:after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='18' fill='none' stroke='%235b3df5' stroke-width='4' stroke-dasharray='80 40'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 22 22' to='360 22 22' dur='.9s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E") center 40% no-repeat}
 .man{margin:4px 0 12px}.man summary{color:var(--mu);font-weight:600;font-size:14px;padding:6px 4px;cursor:pointer}
+.upd{margin:0 0 14px;background:var(--p);color:#fff;border-radius:18px;padding:10px 10px 10px 16px;display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;box-shadow:0 12px 30px rgba(52,32,140,.3);animation:up .25s}.upd>span{flex:1}.upd button{color:#fff;background:none;font-weight:700;min-height:44px;min-width:44px;padding:0 12px;border-radius:12px}.upd button[data-act=upd]{background:#fff;color:var(--p)}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:20;max-width:520px;margin:0 auto;background:#16132b;color:#fff;border-radius:18px;padding:14px 16px;display:flex;gap:10px;align-items:center;font-weight:600;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.25);animation:up .25s}
 .toast span{flex:1;min-width:0}.toast button{background:none;color:#ffb26b;font-weight:800;font-size:14px;padding:4px}
 @keyframes up{from{transform:translateY(20px);opacity:0}}
@@ -3106,7 +3107,7 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',functio
 function render(){
   clearInterval(tick);applyTheme();
   if(!S.onb){ if(!tmp.name&&step===0&&tmp.w==null) startOnbSilent(); document.body.innerHTML=iosx(vOnb()+(modal?vModal():'')); rInit(); return; }
-  document.body.innerHTML=iosx('<div class="wrap fade t-'+tab+'"><div class="langbar">'+langPill()+'</div>'+TABS[tab][1]()+'<div id="st-msg"></div></div>'+
+  document.body.innerHTML=iosx('<div class="wrap fade t-'+tab+'">'+(UPD?'<div class="upd" role="status"><span>'+T('Hay una versión nueva de MokiFit')+'</span><button data-act="upd">'+T('Actualizar')+'</button><button data-act="updx" aria-label="'+T('Ahora no')+'" style="font-size:26px;font-weight:400">×</button></div>':'')+'<div class="langbar">'+langPill()+'</div>'+TABS[tab][1]()+'<div id="st-msg"></div></div>'+
    '<nav class="nav5" aria-label="'+T('Navegación')+'">'+NAV.map(function(x){return x?'<button data-tab="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"'+(x[0]===tab?' aria-current="page"':'')+'><span class="ni">'+ico({inicio:'Hoy',plan:'Plan',progreso:'Progreso',perfil:'Perfil'}[x[0]],24,'currentColor',x[0]===tab?'solid':'line')+'</span><span class="nl">'+T(x[2])+'</span></button>':'<button class="navadd" data-m="menu" aria-label="'+T('Registrar')+'">'+ico('Registrar',30,'#fff','line')+'</button>';}).join('')+'</nav>'+
    '<button class="mokib" data-tab="ia" aria-label="'+T('Hablar con')+' Moki"><img src="'+(isFem()?MOCHI.faceF:MOCHI.face)+'" alt=""></button>'+(modal?vModal():'')+(toast?'<div class="toast" id="toast"><span>'+toast+'</span>'+(toastNoUndo?'':'<button data-act="undo">'+T('Deshacer')+'</button>')+'</div>':''));
   [].forEach.call(document.querySelectorAll('nav,.mokib'),function(x){x.style.display=(modal||(tab==='ia'&&x.classList.contains('mokib')))?'none':'';});
@@ -3185,6 +3186,8 @@ document.addEventListener('click',function(e){
   if(a==='fotoinp'){var fi=$(d.inp);if(fi)fi.click();return;}
   if(a==='recretry'){RECE=0;recLoad();render();return;}
   if(a==='recomi'){var rr=RECI[d.rid];if(!rr)return;var rv=rr.pl[mPlan()];if(rr.id.charAt(0)==='P')S.menuPrem=today();autoAdd({d:today(),t:nowT(),n:rN(rr),k:Math.round(rv[0]),p:Math.round(rv[1]),c:Math.round(rv[2]),f:Math.round(rv[3]),fi:Math.round(rv[4])});return;}
+  if(a==='upd'){if(payPlat())window.open(PAY_STORE[payPlat()],'_system');else location.reload();return;}
+  if(a==='updx'){try{localStorage.setItem('mt-upd-no',UPD);}catch(e){}UPD=null;render();return;}
   if(a==='undo'){S.meals.pop();toast=null;save();return;}
   if(a==='aitest'){var st=$('ai-st');st.textContent=T('Probando…');aiCall([{role:'user',content:'Responde solo con la palabra OK.'}],40).then(function(t){st.textContent='✓ '+T('Conectado')+': '+String(t).trim().slice(0,40);}).catch(function(er){st.textContent='✕ '+((er&&er.message)||T('No se pudo conectar.'))+(er&&er.det?' ('+er.det+')':'');});return;}
   if(a==='usesug'){RC.cur=rW(+d.kg);RC.touched=false;rGo(RC.cur,true);rShow();if(STEPS[step].live)STEPS[step].live();return;}
@@ -3464,6 +3467,24 @@ document.addEventListener('visibilitychange',function(){if(document.hidden&&AU&&
   try{if(STEPS[step].read&&phase==='ans')STEPS[step].read();}catch(e){}obSave();if(AU){clearTimeout(pushT);pushT=null;fbPush();}});
 sySnap=syMarca(S,null,Date.now()); // foto inicial: desde aquí se notan los borrados
 document.addEventListener('visibilitychange',function(){if(!document.hidden)syBajar();});
+/* ---------- Aviso de actualización: una vez por cada versión nueva ----------
+   iPhone: versión publicada en la App Store (iTunes lookup). Android: mokifit.com/version.json (campo android = versión en producción de Play; se actualiza al publicar). Web: version.txt que escribe web.yml.
+   ponytail: sin complemento nativo de actualizaciones; Play no tiene API pública de versión, por eso el campo android es manual */
+Object.assign(I18N,{'Hay una versión nueva de MokiFit':['A new version of MokiFit is available','Há uma nova versão do MokiFit'],'Actualizar':['Update','Atualizar'],'Ahora no':['Not now','Agora não']});
+var UPD=null,updT=0;
+function vMayor(a,b){a=String(a).match(/\d+/g)||[];b=String(b).match(/\d+/g)||[];for(var i=0;i<Math.max(a.length,b.length);i++){var x=+(a[i]||0),y=+(b[i]||0);if(x!==y)return x>y;}return false;}
+function updCheck(){
+  if(Date.now()-updT<36e5)return;updT=Date.now();
+  var pl=payPlat(),u=pl==='ios'?'https://itunes.apple.com/lookup?bundleId=com.ricardo.mitracker&country=co&t='+updT:pl==='android'?'https://mokifit.com/version.json?t='+updT:'version.txt?t='+updT;
+  fetch(u,{cache:'no-store'}).then(function(r){return r.ok?(pl?r.json():r.text()):null;}).then(function(j){
+    var v=pl==='ios'?j&&j.results&&j.results[0]&&j.results[0].version:pl==='android'?j&&j.android:String(j||'').trim();
+    if(!/^\d+\.\d+/.test(v||'')||!vMayor(v,'__VERSION__'))return;
+    try{if(localStorage.getItem('mt-upd-no')===v)return;}catch(e){}
+    UPD=v;if(!modal&&S.onb)render();
+  }).catch(function(){});
+}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)updCheck();});
+setTimeout(updCheck,4000);
 window.addEventListener('focus',syBajar);setInterval(syBajar,60000);
 render();
 if(VENTA)payInit(); // pagos: estado de la suscripción al abrir

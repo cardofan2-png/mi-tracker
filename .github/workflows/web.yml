@@ -19,6 +19,7 @@ jobs:
       - run: |
           mkdir pub && cp -r www pub/app && cp -r sitio/. pub/
           cp www/privacidad.html www/privacypolicy.html www/eliminar-cuenta.html pub/
+          echo "1.${{ env.VER }}" > pub/app/version.txt  # aviso de actualización en la web
           rm -f pub/app/index-texto.txt  # texto interno de revisión: no se publica
           echo mokifit.com > pub/CNAME
           cd pub
