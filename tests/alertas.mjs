@@ -43,6 +43,14 @@ await pg.evaluate(() => { S.meals = []; S.noKal = true; save(); }); r = await co
 pg = await abrir('android', { prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'gain', rate: .25, target: 80 } });
 r = await come(pg, 1.3); ok(r.vib === 0, 'calorías: avisó a quien quiere subir de peso');
 
+// 1b) Bajar la meta no avisa, pero la siguiente comida sí; lo que llega de otro equipo se anota sin avisar; borrar quita la alerta
+pg = await abrir('android'); await come(pg, .85); await pg.evaluate(() => { S.prof.rate = 1; save(); });
+ok(await pg.evaluate(() => __N.vib.length) === 0, 'bajar la meta hizo sonar la alerta'); r = await come(pg, .2); ok(r.vib === 1, 'tras bajar la meta, la comida siguiente no avisó');
+await pg.evaluate(() => { S.meals = []; save(); }); ok(!(await pg.$('.alr')), 'al borrar la comida siguió la alerta vieja');
+// 1c) Una alerta no borra lo que se está escribiendo
+await pg.evaluate(() => { modal = 'meal'; render(); __N.L.localNotificationReceived({ id: 103 }); }); ok(await pg.$('.alr') && !(await pg.$('.alb')), 'con una ventana abierta la alerta ofrece cambiar de pantalla');
+await pg.evaluate(() => __N.L.localNotificationActionPerformed({ actionId: 'tap', notification: { id: 103 } })); ok(await pg.evaluate(() => modal) === 'meal', 'la alerta cerró la ventana de comida');
+
 // 2) Agua
 for (const pl of ['android', 'ios']) {
   pg = await abrir(pl); await pg.evaluate(() => save()); await pg.waitForTimeout(200);
@@ -61,6 +69,8 @@ await pg.evaluate(() => { goTab('perfil'); render(); }); await pg.click('[data-a
 let m = await pg.evaluate(() => __N.mover.at(-1)); ok(m && m.on && m.pedir && m.min === 45 && m.desde === 450 && m.hasta === 1320 && /5 sentadillas/.test(m.cuerpo), 'movimiento: configuración mal ' + JSON.stringify(m));
 await pg.click('[data-act=almin][data-min="30"]'); ok(await pg.evaluate(() => __N.mover.at(-1).min) === 30, 'movimiento: no cambió a 30 min');
 await pg.click('[data-act=alpausa]'); ok(await pg.evaluate(() => __N.mover.at(-1).pausa > Date.now() + 7e6), 'movimiento: no pausó'); await pg.click('[data-act=alpausa]');
+await pg.click('[data-act=almov]'); ok(await pg.evaluate(() => __N.mover.at(-1).on) === false, 'movimiento: no se apagó en el teléfono');
+await pg.evaluate(() => movS({ on: true })); await pg.reload(); await pg.waitForTimeout(500); await pg.evaluate(() => { S.notif = false; goTab('perfil'); render(); }); await pg.click('[data-act=almov]'); ok(await pg.evaluate(() => __N.mover.at(-1).on) === false, 'movimiento: tras reabrir no se apaga');
 await pg.evaluate(() => __N.W.mover()); ok(await pg.evaluate(() => ALR.k === 'mov' && document.querySelector('.dest').style.getPropertyValue('--ac') === '#157a45'), 'movimiento: no destella en verde');
 await pg.evaluate(() => __L.appUrlOpen({ url: 'mokifit://mover' })); ok(await pg.evaluate(() => modal) === 'squat', 'tocar la notificación no abre las sentadillas');
 pg = await abrir('android'); await pg.evaluate(() => { window.__okMover = false; goTab('perfil'); render(); }); await pg.click('[data-act=almov]'); await pg.waitForTimeout(200);
@@ -73,19 +83,20 @@ const sim = await pg.evaluate(() => {
   const serie = (prof, per, n, pausa) => t => { t -= 1.5; if (t < 0 || t > n * (per + pausa)) return 0; const f = t % (per + pausa); return f > per ? 0 : -prof * (1 - Math.cos(2 * Math.PI * f / per)) / 2; };
   return { normal: corre(serie(.4, 2.6, 5, .8), 22), lenta: corre(serie(.4, 4, 5, 1), 30), rapida: corre(serie(.35, 1.5, 5, .4), 14), sesgoNeg: corre(serie(.4, 2.6, 5, .8), 22, 0, .6, -.08),
     corta: corre(serie(.09, 2, 5, .8), 18), agitar: corre(t => .05 * Math.sin(2 * Math.PI * 4 * t), 15), caminar: corre(t => .03 * Math.sin(2 * Math.PI * 1.9 * t), 30), quieto: corre(() => 0, 60),
+    sentarse: corre(t => { const x = Math.max(0, Math.min(1, (t - 2) / 1.2)); return -.45 * x * x * x * (10 - 15 * x + 6 * x * x); }, 30),
     gira: corre(serie(.4, 2.6, 5, .8), 22, t => { const g = Math.sin(2 * Math.PI * t / 3.4) * 1.5; return [Math.sin(g), Math.cos(g), 0]; }) };
 });
 for (const k of ['normal', 'lenta', 'rapida', 'sesgoNeg']) ok(sim[k].si === 5, 'sentadillas «' + k + '»: contó ' + JSON.stringify(sim[k]) + ' en vez de 5');
-for (const k of ['corta', 'agitar', 'caminar', 'quieto']) ok(sim[k].si === 0, 'sentadillas: «' + k + '» contó ' + JSON.stringify(sim[k]));
+for (const k of ['corta', 'agitar', 'caminar', 'quieto', 'sentarse']) ok(sim[k].si === 0, 'sentadillas: «' + k + '» contó ' + JSON.stringify(sim[k]));
 ok(sim.gira.si < 3, 'sentadillas: girar el celular cuenta ' + JSON.stringify(sim.gira));
 
 // 5) Flujo completo con eventos del teléfono (signo de Android y de iPhone)
 for (const pl of ['android', 'ios']) {
   pg = await abrir(pl); await pg.evaluate(() => { movS({ on: true }); modal = 'squat'; render(); }); await pg.click('[data-act=alsq]'); await pg.waitForTimeout(100);
   const n = await pg.evaluate(s => { const h = 1 / 60, per = 2.6, y = t => { t -= 1; if (t < 0 || t > 5 * 3.4) return 0; const f = t % 3.4; return f > per ? 0 : -.2 * (1 - Math.cos(2 * Math.PI * f / per)); };
-    let i = 0; for (let t = 0; t < 19; t += h) { const a = (y(t + h) - 2 * y(t) + y(t - h)) / h / h, e = new Event('devicemotion'); Object.defineProperties(e, { timeStamp: { value: 1000 + (++i) * h * 1000 }, acceleration: { value: { x: 0, y: a, z: 0 } }, accelerationIncludingGravity: { value: { x: 0, y: a + 9.8 * s, z: 0 } } }); window.dispatchEvent(e); }
-    return { n: SQ.n, txt: document.querySelector('.sheet').innerText, vib: __N.vib.length, pausa: movG().pausa }; }, pl === 'ios' ? -1 : 1);
-  ok(n.n === 5 && /5\/5/.test(n.txt) && /Lograste/.test(n.txt) && n.vib === 5 && n.pausa > Date.now() - 5000, pl + ': el flujo de sentadillas no llegó a 5 ' + JSON.stringify(n));
+    let i = 0; for (let t = 0; t < 19; t += h) { const a = (y(t + h) - 2 * y(t) + y(t - h)) / h / h, e = new Event('devicemotion'); Object.defineProperties(e, { timeStamp: { value: 1000 + (++i) * h * 1000 }, acceleration: { value: { x: 0, y: a * s, z: 0 } }, accelerationIncludingGravity: { value: { x: 0, y: (a + 9.8) * s, z: 0 } } }); window.dispatchEvent(e); }
+    return { n: SQ.n, on: document.querySelectorAll('.sqd i.on').length, txt: document.querySelector('.sheet').innerText, vib: __N.vib.length, pausa: movG().pausa }; }, pl === 'ios' ? -1 : 1);
+  ok(n.n === 5 && /5\/5/.test(n.txt) && n.on === 5 && /Lograste/.test(n.txt) && n.vib === 5 && n.pausa > Date.now() - 5000, pl + ': el flujo de sentadillas no llegó a 5 ' + JSON.stringify(n));
 }
 pg = await abrir('android'); await pg.evaluate(() => { modal = 'squat'; render(); }); await pg.click('[data-act=alsq]'); await pg.waitForTimeout(3700);
 ok(/No pude leer el sensor/.test(await pg.evaluate(() => document.body.innerText)), 'sin sensor no se explica');

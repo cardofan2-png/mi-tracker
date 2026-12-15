@@ -55,11 +55,11 @@ public class MokiWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Alerta de movimiento: {on, desde, hasta, pausa, titulo, cuerpo, pedir}. Responde {ok}
     @objc func mover(_ call: CAPPluginCall) {
-        guard call.getBool("on") == true else { Mover.shared.apagar(); call.resolve(["ok": true]); return }
+        guard call.getBool("on") == true else { DispatchQueue.main.async { Mover.shared.apagar(); call.resolve(["ok": true]) }; return }
         guard HKHealthStore.isHealthDataAvailable() else { call.resolve(["ok": false]); return }
         let cfg: [String: Any] = ["desde": call.getInt("desde") ?? 480, "hasta": call.getInt("hasta") ?? 1260, "pausa": call.getDouble("pausa") ?? 0,
                                   "titulo": call.getString("titulo") ?? "", "cuerpo": call.getString("cuerpo") ?? ""]
-        let seguir = { Mover.shared.encender(cfg); call.resolve(["ok": true]) }
+        let seguir = { Mover.shared.encender(cfg) { call.resolve(["ok": $0]) } }
         if call.getBool("pedir") == true { Mover.shared.hs.requestAuthorization(toShare: [], read: [Mover.shared.pasos]) { _, _ in DispatchQueue.main.async(execute: seguir) } } else { DispatchQueue.main.async(execute: seguir) }
     }
 
@@ -168,9 +168,18 @@ final class Mover {
     private var obs: HKObserverQuery?
     private var cfg: [String: Any]? { UserDefaults.standard.dictionary(forKey: "mokiMover") }
 
-    func encender(_ c: [String: Any]) {
-        UserDefaults.standard.set(c, forKey: "mokiMover")
-        if obs == nil { arrancar() } else { programar {} }
+    private var primera = true
+
+    /// Sin la entrega en segundo plano los avisos serían falsos (nadie los correría al caminar): en ese caso no se enciende
+    func encender(_ c: [String: Any], _ hecho: @escaping (Bool) -> Void) {
+        hs.enableBackgroundDelivery(for: pasos, frequency: .hourly) { ok, _ in
+            DispatchQueue.main.async {
+                guard ok else { self.apagar(); hecho(false); return }
+                UserDefaults.standard.set(c, forKey: "mokiMover")
+                if self.obs == nil { self.arrancar() } else { self.programar(false) {} }
+                hecho(true)
+            }
+        }
     }
 
     func apagar() {
@@ -184,23 +193,32 @@ final class Mover {
     func arrancar() {
         guard cfg != nil, obs == nil, HKHealthStore.isHealthDataAvailable() else { return }
         let q = HKObserverQuery(sampleType: pasos, predicate: nil) { [weak self] _, listo, error in
-            guard let self = self, error == nil else { listo(); return }
-            self.programar(listo)
+            DispatchQueue.main.async {
+                guard let self = self else { listo(); return }
+                guard error == nil else { self.obs = nil; listo(); return } // se vuelve a crear al abrir la app
+                let nuevos = !self.primera // la primera llamada es del arranque, no de pasos nuevos
+                self.primera = false
+                self.programar(nuevos, listo)
+            }
         }
+        primera = true
         obs = q
         hs.execute(q)
-        hs.enableBackgroundDelivery(for: pasos, frequency: .hourly) { _, _ in }
     }
 
-    private func programar(_ listo: @escaping () -> Void) {
+    private func programar(_ nuevos: Bool, _ listo: @escaping () -> Void) {
         guard let c = cfg else { listo(); return }
         // 20 pasos o más: levantarse de verdad, no acomodarse en la silla
         let p = HKQuery.predicateForQuantitySamples(with: .greaterThanOrEqualTo, quantity: HKQuantity(unit: .count(), doubleValue: 20))
         let q = HKSampleQuery(sampleType: pasos, predicate: p, limit: 1, sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]) { _, r, error in
+          DispatchQueue.main.async {
+            guard self.cfg != nil else { listo(); return } // la apagaron mientras se consultaba
+            // Con el iPhone bloqueado Salud no se puede leer: si despertó la app por pasos nuevos, el movimiento es de ahora
+            let bloqueado = (error as? HKError)?.code == .errorDatabaseInaccessible
+            if bloqueado && !nuevos { listo(); return } // sin datos nuevos, los avisos quedan como estaban
             let centro = UNUserNotificationCenter.current()
             centro.removePendingNotificationRequests(withIdentifiers: self.ids)
-            // Con el iPhone bloqueado Salud no se puede leer: si despertó la app es porque hay pasos nuevos
-            guard let ultimo = r?.first?.endDate ?? (error != nil ? Date() : nil) else { listo(); return }
+            guard let ultimo = r?.first?.endDate ?? (bloqueado ? Date() : nil) else { listo(); return }
             let desde = c["desde"] as? Int ?? 480, hasta = c["hasta"] as? Int ?? 1260, pausa = Date(timeIntervalSince1970: (c["pausa"] as? Double ?? 0) / 1000)
             guard let inicio = Self.inicioVentana(desde, hasta) else { listo(); return }
             let base = max(ultimo, inicio, pausa)
@@ -212,6 +230,7 @@ final class Mover {
                 centro.add(UNNotificationRequest(identifier: id, content: n, trigger: UNTimeIntervalNotificationTrigger(timeInterval: t.timeIntervalSinceNow, repeats: false)))
             }
             listo()
+          }
         }
         hs.execute(q)
     }
@@ -221,10 +240,11 @@ final class Mover {
         return a <= b ? m >= a && m < b : m >= a || m < b
     }
 
-    /// Inicio de la jornada en curso; nil si ahora es horario de sueño
+    /// Inicio de la jornada en curso, o el próximo si falta menos de 2 h (ya se levantó); nil en horario de sueño
     static func inicioVentana(_ a: Int, _ b: Int) -> Date? {
         let h = Date(), c = Calendar.current
-        guard enVentana(h, a, b), let i = c.date(bySettingHour: a / 60, minute: a % 60, second: 0, of: h) else { return nil }
+        guard let i = c.date(bySettingHour: a / 60, minute: a % 60, second: 0, of: h) else { return nil }
+        if !enVentana(h, a, b) { let f = i.timeIntervalSince(h); return f > 0 && f < 7200 ? i : nil }
         return i <= h ? i : c.date(byAdding: .day, value: -1, to: i)
     }
 }
