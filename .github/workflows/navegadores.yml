@@ -2,7 +2,7 @@ name: Probar navegadores y sistemas
 # Las mismas pruebas de la app en Safari (WebKit), Firefox y Edge/Chrome sobre Mac, Windows y Linux. No publica nada.
 on:
   push:
-    branches: [auditoria-so]
+    branches: [auditoria-so, "union-*"]
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
@@ -33,7 +33,7 @@ jobs:
           # en Windows la ruta sale como /D:/…
           [ "$RUNNER_OS" != Windows ] || sed -i "s#import.meta.url).pathname#import.meta.url).pathname.slice(1)#g" tests/*.mjs
           mal=0
-          for t in contraste cuenta escaner auditoria-15dic auditoria-so pasos-vivo pasos-calorias sync seguridad-app ia-sin-cuenta widgets voz barras fotos-camara pagos; do
+          for t in contraste cuenta escaner auditoria-15dic auditoria-so alertas pasos-vivo pasos-calorias sync seguridad-app ia-sin-cuenta widgets voz barras fotos-camara pagos; do
             if node tests/$t.mjs > o.txt 2>&1; then echo "RESULTADO ok   $t"; else echo "RESULTADO MAL  $t"; head -c 1500 o.txt; echo; mal=1; fi
           done
           exit $mal

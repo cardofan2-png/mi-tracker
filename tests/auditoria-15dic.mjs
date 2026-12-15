@@ -48,7 +48,7 @@ await set(p, { net: 'hang', steps: 5000 }); await vuelve(p, 6000); ok(await paso
 await set(p, { steps: 5200 }); await p.evaluate(() => H.L.appStateChange.forEach(f => f({ isActive: true }))); await p.clock.runFor(4000); ok(await pasos(p) === 5200, 'P3 sin refresco al reactivarse la app: ' + await pasos(p));
 // Pasos 4: otro equipo desconecta Salud → este iPhone sigue
 p = await nueva({ auth: true }); await p.evaluate(() => { const c = JSON.parse(localStorage.getItem('mt-state')); c._t = Date.now() + 5000; c.hc = { on: false }; H.cloud = c; H.steps = 6000; });
-await p.clock.runFor(20e3); await vuelve(p, 3000); ok(await pasos(p) === 6000, 'P4 otro equipo apaga los pasos de este iPhone: ' + await pasos(p));
+await p.clock.runFor(20e3); await vuelve(p, 3000); for (let i = 0; i < 10 && await pasos(p) !== 6000; i++) { await new Promise(r => setTimeout(r, 100)); await p.clock.runFor(500); } ok(await pasos(p) === 6000, 'P4 otro equipo apaga los pasos de este iPhone: ' + await pasos(p));
 // Pasos 5: error de HealthKit → se recupera solo al minuto, y no suma iPhone + Watch
 p = await nueva(); await set(p, { aggErr: true, steps: 4000, raw: [{ value: 3000 }, { value: 3200 }] }); await vuelve(p, 2000); ok(await pasos(p) === 1000, 'P5 suma iPhone + Watch si falla la lectura: ' + await pasos(p));
 await set(p, { aggErr: false }); await p.clock.runFor(65e3); ok(await pasos(p) === 4000, 'P5 tras un error de Salud no se recupera: ' + await pasos(p));

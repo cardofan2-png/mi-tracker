@@ -308,6 +308,13 @@ marcas.push(
   ['Actualización: iPhone consulta la App Store, Android version.json', app, 'itunes.apple.com/lookup?bundleId=com.ricardo.mitracker'],
   ['Actualización: el botón abre la tienda (o recarga la web)', app, "window.open(PAY_STORE[payPlat()],'_system');else location.reload();"],
 );
+marcas.push(
+  ['Alertas: el agua usa un canal que vibra (el «default» no vibra) y sonido en iPhone', app, "channelId:'moki-agua',sound:IOSN?'default':undefined"],
+  ['Alertas: calorías al 90 % y al pasarse', app, 'lv=k>g?2:k>=g*.9?1:0'],
+  ['Alertas: destello rojo, azul y verde', app, "ALC={kal:'#c9303a',agua:'#1f6fd6',mov:'#157a45'}"],
+  ['Movimiento: no avisa dormido ni sin certeza de que esté despierto', f('android/app/src/main/java/com/ricardo/mitracker/Mover.java'), 'p.getInt("suenoC", 100) < DORMIDO'],
+  ['Movimiento: política de privacidad declara la actividad física', pv, 'Actividad física (alerta de movimiento)'],
+);
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
 if (/Michi/.test(app) || /Michi/.test(wk)) { console.error('✘ Moki para todos: volvió a aparecer el nombre «Michi» en la app o en la IA'); process.exit(1); }
 if (app.includes("['vial','Vial'") || app.includes('bacteriost')) { console.error('✘ Apple 1.4.2: la calculadora de viales volvió a la pantalla de herramientas'); process.exit(1); }

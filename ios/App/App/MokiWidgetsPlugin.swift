@@ -2,6 +2,9 @@ import Foundation
 import Capacitor
 import WidgetKit
 import WatchConnectivity
+import HealthKit
+import UserNotifications
+import AudioToolbox
 
 /// Puente con los widgets del iPhone: la app guarda los datos (ya calculados y traducidos) en el grupo
 /// compartido y el widget solo los pinta. El agua sumada desde el widget queda pendiente hasta que la app la recoge.
@@ -12,6 +15,8 @@ public class MokiWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeWater", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "vibrar", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "mover", returnType: CAPPluginReturnPromise),
     ]
     static let group = "group.com.ricardo.mitracker"
 
@@ -41,6 +46,25 @@ public class MokiWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
             let j = (try? JSONSerialization.data(withJSONObject: a)) ?? Data("[]".utf8)
             call.resolve(["items": String(data: j, encoding: .utf8) ?? "[]"])
         }
+    }
+
+    /// Patrón en ms (vibra, pausa, vibra…). iOS no deja elegir la duración: una vibración por cada tramo
+    @objc func vibrar(_ call: CAPPluginCall) {
+        let p = (call.getArray("patron") ?? []).compactMap { ($0 as? NSNumber)?.doubleValue }
+        for i in 0..<min(5, (p.count + 1) / 2) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.6) { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
+        }
+        call.resolve()
+    }
+
+    /// Alerta de movimiento: {on, desde, hasta, pausa, titulo, cuerpo, pedir}. Responde {ok}
+    @objc func mover(_ call: CAPPluginCall) {
+        guard call.getBool("on") == true else { DispatchQueue.main.async { Mover.shared.apagar(); call.resolve(["ok": true]) }; return }
+        guard HKHealthStore.isHealthDataAvailable() else { call.resolve(["ok": false]); return }
+        let cfg: [String: Any] = ["desde": call.getInt("desde") ?? 480, "hasta": call.getInt("hasta") ?? 1260, "pausa": call.getDouble("pausa") ?? 0,
+                                  "titulo": call.getString("titulo") ?? "", "cuerpo": call.getString("cuerpo") ?? ""]
+        let seguir = { Mover.shared.encender(cfg) { call.resolve(["ok": $0]) } }
+        if call.getBool("pedir") == true { Mover.shared.hs.requestAuthorization(toShare: [], read: [Mover.shared.pasos]) { _, _ in DispatchQueue.main.async(execute: seguir) } } else { DispatchQueue.main.async(execute: seguir) }
     }
 
     override public func load() { RelojPuente.shared.plugin = self; RelojPuente.shared.activar() }
@@ -137,6 +161,97 @@ final class RelojPuente: NSObject, WCSessionDelegate {
             self.enviar()
             self.plugin?.avisarAgua() // si la app está abierta la recoge al instante
         }
+    }
+}
+
+/// Alerta de movimiento en iPhone. iOS no deja vigilar al usuario sin parar: Apple Salud despierta la app cuando hay pasos nuevos (máximo una vez por hora)
+/// y cada vez se corre el aviso a 75 min después del último movimiento (1 h de entrega + margen). Si no llegan pasos, el aviso suena.
+/// Máximo 3 avisos seguidos sin moverse, solo dentro del horario despierto. Las siestas no se pueden detectar: se pausan desde la app.
+final class Mover {
+    static let shared = Mover()
+    let hs = HKHealthStore(), pasos = HKQuantityType.quantityType(forIdentifier: .stepCount)!
+    private let ids = ["500", "501", "502"], espera: TimeInterval = 75 * 60
+    private var obs: HKObserverQuery?
+    private var cfg: [String: Any]? { UserDefaults.standard.dictionary(forKey: "mokiMover") }
+
+    private var primera = true
+
+    /// Sin la entrega en segundo plano los avisos serían falsos (nadie los correría al caminar): en ese caso no se enciende
+    func encender(_ c: [String: Any], _ hecho: @escaping (Bool) -> Void) {
+        hs.enableBackgroundDelivery(for: pasos, frequency: .hourly) { ok, _ in
+            DispatchQueue.main.async {
+                guard ok else { self.apagar(); hecho(false); return }
+                UserDefaults.standard.set(c, forKey: "mokiMover")
+                if self.obs == nil { self.arrancar() } else { self.programar(false) {} }
+                hecho(true)
+            }
+        }
+    }
+
+    func apagar() {
+        UserDefaults.standard.removeObject(forKey: "mokiMover")
+        if let q = obs { hs.stop(q); obs = nil }
+        hs.disableBackgroundDelivery(for: pasos) { _, _ in }
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    /// Se llama también al abrir la app en segundo plano (AppDelegate): sin el observador, Salud deja de avisar
+    func arrancar() {
+        guard cfg != nil, obs == nil, HKHealthStore.isHealthDataAvailable() else { return }
+        let q = HKObserverQuery(sampleType: pasos, predicate: nil) { [weak self] _, listo, error in
+            DispatchQueue.main.async {
+                guard let self = self else { listo(); return }
+                guard error == nil else { self.obs = nil; listo(); return } // se vuelve a crear al abrir la app
+                let nuevos = !self.primera // la primera llamada es del arranque, no de pasos nuevos
+                self.primera = false
+                self.programar(nuevos, listo)
+            }
+        }
+        primera = true
+        obs = q
+        hs.execute(q)
+    }
+
+    private func programar(_ nuevos: Bool, _ listo: @escaping () -> Void) {
+        guard let c = cfg else { listo(); return }
+        // 20 pasos o más: levantarse de verdad, no acomodarse en la silla
+        let p = HKQuery.predicateForQuantitySamples(with: .greaterThanOrEqualTo, quantity: HKQuantity(unit: .count(), doubleValue: 20))
+        let q = HKSampleQuery(sampleType: pasos, predicate: p, limit: 1, sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)]) { _, r, error in
+          DispatchQueue.main.async {
+            guard self.cfg != nil else { listo(); return } // la apagaron mientras se consultaba
+            // Con el iPhone bloqueado Salud no se puede leer: si despertó la app por pasos nuevos, el movimiento es de ahora
+            let bloqueado = (error as? HKError)?.code == .errorDatabaseInaccessible
+            if bloqueado && !nuevos { listo(); return } // sin datos nuevos, los avisos quedan como estaban
+            let centro = UNUserNotificationCenter.current()
+            centro.removePendingNotificationRequests(withIdentifiers: self.ids)
+            guard let ultimo = r?.first?.endDate ?? (bloqueado ? Date() : nil) else { listo(); return }
+            let desde = c["desde"] as? Int ?? 480, hasta = c["hasta"] as? Int ?? 1260, pausa = Date(timeIntervalSince1970: (c["pausa"] as? Double ?? 0) / 1000)
+            guard let inicio = Self.inicioVentana(desde, hasta) else { listo(); return }
+            let base = max(ultimo, inicio, pausa)
+            for (i, id) in self.ids.enumerated() {
+                let t = base.addingTimeInterval(self.espera * Double(i + 1))
+                guard t.timeIntervalSinceNow > 30, Self.enVentana(t, desde, hasta) else { continue }
+                let n = UNMutableNotificationContent()
+                n.title = c["titulo"] as? String ?? ""; n.body = c["cuerpo"] as? String ?? ""; n.sound = .default // sin sonido, iOS no vibra
+                centro.add(UNNotificationRequest(identifier: id, content: n, trigger: UNTimeIntervalNotificationTrigger(timeInterval: t.timeIntervalSinceNow, repeats: false)))
+            }
+            listo()
+          }
+        }
+        hs.execute(q)
+    }
+
+    static func enVentana(_ d: Date, _ a: Int, _ b: Int) -> Bool {
+        let k = Calendar.current.dateComponents([.hour, .minute], from: d), m = (k.hour ?? 0) * 60 + (k.minute ?? 0)
+        return a <= b ? m >= a && m < b : m >= a || m < b
+    }
+
+    /// Inicio de la jornada en curso, o el próximo si falta menos de 2 h (ya se levantó); nil en horario de sueño
+    static func inicioVentana(_ a: Int, _ b: Int) -> Date? {
+        let h = Date(), c = Calendar.current
+        guard let i = c.date(bySettingHour: a / 60, minute: a % 60, second: 0, of: h) else { return nil }
+        if !enVentana(h, a, b) { let f = i.timeIntervalSince(h); return f > 0 && f < 7200 ? i : nil }
+        return i <= h ? i : c.date(byAdding: .day, value: -1, to: i)
     }
 }
 
