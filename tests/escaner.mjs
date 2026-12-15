@@ -130,18 +130,46 @@ ok(await kcal('#sc-f0') === 0, '5) con 0 g el alimento debe dar 0 kcal');
 
 // 6) Nombres que confundían a la tabla propia: [nombre, kcal/100 g de la IA, p, c, f, kcal esperadas]
 const corta = (a, b) => { const i = HTML.indexOf(a); return HTML.slice(i, HTML.indexOf(b, i)); };
-const { scFood, localEstimate } = new Function(corta('var FOODS=[', 'var toast=null') + corta('function scFood(it)', 'function scTot') + ';return{scFood,localEstimate}')();
+const { scFood, localEstimate } = new Function(corta('var FOODS=[', 'var toast=null') + corta('var ALC=', 'function scTot') + ';return{scFood,localEstimate}')();
 const malos = (L => L.map(([n, k, p, c, f, e]) => [n, scFood({ n, g: 100, kcal: k, p, c, f, fi: 0 }).kcal, e]).filter(x => Math.abs(x[1] - x[2]) > 1))([
   ['Té verde sin azúcar', 1, 0, .2, 0, 1], ['Café preto sem açúcar', 1, .1, 0, 0, 1], ['Black coffee no sugar', 1, .1, 0, 0, 1], ['Coca-Cola Zero', 0, 0, 0, 0, 0], ['Coca-Cola sin azúcar', 0, 0, 0, 0, 0],
   ['Repollo', 25, 1.3, 5.8, .1, 25], ['Espinaca', 23, 2.9, 3.6, .4, 23], ['Papas fritas', 312, 3.4, 41, 15, 312], ['Leche de almendras', 15, .6, .6, 1.1, 15], ['Helado de fresa', 192, 3.2, 28, 8, 192],
-  ['Sopa de pollo', 40, 3, 4, 1.3, 40], ['Ron', 231, 0, 0, 0, 231], ['Arroz blanco', 0, 0, 0, 0, 130], ['Agua', 0, 0, 0, 0, 0], ['Pavo', 10, 24, 1, 1, 109]]);
+  ['Sopa de pollo', 40, 3, 4, 1.3, 40], ['Ron', 231, 0, 0, 0, 231], ['Arroz blanco', 0, 0, 0, 0, 130], ['Agua', 0, 0, 0, 0, 0], ['Pavo', 10, 24, 1, 1, 109],
+  ['Eritritol', 0, 0, 100, 0, 0], ['Vino dulce', 160, .1, 14, 0, 160], ['Piña colada', 174, .4, 23, 2, 174], ['Ron', 967, 0, 0, 0, 231], ['Quinoa', 502, 4.4, 21, 1.9, 120], ['Soda sugar-free', 0, 0, 0, 0, 0], ['Cocacola zero', 0, 0, 0, 0, 0]]);
 ok(!malos.length, '6) valores mal corregidos por la tabla: ' + JSON.stringify(malos));
 const escritos = (L => L.map(([t, a, b]) => [t, (localEstimate(t) || {}).kcal, a, b]).filter(x => !(x[1] >= x[2] && x[1] <= x[3])))([
   ['una taza de café sin azúcar', 0, 5], ['café sin leche ni azúcar', 0, 5], ['coffee without sugar', 0, 5], ['café sem açúcar', 0, 5], ['coca cola zero', 0, 0], ['café con azúcar', 20, 30],
-  ['vino tinto', 110, 140], ['hamburguesa sin queso, papas', 650, 720], ['2 huevos y 1 arepa', 320, 335], ['200 g de arroz', 260, 260]]);
+  ['vino tinto', 110, 140], ['hamburguesa sin queso, papas', 650, 720], ['2 huevos y 1 arepa', 320, 335], ['200 g de arroz', 260, 260], ['0,5 l de leche', 300, 310], ['1,5 tazas de arroz', 460, 475], ['1/2 taza de arroz', 150, 160], ['½ taza de arroz', 150, 160], ['1 1/2 tazas de arroz', 460, 475],
+  ['pan 100% integral', 75, 85], ['yogur griego 0% grasa', 85, 150], ['leche 0 lactosa', 140, 150], ['10 almendras', 60, 80], ['una porción de almendras', 170, 180], ['5 fresas', 15, 25], ['fresas', 45, 50], ['8 oz de pollo', 365, 380],
+  ['1 litro de leche', 605, 615], ['copos de avena', 150, 160], ['café con leche', 95, 105], ['café con leche y 2 huevos', 240, 250], ['cocacola zero', 0, 0], ['sugar-free soda', 0, 0], ['gaseosa sin calorías', 0, 0], ['coca cola', 140, 150],
+  ['a glass of almond milk', 30, 45], ['ensalada de pollo', 240, 255], ['ensalada', 15, 25], ['descafeinado', 0, 5], ['chocolate sin azúcar ni leche y café', 0, 5], ['macarrão', 270, 300], ['jamón de cerdo', 25, 35], ['2 tajadas de pan', 155, 165]]);
 ok(!escritos.length, '6) comida escrita mal calculada: ' + JSON.stringify(escritos));
 ok(!pg.__err.length, '5) errores: ' + pg.__err.join(' | '));
-await pg.evaluate(() => document.querySelector('#sc-l').scrollIntoView()); if (process.env.CAPTURA) await pg.screenshot({ path: process.env.CAPTURA });
+if (process.env.CAPTURA) await pg.evaluate(() => document.querySelector('#sc-l').scrollIntoView()); if (process.env.CAPTURA) await pg.screenshot({ path: process.env.CAPTURA });
+
+// 7) Porciones: escribir mientras la IA sigue analizando, tope de 3000 g, «Corregir» y editar la comida guardada
+pg = await abrir('cafe');
+await pg.waitForSelector('.sc-g[data-i="0"]', { timeout: 5000 });
+await pg.focus('.sc-g[data-i="0"]'); await pg.evaluate(() => document.activeElement.select());
+for (const c of '120') { await pg.keyboard.type(c); await pg.waitForTimeout(450); }
+await pg.waitForFunction(() => document.querySelector('[data-act=scgo]'), null, { timeout: 8000 }).catch(() => {});
+ok(await pg.inputValue('.sc-g[data-i="0"]') === '120' && parseInt(await pg.textContent('#sc-f0')) === 300, '7) se pierden dígitos al escribir durante el análisis: ' + await pg.inputValue('.sc-g[data-i="0"]') + ' g, ' + await pg.textContent('#sc-f0'));
+await pg.fill('.sc-g[data-i="2"]', '5000');
+ok(await pg.inputValue('.sc-g[data-i="2"]') === '3000', '7) el campo muestra más gramos de los que calcula');
+await pg.fill('.sc-g[data-i="2"]', '35'); await pg.click('[data-act=scdel][data-i="1"]');
+await pg.fill('#sc-h', 'el queso es mozzarella'); await pg.click('#scfx button');
+await pg.waitForTimeout(600);
+await pg.waitForFunction(() => document.querySelector('[data-act=scgo]'), null, { timeout: 8000 }).catch(() => {});
+const ped = await pg.evaluate(() => JSON.stringify(window.__pedidos[1]));
+ok(/Pan integral tajado 120 g/.test(ped) && /Quitó[^.]*Jamón/.test(ped) && await pg.inputValue('.sc-g[data-i="0"]') === '120', '7) «Corregir» pierde los gramos editados o no avisa lo quitado');
+await pg.click('[data-act=scgo]'); await pg.waitForTimeout(200); await pg.click('[data-act=pendadd]'); await pg.waitForTimeout(300);
+const ult = () => pg.evaluate(() => JSON.parse(localStorage.getItem('mt-state')).meals.slice(-1)[0]);
+const m0 = await ult(); await pg.evaluate(() => document.querySelector('[data-m="meals"],[data-m="meal"]').click()); await pg.waitForTimeout(200);
+if (!await pg.$('[data-mi]')) { await pg.click('[data-m="meals"]'); await pg.waitForTimeout(200); }
+await pg.evaluate(() => [...document.querySelectorAll('[data-mi]')].sort((a, b) => b.dataset.mi - a.dataset.mi)[0].click()); await pg.waitForTimeout(200);
+await pg.click('[data-mx="2"]'); await pg.click('[data-act=msave]'); await pg.waitForTimeout(200);
+const m1 = await ult(); ok(m1.k === 2 * m0.k && m1.it[0].g === 2 * m0.it[0].g, '7) editar la comida guardada no escala kcal y gramos: ' + JSON.stringify([m0, m1]));
+ok(!pg.__err.length, '7) errores: ' + pg.__err.join(' | '));
 
 await b.close();
 if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); }
