@@ -77,7 +77,7 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
   { const m = { _t: 5, weights: [{ d: D, kg: 70.5, _m: 100 }] }, h = { _t: 9, weights: [{ d: D, kg: 72, src: 'hc', _m: 900 }] }; for (const u of [sy.syFusion(m, h), sy.syFusion(h, m)]) { assert.equal(u.weights[0].kg, 70.5); assert.ok(u.weights[0]._m > 900); } }
   // Comparación: ni el orden de dos comidas del mismo minuto ni la marca _kt cuentan como cambio (subían sin fin)
   { const can = new Function(src.slice(src.indexOf('function syCan('), src.indexOf('\n', src.indexOf('function syCan('))) + ';return syCan')(); const q = [{ _id: 'a', n: 1 }, { _id: 'b', n: 2 }];
-    assert.equal(can({ meals: q, _kt: { tr: { t: 1 } } }), can({ meals: q.slice().reverse() })); assert.notEqual(can({ meals: q }), can({ meals: q.slice(1) })); }
+    assert.equal(can({ meals: q, _kt: { tr: { t: 1 } }, waterX: {} }), can({ meals: q.slice().reverse() })); assert.notEqual(can({ meals: q }), can({ meals: q.slice(1) })); }
   // Pasos del día: otro equipo atrasado no los baja; el mismo equipo sí los corrige
   const pasos = (by, n, t) => ({ _t: t, hc: { on: true, day: { date: D, by, steps: n } } });
   assert.equal(sy.syFusion(pasos('ipad', 3000, 9), pasos('android', 8000, 5)).hc.day.steps, 8000); assert.equal(sy.syFusion(pasos('x', 8000, 9), pasos('x', 16000, 5)).hc.day.steps, 8000);
