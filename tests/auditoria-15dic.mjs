@@ -2,6 +2,7 @@
 // Uso: node tests/auditoria-15dic.mjs   (requiere playwright con chromium)
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
 const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
@@ -77,6 +78,15 @@ await p.evaluate(() => document.querySelector('[data-act=sleepsave]').click()); 
 p = await nueva({ st: { meals: 'x', sym: [{ d: '2026-12-15' }, null], bowel: [{ d: '2026-12-15' }], meas: [null], fastLog: [null], supp: ['x'], water: 'x', fast: { h: 'x' }, fastPlan: { h: 'x' } } });
 for (const t of ['inicio', 'plan', 'tratamiento', 'ayuno', 'menu', 'progreso', 'perfil']) { await p.evaluate(t => { const x = document.createElement('button'); x.dataset.tab = t; document.body.appendChild(x); x.click(); }, t); await p.clock.runFor(200); }
 ok(!p.errs.length && (await estado(p)).weights.length === 1, 'R4 datos dañados: ' + p.errs.join(' | '));
+// Menú: las alergias del perfil mandan aunque se cambien los filtros, y sin postre apto no se ofrece ninguno
+const REC = JSON.parse(readFileSync(new URL('../www/recetas.json', import.meta.url), 'utf8')), html = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8');
+const cut = (a, z) => { const i = html.indexOf(a); return html.slice(i, html.indexOf(z, i)); };
+const deja = diet => { const f = new Function('S', cut('function nrm(t)', '\n') + cut('var DNO=', 'function mHash') + ';return mOk')({ diet }); return REC.r.filter(x => f(x, { b: 'any', d: 'all', e: 0 }, '')); };
+const lleva = (L, re) => L.filter(x => x.in.some(i => re.test(i[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))).map(x => x.n);
+ok(deja([]).length === REC.r.length, 'M1 sin restricciones se ocultan recetas');
+for (const [d, re] of [['sea', /camaron|langost|marisco/], ['nuts', /\bmani\b|almendra|nueces|cacahuate/], ['pork', /cerdo|tocin|chorizo/]]) { const L = deja([d]); ok(L.length > 100 && !lleva(L, re).length, 'M1 la restricción ' + d + ' deja pasar: ' + lleva(L, re)); }
+ok(deja(['gluten', 'lact']).every(x => x.et.includes('sin gluten') && (x.et.includes('sin lácteos') || x.et.includes('vegano'))), 'M1 gluten + lactosa no se combinan');
+for (const diet of [['gluten', 'lact'], ['nuts'], ['sea']]) { p = await nueva({ st: { diet, menuPref: { b: 'any', d: 'all', e: 0 } } }); await p.evaluate(j => { window.fetch = () => Promise.resolve(new Response(j)); const x = document.createElement('button'); x.dataset.tab = 'menu'; document.body.appendChild(x); x.click(); }, JSON.stringify(REC)); await p.clock.runFor(500); await new Promise(r => setTimeout(r, 300)); ok(await p.$('.mcard'), 'M2 el menú no abre con ' + diet); }
 for (const x of paginas) ok(!x.errs.length, 'errores de página: ' + x.errs.join(' | '));
 await b.close();
 if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); }

@@ -3063,7 +3063,14 @@ function mPref(){if(S.menuPref)return S.menuPref;var d=S.diet||[];return {b:'any
 function rL(r,k){return (S.lang==='en'||S.lang==='pt')&&r[S.lang]?r[S.lang][k]:null;}
 function rN(r){return rL(r,'n')||(S.lang==='en'?r.ne:S.lang==='pt'?r.np:'')||r.n;}
 function rLx(m,k){var L=REC.L&&REC.L[m],i=li();return i>=0&&L&&L[k]&&L[k][i]||'';}
-function mOk(r,p,c,relax){if(c&&r.ps.indexOf(c)<0)return false;var e=r.et;
+// Alergias y restricciones del perfil: mandan siempre, aunque el usuario cambie los filtros del menú
+var DNO={sea:/camaron|langost|marisco|cangrejo|calamar|pulpo|mejillon|almeja|ostra|gamba/,nuts:/\bmani\b|almendra|\bnuez\b|nueces|avellana|pistach|maranon|anacardo|cacahua|castana|pecan|macadamia/,pork:/cerdo|tocin|jamon(?! de pa)|chorizo|chicharron|panceta|lechon|longaniza|cecina|prosciutto/};
+function dOk(r){var d=S.diet||[],e=r.et,ing=r.in.map(function(i){return nrm(i[0]);}).concat(nrm(r.n)).filter(function(t){return !/nuez moscada/.test(t);});
+  for(var k in DNO)if(d.indexOf(k)>=0&&ing.some(function(t){return DNO[k].test(t);}))return false;
+  if((d.indexOf('veg')>=0||d.indexOf('vegan')>=0)&&e.indexOf('vegetariano')<0&&e.indexOf('vegano')<0)return false;
+  if(d.indexOf('gluten')>=0&&e.indexOf('sin gluten')<0)return false;
+  return !(d.indexOf('lact')>=0&&e.indexOf('sin lácteos')<0&&e.indexOf('vegano')<0);}
+function mOk(r,p,c,relax){if(c&&r.ps.indexOf(c)<0||!dOk(r))return false;var e=r.et;
   if(p.d==='veg'&&e.indexOf('vegetariano')<0&&e.indexOf('vegano')<0)return false;
   if(p.d==='gf'&&e.indexOf('sin gluten')<0)return false;
   if(p.d==='lf'&&e.indexOf('sin lácteos')<0&&e.indexOf('vegano')<0)return false;
@@ -3087,8 +3094,8 @@ function mPick(ty,ds){var M=mList(ty,wkMon(ds)),L=M.L,i=(new Date(ds+'T12:00:00'
   var alt=L.slice(7).concat(L.slice(0,7)).filter(function(r){return r!==base;});return {r:alt[(n-1+i)%alt.length],rx:M.rx};}
 // Postre premio: 3 comidas hoy sin pasar la meta de kcal; el postre sale de la semilla del día
 function mPremio(){var t=today(),ms=S.meals.filter(function(m){return m.d===t;}),k=ms.reduce(function(a,m){return a+(m.k||0);},0),P=plan(),p=mPref(),c=mPais();
-  var L=REC.r.filter(function(r){return r.id.charAt(0)==='P'&&mOk(r,p,c,1);});if(!L.length)L=REC.r.filter(function(r){return r.id.charAt(0)==='P';});
-  var r=L[mHash(t+'|premio|'+p.d+'|'+c)%L.length];return {ok:ms.length>=3&&k<=P.kcal,n:ms.length,k:k,P:P,r:r,ya:S.menuPrem===t&&ms.some(function(m){return m.n===rN(r);})};}
+  var L=REC.r.filter(function(r){return r.id.charAt(0)==='P'&&mOk(r,p,c,1);});if(!L.length)L=REC.r.filter(function(r){return r.id.charAt(0)==='P'&&dOk(r);});
+  var r=L[mHash(t+'|premio|'+p.d+'|'+c)%(L.length||1)];return {ok:ms.length>=3&&k<=P.kcal,n:ms.length,k:k,P:P,r:r,ya:!!r&&S.menuPrem===t&&ms.some(function(m){return m.n===rN(r);})};}
 function mInfo(r){return '<span class="mmeta"><span class="mnw">'+ico('Reloj',15,'currentColor','line')+' '+r.tm+' min ·</span> <span class="mnw">'+T('Costo '+r.co.toLowerCase())+' ·</span> <span class="mnw">'+T('Preparación '+r.pr.toLowerCase())+'</span></span>';}
 // ponytail: foto en www/platos/<id>.webp (scripts/platos.py); si falta, se quita sola
 function mImg(r,c){return '<img class="mimg'+(c?' '+c:'')+'" src="platos/'+r.id+'.webp" alt="'+esc(rN(r))+'" loading="lazy" decoding="async" onerror="this.remove()">';}
@@ -3097,7 +3104,7 @@ function mCard(x,ds,pi){var R=mPick(x[0],ds),r=R.r;
   if(!r)return '<div class="tile mcard">'+head+'<p class="mu">'+T('No hay recetas con estos filtros.')+'</p></div>';
   var v=r.pl[pi];
   return '<div class="tile mcard">'+head+'<button class="mopen" data-m="receta" data-rid="'+r.id+'">'+mImg(r)+'<span class="mnm notr">'+esc(rN(r))+'</span><span class="mkc"><b>'+kf(v[0])+' kcal</b> · '+T('Proteína')+' '+Math.round(v[1])+' g</span>'+mInfo(r)+'</button></div>';}
-function mPremCard(pi){var Q=mPremio(),r=Q.r,v=r.pl[pi];
+function mPremCard(pi){var Q=mPremio(),r=Q.r;if(!r)return '';var v=r.pl[pi];
   if(Q.ok||Q.ya)return '<div class="tile wide mprem tn" style="--tc:#ff8a5b"><div class="tlh"><span class="mty">'+ico('Celebrar',22,'#fff')+T('Premio del día')+'</span><span class="tpill">'+T(Q.ya?'Disfrutado':'Desbloqueado')+'</span></div>'+
     '<button class="mopen" data-m="receta" data-rid="'+r.id+'">'+mImg(r)+'<span class="mnm notr">'+esc(rN(r))+'</span><span class="mkc"><b>'+kf(v[0])+' kcal</b> · '+T('Proteína')+' '+Math.round(v[1])+' g</span><span class="mmeta">'+T(Q.ya?'¡Disfrutaste tu premio de hoy!':'Te lo ganaste: 3 comidas sin pasarte de tu meta.')+'</span></button></div>';
   var over=Q.k>Q.P.kcal;
