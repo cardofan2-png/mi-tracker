@@ -3661,10 +3661,10 @@ function sqDet(){
   var a=0,m=0,v=0,y=0,mn=0,st=0,t=0,TT=0,fr=0,q=0,u0=null,mal=false;
   return function(av,dt,u){ // av: aceleración vertical sin gravedad (m/s², + hacia arriba); u: vector «arriba» unitario
     if(!(dt>0))return'';if(dt>.2){a=m=v=TT=0;st=0;return'';}
-    TT+=dt;a+=(av-a)*Math.min(1,dt*22);m+=(a-m)*Math.min(1,dt/Math.min(2,TT+.05));v=(v+(a-m)*dt)*Math.exp(-dt/3);var r=''; // m: error constante del sensor
+    TT+=dt;a+=(av-a)*Math.min(1,dt*22);q+=(a-q)*Math.min(1,dt*10);m+=(a-m)*Math.min(1,dt/Math.min(2,TT+.05));v=(v+(a-m)*dt)*Math.exp(-dt/3);var r=''; // m: error constante del sensor
     if(!st){if(v<-.1){st=1;y=mn=0;t=0;u0=u;mal=false;}return r;}
     t+=dt;y+=v*dt;if(y<mn)mn=y;if(u&&u0&&u[0]*u0[0]+u[1]*u0[1]+u[2]*u0[2]<.7)mal=true; // giró más de 45°
-    if(st===1&&v>.1){st=2;fr=0;}q+=(a-q)*Math.min(1,dt*10);if(st===2&&q<fr)fr=q; // fr: frenado al llegar arriba; sentarse en una silla no lo tiene
+    if(st===1&&v>.1){st=2;fr=0;}if(st===2&&q<fr)fr=q; // fr: frenado al llegar arriba; sentarse en una silla no lo tiene
     if(st===2&&v<.03){if(y-mn>-mn*.5&&t>.7&&fr<-.25)r=-mn<.05?'':mal?'gira':-mn>=SQD?'si':'poco';st=0;}
     if(t>8)st=0;
     return r;};
