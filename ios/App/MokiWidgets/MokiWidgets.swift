@@ -24,8 +24,10 @@ func idioma() -> String { String((Locale.preferredLanguages.first ?? "es").prefi
 func tx(_ es: String, _ en: String, _ pt: String) -> String { idioma() == "en" ? en : idioma() == "pt" ? pt : es }
 
 func pendiente() -> [[String: Any]] {
-    let s = UserDefaults(suiteName: GRUPO)?.string(forKey: "pend") ?? "[]"
-    return (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [[String: Any]] ?? []
+    guard let ud = UserDefaults(suiteName: GRUPO) else { return [] }
+    return ud.dictionaryRepresentation().keys.filter { $0 == "pend" || $0.hasPrefix("pend.") }.flatMap { c -> [[String: Any]] in
+        (try? JSONSerialization.jsonObject(with: Data((ud.string(forKey: c) ?? "[]").utf8))) as? [[String: Any]] ?? []
+    }
 }
 func pendHoy() -> Int { pendiente().filter { $0["d"] as? String == hoy() }.reduce(0) { $0 + ((($1["ml"]) as? NSNumber)?.intValue ?? 0) } }
 
@@ -52,9 +54,8 @@ struct SumarAgua: AppIntent {
     init() { ml = 250 }
     init(ml: Int) { self.ml = ml }
     func perform() async throws -> some IntentResult {
-        var a = pendiente()
-        a.append(["d": hoy(), "ml": ml])
-        if let j = try? JSONSerialization.data(withJSONObject: a) { UserDefaults(suiteName: GRUPO)?.set(String(data: j, encoding: .utf8), forKey: "pend") }
+        // un vaso por clave: la app y el widget pueden escribir a la vez sin pisarse
+        if let j = try? JSONSerialization.data(withJSONObject: [["d": hoy(), "ml": ml]]) { UserDefaults(suiteName: GRUPO)?.set(String(data: j, encoding: .utf8), forKey: "pend." + UUID().uuidString) }
         return .result() // WidgetKit vuelve a pintar el widget; la app lo recoge al abrirse
     }
 }
@@ -67,7 +68,10 @@ struct Prov: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entrada>) -> Void) {
         // se repinta a la medianoche (día nuevo) o cada 30 min, lo que llegue primero
         let manana = Calendar.current.startOfDay(for: Date().addingTimeInterval(86400))
-        completion(Timeline(entries: [Entrada(date: Date(), d: leer())], policy: .after(min(manana, Date().addingTimeInterval(1800)))))
+        // la entrada de medianoche ya va en cero: iOS no garantiza recargar justo a las 00:00
+        var cero = leer()
+        cero["d"] = ""; cero["manana"] = true
+        completion(Timeline(entries: [Entrada(date: Date(), d: leer()), Entrada(date: manana, d: cero)], policy: .after(min(manana, Date().addingTimeInterval(1800)))))
     }
 }
 
@@ -136,7 +140,7 @@ struct CaloriasView: View {
 struct AguaView: View {
     let e: Entrada
     var body: some View {
-        let d = e.d, ml = (esHoy(d) ? n(d, "water") : 0) + pendHoy(), goal = n(d, "waterGoal", 2000)
+        let d = e.d, ml = (esHoy(d) ? n(d, "water") : 0) + (d["manana"] == nil ? pendHoy() : 0), goal = n(d, "waterGoal", 2000)
         let a1 = n(d, "w1", 250), a2 = n(d, "w2", 500)
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 2) {

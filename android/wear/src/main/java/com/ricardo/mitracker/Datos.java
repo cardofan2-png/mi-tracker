@@ -16,6 +16,11 @@ import java.io.InputStream;
 public class Datos extends WearableListenerService {
     @Override public void onDataChanged(DataEventBuffer eventos) {
         for (DataEvent ev : eventos) {
+            String ruta = ev.getDataItem().getUri().getPath();
+            if (ruta != null && ruta.startsWith("/agua/")) { // el teléfono borra el vaso cuando ya lo sumó
+                if (ev.getType() == DataEvent.TYPE_DELETED) Estado.vasoLlego(this, ev.getDataItem().getUri().getLastPathSegment());
+                continue;
+            }
             if (ev.getType() != DataEvent.TYPE_CHANGED || !"/mokifit".equals(ev.getDataItem().getUri().getPath())) continue;
             DataMap m = DataMapItem.fromDataItem(ev.getDataItem()).getDataMap();
             Asset a = m.getAsset("moki");

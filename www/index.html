@@ -629,9 +629,10 @@ body:not(:has(nav.nav5)){padding-left:0}
 <script>
 // La app web no se deja mostrar dentro de otra página (contra el secuestro de clics); el teléfono no se ve afectado
 if(/(^|\.)mokifit\.com$/.test(location.hostname)&&top!==self){try{top.location.replace(location.href);}catch(e){document.documentElement.style.display='none';}}
-function mtFail(msg){document.body.innerHTML='<div style="padding:24px;font:15px sans-serif">MokiFit v__VERSION__ no pudo iniciar.<br><br><b id="mt-err"></b><br><br><button onclick="try{localStorage.clear()}catch(e){};location.reload()" style="padding:14px 18px;border-radius:12px;border:0;background:#5b3df5;color:#fff;font-size:15px">Borrar datos guardados y reintentar</button></div>';document.getElementById('mt-err').textContent=String(msg);}
-window.onerror=function(m,s,l){mtFail(m+' (línea '+l+')');};
-setTimeout(function(){if(document.getElementById('boot'))mtFail('La app no terminó de cargar.');},10000);
+function mtFail(msg){document.body.innerHTML='<div id="boot" style="padding:24px;font:15px sans-serif">MokiFit v__VERSION__ no pudo iniciar.<br><br><b id="mt-err"></b><br><br><button onclick="location.reload()" style="padding:14px 18px;border-radius:12px;border:0;background:#5b3df5;color:#fff;font-size:15px">Reintentar</button><br><br><button onclick="if(this.dataset.ok){try{localStorage.clear()}catch(e){};location.reload()}else{this.dataset.ok=1;this.textContent=\'Toca otra vez: se borrará todo lo guardado en este equipo\'}" style="padding:10px 0;border:0;background:none;color:#a3212e;font-size:13px;text-decoration:underline">Borrar datos guardados</button></div>';document.getElementById('mt-err').textContent=String(msg);}
+// Solo si la app aún no arrancó: un error de una extensión o del navegador no puede quitar la pantalla ni invitar a borrar los datos
+window.onerror=function(m,s,l){if(document.getElementById('boot'))mtFail(m+' (línea '+l+')');};
+setTimeout(function(){var b=document.getElementById('boot');if(b&&!document.getElementById('mt-err'))b.textContent='Sigue cargando MokiFit… La conexión está lenta.';},10000);
 </script>
 <script src="capacitor.js"></script>
 
@@ -736,7 +737,8 @@ function voz(b){
 }
 var MIC=function(inp,go,msg){return '<button class="btn sec sm mic" type="button" data-mic="'+inp+'" data-go="'+go+'"'+(msg?' data-msg="'+msg+'"':'')+' aria-label="'+T('Dictar con la voz')+'">🎤</button>';};
 var hcBusy=false, hcErr='';
-function persist(){S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}if(!modal&&S.onb)render();}
+var lleno=0;function guarda(){try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){if(Date.now()-lleno<6e4)return;lleno=Date.now();toastNoUndo=true;toast=T('No se pudo guardar en este equipo: falta espacio o el navegador lo bloquea.');clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},8000);}}
+function persist(){S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();if(!modal&&S.onb)render();}
 // IA de la app: el servidor de MokiFit (Cloudflare) guarda la clave; el usuario solo necesita su cuenta.
 // ponytail: pega aquí la URL del Worker al publicarlo (worker/LEEME.md); vacía = IA aún no disponible
 var MS_AI='https://michi-salud-ia.cardofan2.workers.dev/';
@@ -914,7 +916,7 @@ function hcImport(){
   var now=new Date(),far=new Date(now-5*365*864e5),safe=function(p){return Promise.race([p,new Promise(function(r){setTimeout(r,20000,null);})]).then(function(x){return x;},function(){return null;});};
   Health.isAvailable().then(function(a){if(!a.available)throw{message:T('Health Connect no está disponible en este teléfono. Instálalo desde la Play Store.')};return Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true});})
    .then(function(st){hkMarca();S.hc=S.hc||{};hcGSet(st.readAuthorized);S.hc.on=(st.readAuthorized||[]).length>0;if(!S.hc.on)throw{message:T('Health Connect no mostró el permiso o no lo aceptaste.')};
-     return Promise.all([safe(Health.readSamples({dataType:'weight',startDate:iso(far),endDate:iso(now),limit:1,ascending:false})),safe(Health.readSamples({dataType:'height',startDate:iso(far),endDate:iso(now),limit:1,ascending:false})),
+     return Promise.all([safe(Health.readSamples({dataType:'weight',startDate:iso(far),endDate:iso(now),limit:1000,ascending:false})),safe(Health.readSamples({dataType:'height',startDate:iso(far),endDate:iso(now),limit:1000,ascending:false})),
        safe(Health.queryAggregated({dataType:'steps',startDate:iso(new Date(dayStart()-14*864e5)),endDate:iso(dayStart()),bucket:'day',aggregation:'sum'}))]);})
    .then(function(r){var im={},w=r[0]&&r[0].samples&&r[0].samples[0],h=r[1]&&r[1].samples&&r[1].samples[0],ss=r[2]&&r[2].samples?r[2].samples.filter(function(x){return x.value>0;}):[];
      if(w){im.w=Math.round(w.value*10)/10;tmp.w=im.w;}
@@ -947,28 +949,29 @@ function hcSync(){
     safe(Health.queryAggregated({dataType:'steps',startDate:iso(d0),endDate:iso(d1),bucket:'day',aggregation:'sum'})), // hasta medianoche: Samsung Health guarda el día en un solo registro 00:00–23:59 y con «ahora» como fin quedaba por fuera
     safe(Health.queryAggregated({dataType:'calories',startDate:iso(d0),endDate:iso(now),bucket:'day',aggregation:'sum'})),
     safe(Health.queryAggregated({dataType:'calories',startDate:iso(w0),endDate:iso(d0),bucket:'day',aggregation:'sum'})),
-    safe(Health.readSamples({dataType:'restingHeartRate',startDate:iso(new Date(now-7*864e5)),endDate:iso(now),limit:5})),
-    safe(Health.readSamples({dataType:'heartRate',startDate:iso(new Date(now-6*36e5)),endDate:iso(now),limit:1})),
-    safe(Health.readSamples({dataType:'bodyFat',startDate:iso(since),endDate:iso(now),limit:1})),
+    safe(Health.readSamples({dataType:'restingHeartRate',startDate:iso(new Date(now-7*864e5)),endDate:iso(now),limit:1000})),
+    safe(Health.readSamples({dataType:'heartRate',startDate:iso(new Date(now-6*36e5)),endDate:iso(now),limit:5000})),
+    safe(Health.readSamples({dataType:'bodyFat',startDate:iso(since),endDate:iso(now),limit:1000})),
     safe(Health.queryWorkouts({startDate:iso(d0),endDate:iso(now),limit:20})),
-    safe(Health.queryAggregated({dataType:'dietaryWater',startDate:iso(d0),endDate:iso(now),bucket:'day',aggregation:'sum'})),
-    safe(Health.readSamples({dataType:'sleep',startDate:iso(new Date(d0-8*864e5)),endDate:iso(now),limit:200,ascending:true})),
+    safe(Health.readSamples({dataType:'dietaryWater',startDate:iso(d0),endDate:iso(now),limit:1000})),
+    safe(Health.readSamples({dataType:'sleep',startDate:iso(new Date(d0-8*864e5)),endDate:iso(now),limit:5000,ascending:true})),
     safe(Health.checkAuthorization({read:HC_READ,write:['dietaryWater']})),
     safe(Health.readSamples({dataType:'steps',startDate:iso(d0),endDate:iso(d1),limit:5000}))
   ]);}).then(function(r){
     if(r[10]&&r[10].readAuthorized)hcGSet(r[10].readAuthorized); // permisos al día: si quitó «Pasos» en Health Connect, se avisa en la tarjeta
     if(r[9]&&r[9].samples)hcSleep(r[9].samples);
-    var hw=r[8]&&r[8].samples&&r[8].samples.length?Math.round(r[8].samples.reduce(function(a,x){return a+(x.value||0);},0)*1000):0;var wd=today(),vis=hkW(wd);if(vis==null){hkW(wd,hw);if(!S.water[wd]&&hw)S.water[wd]=hw;}else if(hw>vis){hkW(wd,hw-vis);wAdd(wd,hw-vis,1);} // ponytail: Salud nunca resta; un vaso borrado en Salud no baja MokiFit
+    // Agua de OTRAS apps (la que guardó MokiFit, en este equipo o por iCloud en otro, no se vuelve a sumar). Lo ya contado va en la cuenta (S.waterX).
+    if(r[8]&&r[8].samples)hcAgua(Math.round(r[8].samples.reduce(function(a,x){return a+(/^com\.ricardo\.mitracker/.test(x.sourceId||'')?0:(x.value||0));},0)*1000));
     if(r[0]&&r[0].samples){var byDay={};r[0].samples.forEach(function(x){byDay[dstr(new Date(x.startDate))]=Math.round(x.value*10)/10;});
-      Object.keys(byDay).forEach(function(day){var ex=S.weights.filter(function(w){return w.d===day;})[0];if(!ex||ex.kg!==byDay[day]){S.weights=S.weights.filter(function(w){return w.d!==day;});S.weights.push({d:day,kg:byDay[day],src:'hc'});}});}
+      Object.keys(byDay).forEach(function(day){var ex=S.weights.filter(function(w){return w.d===day;})[0];if(!ex||(ex.src==='hc'&&ex.kg!==byDay[day])){S.weights=S.weights.filter(function(w){return w.d!==day;});S.weights.push({d:day,kg:byDay[day],src:'hc'});}});}
     var sum=function(x){return x&&x.samples&&x.samples.length?Math.round(x.samples.reduce(function(a,y){return a+(y.value||0);},0)):null;};
     var wk=r[3]&&r[3].samples?r[3].samples.filter(function(y){return y.value>0;}):[];
     var raw=r[11]&&r[11].samples||[],sh=raw.filter(function(x){return x.sourceId==='com.sec.android.app.shealth';}),prev=S.hc.day&&S.hc.day.date===td?S.hc.day.steps:null,otro=S.hc.day&&S.hc.day.by!==DEV,st=sum(r[1]);
-    var ios=Capacitor.getPlatform()==='ios',loc=hcPL();if(st==null&&!ios)st=sum({samples:sh.length?sh:raw});/* en iOS no: sumaría iPhone + Watch */hcVac=!!(ios&&r[1]&&st==null&&loc.date===td&&loc.steps>0);if(st==null&&loc.date===td&&!hcSinPasos())st=loc.steps;/* sin permiso de pasos no se usa el valor viejo */if(st!=null)try{localStorage.setItem('mt-hcp',JSON.stringify({date:td,steps:st}));}catch(e){} // si la agregación sale vacía (fuente sin prioridad en Health Connect), suma los registros; Samsung Health primero para no contar doble
+    var ios=Capacitor.getPlatform()==='ios',loc=hcPL();if(st==null&&!ios&&r[1])st=sum({samples:sh.length?sh:raw});/* en iOS no: sumaría iPhone + Watch */hcVac=!!(ios&&r[1]&&st==null&&loc.date===td&&loc.steps>0);if(st==null&&loc.date===td&&!hcSinPasos())st=loc.steps;/* sin permiso de pasos no se usa el valor viejo */if(st!=null)try{localStorage.setItem('mt-hcp',JSON.stringify({date:td,steps:st}));}catch(e){} // si la agregación sale vacía (fuente sin prioridad en Health Connect), suma los registros; Samsung Health primero para no contar doble
     if(prev!=null&&(st==null||(otro&&prev>st)))st=prev;if(hcSinPasos())st=null;/* sin permiso de pasos: la tarjeta pide el permiso en vez de un valor viejo */ // los pasos del día no bajan: el iPad recibe tarde los del iPhone por iCloud y la cuenta ya trae el valor mayor
     S.hc.day={date:td,by:DEV,steps:st,active:sum(r[2]),rhr:r[4]&&r[4].samples[0]?Math.round(r[4].samples[0].value):null,hr:r[5]&&r[5].samples[0]?Math.round(r[5].samples[0].value):null,
       workouts:r[7]&&r[7].workouts?r[7].workouts.map(function(w){return{t:w.workoutType,min:Math.round(w.duration/60),kcal:Math.round(w.totalEnergyBurned||0)};}):[]};
-    S.hc.avgActive=wk.length>=4?Math.round(wk.reduce(function(a,y){return a+y.value;},0)/wk.length):0; // menos de 4 días medidos: no alcanza para ajustar el plan
+    if(r[3])S.hc.avgActive=wk.length>=4?Math.round(wk.reduce(function(a,y){return a+y.value;},0)/wk.length):0; // menos de 4 días medidos: no alcanza para ajustar el plan
     if(r[6]&&r[6].samples[0])S.hc.fat=Math.round(r[6].samples[0].value*10)/10;
     if(r[1]||!ios||hcSinPasos())S.hc.last=Date.now();hcErr=''; // si Apple Salud falló no se anota «justo ahora»: se reintenta al minuto
   }).catch(function(e){hcErr=(e&&e.message)||'Error al sincronizar';}).then(function(){hcBusy=false;persist();});
@@ -1140,11 +1143,11 @@ function bmiBar(b,bt){
 function save(){
   S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);
   if(S.onb){var L=lvl();if(L>(S.catLvl||0)&&!modal)modal='lvl';S.catLvl=L;}
-  try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}
+  guarda();
   render();
   wgSync();
   scheduleReminders();
-  if(AU){clearTimeout(pushT);pushT=setTimeout(fbPush,1500);}
+  sube();
   if(!art) return;
   clearTimeout(timer);
   timer=setTimeout(function(){
@@ -1819,7 +1822,7 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 "Estás en ayuno":["You’re fasting", "Você está em jejum"],
 "Comes en {0}":["You eat in {0}", "Você come em {0}"]
 };
-Object.assign(I18N,{"Salud no envía pasos · revisa el permiso de Pasos":["Health isn’t sharing steps · check the Steps permission","O Saúde não envia passos · confira a permissão de Passos"],"Esa fecha todavía no llega.":["That date hasn’t arrived yet.","Essa data ainda não chegou."],"Es tu único peso: registra otro antes de borrarlo.":["It’s your only weight: log another one before deleting it.","É o seu único peso: registre outro antes de apagar."],"Escáner de comida":["Food scanner","Scanner de comida"],"Fibra":["Fiber","Fibra"],"Descartar":["Discard","Descartar"],"Identificando alimentos…":["Identifying foods…","Identificando alimentos…"],"{0} alimentos encontrados":["{0} foods found","{0} alimentos encontrados"],"revisa":["check it","confira"],"Gramos de":["Grams of","Gramas de"],"Quitar":["Remove","Remover"],"¿Algo no cuadra? Ej: es arroz integral, la carne es cerdo":["Something off? E.g. it's brown rice, the meat is pork","Algo errado? Ex.: é arroz integral, a carne é de porco"],"Corregir":["Fix","Corrigir"],"Estimación con IA: ajusta los gramos si hace falta.":["AI estimate: adjust the grams if needed.","Estimativa com IA: ajuste os gramas se precisar."],"Se cortó el análisis. Inténtalo de nuevo.":["The analysis was cut off. Try again.","A análise foi interrompida. Tente de novo."],"Mostrar contraseña":["Show password","Mostrar senha"],"Permitir pasos":["Allow steps","Permitir passos"],"Sin pasos · activa Salud en iCloud":["No steps · turn on Health in iCloud","Sem passos · ative Saúde no iCloud"],"Conectar Apple Salud aquí":["Connect Apple Health here","Conectar Apple Saúde aqui"],"Sin pasos hoy · revisa Health Connect":["No steps today · check Health Connect","Sem passos hoje · verifique o Health Connect"],"Sin pasos hoy · Samsung Health › Ajustes › Health Connect":["No steps today · Samsung Health › Settings › Health Connect","Sem passos hoje · Samsung Health › Configurações › Health Connect"],"Menú":["Menu","Cardápio"],"Snack":["Snack","Lanche"],"Postre":["Dessert","Sobremesa"],"Déficit":["Deficit","Déficit"],"Mantenimiento":["Maintenance","Manutenção"],"Volumen":["Bulking","Ganho de massa"],"Cambiar":["Swap","Trocar"],"No hay recetas con estos filtros.":["No recipes match these filters.","Nenhuma receita com esses filtros."],"Costo bajo":["Low cost","Custo baixo"],"Costo medio":["Medium cost","Custo médio"],"Costo alto":["High cost","Custo alto"],"Preparación fácil":["Easy","Fácil"],"Preparación media":["Medium effort","Preparo médio"],"Preparación elaborada":["Elaborate","Elaborada"],"Premio del día":["Treat of the day","Prêmio do dia"],"Disfrutado":["Enjoyed","Aproveitado"],"Desbloqueado":["Unlocked","Desbloqueado"],"¡Disfrutaste tu premio de hoy!":["You enjoyed today’s treat!","Você aproveitou o prêmio de hoje!"],"Te lo ganaste: 3 comidas sin pasarte de tu meta.":["You earned it: 3 meals without going over your goal.","Você mereceu: 3 refeições sem passar da sua meta."],"Bloqueado":["Locked","Bloqueado"],"Registra 3 comidas sin pasarte de tu meta":["Log 3 meals without going over your goal","Registre 3 refeições sem passar da sua meta"],"Hoy llevas {0} de {1} kcal: ya pasaste tu meta. Mañana lo intentamos de nuevo.":["Today you’re at {0} of {1} kcal: you’ve passed your goal. We’ll try again tomorrow.","Hoje você está em {0} de {1} kcal: já passou da meta. Amanhã tentamos de novo."],"Llevas {0} de 3 comidas · {1} de {2} kcal":["{0} of 3 meals · {1} of {2} kcal","{0} de 3 refeições · {1} de {2} kcal"],"No pude cargar las recetas. Revisa tu conexión e inténtalo de nuevo.":["I couldn’t load the recipes. Check your connection and try again.","Não consegui carregar as receitas. Verifique sua conexão e tente de novo."],"Reintentar":["Try again","Tentar de novo"],"Cargando recetas…":["Loading recipes…","Carregando receitas…"],"Menú de la semana":["This week’s menu","Cardápio da semana"],"Total del {0}":["Total for {0}","Total de {0}"],"de {0} kcal de tu meta":["of your {0} kcal goal","da sua meta de {0} kcal"],"Recetas para {0}":["Recipes for {0}","Receitas disponíveis: {0}"],"Recetas de todos los países":["Recipes from every country","Receitas de todos os países"],"Día":["Day","Dia"],"Presupuesto":["Budget","Orçamento"],"Cualquiera":["Any","Qualquer"],"Bajo":["Low","Baixo"],"Hasta medio":["Up to medium","Até médio"],"Dieta":["Diet","Dieta"],"Todas":["All","Todas"],"Vegetariano":["Vegetarian","Vegetariano"],"Sin gluten":["Gluten-free","Sem glúten"],"Sin lácteos":["Dairy-free","Sem lácteos"],"Solo fáciles":["Easy only","Só fáceis"],"Hay pocas recetas con todos tus filtros; incluimos otras parecidas.":["Few recipes match all your filters, so we added similar ones.","Há poucas receitas com todos os seus filtros; incluímos outras parecidas."],"Porciones de tu plan ({0}). Toca una receta para ver ingredientes y pasos. Valores nutricionales: USDA FoodData Central.":["Portions for your plan ({0}). Tap a recipe to see ingredients and steps. Nutrition data: USDA FoodData Central.","Porções do seu plano ({0}). Toque numa receita para ver ingredientes e passos. Valores nutricionais: USDA FoodData Central."],"Supermercados":["Supermarkets","Supermercados"],"Frescos (mercados y fruterías)":["Fresh produce (markets and greengrocers)","Frescos (feiras e hortifrútis)"],"Tiendas especializadas":["Specialty stores","Lojas especializadas"],"Porción {0}":["{0} portion","Porção {0}"],"Ingredientes":["Ingredients","Ingredientes"],"Preparación":["Steps","Modo de preparo"],"Etiquetas":["Tags","Etiquetas"],"Región":["Region","Região"],"Dónde comprar en {0}":["Where to buy in {0}","Onde comprar: {0}"],"Dónde comprar":["Where to buy","Onde comprar"],"Lo comí":["I ate it","Comi"],"Se registra con la porción de tu plan: {0} kcal.":["It’s logged with your plan’s portion: {0} kcal.","É registrado com a porção do seu plano: {0} kcal."],"sin gluten":["gluten-free","sem glúten"],"alto en proteína":["high protein","rico em proteína"],"sin lácteos":["dairy-free","sem lácteos"],"vegetariano":["vegetarian","vegetariano"],"rápido":["quick","rápido"],"apto GLP-1":["GLP-1 friendly","adequado para GLP-1"],"meal prep":["meal prep","marmita"],"para llevar":["to go","para levar"],"alto en fibra":["high fiber","rico em fibra"],"premio":["treat","prêmio"],"rápido (≤15 min)":["quick (≤15 min)","rápido (≤15 min)"],"vegano":["vegan","vegano"]}); // Plan › Menú
+Object.assign(I18N,{"No se pudo guardar en este equipo: falta espacio o el navegador lo bloquea.":["Couldn’t save on this device: storage is full or blocked by the browser.","Não foi possível salvar neste aparelho: falta espaço ou o navegador bloqueia."],"Sin conexión: lo último que registraste aún no está en tu cuenta. Toca otra vez para salir.":["You’re offline: your latest entries aren’t in your account yet. Tap again to sign out.","Sem conexão: seus últimos registros ainda não estão na conta. Toque de novo para sair."],"El teléfono tiene bloqueados los avisos de MokiFit. Actívalos en Ajustes › Notificaciones.":["Your phone is blocking MokiFit notifications. Turn them on in Settings › Notifications.","O telefone está bloqueando os avisos do MokiFit. Ative em Ajustes › Notificações."],"Salud no envía pasos · revisa el permiso de Pasos":["Health isn’t sharing steps · check the Steps permission","O Saúde não envia passos · confira a permissão de Passos"],"Esa fecha todavía no llega.":["That date hasn’t arrived yet.","Essa data ainda não chegou."],"Es tu único peso: registra otro antes de borrarlo.":["It’s your only weight: log another one before deleting it.","É o seu único peso: registre outro antes de apagar."],"Escáner de comida":["Food scanner","Scanner de comida"],"Fibra":["Fiber","Fibra"],"Descartar":["Discard","Descartar"],"Identificando alimentos…":["Identifying foods…","Identificando alimentos…"],"{0} alimentos encontrados":["{0} foods found","{0} alimentos encontrados"],"revisa":["check it","confira"],"Gramos de":["Grams of","Gramas de"],"Quitar":["Remove","Remover"],"¿Algo no cuadra? Ej: es arroz integral, la carne es cerdo":["Something off? E.g. it's brown rice, the meat is pork","Algo errado? Ex.: é arroz integral, a carne é de porco"],"Corregir":["Fix","Corrigir"],"Estimación con IA: ajusta los gramos si hace falta.":["AI estimate: adjust the grams if needed.","Estimativa com IA: ajuste os gramas se precisar."],"Se cortó el análisis. Inténtalo de nuevo.":["The analysis was cut off. Try again.","A análise foi interrompida. Tente de novo."],"Mostrar contraseña":["Show password","Mostrar senha"],"Permitir pasos":["Allow steps","Permitir passos"],"Sin pasos · activa Salud en iCloud":["No steps · turn on Health in iCloud","Sem passos · ative Saúde no iCloud"],"Conectar Apple Salud aquí":["Connect Apple Health here","Conectar Apple Saúde aqui"],"Sin pasos hoy · revisa Health Connect":["No steps today · check Health Connect","Sem passos hoje · verifique o Health Connect"],"Sin pasos hoy · Samsung Health › Ajustes › Health Connect":["No steps today · Samsung Health › Settings › Health Connect","Sem passos hoje · Samsung Health › Configurações › Health Connect"],"Menú":["Menu","Cardápio"],"Snack":["Snack","Lanche"],"Postre":["Dessert","Sobremesa"],"Déficit":["Deficit","Déficit"],"Mantenimiento":["Maintenance","Manutenção"],"Volumen":["Bulking","Ganho de massa"],"Cambiar":["Swap","Trocar"],"No hay recetas con estos filtros.":["No recipes match these filters.","Nenhuma receita com esses filtros."],"Costo bajo":["Low cost","Custo baixo"],"Costo medio":["Medium cost","Custo médio"],"Costo alto":["High cost","Custo alto"],"Preparación fácil":["Easy","Fácil"],"Preparación media":["Medium effort","Preparo médio"],"Preparación elaborada":["Elaborate","Elaborada"],"Premio del día":["Treat of the day","Prêmio do dia"],"Disfrutado":["Enjoyed","Aproveitado"],"Desbloqueado":["Unlocked","Desbloqueado"],"¡Disfrutaste tu premio de hoy!":["You enjoyed today’s treat!","Você aproveitou o prêmio de hoje!"],"Te lo ganaste: 3 comidas sin pasarte de tu meta.":["You earned it: 3 meals without going over your goal.","Você mereceu: 3 refeições sem passar da sua meta."],"Bloqueado":["Locked","Bloqueado"],"Registra 3 comidas sin pasarte de tu meta":["Log 3 meals without going over your goal","Registre 3 refeições sem passar da sua meta"],"Hoy llevas {0} de {1} kcal: ya pasaste tu meta. Mañana lo intentamos de nuevo.":["Today you’re at {0} of {1} kcal: you’ve passed your goal. We’ll try again tomorrow.","Hoje você está em {0} de {1} kcal: já passou da meta. Amanhã tentamos de novo."],"Llevas {0} de 3 comidas · {1} de {2} kcal":["{0} of 3 meals · {1} of {2} kcal","{0} de 3 refeições · {1} de {2} kcal"],"No pude cargar las recetas. Revisa tu conexión e inténtalo de nuevo.":["I couldn’t load the recipes. Check your connection and try again.","Não consegui carregar as receitas. Verifique sua conexão e tente de novo."],"Reintentar":["Try again","Tentar de novo"],"Cargando recetas…":["Loading recipes…","Carregando receitas…"],"Menú de la semana":["This week’s menu","Cardápio da semana"],"Total del {0}":["Total for {0}","Total de {0}"],"de {0} kcal de tu meta":["of your {0} kcal goal","da sua meta de {0} kcal"],"Recetas para {0}":["Recipes for {0}","Receitas disponíveis: {0}"],"Recetas de todos los países":["Recipes from every country","Receitas de todos os países"],"Día":["Day","Dia"],"Presupuesto":["Budget","Orçamento"],"Cualquiera":["Any","Qualquer"],"Bajo":["Low","Baixo"],"Hasta medio":["Up to medium","Até médio"],"Dieta":["Diet","Dieta"],"Todas":["All","Todas"],"Vegetariano":["Vegetarian","Vegetariano"],"Sin gluten":["Gluten-free","Sem glúten"],"Sin lácteos":["Dairy-free","Sem lácteos"],"Solo fáciles":["Easy only","Só fáceis"],"Hay pocas recetas con todos tus filtros; incluimos otras parecidas.":["Few recipes match all your filters, so we added similar ones.","Há poucas receitas com todos os seus filtros; incluímos outras parecidas."],"Porciones de tu plan ({0}). Toca una receta para ver ingredientes y pasos. Valores nutricionales: USDA FoodData Central.":["Portions for your plan ({0}). Tap a recipe to see ingredients and steps. Nutrition data: USDA FoodData Central.","Porções do seu plano ({0}). Toque numa receita para ver ingredientes e passos. Valores nutricionais: USDA FoodData Central."],"Supermercados":["Supermarkets","Supermercados"],"Frescos (mercados y fruterías)":["Fresh produce (markets and greengrocers)","Frescos (feiras e hortifrútis)"],"Tiendas especializadas":["Specialty stores","Lojas especializadas"],"Porción {0}":["{0} portion","Porção {0}"],"Ingredientes":["Ingredients","Ingredientes"],"Preparación":["Steps","Modo de preparo"],"Etiquetas":["Tags","Etiquetas"],"Región":["Region","Região"],"Dónde comprar en {0}":["Where to buy in {0}","Onde comprar: {0}"],"Dónde comprar":["Where to buy","Onde comprar"],"Lo comí":["I ate it","Comi"],"Se registra con la porción de tu plan: {0} kcal.":["It’s logged with your plan’s portion: {0} kcal.","É registrado com a porção do seu plano: {0} kcal."],"sin gluten":["gluten-free","sem glúten"],"alto en proteína":["high protein","rico em proteína"],"sin lácteos":["dairy-free","sem lácteos"],"vegetariano":["vegetarian","vegetariano"],"rápido":["quick","rápido"],"apto GLP-1":["GLP-1 friendly","adequado para GLP-1"],"meal prep":["meal prep","marmita"],"para llevar":["to go","para levar"],"alto en fibra":["high fiber","rico em fibra"],"premio":["treat","prêmio"],"rápido (≤15 min)":["quick (≤15 min)","rápido (≤15 min)"],"vegano":["vegan","vegano"]}); // Plan › Menú
 Object.assign(I18N,{"kcal restantes":["kcal left","kcal restantes"],"kcal de más":["kcal over","kcal a mais"],"Foto de comida":["Meal photo","Foto da refeição"],"Agua de hoy":["Today's water","Água de hoje"],"de {0}":["of {0}","de {0}"],"Nivel {0}":["Level {0}","Nível {0}"],"Faltan {0} para el nivel {1}":["{0} to level {1}","Faltam {0} para o nível {1}"],"¡Meta lograda!":["Goal reached!","Meta alcançada!"],"Rango de mantenimiento":["Maintenance range","Faixa de manutenção"],"Sesión iniciada como {0}":["Signed in as {0}","Sessão iniciada como {0}"],"Usar otra cuenta":["Use another account","Usar outra conta"],"Volver a la app":["Back to the app","Voltar ao app"],"Tu progreso se guarda en tu cuenta":["Your progress is saved to your account","Seu progresso fica salvo na sua conta"]}); // Widgets y cuenta
 // Pagos (pantalla de suscripción, Perfil)
 var I18PAY={"Calcula calorías y nutrientes con una foto":["Get calories and nutrients from a photo", "Calcule calorias e nutrientes com uma foto"],
@@ -1991,7 +1994,7 @@ function fbDoc(){return 'https://firestore.googleapis.com/v1/projects/'+FB.proje
 /* SYNC-INICIO — Fusión entre equipos (celular, tableta, reloj vía celular, computador). En vez de «el último gana sobre todo»,
    cada registro lleva _id (o su día, en listas de uno por día) y _m (cuándo cambió); lo borrado deja una marca en _del
    para que no resucite. Agua por día = máximo; suplementos del día = unión; perfil y ajustes = el estado con _t más reciente. */
-var SY_ID=['meals','sym','doses','bowel','fastLog','supp'],SY_DIA=['weights','sleep','meas','body'],SY_VIDA=180*864e5,sySnap=null;
+var SY_ID=['meals','sym','doses','bowel','fastLog','supp'],SY_DIA=['weights','sleep','meas','body'],SY_VIDA=180*864e5,SY_AJ=['name','prof','tr','inv','fast','fastPlan','sleepGoal','vial','diet','dietOther','worries','notif','lang','units'],sySnap=null;
 function syHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
 function syJ(r){return JSON.stringify(r,function(k,v){return k==='_m'||k==='_id'||k==='img'?undefined:v;});}
 function syKey(L,r){return SY_DIA.indexOf(L)>=0?r.d:r._id;}
@@ -2002,9 +2005,11 @@ function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;
     a.forEach(function(r){if(!r||typeof r!=='object')return;var j=syJ(r);
       if(SY_ID.indexOf(L)>=0&&!r._id){var b='h'+syHash(j),id=b,n=1;while(s[id]!=null)id=b+'~'+(n++);r._id=id;}
       var k=syKey(L,r);if(k==null)return;
-      if(!r._m)r._m=prev?now:(x._t||1);else if(p&&p[k]!=null&&p[k]!==j)r._m=now; // nuevo o editado
+      if(!r._m)r._m=prev?now:(x._t||1);else if(p&&p[k]!=null&&p[k]!==j)r._m=Math.max(now,r._m+1); // nuevo o editado
       s[k]=j;});
-    if(p)for(var k in p)if(s[k]==null)del[L+':'+k]=now;}); // borrado aquí
+    var ms=snap._ms=snap._ms||{};a.forEach(function(r){if(r&&typeof r==='object')ms[L+':'+syKey(L,r)]=r._m||0;});
+    if(p)for(var k in p)if(s[k]==null)del[L+':'+k]=Math.max(now,(((prev._ms||{})[L+':'+k])||0)+1);}); // borrado aquí (gana aunque el reloj de otro equipo esté adelantado)
+  var kt=x._kt=(x._kt&&typeof x._kt==='object')?x._kt:{},ks=snap._k={};SY_AJ.forEach(function(k){ks[k]=JSON.stringify(x[k]);if(prev&&prev._k&&prev._k[k]!==ks[k])kt[k]=Math.max(now,(kt[k]||0)+1);}); // cada ajuste lleva su hora
   for(var q in del)if(!(del[q]>now-SY_VIDA))delete del[q]; // marcas viejas se olvidan
   return snap;}
 // Une dos estados ya marcados. a = este equipo, b = la nube. Pura: no toca a ni b.
@@ -2020,18 +2025,25 @@ function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringi
   var w={},wt={};[o,r].forEach(function(x){var v=x.water||{},h=x.waterT||{};for(var d in v){var t=+h[d]||0,n=+v[d]||0;if(!(d in w)||t>wt[d]||(t===wt[d]&&n>w[d])){w[d]=n;wt[d]=t;}}});r.water=w; // el agua resta: gana el cambio más nuevo del día
   for(var d in wt)if(!wt[d])delete wt[d];r.waterT=wt;
   var sl={};[o.suppLog,r.suppLog].forEach(function(x){for(var d in (x||{}))(Array.isArray(x[d])?x[d]:[]).forEach(function(n){sl[d]=sl[d]||[];if(sl[d].indexOf(n)<0)sl[d].push(n);});});r.suppLog=sl;
+  var nk={};SY_AJ.forEach(function(k){var p=(a._kt||{})[k]||0,q=(b._kt||{})[k]||0,g=p>q?a:b;if(p!==q)r[k]=g[k]===undefined?null:g[k];if(p||q)nk[k]=Math.max(p,q);});r._kt=nk;
+  var wx={};[a.waterX,b.waterX].forEach(function(x){for(var d in (x||{}))wx[d]=Math.max(wx[d]||0,+x[d]||0);});r.waterX=wx; // agua de otras apps ya contada, por día
+  var ha=(a.hc||{}).day,hb=(b.hc||{}).day;if(ha&&hb&&ha.date===hb.date&&r.hc&&r.hc.day)r.hc.day.steps=ha.steps==null?hb.steps:hb.steps==null?ha.steps:Math.max(ha.steps,hb.steps); // un equipo atrasado no baja los pasos del día
   r._del=del;r._t=Math.max(a._t||0,b._t||0);return r;}
 /* SYNC-FIN */
 // Comparación sin importar el orden de las claves (evita subir y bajar lo mismo una y otra vez)
 function syCan(x){return JSON.stringify(x,function(k,v){if(v&&typeof v==='object'&&!Array.isArray(v)){var o={};Object.keys(v).sort().forEach(function(q){if(q!=='key'&&q!=='aik'&&q!=='uid'&&q!=='_t')o[q]=v[q];});return o;}return v;});}
 var pushT=null;
-function fbPush(){if(!AU||!FB.key)return Promise.resolve();if(S.uid&&S.uid!==AU.uid)return Promise.resolve(); // datos de otra cuenta: no se suben
+// Subir = bajar, unir y subir: si otro equipo guardó algo antes, no se pisa
+function syYa(){clearTimeout(pushT);pushT=null;return S.onb?fbPull():fbPush();}
+function sube(){if(AU){clearTimeout(pushT);pushT=setTimeout(syYa,1500);}}
+var syLeida=null; // cuenta cuya nube ya se leyó en esta sesión: sin plan y sin haberla leído no se sube (borraría los datos buenos)
+function fbPush(){if(!AU||!FB.key)return Promise.resolve();if(!S.onb&&syLeida!==AU.uid)return fbPull();if(S.uid&&S.uid!==AU.uid)return Promise.resolve(); // datos de otra cuenta: no se suben
   S.uid=AU.uid;var c=JSON.parse(JSON.stringify(S));delete c.key;delete c.aik;
   return fbTok().then(function(t){return fetch(fbDoc(),{method:'PATCH',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({fields:{state:{stringValue:JSON.stringify(c)},t:{integerValue:String(S._t||0)}}})});}).then(function(r){if(r&&!r.ok)console.warn('fbPush',r.status);return r;}).catch(function(){});}
 // force=true al iniciar sesión: manda la cuenta. Nunca un perfil sin terminar pisa uno terminado.
 var fbPullP=null,syUlt=0;
-function fbPull(force){if(!AU||!FB.key)return Promise.resolve();if(fbPullP&&!force)return fbPullP;syUlt=Date.now();
-  return fbPullP=fbTok().then(function(t){return fetch(fbDoc(),{headers:{authorization:'Bearer '+t}});}).then(function(r){if(r.status===404){if(S.uid&&S.uid!==AU.uid){var lg=S.lang,un=S.units;S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;sySnap=syMarca(S,null,Date.now());tmp={};step=0;phase='ans';modal=null;try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}render();}return fbPush();}return r.json().then(function(j){
+function fbPull(force){if(!AU||!FB.key)return Promise.resolve();if(fbPullP&&!force)return fbPullP;syUlt=Date.now();var u0=AU.uid;
+  return fbPullP=fbTok().then(function(t){return fetch(fbDoc(),{headers:{authorization:'Bearer '+t}});}).then(function(r){if(!AU||AU.uid!==u0)return;/* respuesta de otra cuenta */if(r.ok||r.status===404)syLeida=u0;if(r.status===404){if(S.uid&&S.uid!==AU.uid){var lg=S.lang,un=S.units;S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;sySnap=syMarca(S,null,Date.now());tmp={};step=0;phase='ans';modal=null;try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}render();}return fbPush();}return r.json().then(function(j){if(!AU||AU.uid!==u0)return;
     var c=j.fields&&j.fields.state&&JSON.parse(j.fields.state.stringValue);if(!c)return;var mine=!S.uid||S.uid===AU.uid,both=!c.onb&&!S.onb,ahead=(((c.obd||{}).s)|0)>=(((S.obd||{}).s)|0),fuse=mine&&c.onb&&S.onb&&!(force&&S.uid!==AU.uid),take=!mine||(c.onb&&!S.onb)||(!(S.onb&&!c.onb)&&(force?(!both||ahead):(c._t||0)>(S._t||0)));/* dos bienvenidas a medias: gana la más avanzada */if(fuse)return syAplicar(c);/* ambos con plan: se unen los registros */if(take){sano(c);c.key=S.key;c.aik=S.aik;S=c;for(var k in DEF)if(S[k]==null)S[k]=DEF[k];sySnap=syMarca(S,null,Date.now());wgSync();try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}modal=null;tab='inicio';if(!S.onb){tmp={};step=0;phase='ans';obResume();}render();}else fbPush();});}).catch(function(){}).then(function(){fbPullP=null;});}
 // ¿El usuario está escribiendo? (ventana abierta o un campo con el foco): no se redibuja encima
 function syEscribe(){var e=document.activeElement;return !!(modal||(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)));}
@@ -2240,7 +2252,7 @@ var STEPS=[
   {skip:function(){return tmp.stage==='none';},q:'¿Con qué dosis?',body:function(){var m=Math.round(num(tmp.mg,0)*100);return ruler({min:0,max:20,step:0.05,val:Math.round(m/5)*0.05,major:20,mid:10,unit:'mg',show:function(v){return String(+v.toFixed(2));},label:function(v){return Math.round(v);}})+'<p class="mu center" style="margin-top:14px">Usa la dosis que te indicó tu médico.</p><button class="link2" data-act="nodose">Aún no estoy seguro</button>';},read:function(){var v=rVal();tmp.mg=v>0?String(v):'';},ok:function(){return true;}},
   {skip:function(){return tmp.stage==='none';},q:'¿Con qué frecuencia lo aplicas?',body:function(){var std=[1,7,14,30],oth=tmp.freq!=null&&std.indexOf(tmp.freq)<0;
     return [[1,'Diariamente'],[7,'Semanalmente'],[14,'Cada dos semanas'],[30,'Mensualmente'],[0,'Otro']].map(function(o){var on=o[0]?tmp.freq===o[0]:oth;return '<button class="opt'+(on?' on':'')+'" data-o="'+o[0]+'"><span>'+o[1]+'</span><span class="ck">✓</span></button>';}).join('')+
-    (oth?'<label class="l" style="margin-top:6px">¿Cada cuántos días?</label><input id="ob-fq" type="number" inputmode="numeric" placeholder="Ej: 10" value="'+(tmp.freq||'')+'">':'');},
+    (oth?'<label class="l" style="margin-top:6px">¿Cada cuántos días?</label><input id="ob-fq" type="text" autocomplete="off" inputmode="numeric" placeholder="Ej: 10" value="'+(tmp.freq||'')+'">':'');},
     key:'freq',num:true,read:function(){var f=$('ob-fq');if(f)tmp.freq=Math.round(num(f.value,0));},valid:function(){return tmp.freq>0;},ok:function(){return tmp.freq!=null;}},
   {q:'¿Cuántos años tienes?',body:function(){return ruler({min:16,max:90,step:1,val:tmp.age||35,major:10,mid:5,unit:'años',show:String});},read:function(){tmp.age=rVal();},ok:function(){return true;}},
   {q:'¿Cuál es tu estatura?',body:function(){return hRuler(tmp.h||165);},read:function(){tmp.h=hVal();},ok:function(){return true;}},
@@ -2413,7 +2425,7 @@ function weightTile(cw){var ws=sortedW().slice(-8),st=startW(),d=cw-st,sp='';
   return tile(T('Peso')+'<span class="tpill">'+(kM()?T('Referencia')+' '+fW(S.prof.target):T('Meta')+' '+fW(S.prof.target))+'</span>','<div class="tb">'+fW(cw)+'</div><div class="tm">'+(Math.abs(d)<0.05?T('Igual que al inicio'):Tf('{0} desde el inicio',[(d<0?'−':'+')+fW(Math.abs(d))]))+'</div>'+sp,'linear-gradient(135deg,#0f7a57,#16a37f)','data-tab="progreso"','wide wsolo');}
 function actTile(){var g=hcG(),d=hcOn()&&S.hc.day&&S.hc.day.date===today()?S.hc.day:{},loc=hcPL(),lp=loc.date===today()&&!hcSinPasos()?loc.steps:null,sv=d.steps==null&&lp==null?null:Math.max(d.steps||0,lp||0),st=sv||0,on=NATIVE&&hcOn();
   return tile(T('Actividad'),'<div class="row" style="gap:10px;margin-top:14px;flex-wrap:wrap">'+ring(Math.min(st,8000),8000,64,8,'#a3e635',ico('Actividad',22,'#5b9bff'))+'<div style="min-width:0"><b style="font-size:20px;white-space:nowrap">'+kf(st)+'</b><div class="tm" style="margin:0;white-space:nowrap">'+T('pasos')+'</div></div></div>'+
-   (NATIVE&&!on?'<button class="tp" data-act="hc" style="margin-top:12px;background:var(--p)">'+T('Conectar')+'</button>':on&&!hkAqui()?'<button class="tp" data-act="hc" style="margin-top:10px;background:var(--p);white-space:normal;min-height:44px;width:100%">'+T('Conectar Apple Salud aquí')+'</button>':on?'<button class="x" data-act="hcsync" aria-label="'+T('Sincronizar')+'" style="position:absolute;right:6px;bottom:6px;width:44px;height:44px">↻</button>'+(hcVac?'<div class="tm" role="alert" style="margin-top:8px;font-size:13px;padding-right:40px">'+T('Salud no envía pasos · revisa el permiso de Pasos')+'</div>':'')+((d.date||lp!=null)&&sv==null?(g&&g.indexOf('steps')<0?'<button class="tp" data-act="hcpasos" style="margin-top:10px;background:var(--p);white-space:normal;min-height:44px;width:100%">'+T('Permitir pasos')+'</button>'+(hcErr?'<div class="tm" role="alert" style="margin-top:6px;font-size:12px">'+esc(hcErr)+'</div>':''):'<div class="tm" style="margin-top:8px;font-size:13px;padding-right:40px">'+T(/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)?'Sin pasos · activa Salud en iCloud':/SM-|Samsung/i.test(navigator.userAgent)?'Sin pasos hoy · Samsung Health › Ajustes › Health Connect':'Sin pasos hoy · revisa Health Connect')+'</div>'):''):'<div class="tm" style="margin-top:10px;font-size:12px">'+T('Se llena con tu reloj en la app del teléfono.')+'</div>'),'','','',{f:st/8000,c:'#1e9e5a'});}
+   (NATIVE&&!on?'<button class="tp" data-act="hc" style="margin-top:12px;background:var(--p)">'+T('Conectar')+'</button>'+hcHelp():on&&!hkAqui()?'<button class="tp" data-act="hc" style="margin-top:10px;background:var(--p);white-space:normal;min-height:44px;width:100%">'+T('Conectar Apple Salud aquí')+'</button>':on?'<button class="x" data-act="hcsync" aria-label="'+T('Sincronizar')+'" style="position:absolute;right:6px;bottom:6px;width:44px;height:44px">↻</button>'+(hcVac?'<div class="tm" role="alert" style="margin-top:8px;font-size:13px;padding-right:40px">'+T('Salud no envía pasos · revisa el permiso de Pasos')+'</div>':'')+((d.date||lp!=null)&&sv==null?(g&&g.indexOf('steps')<0?'<button class="tp" data-act="hcpasos" style="margin-top:10px;background:var(--p);white-space:normal;min-height:44px;width:100%">'+T('Permitir pasos')+'</button>'+(hcErr?'<div class="tm" role="alert" style="margin-top:6px;font-size:12px">'+esc(hcErr)+'</div>':''):'<div class="tm" style="margin-top:8px;font-size:13px;padding-right:40px">'+T(/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)?'Sin pasos · activa Salud en iCloud':/SM-|Samsung/i.test(navigator.userAgent)?'Sin pasos hoy · Samsung Health › Ajustes › Health Connect':'Sin pasos hoy · revisa Health Connect')+'</div>'):''):'<div class="tm" style="margin-top:10px;font-size:12px">'+T('Se llena con tu reloj en la app del teléfono.')+'</div>'),'','','',{f:st/8000,c:'#1e9e5a'});}
 function actCard(){
   if(!NATIVE)return'';
   if(!hcOn())return '<div class="card row"><span style="font-size:30px">⌚</span><div class="f"><b>Conecta tu reloj y tu báscula</b><div class="mu">Peso, pasos y calorías se llenan solos desde Health Connect.</div><div class="mu" style="font-size:12px">'+T('Solo los usamos para tu plan; no se venden ni se usan para publicidad.')+'</div></div><button class="btn sm" data-act="hc">Conectar</button></div>';
@@ -2559,7 +2571,7 @@ function vModal(){
   var m=modal,h='',t=today();
   if(m==='menu') h='<h3 style="margin-bottom:14px">¿Qué quieres registrar?</h3><div class="grid3">'+[['meal','Comida','Comida'],['dose','Dosis','Aplicación'],['weight','Peso','Peso'],['sym','Síntomas','Síntoma'],['water','Agua','Agua'],['sleep','Sueño','Sueño'],['inv','Inventario','Inventario'],['meas','Medidas','Medidas'],['bowel','Digestión','Deposición'],['supp','Suplementos','Suplementos'],['fast','Ayuno','Ayuno']].map(function(x){return '<button class="act" data-m="'+x[0]+'">'+ict(x[1],1,26)+x[2]+'</button>';}).join('')+'</div>';
   if(m==='rep') h='<h3 style="margin:0 0 6px">'+T('Reportar respuesta de la IA')+'</h3><p class="mu" style="margin:0 0 12px">'+T('¿Qué problema tiene? Lo revisaremos para mejorar a Moki.')+'</p>'+[['incorrecta','Información incorrecta'],['peligrosa','Peligrosa o consejo médico inadecuado'],['ofensiva','Ofensiva o inapropiada'],['otra','Otro problema']].map(function(x){return '<button class="opt" data-repm="'+x[0]+'">'+T(x[1])+'</button>';}).join('')+'<button class="link2" data-close="1">'+T('Cancelar')+'</button>';
-  if(m==='iaok') h='<div class="center">'+mface(64)+'<h3 style="font-size:20px;margin:8px 0 6px">'+T('Antes de hablar con Moki')+'</h3></div><p>'+T('Para responderte, MokiFit envía a Anthropic (la empresa que creó la IA Claude) lo que escribes o la foto que tomas, junto con datos de tu perfil para personalizar la respuesta: sexo, edad, estatura, peso y meta, tu plan diario, tu tratamiento y últimas dosis, sueño, síntomas recientes y comidas de hoy. Solo se envía cuando tú haces una consulta y no se usa para publicidad.')+'</p><p class="mu" style="font-size:13px">'+T('Puedes leer los detalles en la política de privacidad.')+' <a href="privacidad.html" target="_blank" rel="noopener">'+T('Política de privacidad')+'</a></p><button class="btn" data-act="iaok">'+T('Acepto, usar la IA')+'</button><button class="link2" data-close="1">'+T('Ahora no')+'</button>';
+  if(m==='iaok') h='<div class="center">'+mface(64)+'<h3 style="font-size:20px;margin:8px 0 6px">'+T('Antes de hablar con Moki')+'</h3></div><p>'+T('Para responderte, MokiFit envía a Anthropic (la empresa que creó la IA Claude) lo que escribes o la foto que tomas, junto con datos de tu perfil para personalizar la respuesta: sexo, edad, estatura, peso y meta, tu plan diario, tu tratamiento y últimas dosis, sueño, síntomas recientes y comidas de hoy. Solo se envía cuando tú haces una consulta y no se usa para publicidad.')+'</p><p class="mu" style="font-size:13px">'+T('Puedes leer los detalles en la política de privacidad.')+' <a href="https://mokifit.com/privacidad.html" target="_blank" rel="noopener">'+T('Política de privacidad')+'</a></p><button class="btn" data-act="iaok">'+T('Acepto, usar la IA')+'</button><button class="link2" data-close="1">'+T('Ahora no')+'</button>';
   if(m==='lvl'){var L=lvl();h='<div class="center fade">'+cat(170,4)+'<h3 style="font-size:24px;margin:6px 0">'+T('¡Moki subió al nivel')+' '+(L+1)+'!</h3><p class="mu" style="font-size:16px">'+T((kM()?LVLK:gM()?LVLG:LVLTXT)[L])+'</p>'+firma()+'<button class="btn" data-close="1">'+T('¡Vamos!')+'</button></div>';}
   if(m==='delacc'){h='<h3 style="margin-bottom:10px">'+T(AU?'Eliminar mi cuenta':'Borrar mis datos')+'</h3>'+
     '<p style="margin:0 0 10px">'+T(AU?'Se borran para siempre tu cuenta, tus datos guardados en la nube y todo lo que hay en este teléfono: perfil, pesos, comidas, dosis, medidas, ayunos y chats con Moki. No se puede deshacer.':'Se borra para siempre todo lo que la app guardó en este teléfono: perfil, pesos, comidas, dosis, medidas, ayunos y chats con Moki. No se puede deshacer.')+'</p>'+
@@ -2573,12 +2585,12 @@ function vModal(){
   if(m==='meal'&&pend) h=review();
   else if(m==='meal') h='<h3 style="margin-bottom:14px">Agregar comida</h3><div class="snap'+(phSt?' has'+(phSt.busy?' busy':''):'')+'"><img id="ai-prev" alt=""'+(phSt?' src="'+phSt.src+'"':'')+'><div class="snap-in"><div style="font-size:34px">📸</div><b>Toma una foto de tu comida</b><div class="mu">Moki calcula calorías, proteína, carbohidratos, grasas y fibra.</div></div><div class="row" style="margin-top:12px"><button class="btn sm f" data-act="aicam">📷 Tomar foto</button><button class="btn sec sm f" data-act="aigal">🖼️ Galería</button></div>'+(AIQ&&AIQ.premium?'':'<div class="mu" style="font-size:12px;margin-top:6px">📷 '+(AIQ&&AIQ.fotos&&AIQ.fotos.usados!=null?Tf(AIQ.sem?'Te quedan {0} de {1} fotos gratis esta semana':'Te quedan {0} de {1} fotos gratis hoy',[Math.max(0,AIQ.fotos.max-AIQ.fotos.usados),AIQ.fotos.max]):Tf('{0} fotos gratis al día',[AIQ&&AIQ.fotos?AIQ.fotos.max:2]))+' · <button class="link2" type="button" data-m="premium" style="display:inline;padding:0">⭐ '+T('Más con Premium')+'</button></div>')+'</div><input type="file" id="ai-file" accept="image/*" capture="environment" style="display:none"><input type="file" id="ai-gal" accept="image/*" style="display:none"><button class="btn sec" data-act="bc" style="margin-bottom:8px">🏷️ Escanear código de barras</button><input type="file" id="bc-file" accept="image/*" capture="environment" style="display:none"><form id="bcf" class="row" style="display:none;margin-bottom:8px"><input class="f" id="bc-code" inputmode="numeric" placeholder="Código de barras"><button class="btn sm" type="submit">Buscar</button></form><div class="mu center" id="ai-msg" style="margin:6px 0">'+(phSt&&phSt.html||'')+'</div>'+
     field('O cuéntale a Moki qué comiste','<div class="row"><input class="f" id="f-n" placeholder="Ej: 3 huevos cocidos con aguacate">'+MIC('f-n','meal','ai-msg')+'</div>')+
-    '<details class="man"><summary>✏️ Prefiero poner los números yo</summary><div class="grid2" style="margin-top:10px">'+field('Calorías','<input id="f-k" type="number" inputmode="numeric">')+field('Proteína g','<input id="f-p" type="number" inputmode="numeric">')+field('Carbohidratos g','<input id="f-c" type="number" inputmode="numeric">')+field('Grasas g','<input id="f-f" type="number" inputmode="numeric">')+field('Fibra g','<input id="f-fi" type="number" inputmode="numeric">')+'</div></details><button class="btn" data-act="meal">Agregar</button>'+(function(){var c=S.meals.filter(function(x){return x.d===t;}).length;return c?'<button class="link2" data-m="meals" style="margin-top:10px">'+Tf('Ver o corregir comidas de hoy ({0})',[c])+'</button>':'';})();
+    '<details class="man"><summary>✏️ Prefiero poner los números yo</summary><div class="grid2" style="margin-top:10px">'+field('Calorías','<input id="f-k" type="text" autocomplete="off" inputmode="numeric">')+field('Proteína g','<input id="f-p" type="text" autocomplete="off" inputmode="numeric">')+field('Carbohidratos g','<input id="f-c" type="text" autocomplete="off" inputmode="numeric">')+field('Grasas g','<input id="f-f" type="text" autocomplete="off" inputmode="numeric">')+field('Fibra g','<input id="f-fi" type="text" autocomplete="off" inputmode="numeric">')+'</div></details><button class="btn" data-act="meal">Agregar</button>'+(function(){var c=S.meals.filter(function(x){return x.d===t;}).length;return c?'<button class="link2" data-m="meals" style="margin-top:10px">'+Tf('Ver o corregir comidas de hoy ({0})',[c])+'</button>':'';})();
   if(m==='meals'){var mt=S.meals.map(function(x,i){return [x,i];}).filter(function(z){return z[0].d===t;}),mk=mt.reduce(function(a,z){return a+(z[0].k||0);},0);
     h='<h3 style="margin-bottom:4px">Comidas de hoy</h3><div class="mu" style="margin-bottom:12px">'+kf(mk)+' kcal · '+T('Toca una comida para corregirla')+'</div>'+
     (mt.length?mt.map(function(z){var x=z[0];return '<button class="mrow" data-mi="'+z[1]+'"><span class="f"><b>'+esc(x.n)+'</b><span class="mu">'+(x.t||'')+' · P '+(x.p||0)+' g · C '+(x.c||0)+' g · G '+(x.f||0)+' g</span></span><b class="mk">'+kf(x.k||0)+' kcal</b></button>';}).join(''):'<div class="mu" style="margin:6px 0 14px">'+T('Sin registros aún.')+'</div>')+
     '<button class="btn" data-m="meal" style="margin-top:12px">+ '+T('Agregar comida')+'</button>';}
-  if(m==='medit'){var x=S.meals[tmp.mi]||{},nv=function(id,v){return '<input id="'+id+'" type="number" inputmode="decimal" value="'+(v||0)+'">';};
+  if(m==='medit'){var x=S.meals[miIdx()]||{},nv=function(id,v){return '<input id="'+id+'" type="text" autocomplete="off" inputmode="decimal" value="'+(v||0)+'">';};
     h='<h3 style="margin-bottom:14px">Editar comida</h3>'+field('Nombre','<input id="f-n" value="'+esc(x.n||'')+'">')+
     field('Porción','<div class="chips">'+[['0.5','×½'],['1','×1'],['1.5','×1½'],['2','×2']].map(function(q){return '<button class="chip" data-mx="'+q[0]+'">'+q[1]+'</button>';}).join('')+'</div>')+
     '<div class="grid2">'+field('Calorías',nv('f-k',x.k))+field('Proteína g',nv('f-p',x.p))+field('Carbohidratos g',nv('f-c',x.c))+field('Grasas g',nv('f-f',x.f))+field('Fibra g',nv('f-fi',x.fi))+field('Hora','<input id="f-t" type="time" value="'+(x.t||nowT())+'">')+'</div>'+
@@ -2598,9 +2610,9 @@ function vModal(){
   if(m==='bodyrev') h=bodyModal();
   if(m==='legal') h=legalModal();
   if(m==='water') h='<h3 style="margin-bottom:14px">Agua</h3><div class="grid3">'+[[250,'Vaso'],[500,'Botella'],[1000,'1 litro']].map(function(x){return '<button class="act" data-water="'+x[0]+'" data-close="1"><span>💧</span>'+x[1]+'<br><span class="mu">'+x[0]+' ml</span></button>';}).join('')+'</div>';
-  if(m==='inv') h='<h3 style="margin-bottom:14px">Inventario de la pluma</h3><div class="grid2">'+field('Dosis restantes','<input id="f-n" type="number" inputmode="numeric" value="'+esc(S.inv.n)+'">')+field('Caducidad','<input id="f-e" type="date" value="'+esc(S.inv.exp)+'">')+'</div><p class="mu">Cada aplicación que registras se descuenta sola.</p><button class="btn" data-act="inv">Guardar</button>';
+  if(m==='inv') h='<h3 style="margin-bottom:14px">Inventario de la pluma</h3><div class="grid2">'+field('Dosis restantes','<input id="f-n" type="text" autocomplete="off" inputmode="numeric" value="'+esc(S.inv.n)+'">')+field('Caducidad','<input id="f-e" type="date" value="'+esc(S.inv.exp)+'">')+'</div><p class="mu">Cada aplicación que registras se descuenta sola.</p><button class="btn" data-act="inv">Guardar</button>';
   if(m==='tr') h='<h3 style="margin-bottom:14px">Mi tratamiento</h3>'+field('Medicamento','<select id="f-m"><option value="">Sin medicamento</option>'+MEDS.map(function(x){return '<option value="'+x[0]+'"'+(S.tr.med===x[0]?' selected':'')+'>'+x[0]+'</option>';}).join('')+'</select>')+
-    '<div class="grid2">'+field('Dosis mg','<input id="f-mg" type="number" step="0.05" inputmode="decimal" value="'+esc(S.tr.mg)+'">')+field('Frecuencia','<select id="f-fr">'+[[1,'Diaria'],[7,'Semanal'],[14,'Cada 2 semanas'],[30,'Mensual']].concat([1,7,14,30].indexOf(+S.tr.freq)<0&&+S.tr.freq?[[+S.tr.freq,freqTxt(S.tr.freq)]]:[]).map(function(o){return '<option value="'+o[0]+'"'+(+S.tr.freq===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>')+'</div><p class="mu">La dosis la define tu médico.</p><button class="btn" data-act="tr">Guardar</button>';
+    '<div class="grid2">'+field('Dosis mg','<input id="f-mg" type="text" autocomplete="off" inputmode="decimal" value="'+esc(S.tr.mg)+'">')+field('Frecuencia','<select id="f-fr">'+[[1,'Diaria'],[7,'Semanal'],[14,'Cada 2 semanas'],[30,'Mensual']].concat([1,7,14,30].indexOf(+S.tr.freq)<0&&+S.tr.freq?[[+S.tr.freq,freqTxt(S.tr.freq)]]:[]).map(function(o){return '<option value="'+o[0]+'"'+(+S.tr.freq===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>')+'</div><p class="mu">La dosis la define tu médico.</p><button class="btn" data-act="tr">Guardar</button>';
   if(m==='premium'&&!VENTA) h='<div class="center">'+mface(64)+'<h3 style="font-size:20px;margin:8px 0 6px">'+T('Moki necesita un descanso')+'</h3><p class="pwwhy">'+esc(pwText(pwWhy||'premium'))+'</p></div><button class="btn" data-close="1">'+T('Entendido')+'</button>';
   else if(m==='premium') h=payModal();
   return '<div class="ov" data-close="1"><div class="sheet fade'+(m==='premium'&&VENTA?' paysh':'')+'" role="dialog" aria-modal="true"'+(m==='premium'&&VENTA?' aria-labelledby="pay-t"':'')+'><div class="grab"></div><button class="mx" data-close="1" aria-label="'+T('Cerrar')+'">✕</button>'+h+'</div></div>';
@@ -2647,7 +2659,7 @@ document.addEventListener('focusin',function(e){if(e.target.id&&e.target.id.inde
 function measModal(){
   var l=measSorted(),last=l[l.length-1]||{};
   return '<h3 style="margin-bottom:4px">'+T('Medidas corporales')+'</h3><div class="mu" style="margin-bottom:12px">'+(U()?T('En pulgadas. Mide con cinta, sin apretar.'):T('En centímetros. Mide con cinta, sin apretar.'))+'</div>'+
-   measGuide()+field(T('Fecha'),'<input id="f-d" type="date" value="'+today()+'">')+'<div class="grid2">'+MEAS.map(function(m){return field(T(m[1]),'<input id="ms-'+m[0]+'" type="number" step="0.1" inputmode="decimal" placeholder="'+(last[m[0]]!=null?(U()?nf(last[m[0]]/2.54,1):nf(last[m[0]],1)):'')+'">');}).join('')+'</div><button class="btn" data-act="meas">'+T('Guardar')+'</button>';
+   measGuide()+field(T('Fecha'),'<input id="f-d" type="date" value="'+today()+'">')+'<div class="grid2">'+MEAS.map(function(m){return field(T(m[1]),'<input id="ms-'+m[0]+'" type="text" autocomplete="off" inputmode="decimal" placeholder="'+(last[m[0]]!=null?(U()?nf(last[m[0]]/2.54,1):nf(last[m[0]],1)):'')+'">');}).join('')+'</div><button class="btn" data-act="meas">'+T('Guardar')+'</button>';
 }
 function symTipsModal(){
   var l=tmp.symShow&&tmp.symShow.length?tmp.symShow:SYMS.map(function(s){return s[0];});
@@ -2699,8 +2711,8 @@ function bodyCard(){
 function bodyModal(){
   var r=tmp.body||{};
   return '<h3 style="margin-bottom:4px">'+T('Revisa la lectura')+'</h3><div class="mu" style="margin-bottom:12px">'+T('Corrige lo que no coincida con tu báscula.')+'</div>'+
-   field(T('Fecha'),'<input id="f-d" type="date" value="'+(r.d||today())+'">')+'<div class="grid2">'+field(T('Peso')+' ('+uW()+')','<input id="bd-w" type="number" step="0.1" inputmode="decimal" value="'+(r.w!=null?rW(r.w):'')+'">')+
-   BODYF.map(function(f){return field(T(f[1])+(f[2]&&f[2]!=='años'?' ('+(f[2]==='kg'?uW():f[2])+')':''),'<input id="bd-'+f[0]+'" type="number" step="0.1" inputmode="decimal" value="'+(r[f[0]]!=null?(f[2]==='kg'?rW(r[f[0]]):r[f[0]]):'')+'">');}).join('')+'</div><button class="btn" data-act="bodysave">'+T('Guardar')+'</button>';
+   field(T('Fecha'),'<input id="f-d" type="date" value="'+(r.d||today())+'">')+'<div class="grid2">'+field(T('Peso')+' ('+uW()+')','<input id="bd-w" type="text" autocomplete="off" inputmode="decimal" value="'+(r.w!=null?rW(r.w):'')+'">')+
+   BODYF.map(function(f){return field(T(f[1])+(f[2]&&f[2]!=='años'?' ('+(f[2]==='kg'?uW():f[2])+')':''),'<input id="bd-'+f[0]+'" type="text" autocomplete="off" inputmode="decimal" value="'+(r[f[0]]!=null?(f[2]==='kg'?rW(r[f[0]]):r[f[0]]):'')+'">');}).join('')+'</div><button class="btn" data-act="bodysave">'+T('Guardar')+'</button>';
 }
 function scaleRead(f){
   var m=$('sc-msg');if(!ai){m.textContent=T('Para leer la captura necesitas la IA activa en la pestaña Perfil.');return;}
@@ -2795,11 +2807,14 @@ function bedAt(){var g=S.sleepGoal;if(!g)return null;var at=new Date(),m=tmin(g.
 function bedVar(){var l=sleepDays(7).filter(function(x){return x.e&&x.e.bed;}).map(function(x){var m=tmin(x.e.bed);return m<720?m+1440:m;});if(l.length<3)return null;var av=l.reduce(function(a,b){return a+b;},0)/l.length;return Math.round(Math.sqrt(l.reduce(function(a,b){return a+(b-av)*(b-av);},0)/l.length));}
 function hygieneScore(){var l=sleepDays(7).filter(function(x){return x.e&&x.e.h;});if(!l.length)return null;return Math.round(l.reduce(function(a,x){return a+x.e.h.length;},0)/(l.length*SLEEPH.length)*100);}
 function sleepMsg(min){return min>=420?['Dormiste lo recomendado (7 h o más).','var(--ok)']:min>=360?['Te faltó un poco: la meta es 7 h o más.','var(--org)']:['Dormiste poco. Con menos de 6 h cuesta más controlar el apetito y bajar grasa.','var(--bad)'];}
-function hcSleep(samples){ // agrupa las sesiones de Health Connect por el día en que terminan
-  var by={};samples.forEach(function(x){var e=new Date(x.endDate),d=dstr(e),m=x.stages&&x.stages.length?x.stages.filter(function(s){return s.stage!=='awake'&&s.stage!=='inBed';}).reduce(function(a,s){return a+s.durationMinutes;},0):(x.sleepState==='awake'||x.sleepState==='inBed'?0:x.value);
-    if(!m)return;var b=by[d]=by[d]||{min:0,bed:null,wake:null};b.min+=m;var st=new Date(x.startDate);if(!b.bed||st<b.bed)b.bed=st;if(!b.wake||e>b.wake)b.wake=e;});
-  Object.keys(by).forEach(function(d){var ex=(S.sleep||[]).filter(function(x){return x.d===d;})[0];if(ex&&ex.src!=='hc')return;var b=by[d];
-    S.sleep=(S.sleep||[]).filter(function(x){return x.d!==d;});S.sleep.push({d:d,bed:pad(b.bed.getHours())+':'+pad(b.bed.getMinutes()),wake:pad(b.wake.getHours())+':'+pad(b.wake.getMinutes()),min:Math.round(b.min),src:'hc'});});
+// Apple entrega cada fase por separado y Health Connect una sesión: se juntan los tramos con menos de 3 h entre sí en una noche, fechada
+// por el día en que termina. Si dos fuentes (reloj y otra app) registran la misma noche, cuenta la que más midió, no la suma.
+function hcSleep(samples){
+  var G=[],by={};samples.map(function(x){return{s:+new Date(x.startDate),e:+new Date(x.endDate),o:x.sourceId||'',m:x.stages&&x.stages.length?x.stages.filter(function(s){return s.stage!=='awake'&&s.stage!=='inBed';}).reduce(function(a,s){return a+s.durationMinutes;},0):(x.sleepState==='awake'||x.sleepState==='inBed'?0:x.value)};})
+   .filter(function(x){return x.m>0;}).sort(function(a,b){return a.s-b.s;}).forEach(function(x){var g=G[G.length-1];if(!g||x.s-g.e>3*36e5)G.push(g={s:x.s,e:x.e,o:{}});g.e=Math.max(g.e,x.e);g.o[x.o]=(g.o[x.o]||0)+x.m;});
+  G.forEach(function(g){var m=Math.max.apply(0,Object.keys(g.o).map(function(k){return g.o[k];})),d=dstr(new Date(g.e)),b=by[d]=by[d]||{min:0,g:g,gm:0};b.min+=m;if(m>b.gm){b.gm=m;b.g=g;}});
+  Object.keys(by).forEach(function(d){if(d<addDays(today(),-7))return;var ex=(S.sleep||[]).filter(function(x){return x.d===d;})[0];if(ex&&ex.src!=='hc')return;var b=by[d],h=function(t){t=new Date(t);return pad(t.getHours())+':'+pad(t.getMinutes());};
+    S.sleep=(S.sleep||[]).filter(function(x){return x.d!==d;});S.sleep.push({d:d,bed:h(b.g.s),wake:h(b.g.e),min:Math.round(b.min),src:'hc'});});
 }
 function sleepCard(){
   var l=lastSleep(),g=goalMin();
@@ -2816,7 +2831,7 @@ function sleepModal(){
   return '<h3 style="margin-bottom:4px">🌙 Registrar sueño</h3><div class="mu" style="margin-bottom:12px">Anota cuándo te acostaste y cuándo te levantaste.</div>'+
    '<div class="grid2">'+field('Me acosté','<input id="s-bed" type="time" value="'+esc(l.bed||g.bed||'22:30')+'">')+field('Me levanté','<input id="s-wake" type="time" value="'+esc(l.wake||g.wake||'06:30')+'">')+'</div>'+
    field('Día en que te despertaste','<input id="s-d" type="date" value="'+t+'">')+
-   field('¿Tardaste en dormirte o te despertaste? (min despierto)','<input id="s-aw" type="number" inputmode="numeric" placeholder="0" value="'+(l.aw||'')+'">')+
+   field('¿Tardaste en dormirte o te despertaste? (min despierto)','<input id="s-aw" type="text" autocomplete="off" inputmode="numeric" placeholder="0" value="'+(l.aw||'')+'">')+
    field('¿Cómo dormiste?','<div class="chips">'+[1,2,3,4,5].map(function(i){return '<button class="chip'+(q===i?' on':'')+'" data-sq="'+i+'">'+['','😫','😕','😐','🙂','😴'][i]+' '+SLEEPQ[i]+'</button>';}).join('')+'</div>')+
    field('Higiene del sueño de ayer','<div class="chips">'+SLEEPH.map(function(x){return '<button class="chip'+(hs.indexOf(x[0])>=0?' on':'')+'" data-sh="'+x[0]+'">'+x[2]+' '+x[1]+'</button>';}).join('')+'</div>')+
    '<button class="btn" data-act="sleepsave">Guardar</button><p class="mu center" style="font-size:12px">Si roncas fuerte, te despiertas sin aire o tienes mucho sueño de día, coméntalo con tu médico.</p>';
@@ -2942,6 +2957,8 @@ function localEstimate(desc){
 }
 var toast=null,toastT=null,toastNoUndo=false; // toastNoUndo: avisos informativos (sin «Deshacer»)
 var undoM=null;
+// Comida abierta para editar: por su _id, no por la posición (la lista cambia al sincronizar)
+function miIdx(){if(!tmp.mid)return S.meals[tmp.mi]?tmp.mi:-1;for(var i=0;i<S.meals.length;i++)if(S.meals[i]._id===tmp.mid)return i;return -1;}
 function autoAdd(m){undoM=m;S.meals.push(m);modal=null;toastNoUndo=false;toast='✓ '+esc(m.n)+' · '+m.k+' kcal · P '+m.p+' g';clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},6000);save();}
 // La IA a veces responde con texto, ```json, varios objetos, rangos ("450-550") o claves en inglés.
 // aiObj saca el objeto JSON útil de cualquier respuesta; normMeal lleva los nombres de campo a los de la app.
@@ -3186,13 +3203,13 @@ function render(){
 function startOnbSilent(){var p=S.prof;tmp={name:S.name,sex:p.sex,stage:S.tr.stage||'start',med:S.tr.med,mg:S.tr.mg,freq:+S.tr.freq||7,age:p.age,h:p.h,w:curW(),target:p.target,rate:p.rate,goal:p.goal||'lose',act:p.act,worries:(S.worries||[]).slice(),why:(S.why||[]).slice(),focus:(S.focus||[]).slice(),legal:!!S.legal,diet:(S.diet||[]).slice(),dother:S.dietOther||'',bed:(S.sleepGoal||{}).bed||'22:30',wake:(S.sleepGoal||{}).wake||'06:30',dev:!!S.devOk,fastH:S.fastPlan?S.fastPlan.h:(S.legal?0:null),eat:(S.fastPlan||{}).eat||'12:00'};}
 
 document.addEventListener('mousedown',function(e){if(e.target.closest&&e.target.closest('.pw .eye'))e.preventDefault();}); // tocar el ojo no quita el foco ni cierra el teclado
-document.addEventListener('keydown',function(e){if(e.key==='Escape'){var x=document.querySelector('.sheet .mx');if(x)x.click();}});
+document.addEventListener('keydown',function(e){var k=e.target;if((e.key==='Enter'||e.key===' ')&&k.getAttribute&&k.getAttribute('role')==='button'&&!/^(BUTTON|A|INPUT)$/.test(k.tagName)){e.preventDefault();k.click();return;}if(e.key==='Escape'){var x=document.querySelector('.sheet .mx');if(x)x.click();}});
 ['pointerdown','touchstart','wheel'].forEach(function(ev){document.addEventListener(ev,function(e){if(RC&&e.target.closest&&e.target.closest('#rl'))RC.touched=true;},{passive:true,capture:true});});
 document.addEventListener('scroll',function(e){if(e.target.id!=='rl')return;rScroll();rShow();if(!S.onb&&!modal&&STEPS[step].live)STEPS[step].live();},true);
 // escribir el número a mano: mueve la regla
 document.addEventListener('change',function(e){if(e.target.id!=='rv'||!RC)return;var v=RC.parse?RC.parse(e.target.value):num(e.target.value,NaN);if(!isNaN(v)){v=Math.round(Math.min(RC.max,Math.max(RC.min,v))/RC.step)*RC.step;RC.cur=Math.round(v*100)/100;RC.touched=false;rGo(RC.cur,true);}e.target.blur();setTimeout(rShow,400);});
 document.addEventListener('input',function(e){
-  if(e.target.classList&&e.target.classList.contains('sc-g')&&SC){var it=SC.items[+e.target.dataset.i];if(it){it.g=Math.max(0,Math.min(3000,+e.target.value||0));it.ed=1;if(+e.target.value>3000||+e.target.value<0)e.target.value=it.g;var fl=$('sc-f'+e.target.dataset.i);if(fl)fl.textContent=scFila(it);var t=scTot(),k=$('sc-k'),mm=$('sc-m');if(k)k.textContent=t.k+' kcal';if(mm)mm.textContent='P '+t.p+' g · C '+t.c+' g · G '+t.f+' g · '+T('Fibra')+' '+t.fi+' g';}return;}
+  if(e.target.classList&&e.target.classList.contains('sc-g')&&SC){var it=SC.items[+e.target.dataset.i];if(it){var gv=num(e.target.value,0);it.g=Math.max(0,Math.min(3000,gv));it.ed=1;if(gv>3000||gv<0)e.target.value=it.g;var fl=$('sc-f'+e.target.dataset.i);if(fl)fl.textContent=scFila(it);var t=scTot(),k=$('sc-k'),mm=$('sc-m');if(k)k.textContent=t.k+' kcal';if(mm)mm.textContent='P '+t.p+' g · C '+t.c+' g · G '+t.f+' g · '+T('Fibra')+' '+t.fi+' g';}return;}
   var id=e.target.id;
   if(!S.onb&&id==='ob-in'&&STEPS[step].live) STEPS[step].live(e.target.value);
   if(!S.onb&&id==='ob-in'&&step===1) tmp.name=e.target.value;
@@ -3235,7 +3252,7 @@ document.addEventListener('click',function(e){
   if(d.lv){lvlRange=+d.lv;render();return;}
   if(d.del==='weights'&&S.weights.length<2){toastNoUndo=true;toast=T('Es tu único peso: registra otro antes de borrarlo.');clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},5000);render();return;}
   if(d.del){S[d.del].splice(+d.i,1);save();return;}
-  if(d.mi!=null){tmp.mi=+d.mi;modal='medit';render();return;}
+  if(d.mi!=null){tmp.mid=(S.meals[+d.mi]||{})._id;tmp.mi=+d.mi;modal='medit';render();return;}
   if(d.mx){var q=+d.mx;['f-k','f-p','f-c','f-f','f-fi'].forEach(function(id){var e=$(id);if(!e)return;if(e.dataset.b==null)e.dataset.b=num(e.value,0);e.value=Math.round(+e.dataset.b*q);});[].forEach.call(document.querySelectorAll('[data-mx]'),function(x){x.classList.toggle('on',x===b);});return;} // porción sobre la cantidad original: ×2 dos veces sigue siendo ×2
   if(d.water){var t=today();wAdd(t,+d.water);if(d.close)modal=null;save();return;}
   if(d.sym){tmp.sym=tmp.sym||[];var j=tmp.sym.indexOf(d.sym);j>=0?tmp.sym.splice(j,1):tmp.sym.push(d.sym);b.classList.toggle('on');return;}
@@ -3299,9 +3316,10 @@ document.addEventListener('click',function(e){
      .catch(function(e){b.disabled=false;dm.textContent=e==='DATA'?T('No se pudieron borrar tus datos en la nube. Revisa tu conexión e inténtalo de nuevo.'):auErr(e);});
     return;}
   if(a==='reverif'){localStorage.removeItem('mt-verif');verifMail(false);b.textContent=T('Enviado');b.disabled=true;return;}
-  if(a==='logout'){setAU(null);AIQ=null;render();return;}
+  if(a==='logout'||a==='swacc'){var ir=function(){setAU(null);AIQ=null;if(a==='swacc'){tmp.am='in';modal='auth';}render();};
+    if(navigator.onLine===false&&!tmp.sinRed){tmp.sinRed=1;payToast(T('Sin conexión: lo último que registraste aún no está en tu cuenta. Toca otra vez para salir.'));render();return;}
+    tmp.sinRed=0;Promise.race([syYa(),new Promise(function(r){setTimeout(r,5000);})]).then(ir,ir);return;} // antes de salir se sube lo pendiente
   if(a==='obcancel'){S.onb=true;delete S.obd;tab='inicio';save();return;}
-  if(a==='swacc'){setAU(null);AIQ=null;tmp.am='in';modal='auth';render();return;}
   if(a==='reonb'){startOnb();return;}
   if(a==='hc'){hcConnect();return;}
   if(a==='setgoal'){tmp.goal=d.g;tmp.target=+d.kg;tmp.rate=d.g==='gain'?0.25:0.5;obNav(1,true);return;}
@@ -3313,14 +3331,14 @@ document.addEventListener('click',function(e){
   if(a==='hcpasos'){Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true}).then(function(st){hcGSet(st.readAuthorized);if((st.readAuthorized||[]).indexOf('steps')<0)throw 0;return hcSync();}).catch(function(){return hcPerm();}).catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');}).then(render);return;} // primero la ventana de Android; si ya la negó dos veces, directo a los permisos de MokiFit
   if(a==='hcset'){hcPerm().catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');render();});return;}
   if(a==='hcoff'){S.hc={on:false};try{localStorage.removeItem('mt-hcg');localStorage.removeItem('mt-hcp');}catch(e){}save();return;}
-  if(a==='notif'){if(S.notif){S.notif=false;save();return;}LN.requestPermissions().then(function(p){S.notif=p.display==='granted';save();}).catch(function(){});return;}
+  if(a==='notif'){if(S.notif){S.notif=false;save();return;}LN.requestPermissions().then(function(p){S.notif=p.display==='granted';if(!S.notif)payToast(T('El teléfono tiene bloqueados los avisos de MokiFit. Actívalos en Ajustes › Notificaciones.'));save();}).catch(function(){});return;}
   if(a==='clearchat'){chat=[];try{localStorage.removeItem('mt-chat');}catch(e){}render();return;}
   var fut=['dose','weight','meas','bowel','bodysave','sleepsave'].indexOf(a)>=0&&($('f-d')||$('s-d'));
   if(fut){fut.setCustomValidity(fut.value>today()?T('Esa fecha todavía no llega.'):'');if(!fut.reportValidity()){fut.oninput=function(){fut.setCustomValidity('');};return;}}
   if(a==='meal'){var pos=function(id){return Math.max(0,Math.round(num(($(id)||{}).value,0)));},n=$('f-n').value.trim(),k=pos('f-k');if(!n)return;if(!k){b.disabled=true;quickAdd(n,$('ai-msg'),function(){modal=null;});return;}S.meals.push({d:today(),t:nowT(),n:n,k:k,p:pos('f-p'),c:pos('f-c'),f:pos('f-f'),fi:pos('f-fi')});}
   else if(a==='dose'){var s=document.querySelector('[data-site].on');S.doses.push({d:$('f-d').value||today(),t:$('f-t').value||nowT(),site:s?s.dataset.site:'',med:S.tr.med,mg:S.tr.mg});S.doses.sort(function(x,y){return (x.d+x.t)<(y.d+y.t)?-1:1;});if(S.inv.n>0)S.inv.n--;if(S.tr.stage==='start')S.tr.stage='using';}
-  else if(a==='msave'){var me=S.meals[tmp.mi],mn=$('f-n').value.trim();if(!me||!mn)return;var mx=document.querySelector('[data-mx].on');if(mx&&me.it)me.it.forEach(function(i){i.g=Math.round(i.g*mx.dataset.mx);});me.n=mn;me.k=Math.max(0,Math.round(num($('f-k').value,0)));['p','c','f','fi'].forEach(function(k){me[k]=Math.max(0,Math.round(num($('f-'+k).value,0)));});me.t=$('f-t').value||me.t;nextM='meals';}
-  else if(a==='mdel'){if(S.meals[tmp.mi])S.meals.splice(tmp.mi,1);nextM='meals';}
+  else if(a==='msave'){var me=miIdx()<0?null:S.meals[miIdx()],mn=$('f-n').value.trim();if(!me||!mn)return;var mx=document.querySelector('[data-mx].on');if(mx&&me.it)me.it.forEach(function(i){i.g=Math.round(i.g*mx.dataset.mx);});me.n=mn;me.k=Math.max(0,Math.round(num($('f-k').value,0)));['p','c','f','fi'].forEach(function(k){me[k]=Math.max(0,Math.round(num($('f-'+k).value,0)));});me.t=$('f-t').value||me.t;nextM='meals';}
+  else if(a==='mdel'){if(miIdx()>=0)S.meals.splice(miIdx(),1);nextM='meals';}
   else if(a==='weight'){var w=wVal();if(!w)return;var dd=$('f-d').value||today();S.weights=S.weights.filter(function(x){return x.d!==dd;});S.weights.push({d:dd,kg:w});}
   else if(a==='sym'){S.sym.push({d:today(),t:nowT(),s:(tmp.sym||[]).slice(),i:(tmp.sym||[]).length?+$('f-i').value:0,note:$('f-n').value.trim()});tmp.symShow=(tmp.sym||[]).filter(function(x){return SYMTIPS[x];});if(tmp.symShow.length)nextM='symtips';tmp.sym=[];}
   else if(a==='meas'){var me={d:$('f-d').value||today()},any=false;MEAS.forEach(function(m){var v=num($('ms-'+m[0]).value,NaN);if(v>0){me[m[0]]=U()?Math.round(v*2.54*10)/10:v;any=true;}});if(!any)return;S.meas=S.meas.filter(function(x){return x.d!==me.d;});S.meas.push(me);}
@@ -3330,7 +3348,7 @@ document.addEventListener('click',function(e){
   else if(a==='sleepsave'){var e=sleepFromForm();if(!e)return;S.sleep=S.sleep.filter(function(x){return x.d!==e.d;});S.sleep.push(e);S.sleep.sort(function(x,y){return x.d<y.d?-1:1;});tmp.sq=null;tmp.sh=null;}
   else if(a==='sleepgoal'){S.sleepGoal={bed:$('g-bed').value||'22:30',wake:$('g-wake').value||'06:30'};}
   else if(a==='inv'){S.inv={n:Math.max(0,Math.round(num($('f-n').value,0))),exp:$('f-e').value,on:true};}
-  else if(a==='tr'){var med=$('f-m').value;S.tr={stage:med?(S.doses.length?'using':'start'):'none',med:med,mg:$('f-mg').value,freq:+$('f-fr').value};}
+  else if(a==='tr'){var med=$('f-m').value;S.tr={stage:med?(S.doses.length?'using':'start'):'none',med:med,mg:String(num($('f-mg').value,'')),freq:+$('f-fr').value};}
   else ok=false;
   if(ok){modal=nextM;save();}
 });
@@ -3385,7 +3403,7 @@ function scHTML(){
   if(cajas)cajas='<svg class="scv" aria-hidden="true"></svg>'+cajas;
   var filas=it.map(function(x,i){
     return '<div class="scr'+(i===SC.nuevo?' fade':'')+'"><i style="background:'+col[i%8]+'"></i><div class="f"><b>'+esc(x.n)+'</b><div class="mu" id="sc-f'+i+'" style="font-size:12px">'+scFila(x)+'</div></div>'+
-      '<label class="scg"><input class="sc-g" data-i="'+i+'" type="number" inputmode="numeric" min="0" max="3000" value="'+Math.round(+x.g||0)+'" aria-label="'+esc(T('Gramos de')+' '+x.n)+'"> g</label>'+
+      '<label class="scg"><input class="sc-g" data-i="'+i+'" type="text" autocomplete="off" inputmode="numeric" min="0" max="3000" value="'+Math.round(+x.g||0)+'" aria-label="'+esc(T('Gramos de')+' '+x.n)+'"> g</label>'+
       '<button class="x" data-act="scdel" data-i="'+i+'" aria-label="'+esc(T('Quitar')+' '+x.n)+'">✕</button></div>';}).join('');
   return '<h3 style="margin:0 0 10px">'+T('Escáner de comida')+'</h3>'+
    '<div class="scf'+(vivo?' vivo':'')+'"><img src="'+SC.src+'" alt="">'+cajas+(vivo?'<div class="scl"></div>':'')+'</div>'+
@@ -3521,7 +3539,7 @@ function intro(){
 var WG=NATIVE&&Capacitor.getPlatform&&/^(android|ios)$/.test(Capacitor.getPlatform())?Capacitor.registerPlugin('MokiWidgets'):null,wgT=null,wgLast='',wgImgK='';
 function wgSync(now){if(!WG)return;clearTimeout(wgT);if(now)wgSend();else wgT=setTimeout(wgSend,800);}
 function wgData(){
-  var t=today(),d={d:t,lang:S.lang||'es',onb:!!S.onb};if(!S.onb)return d;
+  var t=today(),d={d:t,lang:S.lang||'es',onb:!!S.onb,water:S.water[t]||0};if(!S.onb)return d;
   var P=plan(),ms=S.meals.filter(function(m){return m.d===t;}),sum=function(k){return Math.round(ms.reduce(function(a,m){return a+(m[k]||0);},0));};
   d.kcal=sum('k');d.kcalGoal=P.kcal;d.p=sum('p');d.pGoal=P.prot;d.c=sum('c');d.cGoal=P.carb;d.f=sum('f');d.fGoal=P.fat;
   d.water=S.water[t]||0;d.waterGoal=Math.round(P.water*1000);
@@ -3542,14 +3560,15 @@ function wgSend(){
   if(ik===wgImgK)go();else Promise.all([wgImg(null),wgImg('sed')]).then(function(r){go(r[0],r[1]);});
 }
 // Agua: cada cambio guarda su hora (S.waterT) para que la nube respete las restas.
-// Lo que MokiFit ya contó de Salud/Health Connect queda en mt-hkw (por equipo): al leer solo se suma lo nuevo de otras apps.
-function wAdd(d,ml,noHk){S.water[d]=Math.max(0,(S.water[d]||0)+ml);(S.waterT=S.waterT||{})[d]=Date.now();
-  if(!noHk&&ml>0&&Health&&hcOn()){var td=today(),b=hkW(td)!=null;if(b)hkW(td,ml);Health.saveSample({dataType:'dietaryWater',value:ml/1000,unit:'liter'}).catch(function(){if(b)hkW(td,-ml);});}} // sin primera lectura aún, esa lectura ya lo incluye
-function hkW(d,ml){var o={};try{o=JSON.parse(localStorage.getItem('mt-hkw'))||{};}catch(e){}if(ml==null)return o[d];
-  o[d]=Math.max(0,(o[d]||0)+ml);for(var k in o)if(k<addDays(today(),-7))delete o[k];try{localStorage.setItem('mt-hkw',JSON.stringify(o));}catch(e){}return o[d];}
+function wAdd(d,ml,noHk){S.water[d]=Math.max(0,(S.water[d]||0)+ml);var wt=S.waterT=S.waterT||{};wt[d]=Math.max(Date.now(),(wt[d]||0)+1);
+  if(!noHk&&ml>0&&Health&&hcOn()){var e=d===today()?new Date():new Date(d+'T'+nowT()+':00');Health.saveSample({dataType:'dietaryWater',value:ml/1000,unit:'liter',startDate:iso(new Date(e-1000)),endDate:iso(e)}).catch(function(){});}} // con su fecha; inicio < fin: Android 8–13 lo exige
+function hcAgua(hw){var d=today(),X=S.waterX=S.waterX||{},vis=X[d],v;
+  if(vis==null){try{v=JSON.parse(localStorage.getItem('mt-hkw')||'{}')[d];}catch(e){}X[d]=hw;if(v==null&&hw>0)wAdd(d,hw,1);} // mt-hkw: hoy ya la contó la versión anterior
+  else if(hw>vis){X[d]=hw;wAdd(d,hw-vis,1);} // ponytail: Salud nunca resta
+  for(var k in X)if(k<addDays(d,-7))delete X[k];}
 // agua sumada desde el widget: entra al historial (y a Health Connect) como si se hubiera tocado en la app
 function wgWater(){if(!WG)return;WG.takeWater().then(function(r){var a=JSON.parse(r.items||'[]');if(!a.length)return;
-  a.forEach(function(x){wAdd(x.d,+x.ml||0);});save();}).catch(function(){});}
+  a.forEach(function(x){wAdd(x.d,+x.ml||0);});if(!syEscribe()){save();return;}S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();sube();}).catch(function(){});}
 // enlaces de los widgets: mokifit://foto abre la cámara de comidas; mokifit://<pestaña> abre esa pestaña
 function deep(u){var p=String(u||'').replace(/^mokifit:\/\//,'').replace(/\/$/,'');if(!p||!S.onb)return;
   if(p==='foto'){goTab('inicio');history.replaceState(null,'','#inicio');tmp.sym=[];tmp.mw=tmp.md=null;tmp.am='in';modal='meal';render();pick('ai-file');return;}
@@ -3559,7 +3578,7 @@ if(aiOn()){llm=makeLLM();ai=llm;}
 obResume();
 try{if(!NATIVE&&navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 // al salir o cambiar de app a mitad de la bienvenida, guardar lo que ya escribió en el paso actual
-document.addEventListener('visibilitychange',function(){if(document.hidden&&AU&&pushT){clearTimeout(pushT);pushT=null;fbPush();} // al salir, sube ya lo pendiente
+document.addEventListener('visibilitychange',function(){if(document.hidden&&AU&&pushT)syYa(); // al salir, sube ya lo pendiente
   if(!document.hidden||S.onb)return;
   try{var g=JSON.parse(localStorage.getItem('mt-state')||'{}');if((g._t||0)>(S._t||0))return;}catch(e){} // otra pestaña guardó algo más nuevo: no pisarlo
   try{if(STEPS[step].read&&phase==='ans')STEPS[step].read();}catch(e){}obSave();if(AU){clearTimeout(pushT);pushT=null;fbPush();}});
@@ -3590,19 +3609,22 @@ var diaV=today();function diaNuevo(){if(document.hidden||today()===diaV||!S.onb|
 setInterval(diaNuevo,15000);document.addEventListener('visibilitychange',diaNuevo);
 if(VENTA)payInit(); // pagos: estado de la suscripción al abrir
 intro(); // video de inicio: SIEMPRE al abrir la app (y al rehacer el plan). Volver de segundo plano no lo repite
+// Otra pestaña guardó: se une en vez de pisarse
+window.addEventListener('storage',function(e){if(e.key!=='mt-state'||!e.newValue||!S.onb)return;var c;try{c=JSON.parse(e.newValue);}catch(x){return;}if(!c||!c.onb||(c.uid||'')!==(S.uid||''))return;sano(c);S=syFusion(S,c);sySnap=syMarca(S,null,Date.now());if(!syEscribe())render();});
 fbPull();
 aiStatus();
 if(NATIVE){
   AppP.addListener('resume',function(){if(hcErr&&!(hcOn())&&Health)Health.checkAuthorization({read:HC_READ,write:['dietaryWater']}).then(function(st){if((st.readAuthorized||[]).length){hcErr='';hcImport();}}).catch(function(){});else hcVuelve();});
-  AppP.addListener('appStateChange',function(e){if(e&&e.isActive)setTimeout(hcPasos,3000);}); // Centro de Control, llamada: iOS no envía «resume»
+  AppP.addListener('appStateChange',function(e){if(e&&e.isActive){wgWater();setTimeout(hcPasos,3000);}}); // Centro de Control, llamada: iOS no envía «resume»
   // Widgets: datos al abrir, al volver y al salir; agua sumada desde el widget; enlaces de los widgets
   AppP.addListener('resume',function(){wgWater();wgSync();});
   AppP.addListener('pause',function(){wgSync(1);});
   AppP.addListener('appUrlOpen',function(e){deep(e&&e.url);});
-  AppP.getLaunchUrl().then(function(r){if(r&&r.url)deep(r.url);}).catch(function(){});
+  if(Capacitor.getPlatform()!=='ios')AppP.getLaunchUrl().then(function(r){if(r&&r.url)deep(r.url);}).catch(function(){});
   if(WG){WG.addListener('agua',wgWater);wgWater();wgSync(1);}
   // Gesto lateral / botón Atrás de Android: cierra la ventana abierta; si no hay, vuelve a Hoy; en Hoy sale de la app
   AppP.addListener('backButton',function(){
+    if(!S.onb&&!modal&&step>0){obNav(-1,true);return;}
     if(modal){modal=null;pend=null;phSt=null;tmp.sym=[];render();return;}
     if(tab!=='inicio'){goTab('inicio');history.replaceState(null,'','#inicio');render();window.scrollTo(0,0);return;}
     AppP.exitApp();

@@ -49,19 +49,16 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
   assert.equal(sy.syFusion(R, U).water['2026-12-14'], 3000); assert.equal(sy.syFusion(U, R).waterT['2026-12-14'], 200);
   ok1('agua restada: gana el cambio más nuevo (no vuelve el valor viejo de la nube)'); }
 // Lectura de Apple Salud / Health Connect: solo suma lo que entró por otras apps, nunca deshace un «−»
-{ const fn = n => { const i = src.indexOf('function ' + n + '('); return src.slice(i, src.indexOf('\n', src.indexOf('\n', i) + 1)); };
-  const rd = src.slice(src.indexOf('var wd=today(),vis=hkW(wd);'), src.indexOf(' // ponytail: Salud nunca resta'));
-  assert.ok(rd.length > 40, 'no está la lectura del agua de Salud');
-  const env = new Function('S', 'LS', 'H', `var localStorage={getItem:k=>LS[k]??null,setItem:(k,v)=>{LS[k]=v;}};var today=()=>'2026-12-14',addDays=()=>'2026-12-07',hcOn=()=>true,Health=H;
-    ${fn('wAdd')}\n${fn('hkW')}\nreturn {wAdd, hkW, leer(hw){${rd}}};`);
-  const S = { water: { '2026-12-14': 4000 } }, LS = {}, guard = [], H = { saveSample: x => { guard.push(x.value); return Promise.resolve(); } };
-  const f = env(S, LS, H);
-  f.leer(4000); assert.equal(S.water['2026-12-14'], 4000);            // primera lectura en este equipo: no duplica
-  f.wAdd('2026-12-14', -250); f.wAdd('2026-12-14', -250); f.wAdd('2026-12-14', -500); assert.equal(S.water['2026-12-14'], 3000);
-  f.leer(4000); assert.equal(S.water['2026-12-14'], 3000);            // vuelve a la app: Salud sigue en 4 L → MokiFit se queda en 3 L
-  f.wAdd('2026-12-14', 250); assert.deepEqual(guard, [0.25]); f.leer(4250); assert.equal(S.water['2026-12-14'], 3250); // su propio vaso no se cuenta dos veces
-  f.leer(4750); assert.equal(S.water['2026-12-14'], 3750);            // 500 ml de otra app sí entran
-  const S2 = { water: {} }, f2 = env(S2, {}, H); f2.leer(1500); assert.equal(S2.water['2026-12-14'], 1500); // equipo nuevo sin agua: toma la de Salud
+{ const fn = n => { const i = src.indexOf('function ' + n + '('); return src.slice(i, i + 1 + src.slice(i + 1).search(/\n(function |\/\/)/)); };
+  const env = (S, LS, H) => new Function('S', 'LS', 'H', `var localStorage={getItem:k=>LS[k]??null,setItem:(k,v)=>{LS[k]=v;}};var today=()=>'2026-12-14',nowT=()=>'10:00',iso=d=>d.toISOString(),addDays=()=>'2026-12-07',hcOn=()=>true,Health=H;
+    ${fn('wAdd')}\n${fn('hcAgua')}\nreturn {wAdd, leer: hcAgua};`)(S, LS, H);
+  const D = '2026-12-14', S = { water: {} }, guard = [], H = { saveSample: x => { guard.push(x); return Promise.resolve(); } }, f = env(S, {}, H);
+  f.wAdd(D, 250); f.leer(0); assert.equal(S.water[D], 250);             // el vaso propio no vuelve por Salud, ni antes de la primera lectura
+  f.leer(500); assert.equal(S.water[D], 750); f.leer(500); assert.equal(S.water[D], 750); // 500 ml de otra app entran una sola vez
+  f.wAdd(D, -250); f.leer(500); assert.equal(S.water[D], 500);          // el «−» se respeta
+  f.wAdd('2026-12-13', 250); assert.ok(guard[1].startDate < guard[1].endDate && guard[1].endDate.startsWith('2026-12-13')); // agua de ayer: con fecha de ayer
+  const B = C(S), fB = env(B, {}, H); fB.leer(500); assert.equal(B.water[D], 500); // otro equipo de la cuenta no la suma otra vez
+  const V = { water: { [D]: 1000 } }; env(V, { 'mt-hkw': JSON.stringify({ [D]: 1000 }) }, H).leer(1000); assert.equal(V.water[D], 1000); // al actualizar la app hoy no se duplica
   ok1('Salud: el «−» se respeta al volver a la app; solo entra agua de otras apps'); }
 
 // Perfil más reciente gana (sin perder registros del otro)

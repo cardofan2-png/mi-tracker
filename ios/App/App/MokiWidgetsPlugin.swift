@@ -33,19 +33,27 @@ public class MokiWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Entrega el agua sumada desde el widget y la borra: [{d:'2026-11-28', ml:250}, …]
     @objc func takeWater(_ call: CAPPluginCall) {
-        let ud = UserDefaults(suiteName: Self.group)
-        let items = ud?.string(forKey: "pend") ?? "[]"
-        ud?.removeObject(forKey: "pend")
-        call.resolve(["items": items])
+        DispatchQueue.main.async { // misma cola que sumarPendiente
+            let ud = UserDefaults(suiteName: Self.group)
+            let claves = (ud?.dictionaryRepresentation().keys.filter { $0 == "pend" || $0.hasPrefix("pend.") }) ?? []
+            let a = Self.pendiente(claves)
+            claves.forEach { ud?.removeObject(forKey: $0) } // solo lo leído: un toque que llegue ahora queda para la próxima
+            let j = (try? JSONSerialization.data(withJSONObject: a)) ?? Data("[]".utf8)
+            call.resolve(["items": String(data: j, encoding: .utf8) ?? "[]"])
+        }
     }
 
     override public func load() { RelojPuente.shared.plugin = self; RelojPuente.shared.activar() }
 
     static func hoy() -> String { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"; return f.string(from: Date()) }
 
-    static func pendiente() -> [[String: Any]] {
-        let s = UserDefaults(suiteName: group)?.string(forKey: "pend") ?? "[]"
-        return (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [[String: Any]] ?? []
+    /// Un vaso por clave («pend.<id>»): la app, el widget y el reloj escriben a la vez sin pisarse. «pend» es la cola de versiones anteriores.
+    static func pendiente(_ claves: [String]? = nil) -> [[String: Any]] {
+        guard let ud = UserDefaults(suiteName: group) else { return [] }
+        let k = claves ?? ud.dictionaryRepresentation().keys.filter { $0 == "pend" || $0.hasPrefix("pend.") }
+        return k.flatMap { c -> [[String: Any]] in
+            (try? JSONSerialization.jsonObject(with: Data((ud.string(forKey: c) ?? "[]").utf8))) as? [[String: Any]] ?? []
+        }
     }
 
     /// Agua sumada fuera de la app (widget o reloj) que la app aún no recoge, de hoy
@@ -53,9 +61,7 @@ public class MokiWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Misma cola que el botón de agua del widget: la app la recoge al abrirse (takeWater)
     static func sumarPendiente(_ d: String, _ ml: Int) {
-        var a = pendiente()
-        a.append(["d": d, "ml": ml])
-        if let j = try? JSONSerialization.data(withJSONObject: a) { UserDefaults(suiteName: group)?.set(String(data: j, encoding: .utf8), forKey: "pend") }
+        if let j = try? JSONSerialization.data(withJSONObject: [["d": d, "ml": ml]]) { UserDefaults(suiteName: group)?.set(String(data: j, encoding: .utf8), forKey: "pend." + UUID().uuidString) }
     }
 
     func avisarAgua() { notifyListeners("agua", data: [:]) }
@@ -78,7 +84,7 @@ final class RelojPuente: NSObject, WCSessionDelegate {
         let ud = UserDefaults(suiteName: MokiWidgetsPlugin.group)
         var d = (try? JSONSerialization.jsonObject(with: Data((ud?.string(forKey: "data") ?? "{}").utf8))) as? [String: Any] ?? [:]
         d["pend"] = MokiWidgetsPlugin.pendHoy()
-        if d["d"] == nil { d["d"] = MokiWidgetsPlugin.hoy() }
+        if d["d"] as? String != MokiWidgetsPlugin.hoy() { d["d"] = MokiWidgetsPlugin.hoy(); d["kcal"] = 0; d["water"] = 0 } // la app no se ha abierto hoy: día nuevo en cero
         if d["waterGoal"] == nil { d["waterGoal"] = 2000 }
         if d["w1"] == nil { d["w1"] = 250 }
         d["ts"] = Date().timeIntervalSince1970 // siempre distinto: el sistema no descarta un contexto repetido

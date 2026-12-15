@@ -60,10 +60,12 @@ public class Widgets {
 
         /** Entrega el agua sumada desde el widget y la borra: [{d:'2026-11-28', ml:250}, …] */
         @PluginMethod public void takeWater(PluginCall call) {
-            SharedPreferences p = prefs(getContext());
             JSObject r = new JSObject();
-            r.put("items", p.getString("pend", "[]"));
-            p.edit().remove("pend").apply();
+            synchronized (Widgets.class) { // sin esto, un vaso sumado justo ahora se perdía o se contaba dos veces
+                SharedPreferences p = prefs(getContext());
+                r.put("items", p.getString("pend", "[]"));
+                p.edit().remove("pend").commit();
+            }
             call.resolve(r);
         }
 
@@ -202,13 +204,22 @@ public class Widgets {
     }
 
     // ---------- Agua desde el widget ----------
-    static void addWater(Context c, int ml) {
-        SharedPreferences p = prefs(c);
-        try {
-            JSONArray a = new JSONArray(p.getString("pend", "[]"));
-            a.put(new JSONObject().put("d", hoy()).put("ml", ml));
-            p.edit().putString("pend", a.toString()).apply();
-        } catch (Exception ignored) {}
+    static void addWater(Context c, int ml) { addWater(c, ml, hoy(), null); }
+
+    /** id: vaso del reloj (puede llegar repetido); null = widget. */
+    static void addWater(Context c, int ml, String dia, String id) {
+        synchronized (Widgets.class) {
+            SharedPreferences p = prefs(c);
+            try {
+                String vistos = p.getString("vasos", "");
+                if (id != null && vistos.contains(id)) return;
+                JSONArray a = new JSONArray(p.getString("pend", "[]"));
+                a.put(new JSONObject().put("d", dia).put("ml", ml));
+                SharedPreferences.Editor e = p.edit().putString("pend", a.toString());
+                if (id != null) { vistos = id + "," + vistos; e.putString("vasos", vistos.substring(0, Math.min(vistos.length(), 2000))); }
+                e.commit();
+            } catch (Exception ignored) {}
+        }
         refreshAll(c);
         Bridge br = puente.get();
         if (br != null) br.avisarAgua(); // si la app está abierta la recoge al instante

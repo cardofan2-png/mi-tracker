@@ -11,13 +11,12 @@ import android.graphics.BitmapFactory;
 import androidx.wear.tiles.TileService;
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester;
 
-import com.google.android.gms.wearable.Node;
+import com.google.android.gms.wearable.PutDataMapRequest;
 import com.google.android.gms.wearable.Wearable;
 
 import org.json.JSONObject;
 
 import java.io.File;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -51,9 +50,7 @@ final class Estado {
 
     /** Agua de hoy: la del teléfono + la sumada en widgets/reloj que la app aún no recoge + la del reloj aún sin confirmar. */
     static int agua(Context c, JSONObject d) {
-        SharedPreferences p = prefs(c);
-        int local = hoy().equals(p.getString("extraDia", "")) ? p.getInt("extra", 0) : 0;
-        return (esHoy(d) ? d.optInt("water", 0) + d.optInt("pend", 0) : 0) + local;
+        return (esHoy(d) ? d.optInt("water", 0) + d.optInt("pend", 0) : 0) + enCamino(c);
     }
 
     static int metaAgua(JSONObject d) { return d.optInt("waterGoal", 2000); }
@@ -99,41 +96,62 @@ final class Estado {
 
     // ---------- Agua desde el reloj ----------
 
-    /** Suma un vaso: se ve de inmediato en el reloj y se manda al teléfono (si no está cerca, se reintenta luego). */
+    /** Vasos de hoy que el teléfono aún no confirma: {id: {d, ml}}. */
+    static JSONObject vasos(Context c) {
+        try { return new JSONObject(prefs(c).getString("vasos", "{}")); } catch (Exception e) { return new JSONObject(); }
+    }
+
+    static int enCamino(Context c) {
+        JSONObject v = vasos(c);
+        int t = 0;
+        for (java.util.Iterator<String> i = v.keys(); i.hasNext(); ) {
+            JSONObject x = v.optJSONObject(i.next());
+            if (x != null && hoy().equals(x.optString("d"))) t += x.optInt("ml", 0);
+        }
+        return t;
+    }
+
+    /** Suma un vaso: se ve de inmediato y sale como dato propio con su fecha. El sistema lo guarda y lo entrega solo cuando
+        el teléfono esté a mano; dos toques seguidos son dos vasos, nunca tres. */
     static void sumarAgua(Context c, boolean desdeTile) {
         JSONObject d = data(c);
         int ml = vaso(d);
-        SharedPreferences p = prefs(c);
-        int extra = hoy().equals(p.getString("extraDia", "")) ? p.getInt("extra", 0) : 0;
-        p.edit().putString("extraDia", hoy()).putInt("extra", extra + ml).putInt("porEnviar", p.getInt("porEnviar", 0) + ml).apply();
-        enviarPendiente(c);
+        String id = java.util.UUID.randomUUID().toString();
+        synchronized (Estado.class) {
+            try { prefs(c).edit().putString("vasos", vasos(c).put(id, new JSONObject().put("d", hoy()).put("ml", ml)).toString()).commit(); } catch (Exception ignored) {}
+        }
+        enviarVaso(c, id, hoy(), ml);
         refrescar(c, !desdeTile);
     }
 
-    /** Manda al teléfono el agua que aún no le llegó. */
-    static void enviarPendiente(Context c) {
-        Context app = c.getApplicationContext();
-        int ml = prefs(app).getInt("porEnviar", 0);
-        if (ml <= 0) return;
-        Wearable.getNodeClient(app).getConnectedNodes().addOnSuccessListener(nodes -> {
-            if (nodes.isEmpty()) return;
-            byte[] b = String.valueOf(ml).getBytes(StandardCharsets.UTF_8);
-            Node n = nodes.get(0);
-            for (Node x : nodes) if (x.isNearby()) { n = x; break; } // solo un teléfono la recibe: no se cuenta doble
-            Wearable.getMessageClient(app).sendMessage(n.getId(), "/agua", b).addOnSuccessListener(id -> {
-                SharedPreferences p = prefs(app);
-                p.edit().putInt("porEnviar", Math.max(0, p.getInt("porEnviar", 0) - ml)).apply();
-            });
-        });
+    static void enviarVaso(Context c, String id, String d, int ml) {
+        PutDataMapRequest r = PutDataMapRequest.create("/agua/" + id);
+        r.getDataMap().putString("d", d);
+        r.getDataMap().putInt("ml", ml);
+        try { Wearable.getDataClient(c.getApplicationContext()).putDataItem(r.asPutDataRequest().setUrgent()); } catch (Exception ignored) {}
     }
 
-    /** Llegaron datos nuevos del teléfono: ya incluyen el agua que el reloj le mandó. */
-    static void datosNuevos(Context c, String json) {
+    /** El teléfono ya sumó ese vaso. */
+    static void vasoLlego(Context c, String id) {
+        synchronized (Estado.class) {
+            JSONObject v = vasos(c);
+            v.remove(id);
+            prefs(c).edit().putString("vasos", v.toString()).commit();
+        }
+        refrescar(c, true);
+    }
+
+    /** Al abrir: agua que dejó pendiente la versión anterior de la app del reloj. */
+    static void enviarPendiente(Context c) {
         SharedPreferences p = prefs(c);
-        SharedPreferences.Editor e = p.edit().putString("data", json);
-        if (p.getInt("porEnviar", 0) == 0) e.putInt("extra", 0);
-        e.apply();
-        enviarPendiente(c);
+        int ml = p.getInt("porEnviar", 0);
+        if (ml <= 0) return;
+        p.edit().remove("porEnviar").remove("extra").remove("extraDia").commit();
+        enviarVaso(c, java.util.UUID.randomUUID().toString(), hoy(), Math.min(ml, 5000));
+    }
+
+    static void datosNuevos(Context c, String json) {
+        prefs(c).edit().putString("data", json).apply();
         refrescar(c, true);
     }
 

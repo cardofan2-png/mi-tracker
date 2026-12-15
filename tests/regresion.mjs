@@ -198,7 +198,7 @@ marcas.push(
   ['Botones de acción en tarjetas: morado con texto blanco (contraste)', app, '.tp.tpa,.tn .tp.tpa{background:var(--p)!important;color:#fff!important}'],
   ['Barra de consultas legible en modo oscuro', app, 'background:var(--card);color:var(--tx);border:1px solid var(--ln);'],
   ['Tarjeta de foto con plato real arriba', app, 'url(platos/D06.webp) center 58%/cover'],
-  ['Comidas de hoy: ver, corregir cantidades, porción y borrar', app, "if(d.mi!=null){tmp.mi=+d.mi;modal='medit';render();return;}"],
+  ['Comidas de hoy: ver, corregir cantidades, porción y borrar', app, "tmp.mi=+d.mi;modal='medit';render();return;}"],
   ['Tarjeta de dosis: «Toca para registrar» que cabe', app, "T('Toca para registrar'))+'</div><div class=\"tm\">'+esc(S.tr.med)"],
   ['Seguridad: esc() también escapa la comilla simple', app, "\"'\":'&#39;'"],
   ['Seguridad: datos de la nube saneados antes de usarlos', app, 'if(take){sano(c);'],
@@ -252,7 +252,7 @@ marcas.push(
   ['iPhone: barras con SystemBars del núcleo de Capacitor 8', app, 'capacitorExports.SystemBars'],
   ['Teléfono en horizontal: nada debajo de la cámara ni de la barra de 3 botones', app, 'html{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}'],
   ['Android: Atrás predictivo activado', man, 'android:enableOnBackInvokedCallback="true"'],
-  ['Android: Atrás cierra la ventana abierta', app, "AppP.addListener('backButton',function(){\n    if(modal){modal=null;"],
+  ['Android: Atrás cierra la ventana abierta', app, "\n    if(modal){modal=null;pend=null;phSt=null;"],
   ['Plegables/tabletas: girar o plegar no reinicia la app', man, 'orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout'],
   ['Android 13+: permiso de notificaciones al activar recordatorios', app, "LN.requestPermissions().then(function(p){S.notif=p.display==='granted'"],
   ['Health Connect: botón para abrir sus ajustes', app, 'Health.openHealthConnectSettings()'],
@@ -264,7 +264,7 @@ marcas.push(
   ['Wear OS: standalone declarado (necesita la app del teléfono)', wman, 'com.google.android.wearable.standalone'],
   ['Wear OS: tile y complicación', wman, 'androidx.wear.tiles.action.BIND_TILE_PROVIDER'],
   ['Wear OS: el reloj recibe los datos del teléfono', wman, 'android:pathPrefix="/mokifit"'],
-  ['Wear OS: +vaso viaja al teléfono', f('android/wear/src/main/java/com/ricardo/mitracker/Estado.java'), 'sendMessage(n.getId(), "/agua", b)'],
+  ['Wear OS: +vaso viaja al teléfono', f('android/wear/src/main/java/com/ricardo/mitracker/Estado.java'), 'PutDataMapRequest.create("/agua/" + id)'],
 );
 {
   const mal = [];
@@ -299,9 +299,9 @@ marcas.push(
 );
 marcas.push(
   ['Sync: fusión por registro en vez de «el último gana»', app, 'if(fuse)return syAplicar(c);'],
-  ['Sync: borrados con marca (_del) para que no resuciten', app, "del[L+':'+k]=now"],
+  ['Sync: borrados con marca (_del) para que no resuciten', app, "del[L+':'+k]=Math.max(now,"],
   ['Sync: agua del día = cambio más nuevo (respeta el «−»; sin hora = máximo)', app, 'if(!(d in w)||t>wt[d]||(t===wt[d]&&n>w[d]))'],
-  ['Agua: el «−» no se deshace al leer Apple Salud / Health Connect', app, 'else if(hw>vis){hkW(wd,hw-vis);wAdd(wd,hw-vis,1);}'],
+  ['Agua: el «−» no se deshace al leer Apple Salud / Health Connect', app, 'else if(hw>vis){X[d]=hw;wAdd(d,hw-vis,1);}'],
   ['Sync: cada registro se marca al guardar', app, 'sySnap=syMarca(S,sySnap,S._t)'],
   ['Sync: baja al volver a la app y cada minuto (no mientras se escribe)', app, "window.addEventListener('focus',syBajar);setInterval(syBajar,60000);"],
   ['Sync: widgets y reloj se actualizan tras bajar de la nube', app, "try{scheduleReminders();}catch(e){}"],  ['Actualización: aviso una vez por versión (se puede cerrar)', app, "localStorage.setItem('mt-upd-no',UPD)"],
