@@ -114,7 +114,7 @@ for (const [w, h] of [[320, 568], [360, 800], [393, 852], [412, 915], [440, 956]
   pg = await abrir(pl, { lang: pl === 'ios' ? 'pt' : 'en' }, { viewport: { width: w, height: h } }); await pg.evaluate(() => __N.W.mover());
   const q = await pg.evaluate(() => { const a = document.querySelector('.alr').getBoundingClientRect(), d = document.querySelector('.dest').getBoundingClientRect(); return a.left >= 0 && a.right <= innerWidth && a.bottom <= innerHeight && [...document.querySelectorAll('.alr button')].every(b => { const r = b.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && r.right <= innerWidth && r.bottom <= innerHeight; }) && d.width === innerWidth && d.height === innerHeight; });
   ok(q, `${pl} ${w}×${h}: la alerta o el halo no caben`);
-  await pg.click('.alb'); const fuera = await pg.evaluate(() => { const b = document.querySelector('[data-act=alsq]'); b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(); return Math.max(r.bottom - innerHeight, r.right - innerWidth); }); ok(fuera <= 1, `${pl} ${w}×${h}: no se alcanza «Empezar» por ${fuera} px`); // 1 px: Firefox redondea el desplazamiento
+  await pg.click('.alb'); const fuera = await pg.evaluate(() => { const b = document.querySelector('[data-act=alsq]'); b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(); return Math.max(r.bottom - innerHeight, r.right - innerWidth); }); ok(fuera <= 2, `${pl} ${w}×${h}: no se alcanza «Empezar» por ${fuera} px`); // 2 px: Firefox en Linux se queda a 1,45 px al desplazar
   await pg.context().close();
 }
 // 8) Sensores distintos: de 15 a 200 lecturas por segundo, celular vertical, inclinado u horizontal, y equipos que solo entregan la aceleración con gravedad
