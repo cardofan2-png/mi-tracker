@@ -20,6 +20,9 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import com.getcapacitor.PermissionState;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -42,7 +45,7 @@ public class Widgets {
     static WeakReference<Bridge> puente = new WeakReference<>(null);
 
     // ---------- Puente con la app ----------
-    @CapacitorPlugin(name = "MokiWidgets")
+    @CapacitorPlugin(name = "MokiWidgets", permissions = @Permission(alias = "pasos", strings = { "android.permission.ACTIVITY_RECOGNITION" }))
     public static class Bridge extends com.getcapacitor.Plugin {
         @Override public void load() { puente = new WeakReference<>(this); }
 
@@ -88,7 +91,34 @@ public class Widgets {
             } catch (Exception e) { call.reject(e.getMessage()); }
         }
 
+        /** Vibra con un patrón en ms: vibra, pausa, vibra… (respeta el modo silencio, como una notificación). */
+        @PluginMethod public void vibrar(PluginCall call) {
+            try {
+                JSONArray a = call.getArray("patron");
+                long[] t = new long[a.length() + 1]; // Android empieza por la pausa: 0
+                for (int i = 0; i < a.length(); i++) t[i + 1] = Math.max(0, Math.min(1000, a.getLong(i)));
+                android.os.Vibrator v = (android.os.Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
+                v.vibrate(android.os.VibrationEffect.createWaveform(t, -1),
+                    new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build());
+                call.resolve();
+            } catch (Exception e) { call.reject(e.getMessage()); }
+        }
+
+        /** Alerta de movimiento: {on, min, desde, hasta, pausa, titulo, cuerpo, pedir}. Responde {ok}. El permiso solo se pide si el usuario tocó «Activar». */
+        @PluginMethod public void mover(PluginCall call) {
+            if (!Boolean.TRUE.equals(call.getBoolean("on", false))) { Mover.apagar(getContext()); moverOk(call, true); return; }
+            if (Mover.permiso(getContext())) { moverOk(call, Mover.encender(getContext(), call.getData())); return; }
+            if (Boolean.TRUE.equals(call.getBoolean("pedir", false)) && getPermissionState("pasos") != PermissionState.GRANTED) { requestPermissionForAlias("pasos", call, "moverPermiso"); return; }
+            Mover.apagar(getContext());
+            moverOk(call, false);
+        }
+        @PermissionCallback private void moverPermiso(PluginCall call) {
+            moverOk(call, Mover.permiso(getContext()) && Mover.encender(getContext(), call.getData()));
+        }
+        private void moverOk(PluginCall call, boolean ok) { JSObject r = new JSObject(); r.put("ok", ok); call.resolve(r); }
+
         void avisarAgua() { notifyListeners("agua", new JSObject()); }
+        void avisarMover() { notifyListeners("mover", new JSObject()); }
     }
 
     // ---------- Widgets ----------
