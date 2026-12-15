@@ -6,6 +6,7 @@ import android.net.Uri;
 import com.google.android.gms.wearable.Asset;
 import com.google.android.gms.wearable.DataEvent;
 import com.google.android.gms.wearable.DataEventBuffer;
+import com.google.android.gms.wearable.DataItem;
 import com.google.android.gms.wearable.DataMap;
 import com.google.android.gms.wearable.DataMapItem;
 import com.google.android.gms.wearable.MessageEvent;
@@ -27,15 +28,26 @@ public class RelojPuente extends WearableListenerService {
     /** Cada vaso del reloj es un dato propio (/agua/<id> con su fecha): el sistema lo entrega aunque el teléfono estuviera lejos.
         Se suma una sola vez (por id) y se borra; ese borrado le avisa al reloj que ya llegó. */
     @Override public void onDataChanged(DataEventBuffer eventos) {
-        for (DataEvent ev : eventos) {
-            Uri u = ev.getDataItem().getUri();
-            if (ev.getType() != DataEvent.TYPE_CHANGED || u.getPath() == null || !u.getPath().startsWith("/agua/")) continue;
-            DataMap m = DataMapItem.fromDataItem(ev.getDataItem()).getDataMap();
-            int ml = m.getInt("ml", 0);
-            String d = m.getString("d", "");
-            if (ml > 0 && ml <= 5000 && d.matches("\\d{4}-\\d{2}-\\d{2}")) Widgets.addWater(getApplicationContext(), ml, d, u.getLastPathSegment());
-            Wearable.getDataClient(getApplicationContext()).deleteDataItems(u);
-        }
+        for (DataEvent ev : eventos) if (ev.getType() == DataEvent.TYPE_CHANGED) vaso(getApplicationContext(), ev.getDataItem());
+    }
+
+    private static void vaso(Context c, DataItem it) {
+        Uri u = it.getUri();
+        if (u.getPath() == null || !u.getPath().startsWith("/agua/")) return;
+        DataMap m = DataMapItem.fromDataItem(it).getDataMap();
+        int ml = m.getInt("ml", 0);
+        String d = m.getString("d", "");
+        if (ml > 0 && ml <= 5000 && d.matches("\\d{4}-\\d{2}-\\d{2}")) Widgets.addWater(c, ml, d, u.getLastPathSegment());
+        Wearable.getDataClient(c).deleteDataItems(u);
+    }
+
+    /** Al abrir la app: vasos que llegaron cuando el teléfono aún tenía la versión anterior. */
+    static void recoger(Context c) {
+        try {
+            Wearable.getDataClient(c).getDataItems().addOnSuccessListener(items -> {
+                try { for (DataItem it : items) vaso(c, it.freeze()); } finally { items.release(); }
+            });
+        } catch (Exception ignored) {}
     }
 
     /** Relojes con la versión anterior: mensaje suelto, sin fecha. */

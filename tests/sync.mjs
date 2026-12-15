@@ -50,7 +50,7 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
   ok1('agua restada: gana el cambio más nuevo (no vuelve el valor viejo de la nube)'); }
 // Lectura de Apple Salud / Health Connect: solo suma lo que entró por otras apps, nunca deshace un «−»
 { const fn = n => { const i = src.indexOf('function ' + n + '('); return src.slice(i, i + 1 + src.slice(i + 1).search(/\n(function |\/\/)/)); };
-  const env = (S, LS, H) => new Function('S', 'LS', 'H', `var localStorage={getItem:k=>LS[k]??null,setItem:(k,v)=>{LS[k]=v;}};var today=()=>'2026-12-14',nowT=()=>'10:00',iso=d=>d.toISOString(),addDays=()=>'2026-12-07',hcOn=()=>true,Health=H;
+  const env = (S, LS, H) => new Function('S', 'LS', 'H', `var localStorage={getItem:k=>LS[k]??null,setItem:(k,v)=>{LS[k]=v;}};var today=()=>'2026-12-14',nowT=()=>'10:00',iso=d=>d.toISOString(),addDays=()=>'2026-12-07',hcOn=()=>true,Health=H,AU=LS.AU||null,syUnida=LS.unida||null,aguaP=null;
     ${fn('wAdd')}\n${fn('hcAgua')}\nreturn {wAdd, leer: hcAgua};`)(S, LS, H);
   const D = '2026-12-14', S = { water: {} }, guard = [], H = { saveSample: x => { guard.push(x); return Promise.resolve(); } }, f = env(S, {}, H);
   f.wAdd(D, 250); f.leer(0); assert.equal(S.water[D], 250);             // el vaso propio no vuelve por Salud, ni antes de la primera lectura
@@ -58,7 +58,25 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
   f.wAdd(D, -250); f.leer(500); assert.equal(S.water[D], 500);          // el «−» se respeta
   f.wAdd('2026-12-13', 250); assert.ok(guard[1].startDate < guard[1].endDate && guard[1].endDate.startsWith('2026-12-13')); // agua de ayer: con fecha de ayer
   const B = C(S), fB = env(B, {}, H); fB.leer(500); assert.equal(B.water[D], 500); // otro equipo de la cuenta no la suma otra vez
-  const V = { water: { [D]: 1000 } }; env(V, { 'mt-hkw': JSON.stringify({ [D]: 1000 }) }, H).leer(1000); assert.equal(V.water[D], 1000); // al actualizar la app hoy no se duplica
+  const At = { water: {} }; env(At, { AU: { uid: 'u' } }, H).leer(500); assert.deepEqual(At.water, {}); // con cuenta y sin unir la nube: espera (si no, 500 ml pisaban los 1750 de otro equipo)
+  const V = { water: { [D]: 1000 } }; env(V, {}, H).leer(1000); assert.equal(V.water[D], 1000); // al actualizar la app hoy no se duplica
+  // Ajustes: convivencia con una versión anterior (no conoce _kt) y con un _kt viejo: siempre converge al último cambio, sin ping-pong
+  const base = { _t: 100, tr: { mg: '1' }, inv: { n: 1 }, meals: [], water: {} };
+  const marca = (x, f, t) => { const p = sy.syMarca(x, null, t - 1); f(x); x._t = t; sy.syMarca(x, p, t); return x; };
+  const viejaEdita = (x, f, t) => { f(x); x._t = t; return x; }; // la versión anterior cambia el valor y la hora del estado, nada más
+  const viejaUne = (a, b) => C((b._t || 0) > (a._t || 0) ? b : a);
+  for (const conKt of [0, 1]) { let N = marca(C(base), x => { x.tr.mg = '0.5'; }, 200), O = viejaEdita(C(conKt ? N : base), x => { x.tr.mg = '2'; }, 300), nube = C(O), subidas = 0;
+    for (let i = 0; i < 6; i++) { const u = sy.syFusion(N, nube); if (JSON.stringify(u.tr) !== JSON.stringify(nube.tr)) subidas++; N = u; nube = C(u); const v = viejaUne(O, nube); if (JSON.stringify(v.tr) !== JSON.stringify(nube.tr)) { subidas++; nube = C(v); } O = v; }
+    assert.equal(N.tr.mg, '2'); assert.equal(O.tr.mg, '2'); assert.ok(subidas <= 1, 'bucle de subidas: ' + subidas); }
+  const a1 = marca(C(base), x => { x.inv.n = 4; }, 200), b1 = marca(C(base), x => { x.tr.mg = '3'; }, 300), j1 = sy.syFusion(a1, b1), j2 = sy.syFusion(b1, a1);
+  assert.deepEqual([j1.inv.n, j1.tr.mg, j2.inv.n, j2.tr.mg], [4, '3', 4, '3']); // dos equipos nuevos: cada ajuste conserva su cambio
+  // Reloj adelantado 2 h en otro equipo: borrar y volver a registrar el mismo día gana
+  { const x = { _t: 1, weights: [{ d: D, kg: 80, _m: 9000 }], meals: [] }, copia = C(x); let p = sy.syMarca(x, null, 1000); x.weights = []; p = sy.syMarca(x, p, 1100); x.weights = [{ d: D, kg: 70 }]; sy.syMarca(x, p, 1200); assert.equal(sy.syFusion(x, copia).weights[0].kg, 70); assert.equal(sy.syFusion(copia, x).weights[0].kg, 70); }
+  { const x = { _t: 1, meals: [{ d: D, n: 'a', _id: 'q', _m: 'basura' }] }; sy.syMarca(x, null, 5); assert.ok(x.meals[0]._m > 0); }
+  // Pasos del día: otro equipo atrasado no los baja; el mismo equipo sí los corrige
+  const pasos = (by, n, t) => ({ _t: t, hc: { on: true, day: { date: D, by, steps: n } } });
+  assert.equal(sy.syFusion(pasos('ipad', 3000, 9), pasos('android', 8000, 5)).hc.day.steps, 8000); assert.equal(sy.syFusion(pasos('x', 8000, 9), pasos('x', 16000, 5)).hc.day.steps, 8000);
+  assert.equal(sy.syFusion({ _t: 1, waterX: { [D]: 500 } }, { _t: 2, waterX: { [D]: 250 } }).waterX[D], 500);
   ok1('Salud: el «−» se respeta al volver a la app; solo entra agua de otras apps'); }
 
 // Perfil más reciente gana (sin perder registros del otro)

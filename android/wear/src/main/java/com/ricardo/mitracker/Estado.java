@@ -128,6 +128,7 @@ final class Estado {
         PutDataMapRequest r = PutDataMapRequest.create("/agua/" + id);
         r.getDataMap().putString("d", d);
         r.getDataMap().putInt("ml", ml);
+        r.getDataMap().putLong("ts", System.currentTimeMillis()); // un dato repetido no avisa al teléfono
         try { Wearable.getDataClient(c.getApplicationContext()).putDataItem(r.asPutDataRequest().setUrgent()); } catch (Exception ignored) {}
     }
 
@@ -143,11 +144,19 @@ final class Estado {
 
     /** Al abrir: agua que dejó pendiente la versión anterior de la app del reloj. */
     static void enviarPendiente(Context c) {
+        // vasos sin confirmar: se vuelven a mandar (el teléfono los suma una sola vez por id)
+        JSONObject v = vasos(c);
+        for (java.util.Iterator<String> i = v.keys(); i.hasNext(); ) {
+            String id = i.next();
+            JSONObject x = v.optJSONObject(id);
+            if (x != null) enviarVaso(c, id, x.optString("d"), x.optInt("ml"));
+        }
         SharedPreferences p = prefs(c);
         int ml = p.getInt("porEnviar", 0);
         if (ml <= 0) return;
+        String dia = p.getString("extraDia", hoy());
         p.edit().remove("porEnviar").remove("extra").remove("extraDia").commit();
-        enviarVaso(c, java.util.UUID.randomUUID().toString(), hoy(), Math.min(ml, 5000));
+        enviarVaso(c, java.util.UUID.randomUUID().toString(), dia, Math.min(ml, 5000));
     }
 
     static void datosNuevos(Context c, String json) {

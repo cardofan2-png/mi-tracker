@@ -44,7 +44,7 @@ public class Widgets {
     // ---------- Puente con la app ----------
     @CapacitorPlugin(name = "MokiWidgets")
     public static class Bridge extends com.getcapacitor.Plugin {
-        @Override public void load() { puente = new WeakReference<>(this); }
+        @Override public void load() { puente = new WeakReference<>(this); RelojPuente.recoger(getContext().getApplicationContext()); }
 
         /** data: JSON con los valores del día; moki / mokiSed: PNG en base64 (solo cuando cambian). */
         @PluginMethod public void update(PluginCall call) {
