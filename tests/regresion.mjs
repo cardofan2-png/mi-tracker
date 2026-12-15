@@ -300,7 +300,8 @@ marcas.push(
 marcas.push(
   ['Sync: fusión por registro en vez de «el último gana»', app, 'if(fuse)return syAplicar(c);'],
   ['Sync: borrados con marca (_del) para que no resuciten', app, "del[L+':'+k]=now"],
-  ['Sync: agua del día = máximo entre equipos', app, 'w[d]=Math.max(w[d]||0,+x[d]||0)'],
+  ['Sync: agua del día = cambio más nuevo (respeta el «−»; sin hora = máximo)', app, 'if(!(d in w)||t>wt[d]||(t===wt[d]&&n>w[d]))'],
+  ['Agua: el «−» no se deshace al leer Apple Salud / Health Connect', app, 'else if(hw>vis){hkW(wd,hw-vis);wAdd(wd,hw-vis,1);}'],
   ['Sync: cada registro se marca al guardar', app, 'sySnap=syMarca(S,sySnap,S._t)'],
   ['Sync: baja al volver a la app y cada minuto (no mientras se escribe)', app, "window.addEventListener('focus',syBajar);setInterval(syBajar,60000);"],
   ['Sync: widgets y reloj se actualizan tras bajar de la nube', app, "try{scheduleReminders();}catch(e){}"],  ['Actualización: aviso una vez por versión (se puede cerrar)', app, "localStorage.setItem('mt-upd-no',UPD)"],
