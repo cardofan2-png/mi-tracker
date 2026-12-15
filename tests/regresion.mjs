@@ -303,7 +303,9 @@ marcas.push(
   ['Sync: agua del día = máximo entre equipos', app, 'w[d]=Math.max(w[d]||0,+x[d]||0)'],
   ['Sync: cada registro se marca al guardar', app, 'sySnap=syMarca(S,sySnap,S._t)'],
   ['Sync: baja al volver a la app y cada minuto (no mientras se escribe)', app, "window.addEventListener('focus',syBajar);setInterval(syBajar,60000);"],
-  ['Sync: widgets y reloj se actualizan tras bajar de la nube', app, "try{scheduleReminders();}catch(e){}"],
+  ['Sync: widgets y reloj se actualizan tras bajar de la nube', app, "try{scheduleReminders();}catch(e){}"],  ['Actualización: aviso una vez por versión (se puede cerrar)', app, "localStorage.setItem('mt-upd-no',UPD)"],
+  ['Actualización: iPhone consulta la App Store, Android version.json', app, 'itunes.apple.com/lookup?bundleId=com.ricardo.mitracker'],
+  ['Actualización: el botón abre la tienda (o recarga la web)', app, "window.open(PAY_STORE[payPlat()],'_system');else location.reload();"],
 );
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
 if (/Michi/.test(app) || /Michi/.test(wk)) { console.error('✘ Moki para todos: volvió a aparecer el nombre «Michi» en la app o en la IA'); process.exit(1); }
