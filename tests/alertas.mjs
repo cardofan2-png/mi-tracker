@@ -65,7 +65,7 @@ for (const pl of ['android', 'ios']) {
 // 3) Movimiento
 pg = await abrir('android', { sleepGoal: { bed: '23:00', wake: '06:30' } });
 ok(await pg.evaluate(() => __N.mover.length) === 0, 'movimiento: se configuró sin que el usuario lo activara');
-await pg.evaluate(() => { goTab('perfil'); render(); }); await pg.click('[data-act=almov]'); await pg.waitForTimeout(200);
+await pg.evaluate(() => { goTab('perfil'); render(); }); await pg.click('[data-act=almov]'); ok(await pg.evaluate(() => __N.mover.length) === 0 && /No salen de tu teléfono/.test(await pg.textContent('.sheet')), 'movimiento: pidió el permiso sin explicar antes'); await pg.click('[data-act=almovok]'); await pg.waitForTimeout(200);
 let m = await pg.evaluate(() => __N.mover.at(-1)); ok(m && m.on && m.pedir && m.min === 45 && m.desde === 450 && m.hasta === 1320 && /5 sentadillas/.test(m.cuerpo), 'movimiento: configuración mal ' + JSON.stringify(m));
 await pg.click('[data-act=almin][data-min="30"]'); ok(await pg.evaluate(() => __N.mover.at(-1).min) === 30, 'movimiento: no cambió a 30 min');
 await pg.click('[data-act=alpausa]'); ok(await pg.evaluate(() => __N.mover.at(-1).pausa > Date.now() + 7e6), 'movimiento: no pausó'); await pg.click('[data-act=alpausa]');
@@ -73,7 +73,7 @@ await pg.click('[data-act=almov]'); ok(await pg.evaluate(() => __N.mover.at(-1).
 await pg.evaluate(() => movS({ on: true })); await pg.reload(); await pg.waitForTimeout(500); await pg.evaluate(() => { S.notif = false; goTab('perfil'); render(); }); await pg.click('[data-act=almov]'); ok(await pg.evaluate(() => __N.mover.at(-1).on) === false, 'movimiento: tras reabrir no se apaga');
 await pg.evaluate(() => __N.W.mover()); ok(await pg.evaluate(() => ALR.k === 'mov' && document.querySelector('.dest').style.getPropertyValue('--ac') === '#157a45'), 'movimiento: no destella en verde');
 await pg.evaluate(() => __L.appUrlOpen({ url: 'mokifit://mover' })); ok(await pg.evaluate(() => modal) === 'squat', 'tocar la notificación no abre las sentadillas');
-pg = await abrir('android'); await pg.evaluate(() => { window.__okMover = false; goTab('perfil'); render(); }); await pg.click('[data-act=almov]'); await pg.waitForTimeout(200);
+pg = await abrir('android'); await pg.evaluate(() => { window.__okMover = false; goTab('perfil'); render(); }); await pg.click('[data-act=almov]'); await pg.click('[data-act=almovok]'); await pg.waitForTimeout(200);
 ok(await pg.evaluate(() => !movG().on && /permite las notificaciones/.test(document.body.innerText)), 'movimiento: sin permiso quedó encendida o no explicó');
 
 // 4) Detector de sentadillas: señales simuladas a 60 Hz con ruido y error del sensor

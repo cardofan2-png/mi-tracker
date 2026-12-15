@@ -2612,6 +2612,7 @@ function vModal(){
   if(m==='premium'&&!VENTA) h='<div class="center">'+mface(64)+'<h3 style="font-size:20px;margin:8px 0 6px">'+T('Moki necesita un descanso')+'</h3><p class="pwwhy">'+esc(pwText(pwWhy||'premium'))+'</p></div><button class="btn" data-close="1">'+T('Entendido')+'</button>';
   else if(m==='premium') h=payModal();
   if(m==='squat') h=sqHtml();
+  if(m==='movok') h='<h3 style="margin-bottom:10px">'+T('Alerta de movimiento')+'</h3><p style="font-size:16px;line-height:1.5">'+T('MokiFit usa los datos de actividad física de tu teléfono (pasos, si estás quieto o en un vehículo y si duermes), también con la app cerrada, solo para saber cuándo avisarte. No salen de tu teléfono.')+'</p><button class="btn" data-act="almovok">'+T('Aceptar y activar')+'</button><button class="link" data-close="1" style="display:block;margin:6px auto;min-height:44px">'+T('Ahora no')+'</button>';
   return '<div class="ov" data-close="1"><div class="sheet fade'+(m==='premium'&&VENTA?' paysh':'')+'" role="dialog" aria-modal="true"'+(m==='premium'&&VENTA?' aria-labelledby="pay-t"':'')+'><div class="grab"></div><button class="mx" data-close="1" aria-label="'+T('Cerrar')+'">✕</button>'+h+'</div></div>';
 }
 
@@ -3577,7 +3578,7 @@ Object.assign(I18N,{
 'Alerta de movimiento':['Movement alert','Alerta de movimento'],'Vibra si pasas este tiempo despierto y sin moverte. No avisa en tu horario de sueño.':['Vibrates if you spend this long awake without moving. It stays quiet during your sleep hours.','Vibra se você passar esse tempo acordado sem se mexer. Não avisa no seu horário de sono.'],
 'MokiFit usa los datos de actividad física de tu teléfono (pasos, si estás quieto o en un vehículo y si duermes), también con la app cerrada, solo para saber cuándo avisarte. No salen de tu teléfono.':['MokiFit uses your phone’s physical activity data (steps, whether you’re still or in a vehicle, and whether you’re asleep), even when the app is closed, only to know when to alert you. It never leaves your phone.','O MokiFit usa os dados de atividade física do seu telefone (passos, se você está parado ou em um veículo e se está dormindo), mesmo com o app fechado, só para saber quando avisar. Eles não saem do seu telefone.'],
 'En iPhone se usan tus pasos de Apple Salud (da el permiso de Pasos y no cierres la app a la fuerza), que llegan cada hora: el aviso sale tras 75 minutos o más sin pasos. El iPhone no deja detectar siestas: toca «Pausar 2 h» antes de dormir.':['On iPhone we use your Apple Health steps (allow Steps and don’t force-quit the app), which arrive hourly: the alert comes after 75 minutes or more without steps. iPhone doesn’t allow nap detection: tap “Pause 2 h” before you sleep.','No iPhone usamos seus passos do Apple Saúde (permita Passos e não force o fechamento do app), que chegam a cada hora: o aviso sai após 75 minutos ou mais sem passos. O iPhone não permite detectar cochilos: toque em “Pausar 2 h” antes de dormir.'],
-'Pausar 2 h':['Pause 2 h','Pausar 2 h'],'En pausa hasta las {0}':['Paused until {0}','Em pausa até {0}'],'Reanudar':['Resume','Retomar'],'Activada':['On','Ativado'],
+'Aceptar y activar':['Accept and turn on','Aceitar e ativar'],'Pausar 2 h':['Pause 2 h','Pausar 2 h'],'En pausa hasta las {0}':['Paused until {0}','Em pausa até {0}'],'Reanudar':['Resume','Retomar'],'Activada':['On','Ativado'],
 'Para avisarte, permite las notificaciones y la actividad física de MokiFit en los ajustes del teléfono.':['To alert you, allow MokiFit’s notifications and physical activity in your phone settings.','Para avisar, permita as notificações e a atividade física do MokiFit nos ajustes do telefone.'],
 '5 sentadillas':['5 squats','5 agachamentos'],'Sostén el celular con las dos manos contra el pecho, con la pantalla hacia ti. Baja como si te fueras a sentar y, sin quedarte abajo, sube por completo.':['Hold your phone with both hands against your chest, screen facing you. Lower as if sitting down and, without staying down, stand all the way up.','Segure o celular com as duas mãos contra o peito, com a tela virada para você. Desça como se fosse sentar e, sem ficar embaixo, suba por completo.'],
 'El celular mide si subes y bajas; no puede ver tu postura. Si tienes dolor de rodilla, espalda o mareo, o estás embarazada, mejor camina 2 minutos.':['Your phone measures the up-and-down motion; it can’t see your posture. If you have knee or back pain, feel dizzy or are pregnant, walk for 2 minutes instead.','O celular mede a subida e a descida; ele não vê sua postura. Se tiver dor no joelho ou nas costas, tontura ou estiver grávida, prefira caminhar 2 minutos.'],
@@ -3634,7 +3635,8 @@ function alClick(a,d){
   if(a==='alx'){alFin();return true;}
   if(a==='alir'){var k=ALR&&ALR.k;alFin();if(k)alAbrir(k);return true;}
   if(a==='alkal'){S.noKal=!S.noKal;save();return true;}
-  if(a==='almov'){if(movG().on){movOff();render();}else movOn();return true;}
+  if(a==='almov'){if(movG().on){movOff();render();}else if(IOSN)movOn();else{modal='movok';render();}return true;} // Google Play: la explicación va justo antes del permiso y exige un «sí»
+  if(a==='almovok'){modal=null;render();movOn();return true;}
   if(a==='almin'){movS({min:+d.min});movSync();render();return true;}
   if(a==='alpausa'){movS({pausa:d.p==='1'?0:Date.now()+72e5});movSync();render();return true;}
   if(a==='alsq'){sqStart();return true;}
