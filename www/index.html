@@ -932,7 +932,7 @@ var hcVac=false; // iOS respondió sin pasos habiendo pasos previos hoy: casi si
 function hcPasos(){
   if(!Health||!hcOn()||!hkAqui()||hcBusy||document.hidden||hcSinPasos())return;var d0=dayStart(),td=today();
   Health.queryAggregated({dataType:'steps',startDate:iso(d0),endDate:iso(new Date(+d0+864e5)),bucket:'day',aggregation:'sum'}).then(function(r){
-    var a=r&&r.samples||[],loc=hcPL();if(!a.length||td!==today())return;var st=Math.round(a.reduce(function(x,y){return x+(y.value||0);},0));
+    var a=r&&r.samples||[],loc=hcPL();if(td!==today())return;if(!a.length){if(!hcVac&&loc.date===td&&loc.steps>0&&Capacitor.getPlatform()==='ios'){hcVac=true;if(S.onb&&!syEscribe())render();}return;}var st=Math.round(a.reduce(function(x,y){return x+(y.value||0);},0));
     hcVac=false;if(loc.date===td&&st<=loc.steps)return;
     try{localStorage.setItem('mt-hcp',JSON.stringify({date:td,steps:st}));}catch(e){}
     // S.hc.day no se toca: cada cambio se subiría a la nube; va con hcSync cada 10 min
@@ -1034,12 +1034,12 @@ function sano(x){if(!x||typeof x!=='object')return x;var hm=/^\d\d:\d\d$/,dt=/^\
   if(x.inv&&typeof x.inv==='object'){x.inv.n=Math.max(0,Math.floor(+x.inv.n)||0);if(x.inv.exp&&!dt.test(x.inv.exp))x.inv.exp='';}
   if(x.sleepGoal&&typeof x.sleepGoal==='object'){if(!hm.test(x.sleepGoal.bed))x.sleepGoal.bed='22:30';if(!hm.test(x.sleepGoal.wake))x.sleepGoal.wake='06:30';}
   // Una lista o un objeto dañado no puede tumbar la app: se deja vacío (el resto de los datos se conserva)
-  ['meals','sym','doses','bowel','sleep','supp','weights','meas','fastLog','body','diet','why','worries','focus'].forEach(function(k){if(x[k]!=null&&!Array.isArray(x[k]))x[k]=[];});
+  ['meals','sym','doses','bowel','sleep','supp','weights','meas','fastLog','body','diet','why','worries','focus'].forEach(function(k){if(x[k]!=null&&!Array.isArray(x[k]))x[k]=typeof x[k]==='object'?Object.keys(x[k]).map(function(i){return x[k][i];}):[];});
   ['meas','fastLog','body'].forEach(function(k){if(x[k])x[k]=x[k].filter(function(r){return r&&typeof r==='object';});});
   if(Array.isArray(x.sym))x.sym=x.sym.filter(Boolean);(x.sym||[]).forEach(function(r){if(!Array.isArray(r.s))r.s=[];});
   if(Array.isArray(x.supp))x.supp=x.supp.filter(function(r){return r&&typeof r.n==='string';});
-  if(Array.isArray(x.bowel))x.bowel=x.bowel.filter(function(r){return r&&+r.b>0;});
-  if(x.water!=null){if(typeof x.water!=='object'||Array.isArray(x.water))x.water={};for(var wk in x.water)x.water[wk]=Math.max(0,+x.water[wk]||0);}
+  if(Array.isArray(x.bowel))x.bowel=x.bowel.filter(function(r){return r&&r.b!=null;});
+  if(x.water!=null){if(typeof x.water!=='object'||Array.isArray(x.water))x.water={};for(var wk in x.water)x.water[wk]=Math.max(0,parseFloat(x.water[wk])||0);}
   if(x.fast&&!(+x.fast.st>0&&+x.fast.h>0))x.fast=null;if(x.fastPlan&&!(+x.fastPlan.h>0&&+x.fastPlan.h<24))x.fastPlan=null;
   // Registros: fecha válida o se descartan; horas y números con su forma; imágenes solo como data:image
   ['meals','sym','doses','bowel','sleep','supp','weights'].forEach(function(k){if(!Array.isArray(x[k]))return;x[k]=x[k].filter(function(r){return r&&typeof r==='object'&&(k==='supp'||dt.test(r.d));});
@@ -2910,7 +2910,7 @@ function nrm(t){return String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLower
 // Lo que el alimento NO lleva no cuenta: «café sin azúcar» es café (no azúcar) y «coca sin azúcar» es coca zero.
 function sinNeg(n){
   return n.replace(/\b(?:sin|sem|without|no|cero|zero|0)\s+(?:(?:added|adicion de|adicao de)\s+)?(?:azucar(?:es)?|acucar(?:es)?|sugars?|calorias?|calories)\b(?:\s+(?:ni|nem|or)\s+[a-z]+)*|\bsugar[- ]free\b|\bunsweetened\b/g,' zero ')
-    .replace(/\b(?:0|cero|zero)\s+(?:lactosa|lactose|grasas?|fat|gorduras?)\b/g,' ').replace(/\b(?:sin|sem|without)\s+[a-z]+(?:\s+(?:ni|nem|or)\s+[a-z]+)*/g,' ').replace(/\s+/g,' ').trim();}
+    .replace(/\b(?:0|cero|zero)\s+(?:lactosa|lactose|grasas?|fat|gorduras?)\b/g,' ').replace(/\b(?:sin|sem|without)\s+[a-z]+(?:\s+(?:ni|nem|or)\s+[a-z]+)*(?:\s+(?:y|e|and)\s+(?:azucar|acucar|sugar)\b)?/g,' ').replace(/\s+/g,' ').trim();}
 // Alimento de la tabla que nombra el texto: manda el que aparece primero («jamón de cerdo» = jamón) y solo a inicio
 // de palabra («repollo» no es pollo, «espinaca» no es piña). Es la única búsqueda: la usan el escáner y el texto escrito.
 function foodOf(n){
@@ -3365,6 +3365,8 @@ var ALC=/cerveza|beer|cerveja|\bvinos?\b|wine|vinho|\b(ron|rum|gin|cava|pisco)\b
 function scFood(it){ // manda la IA (valores de tablas oficiales); la tabla propia solo la corrige si sus kcal no cuadran con sus propios macros
   var m=4*it.p+4*Math.max(0,it.c-it.fi)+2*it.fi+9*it.f; // kcal que suman los macros (Atwater)
   if(it.kcal>900||(m>25&&Math.abs(it.kcal/4.184-m)<=m*0.2))it.kcal=Math.round(it.kcal/4.184); // vino en kJ
+  var n0=nrm(it.n),F0=/ zero |negro|black|preto|american/.test(' '+sinNeg(n0)+' ')&&!/ con | with | com |,/.test(n0)&&foodOf(n0);
+  if(F0&&F0[1]<=5&&it.kcal>40){it.kcal=F0[1];it.p=F0[2];it.c=F0[3];it.f=F0[4];it.fi=F0[5];it.tb=1;return it;} // café, té o gaseosa zero no pueden traer azúcar
   if((it.kcal||m)&&it.kcal<=900&&Math.abs(it.kcal-m)<=Math.max(25,m*0.35))return it;
   var n=nrm(it.n);if(it.kcal>m&&it.kcal<=350&&ALC.test(n))return it; // las kcal del alcohol no salen en los macros
   var F=/ con | with | com |,/.test(' '+n+' ')?null:foodOf(n);
@@ -3432,18 +3434,15 @@ function scLay(){var f=document.querySelector('.scf'),im=f&&f.querySelector('img
 window.addEventListener('resize',function(){if(modal==='scan'&&SC)scLay();});
 function scAnalizar(f,pista){
   var lang={es:'español',en:'inglés',pt:'portugués'}[S.lang]||'español';
-  // «Corregir»: manda lo que escribe el usuario. Los alimentos que no menciona quedan exactamente como estaban (la IA no los vuelve a estimar)
-  // y, si da cifras, la tabla propia no las pisa.
-  var fij={},prev='',cifras=!!pista&&/\d/.test(pista);
-  if(pista&&SC.items.length){
-    var pn=nrm(pista),men=SC.items.map(function(x){return nrm(x.n).split(/[^a-z]+/).some(function(w){return w.length>2&&!/^(con|sin|del|las|los|with|the|com|sem|das|dos)$/.test(w)&&new RegExp('\\b'+w.replace(/(es|s)$/,'')).test(pn);});});
-    if(men.some(Boolean))SC.items.forEach(function(x,i){if(!men[i])fij[nrm(x.n)]=x;else if(x.ed&&!cifras)fij[nrm(x.n)]={g:x.g,ed:1};});
-    prev=' Lista actual (conserva nombres y valores de lo que el usuario no menciona): '+SC.items.map(function(x){return x.n+' '+Math.round(x.g)+' g, '+Math.round(x.kcal)+' kcal/100 g';}).join('; ')+'.'+((SC.quit||[]).length?' Quitó (no los incluyas): '+SC.quit.join('; ')+'.':'')+
-      ' La aclaración del usuario manda sobre la foto: usa exactamente sus gramos y sus calorías; si da las calorías de la porción, conviértelas a kcal por 100 g.';}
+  // «Corregir»: manda lo que escribe el usuario. La IA entiende la frase y marca con "ig" lo que no cambia; la app conserva
+  // esos alimentos exactamente como estaban. Si la corrección falla, vuelve la lista de antes.
+  var antes=pista?SC.items:[],cola=antes.slice(),platoA=SC.plato,prev='';
+  if(antes.length)prev=' Lista actual, ya revisada por el usuario: '+antes.map(function(x){return x.n+' '+Math.round(x.g)+' g, '+Math.round(x.kcal)+' kcal/100 g';}).join('; ')+'.'+((SC.quit||[]).length?' Quitó (no los incluyas, salvo que los pida): '+SC.quit.join('; ')+'.':'')+
+    ' Parte de esa lista, no vuelvas a estimar. La aclaración manda sobre la foto: usa exactamente los gramos y calorías que dé (si da las calorías de la porción, conviértelas a kcal por 100 g) y aplica «todo», «la mitad», «menos», etc. a los gramos de la lista. Escribe todos los alimentos que quedan; a los que la aclaración NO cambia déjales el mismo nombre y agrega "ig":true.';
   SC.fase='scan';SC.items=[];SC.plato='';SC.msg='';modal='scan';render();scLay();
   var tmo,fin=false,fallar=function(e){if(fin)return;fin=true;clearTimeout(tmo);SC.fase='err';
       if(isPW(e)){modal=null;phSt={src:SC.src,html:'',busy:false};phShow(esc(e.message)+PBTN);return;}
-      SC.msg=e&&e.message||T('No pude analizar la foto. Escríbelo a mano.');scPaint();};
+      SC.msg=e&&e.message||T('No pude analizar la foto. Escríbelo a mano.');if(antes.length){SC.items=antes;SC.plato=platoA;}scPaint();};
   tmo=setTimeout(function(){fallar({message:T('La foto está tardando demasiado. Revisa tu conexión e inténtalo de nuevo, o escríbelo a mano.')});},90000);
   Promise.all([shrink(f,1280,0.85),aiTok()]).then(function(r){
     var b64=String(r[0]).split(',')[1],txt='Idioma: '+lang+'. País: '+pais().n+'.'+(pista?' El usuario aclara: '+pista.slice(0,200)+'.'+prev.slice(0,3000):'');
@@ -3460,7 +3459,7 @@ function scAnalizar(f,pista){
     var buf='',linea=function(l){l=l.trim();if(!l||l[0]!=='{')return;var o;try{o=JSON.parse(l);}catch(e){return;}
       if(o.error)throw{message:T('Se cortó el análisis. Inténtalo de nuevo.')};
       if(o.plato!=null){SC.plato=String(o.plato).slice(0,80);scPaint();}
-      else if(o.n){var it=(o.of||cifras?function(x){return x;}:scFood)({n:String(o.n).slice(0,60),g:Math.max(0,Math.min(3000,+o.g||0)),kcal:Math.max(0,+o.kcal||0),p:Math.max(0,+o.p||0),c:Math.max(0,+o.c||0),f:Math.max(0,+o.f||0),fi:Math.max(0,+o.fi||0),conf:o.conf!=null?+o.conf:null,box:Array.isArray(o.box)?o.box.map(Number):null});var fx=fij[nrm(it.n)];if(fx)['g','kcal','p','c','f','fi','ed','tb'].forEach(function(k){if(fx[k]!=null)it[k]=fx[k];});SC.items.push(it);SC.nuevo=SC.items.length-1;scPaint();}
+      else if(o.n){var it=(o.of||antes.length?function(x){return x;}:scFood)({n:String(o.n).slice(0,60),g:Math.max(0,Math.min(3000,+o.g||0)),kcal:Math.max(0,+o.kcal||0),p:Math.max(0,+o.p||0),c:Math.max(0,+o.c||0),f:Math.max(0,+o.f||0),fi:Math.max(0,+o.fi||0),conf:o.conf!=null?+o.conf:null,box:Array.isArray(o.box)?o.box.map(Number):null});if(o.ig)for(var qi=0;qi<cola.length;qi++)if(nrm(cola[qi].n)===nrm(it.n)){var bx=it.box;it=cola.splice(qi,1)[0];if(bx)it.box=bx;break;}SC.items.push(it);SC.nuevo=SC.items.length-1;scPaint();}
       else if(o.fin){SC.nota=o.nota||'';}};
     var trozo=function(t){buf+=t;var i;while((i=buf.indexOf('\n'))>=0){linea(buf.slice(0,i));buf=buf.slice(i+1);}};
     var rd=r.body&&r.body.getReader&&r.body.getReader(),dec=new TextDecoder();

@@ -76,7 +76,7 @@ const marcas = [
   ['Video de bienvenida de Moki', app, 'function intro()'],
   ['Video de inicio siempre al abrir la app', app, 'intro(); // video de inicio: SIEMPRE al abrir la app'],
   ['Video al rehacer el plan', app, "S.onb=false;render();intro();"],
-  ['Escáner: valores oficiales de restaurante no pasan por la tabla genérica', app, 'var it=(o.of||cifras?function(x){return x;}:scFood)'],
+  ['Escáner: valores oficiales de restaurante no pasan por la tabla genérica', app, 'var it=(o.of||antes.length?function(x){return x;}:scFood)'],
   ['Tabla: «proteína» solo es el polvo (un batido de proteína no vale 400 kcal/100 g)', app, '[/proteina en polvo|whey|scoop|protein powder|proteina em po/'],
   ['Foto sin aviso aceptado: abre el aviso y analiza al aceptar', app, "tmp.iaF=[id,f];modal='iaok'"],
   ['Comida escrita gratis: si la tabla no la reconoce, pregunta a la IA', app, 'if(lr||!llm||!MS_AI||!S.iaOk2){local();return;}'],

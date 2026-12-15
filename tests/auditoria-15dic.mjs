@@ -53,7 +53,7 @@ await p.clock.runFor(20e3); await vuelve(p, 3000); ok(await pasos(p) === 6000, '
 p = await nueva(); await set(p, { aggErr: true, steps: 4000, raw: [{ value: 3000 }, { value: 3200 }] }); await vuelve(p, 2000); ok(await pasos(p) === 1000, 'P5 suma iPhone + Watch si falla la lectura: ' + await pasos(p));
 await set(p, { aggErr: false }); await p.clock.runFor(65e3); ok(await pasos(p) === 4000, 'P5 tras un error de Salud no se recupera: ' + await pasos(p));
 // Pasos 6: permiso retirado durante el día / nunca pedido
-await set(p, { steps: null }); await vuelve(p, 2000); ok(/revisa el permiso de Pasos/.test(await texto(p)), 'P6 permiso retirado: no avisa');
+await set(p, { steps: null }); await p.clock.runFor(65e3); ok(/revisa el permiso de Pasos/.test(await texto(p)), 'P6 permiso retirado: no avisa');
 p = await nueva({ steps: null, perm: ['calories'] }); ok(await p.$('[data-act=hcpasos]'), 'P6 sin permiso de pasos no hay botón en iPhone');
 await set(p, { steps: 777 }); await p.evaluate(() => document.querySelector('[data-act=hcpasos]').click()); await p.clock.runFor(2000); ok(await pasos(p) === 777, 'P6 «Permitir pasos» no trae los pasos');
 // Pasos 7: el refresco no borra lo que se escribe en el chat
@@ -71,6 +71,10 @@ await abre('weight'); await p.fill('#f-d', '2027-03-01'); await p.evaluate(() =>
 await p.fill('#f-d', '2026-12-15'); await p.evaluate(() => document.querySelector('[data-act=weight]').click()); ok((await estado(p)).weights.length === 2, 'R2 no deja guardar el peso tras corregir la fecha');
 await abre('meal'); await p.evaluate(() => { document.querySelector('details.man').open = true; }); await p.fill('#f-n', 'x'); await p.fill('#f-k', '300'); await p.fill('#f-p', '-20'); await p.evaluate(() => document.querySelector('[data-act=meal]').click());
 ok(((await estado(p)).meals.slice(-1)[0] || {}).p === 0, 'R2 guarda proteína negativa');
+// Registro 2b: «Deshacer» quita solo lo recién agregado aunque después se registre otra cosa
+await abre('meal'); await p.evaluate(() => { const i = document.querySelector('#qm,#f-n'); i.value = '2 huevos'; document.querySelector('#f-k').value = ''; document.querySelector('[data-act=meal]').click(); }); await p.clock.runFor(300);
+const n1 = (await estado(p)).meals.length; await abre('meal'); await p.evaluate(() => { document.querySelector('#f-n').value = 'manual'; document.querySelector('#f-k').value = '111'; document.querySelector('[data-act=meal]').click(); }); await p.clock.runFor(200);
+if (await p.$('[data-act=undo]')) { await p.evaluate(() => document.querySelector('[data-act=undo]').click()); const M = (await estado(p)).meals.map(x => x.n); ok(M.includes('manual') && M.length === n1 && !M.includes('2 huevos'), 'R2b Deshacer borró otra comida: ' + M); } else ok(false, 'R2b no aparece Deshacer');
 // Registro 3: cambiar la fecha del sueño a una noche que ya existe la carga, no la pisa
 await abre('sleep'); await p.fill('#s-d', '2026-12-14'); await p.clock.runFor(200); ok(await p.inputValue('#s-bed') === '02:00' && await p.inputValue('#s-d') === '2026-12-14', 'R3 el sueño de otra fecha no se carga');
 await p.evaluate(() => document.querySelector('[data-act=sleepsave]').click()); ok((await estado(p)).sleep.find(x => x.d === '2026-12-14').min === 240, 'R3 se sobrescribió la noche guardada');
