@@ -87,6 +87,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Compras dentro de la app (Google Play Billing, vía RevenueCat) -->
     <uses-permission android:name="com.android.vending.BILLING" />
+    <!-- Pasos en vivo con la app abierta (Pasos.java): se pide solo al tocar el botón, en Android 10+ -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
 
     <!-- Play Store: solo los datos de salud que la app usa (los mismos 10 de la política de privacidad). El plugin pide ~47; el resto se quita. -->

@@ -144,5 +144,6 @@ final class RelojPuente: NSObject, WCSessionDelegate {
 class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(MokiWidgetsPlugin())
+        bridge?.registerPluginInstance(MokiPasosPlugin())
     }
 }
