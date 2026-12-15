@@ -3065,9 +3065,10 @@ function rN(r){return rL(r,'n')||(S.lang==='en'?r.ne:S.lang==='pt'?r.np:'')||r.n
 function rLx(m,k){var L=REC.L&&REC.L[m],i=li();return i>=0&&L&&L[k]&&L[k][i]||'';}
 // Alergias y restricciones del perfil: mandan siempre, aunque el usuario cambie los filtros del menú
 var DNO={sea:/camaron|langost|marisco|cangrejo|calamar|pulpo|mejillon|almeja|ostra|gamba/,nuts:/\bmani\b|almendra|\bnuez\b|nueces|avellana|pistach|maranon|anacardo|cacahua|castana|pecan|macadamia/,pork:/cerdo|tocin|jamon(?! de pa)|chorizo|chicharron|panceta|lechon|longaniza|cecina|prosciutto/};
-function dOk(r){var d=S.diet||[],e=r.et,ing=r.in.map(function(i){return nrm(i[0]);}).concat(nrm(r.n)).filter(function(t){return !/nuez moscada/.test(t);});
+function dOk(r){var d=S.diet||[],e=r.et,ing=r.in.map(function(i){return nrm(i[0]);}).concat(nrm(r.n)).filter(function(t){return !/nuez moscada|jamon.*pavo|pavo.*jamon/.test(t);});
   for(var k in DNO)if(d.indexOf(k)>=0&&ing.some(function(t){return DNO[k].test(t);}))return false;
-  if((d.indexOf('veg')>=0||d.indexOf('vegan')>=0)&&e.indexOf('vegetariano')<0&&e.indexOf('vegano')<0)return false;
+  if(d.indexOf('vegan')>=0&&e.indexOf('vegano')<0)return false;
+  if(d.indexOf('veg')>=0&&e.indexOf('vegetariano')<0&&e.indexOf('vegano')<0)return false;
   if(d.indexOf('gluten')>=0&&e.indexOf('sin gluten')<0)return false;
   return !(d.indexOf('lact')>=0&&e.indexOf('sin lácteos')<0&&e.indexOf('vegano')<0);}
 function mOk(r,p,c,relax){if(c&&r.ps.indexOf(c)<0||!dOk(r))return false;var e=r.et;
@@ -3365,7 +3366,7 @@ var ALC=/cerveza|beer|cerveja|\bvinos?\b|wine|vinho|\b(ron|rum|gin|cava|pisco)\b
 function scFood(it){ // manda la IA (valores de tablas oficiales); la tabla propia solo la corrige si sus kcal no cuadran con sus propios macros
   var m=4*it.p+4*Math.max(0,it.c-it.fi)+2*it.fi+9*it.f; // kcal que suman los macros (Atwater)
   if(it.kcal>900||(m>25&&Math.abs(it.kcal/4.184-m)<=m*0.2))it.kcal=Math.round(it.kcal/4.184); // vino en kJ
-  var n0=nrm(it.n),F0=/ zero |negro|black|preto|american/.test(' '+sinNeg(n0)+' ')&&!/ con | with | com |,/.test(n0)&&foodOf(n0);
+  var n0=sinNeg(nrm(it.n)),F0=/^(un |una |taza de )?(cafe|tinto|te|coffee|black coffee|unsweetened|coca|cola|gaseosa|refresco|soda|pepsi|sprite|fanta|refrigerante|diet|zero)\b/.test(n0)&&/ zero |negro|black|preto|american/.test(' '+n0+' ')&&!/ con | with | com |,|moc|moka|chai|helad|iced cream|polvo|instant|late|torta|mousse|galleta/.test(n0)&&foodOf(n0);
   if(F0&&F0[1]<=5&&it.kcal>40){it.kcal=F0[1];it.p=F0[2];it.c=F0[3];it.f=F0[4];it.fi=F0[5];it.tb=1;return it;} // café, té o gaseosa zero no pueden traer azúcar
   if((it.kcal||m)&&it.kcal<=900&&Math.abs(it.kcal-m)<=Math.max(25,m*0.35))return it;
   var n=nrm(it.n);if(it.kcal>m&&it.kcal<=350&&ALC.test(n))return it; // las kcal del alcohol no salen en los macros
@@ -3440,8 +3441,8 @@ function scAnalizar(f,pista){
   if(antes.length)prev=' Lista actual, ya revisada por el usuario: '+antes.map(function(x){return x.n+' '+Math.round(x.g)+' g, '+Math.round(x.kcal)+' kcal/100 g';}).join('; ')+'.'+((SC.quit||[]).length?' Quitó (no los incluyas, salvo que los pida): '+SC.quit.join('; ')+'.':'')+
     ' Parte de esa lista, no vuelvas a estimar. La aclaración manda sobre la foto: usa exactamente los gramos y calorías que dé (si da las calorías de la porción, conviértelas a kcal por 100 g) y aplica «todo», «la mitad», «menos», etc. a los gramos de la lista. Escribe todos los alimentos que quedan; a los que la aclaración NO cambia déjales el mismo nombre y agrega "ig":true.';
   SC.fase='scan';SC.items=[];SC.plato='';SC.msg='';modal='scan';render();scLay();
-  var tmo,fin=false,fallar=function(e){if(fin)return;fin=true;clearTimeout(tmo);SC.fase='err';
-      if(isPW(e)){modal=null;phSt={src:SC.src,html:'',busy:false};phShow(esc(e.message)+PBTN);return;}
+  var tmo,acabo=false,fin=false,fallar=function(e){if(fin)return;fin=true;clearTimeout(tmo);SC.fase='err';
+      if(isPW(e)&&!antes.length){modal=null;phSt={src:SC.src,html:'',busy:false};phShow(esc(e.message)+PBTN);return;}
       SC.msg=e&&e.message||T('No pude analizar la foto. Escríbelo a mano.');if(antes.length){SC.items=antes;SC.plato=platoA;}scPaint();};
   tmo=setTimeout(function(){fallar({message:T('La foto está tardando demasiado. Revisa tu conexión e inténtalo de nuevo, o escríbelo a mano.')});},90000);
   Promise.all([shrink(f,1280,0.85),aiTok()]).then(function(r){
@@ -3459,14 +3460,15 @@ function scAnalizar(f,pista){
     var buf='',linea=function(l){l=l.trim();if(!l||l[0]!=='{')return;var o;try{o=JSON.parse(l);}catch(e){return;}
       if(o.error)throw{message:T('Se cortó el análisis. Inténtalo de nuevo.')};
       if(o.plato!=null){SC.plato=String(o.plato).slice(0,80);scPaint();}
-      else if(o.n){var it=(o.of||antes.length?function(x){return x;}:scFood)({n:String(o.n).slice(0,60),g:Math.max(0,Math.min(3000,+o.g||0)),kcal:Math.max(0,+o.kcal||0),p:Math.max(0,+o.p||0),c:Math.max(0,+o.c||0),f:Math.max(0,+o.f||0),fi:Math.max(0,+o.fi||0),conf:o.conf!=null?+o.conf:null,box:Array.isArray(o.box)?o.box.map(Number):null});if(o.ig)for(var qi=0;qi<cola.length;qi++)if(nrm(cola[qi].n)===nrm(it.n)){var bx=it.box;it=cola.splice(qi,1)[0];if(bx)it.box=bx;break;}SC.items.push(it);SC.nuevo=SC.items.length-1;scPaint();}
-      else if(o.fin){SC.nota=o.nota||'';}};
+      else if(o.n){var it=(o.of||antes.length?function(x){return x;}:scFood)({n:String(o.n).slice(0,60),g:Math.max(0,Math.min(3000,+o.g||0)),kcal:Math.max(0,+o.kcal||0),p:Math.max(0,+o.p||0),c:Math.max(0,+o.c||0),f:Math.max(0,+o.f||0),fi:Math.max(0,+o.fi||0),conf:o.conf!=null?+o.conf:null,box:Array.isArray(o.box)?o.box.map(Number):null});if(o.ig){var qi=-1;cola.forEach(function(x,i){if(nrm(x.n)===nrm(it.n)&&(qi<0||Math.abs(x.g-it.g)<Math.abs(cola[qi].g-it.g)))qi=i;});if(qi>=0){var bx=it.box;it=cola.splice(qi,1)[0];if(bx)it.box=bx;}} // con nombres repetidos, el de gramos más parecidos
+        SC.items.push(it);SC.nuevo=SC.items.length-1;scPaint();}
+      else if(o.fin){acabo=true;SC.nota=o.nota||'';}};
     var trozo=function(t){buf+=t;var i;while((i=buf.indexOf('\n'))>=0){linea(buf.slice(0,i));buf=buf.slice(i+1);}};
     var rd=r.body&&r.body.getReader&&r.body.getReader(),dec=new TextDecoder();
     if(!rd)return r.text().then(function(t){trozo(t+'\n');});
     var leer=function(){return rd.read().then(function(x){if(x.done){trozo('\n');return;}trozo(dec.decode(x.value,{stream:true}));return leer();});};
     return leer();
-  }).then(function(){if(fin)return;fin=true;clearTimeout(tmo);
+  }).then(function(){if(fin)return;if(antes.length&&(!acabo||!SC.items.length)){fallar({message:T('Se cortó el análisis. Inténtalo de nuevo.')});return;}fin=true;clearTimeout(tmo);
     SC.fase='done';if(!SC.items.length)SC.msg=T('No reconocí comida en la foto. Intenta con otra más cerca y con buena luz, o escríbelo a mano.');else if(SC.nota)SC.msg=SC.nota;scPaint();
   },function(e){fallar(e&&e.message?e:{message:T('No pude conectar con Moki. Intenta de nuevo.')});});
 }

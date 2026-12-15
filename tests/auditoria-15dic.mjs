@@ -89,8 +89,9 @@ const deja = diet => { const f = new Function('S', cut('function nrm(t)', '\n') 
 const lleva = (L, re) => L.filter(x => x.in.some(i => re.test(i[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))).map(x => x.n);
 ok(deja([]).length === REC.r.length, 'M1 sin restricciones se ocultan recetas');
 for (const [d, re] of [['sea', /camaron|langost|marisco/], ['nuts', /\bmani\b|almendra|nueces|cacahuate/], ['pork', /cerdo|tocin|chorizo/]]) { const L = deja([d]); ok(L.length > 100 && !lleva(L, re).length, 'M1 la restricción ' + d + ' deja pasar: ' + lleva(L, re)); }
+ok(deja(['vegan']).length > 0 && deja(['vegan']).every(x => x.et.includes('vegano')), 'M1 vegana deja pasar recetas no veganas');
 ok(deja(['gluten', 'lact']).every(x => x.et.includes('sin gluten') && (x.et.includes('sin lácteos') || x.et.includes('vegano'))), 'M1 gluten + lactosa no se combinan');
-for (const diet of [['gluten', 'lact'], ['nuts'], ['sea']]) { p = await nueva({ st: { diet, menuPref: { b: 'any', d: 'all', e: 0 } } }); await p.evaluate(j => { window.fetch = () => Promise.resolve(new Response(j)); const x = document.createElement('button'); x.dataset.tab = 'menu'; document.body.appendChild(x); x.click(); }, JSON.stringify(REC)); await p.clock.runFor(500); await new Promise(r => setTimeout(r, 300)); ok(await p.$('.mcard'), 'M2 el menú no abre con ' + diet); }
+for (const diet of [['vegan'], ['gluten', 'lact'], ['nuts'], ['sea']]) { p = await nueva({ st: { diet, menuPref: { b: 'any', d: 'all', e: 0 } } }); await p.evaluate(j => { window.fetch = () => Promise.resolve(new Response(j)); const x = document.createElement('button'); x.dataset.tab = 'menu'; document.body.appendChild(x); x.click(); }, JSON.stringify(REC)); await p.clock.runFor(500); await new Promise(r => setTimeout(r, 300)); ok(await p.$('.mcard'), 'M2 el menú no abre con ' + diet); }
 for (const x of paginas) ok(!x.errs.length, 'errores de página: ' + x.errs.join(' | '));
 await b.close();
 if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); }

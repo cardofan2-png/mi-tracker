@@ -138,7 +138,7 @@ const malos = (L => L.map(([n, k, p, c, f, e]) => [n, scFood({ n, g: 100, kcal: 
   ['Té verde sin azúcar', 1, 0, .2, 0, 1], ['Café preto sem açúcar', 1, .1, 0, 0, 1], ['Black coffee no sugar', 1, .1, 0, 0, 1], ['Coca-Cola Zero', 0, 0, 0, 0, 0], ['Coca-Cola sin azúcar', 0, 0, 0, 0, 0],
   ['Repollo', 25, 1.3, 5.8, .1, 25], ['Espinaca', 23, 2.9, 3.6, .4, 23], ['Papas fritas', 312, 3.4, 41, 15, 312], ['Leche de almendras', 15, .6, .6, 1.1, 15], ['Helado de fresa', 192, 3.2, 28, 8, 192],
   ['Sopa de pollo', 40, 3, 4, 1.3, 40], ['Ron', 231, 0, 0, 0, 231], ['Arroz blanco', 0, 0, 0, 0, 130], ['Agua', 0, 0, 0, 0, 0], ['Pavo', 10, 24, 1, 1, 109],
-  ['Eritritol', 0, 0, 100, 0, 0], ['Vino dulce', 160, .1, 14, 0, 160], ['Piña colada', 174, .4, 23, 2, 174], ['Ron', 967, 0, 0, 0, 231], ['Café sin azúcar', 387, 0, 100, 0, 2], ['Café mocha', 90, 3, 12, 3, 90], ['Quinoa', 502, 4.4, 21, 1.9, 120], ['Soda sugar-free', 0, 0, 0, 0, 0], ['Cocacola zero', 0, 0, 0, 0, 0]]);
+  ['Eritritol', 0, 0, 100, 0, 0], ['Vino dulce', 160, .1, 14, 0, 160], ['Piña colada', 174, .4, 23, 2, 174], ['Ron', 967, 0, 0, 0, 231], ['Café sin azúcar', 387, 0, 100, 0, 2], ['Café mocha', 90, 3, 12, 3, 90], ['Torta de café sin azúcar', 350, 6, 45, 16, 350], ['Helado de café sin azúcar', 180, 4, 20, 9, 180], ['Mousse de cola zero', 150, 4, 15, 8, 150], ['Café en polvo sin azúcar', 350, 12, 75, 0, 350], ['Quinoa', 502, 4.4, 21, 1.9, 120], ['Soda sugar-free', 0, 0, 0, 0, 0], ['Cocacola zero', 0, 0, 0, 0, 0]]);
 ok(!malos.length, '6) valores mal corregidos por la tabla: ' + JSON.stringify(malos));
 const escritos = (L => L.map(([t, a, b]) => [t, (localEstimate(t) || {}).kcal, a, b]).filter(x => !(x[1] >= x[2] && x[1] <= x[3])))([
   ['una taza de café sin azúcar', 0, 5], ['café sin leche ni azúcar', 0, 5], ['coffee without sugar', 0, 5], ['café sem açúcar', 0, 5], ['coca cola zero', 0, 0], ['café con azúcar', 20, 30],
@@ -177,6 +177,7 @@ await pg.evaluate(() => { window.__resp2 = ['{"plato":"Desayuno"}', '{"n":"Pan i
 const corrige = async t => { await pg.fill('#sc-h', t); await pg.click('#scfx button'); await pg.waitForTimeout(500); await pg.waitForFunction(() => document.querySelector('#sc-h'), null, { timeout: 8000 }).catch(() => {}); };
 const lista = () => pg.evaluate(() => [...document.querySelectorAll('.sc-g')].map(e => parseInt(document.querySelector('#sc-f' + e.dataset.i).textContent) + '/' + e.value).join(' '));
 await corrige('todo es la mitad menos el café'); ok(await lista() === '150/60 40/20 0/250', '9) «todo es la mitad menos el café»: ' + await lista());
+await pg.evaluate(() => { window.__resp2 = window.__resp2.slice(0, 2); }); await corrige('el queso es fresco'); ok(await lista() === '150/60 40/20 0/250', '9) una respuesta cortada borra alimentos: ' + await lista());
 await pg.evaluate(() => { window.__cae = 1; }); await corrige('el pan es blanco'); ok(await lista() === '150/60 40/20 0/250', '9) si «Corregir» falla por red se pierde la lista: ' + await lista());
 await pg.click('[data-act=scgo]'); await pg.waitForTimeout(200); await pg.click('[data-act=pendadd]'); await pg.waitForTimeout(300);
 const ult = () => pg.evaluate(() => JSON.parse(localStorage.getItem('mt-state')).meals.slice(-1)[0]);
