@@ -928,7 +928,7 @@ function hcImport(){
 // Abre los permisos de MokiFit en Health Connect (Android 14+); si no se puede, la pantalla general
 function hcPerm(){return (WG&&Capacitor.getPlatform()==='android'?WG.permisosHC():Promise.reject()).catch(function(){return Health.openHealthConnectSettings();});}
 // Al volver a la app: primero la nube, pero sin esperarla más de 4 s (si se cuelga, los pasos no se quedan viejos)
-function hcVuelve(){return Promise.race([fbPull(),new Promise(function(r){setTimeout(r,4000);})]).then(hcSync,hcSync);}
+function hcVuelve(){syUnida=null;/* al volver, el agua de Salud espera a unir la nube */return Promise.race([fbPull(),new Promise(function(r){setTimeout(r,4000);})]).then(hcSync,hcSync);}
 // Cada minuto con la app a la vista: solo los pasos de hoy. Lectura ligera: no toca la nube ni redibuja si está escribiendo.
 var hcVac=false; // iOS respondió sin pasos habiendo pasos previos hoy: casi siempre es el permiso retirado
 function hcPasos(){
@@ -2023,9 +2023,11 @@ function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringi
   [a._del||{},b._del||{}].forEach(function(d){for(var q in d)if(!(del[q]>=d[q]))del[q]=d[q];});
   SY_ID.concat(SY_DIA).forEach(function(L){var m={},ord=[];
     [a[L],b[L]].forEach(function(lst){(Array.isArray(lst)?lst:[]).forEach(function(x){if(!x||typeof x!=='object')return;var k=syKey(L,x);if(k==null)return;
-      if(!(k in m)){m[k]=x;ord.push(k);}else if((x._m||0)>(m[k]._m||0))m[k]=x;});});
+      if(!(k in m)){m[k]=x;ord.push(k);return;}var y=m[k],hx=x.src==='hc',hy=y.src==='hc';
+      if(hx!==hy){var mn=hx?y:x,hc=hx?x:y;m[k]=mn;if((hc._m||0)>=(mn._m||0))mn._m=(hc._m||0)+1;} // peso o sueño escrito a mano gana al de Salud (y se marca más nuevo para que las versiones anteriores lo acepten)
+      else if((x._m||0)>(y._m||0))m[k]=x;});});
     var out=ord.map(function(k){return m[k];}).filter(function(x){var t=del[L+':'+syKey(L,x)];return !(t&&t>=(x._m||0));});
-    if(out.length&&out[0].d!=null)out.sort(function(x,y){var p=(x.d||'')+(x.t||''),q=(y.d||'')+(y.t||'');return p<q?-1:p>q?1:0;});
+    if(out.length&&out[0].d!=null)out.sort(function(x,y){var p=(x.d||'')+(x.t||''),q=(y.d||'')+(y.t||'');return p<q?-1:p>q?1:String(x._id)<String(y._id)?-1:1;});
     if(Array.isArray(a[L])||Array.isArray(b[L]))r[L]=out;});
   var w={},wt={};[o,r].forEach(function(x){var v=x.water||{},h=x.waterT||{};for(var d in v){var t=+h[d]||0,n=+v[d]||0;if(!(d in w)||t>wt[d]||(t===wt[d]&&n>w[d])){w[d]=n;wt[d]=t;}}});r.water=w; // el agua resta: gana el cambio más nuevo del día
   for(var d in wt)if(!wt[d])delete wt[d];r.waterT=wt;
@@ -2036,20 +2038,24 @@ function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringi
   r._del=del;r._t=Math.max(a._t||0,b._t||0);return r;}
 /* SYNC-FIN */
 // Comparación sin importar el orden de las claves (evita subir y bajar lo mismo una y otra vez)
-function syCan(x){return JSON.stringify(x,function(k,v){if(v&&typeof v==='object'&&!Array.isArray(v)){var o={};Object.keys(v).sort().forEach(function(q){if(q!=='key'&&q!=='aik'&&q!=='uid'&&q!=='_t')o[q]=v[q];});return o;}return v;});}
+function syCan(x){return JSON.stringify(x,function(k,v){if(Array.isArray(v)&&v[0]&&v[0]._id)return v.slice().sort(function(a,b){return String((a||{})._id)<String((b||{})._id)?-1:1;}); /* dos comidas del mismo minuto en otro orden no son un cambio */if(v&&typeof v==='object'&&!Array.isArray(v)){var o={};Object.keys(v).sort().forEach(function(q){if(q!=='key'&&q!=='aik'&&q!=='uid'&&q!=='_t'&&q!=='_kt')o[q]=v[q];});return o;}return v;});}
 var pushT=null;
 // Subir = bajar, unir y subir: si otro equipo guardó algo antes, no se pisa
 function syYa(){clearTimeout(pushT);pushT=null;return S.onb?fbPull():fbPush();}
 function sube(){if(AU){clearTimeout(pushT);pushT=setTimeout(syYa,1500);}}
+var syUT=null,syRe=0; // versión de la nube que este equipo leyó por última vez
 var syErr=false,syUnida=null,syFallo=false,syLeida=null; // cuenta cuya nube ya se leyó en esta sesión: sin plan y sin haberla leído no se sube (borraría los datos buenos)
 function fbPush(){if(!AU||!FB.key)return Promise.resolve();if(!S.onb&&syLeida!==AU.uid)return fbPull();if(S.uid&&S.uid!==AU.uid)return Promise.resolve(); // datos de otra cuenta: no se suben
   S.uid=AU.uid;var c=JSON.parse(JSON.stringify(S));delete c.key;delete c.aik;
-  return fbTok().then(function(t){return fetch(fbDoc(),{method:'PATCH',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({fields:{state:{stringValue:JSON.stringify(c)},t:{integerValue:String(S._t||0)}}})});}).then(function(r){if(r&&!r.ok){console.warn('fbPush',r.status);syErr=true;}else syErr=false;return r;}).catch(function(){syErr=true;});}
+  var u1=AU.uid,cond=syUT&&syUT.u===u1?'?currentDocument.updateTime='+encodeURIComponent(syUT.t):'';
+  return fbTok().then(function(t){return fetch(fbDoc()+cond,{method:'PATCH',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({fields:{state:{stringValue:JSON.stringify(c)},t:{integerValue:String(S._t||0)}}})});}).then(function(r){if(r&&!r.ok){console.warn('fbPush',r.status);syErr=true;
+      if(cond&&/^(400|404|409|412)$/.test(r.status)&&syRe++<3){syUT=null;setTimeout(fbPull,200+Math.random()*600);}return r;} // otro equipo guardó en ese instante: se baja, se une y se reintenta
+    syErr=false;syRe=0;return r.json().then(function(j){syUT=j&&j.updateTime?{u:u1,t:j.updateTime}:null;return r;},function(){syUT=null;return r;});}).catch(function(){syErr=true;});}
 // force=true al iniciar sesión: manda la cuenta. Nunca un perfil sin terminar pisa uno terminado.
 var fbPullP=null,syUlt=0;
 function fbPull(force){if(!AU||!FB.key)return Promise.resolve();if(fbPullP&&!force)return fbPullP;syUlt=Date.now();var u0=AU.uid;
-  return fbPullP=fbTok().then(function(t){return fetch(fbDoc(),{headers:{authorization:'Bearer '+t}});}).then(function(r){if(!AU||AU.uid!==u0)return;/* respuesta de otra cuenta */if(r.ok||r.status===404)syLeida=u0;if(r.status===404){if(S.uid&&S.uid!==AU.uid){var lg=S.lang,un=S.units;S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;sySnap=syMarca(S,null,Date.now());tmp={};step=0;phase='ans';modal=null;try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}render();}return fbPush();}return r.json().then(function(j){if(!AU||AU.uid!==u0)return;
-    var c=j.fields&&j.fields.state&&JSON.parse(j.fields.state.stringValue);if(!c)return;var mine=!S.uid||S.uid===AU.uid,both=!c.onb&&!S.onb,ahead=(((c.obd||{}).s)|0)>=(((S.obd||{}).s)|0),fuse=mine&&c.onb&&S.onb&&!(force&&S.uid!==AU.uid),take=!mine||(c.onb&&!S.onb)||(!(S.onb&&!c.onb)&&(force?(!both||ahead):(c._t||0)>(S._t||0)));/* dos bienvenidas a medias: gana la más avanzada */if(fuse)return syAplicar(c);/* ambos con plan: se unen los registros */if(take){sano(c);c.key=S.key;c.aik=S.aik;S=c;for(var k in DEF)if(S[k]==null)S[k]=DEF[k];sySnap=syMarca(S,null,Date.now());wgSync();try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}modal=null;tab='inicio';if(!S.onb){tmp={};step=0;phase='ans';obResume();}render();}else fbPush();});}).then(function(){syFallo=false;},function(){syFallo=true;}).then(function(){fbPullP=null;if(AU&&AU.uid===u0&&syLeida===u0&&!syFallo){syUnida=u0;if(aguaP!=null){var q=aguaP,w0=S.water[today()];aguaP=null;hcAgua(q);if(S.water[today()]!==w0){S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();if(S.onb&&!syEscribe())render();sube();}}}});}
+  return fbPullP=fbTok().then(function(t){return fetch(fbDoc(),{headers:{authorization:'Bearer '+t}});}).then(function(r){if(!AU||AU.uid!==u0)return;/* respuesta de otra cuenta */if(r.ok||r.status===404)syLeida=u0;if(r.status===404){syUT=null;if(S.uid&&S.uid!==AU.uid){var lg=S.lang,un=S.units;S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;sySnap=syMarca(S,null,Date.now());tmp={};step=0;phase='ans';modal=null;try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}render();}return fbPush();}return r.json().then(function(j){if(!AU||AU.uid!==u0)return;syUT=j.updateTime?{u:u0,t:j.updateTime}:null;
+    var c=j.fields&&j.fields.state&&JSON.parse(j.fields.state.stringValue);if(!c)return;var mine=!S.uid||S.uid===AU.uid,both=!c.onb&&!S.onb,ahead=(((c.obd||{}).s)|0)>=(((S.obd||{}).s)|0),fuse=mine&&c.onb&&S.onb&&!(force&&S.uid!==AU.uid),take=!mine||(c.onb&&!S.onb)||(!(S.onb&&!c.onb)&&(force?(!both||ahead):(c._t||0)>(S._t||0)));/* dos bienvenidas a medias: gana la más avanzada */if(fuse)return syAplicar(c);/* ambos con plan: se unen los registros */if(take){sano(c);c.key=S.key;c.aik=S.aik;S=c;for(var k in DEF)if(S[k]==null)S[k]=DEF[k];sySnap=syMarca(S,null,Date.now());wgSync();try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}modal=null;tab='inicio';if(!S.onb){tmp={};step=0;phase='ans';obResume();}render();}else fbPush();});}).then(function(){syFallo=false;},function(){syFallo=true;syUnida=null;}).then(function(){fbPullP=null;if(AU&&AU.uid===u0&&syLeida===u0&&!syFallo){syUnida=u0;if(aguaP&&aguaP.d!==today())aguaP=null;if(aguaP){var q=aguaP.ml,w0=S.water[today()];aguaP=null;hcAgua(q);if(S.water[today()]!==w0){S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();if(S.onb&&!syEscribe())render();sube();}}}});}
 // ¿El usuario está escribiendo? (ventana abierta o un campo con el foco): no se redibuja encima
 function syEscribe(){var e=document.activeElement;return !!(modal||(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)));}
 // Lo de la nube se une con lo de este equipo; si aquí había algo que la nube no tiene, se sube
@@ -2595,7 +2601,7 @@ function vModal(){
     h='<h3 style="margin-bottom:4px">Comidas de hoy</h3><div class="mu" style="margin-bottom:12px">'+kf(mk)+' kcal · '+T('Toca una comida para corregirla')+'</div>'+
     (mt.length?mt.map(function(z){var x=z[0];return '<button class="mrow" data-mi="'+z[1]+'"><span class="f"><b>'+esc(x.n)+'</b><span class="mu">'+(x.t||'')+' · P '+(x.p||0)+' g · C '+(x.c||0)+' g · G '+(x.f||0)+' g</span></span><b class="mk">'+kf(x.k||0)+' kcal</b></button>';}).join(''):'<div class="mu" style="margin:6px 0 14px">'+T('Sin registros aún.')+'</div>')+
     '<button class="btn" data-m="meal" style="margin-top:12px">+ '+T('Agregar comida')+'</button>';}
-  if(m==='medit'){var x=S.meals[miIdx()]||{},nv=function(id,v){return '<input id="'+id+'" type="text" autocomplete="off" inputmode="decimal" value="'+(v||0)+'">';};
+  if(m==='medit'){var x=S.meals[miIdx()]||{},nv=function(id,v){return '<input id="'+id+'" type="text" autocomplete="off" inputmode="decimal" value="'+Math.round(v||0)+'">';};
     h='<h3 style="margin-bottom:14px">Editar comida</h3>'+field('Nombre','<input id="f-n" value="'+esc(x.n||'')+'">')+
     field('Porción','<div class="chips">'+[['0.5','×½'],['1','×1'],['1.5','×1½'],['2','×2']].map(function(q){return '<button class="chip" data-mx="'+q[0]+'">'+q[1]+'</button>';}).join('')+'</div>')+
     '<div class="grid2">'+field('Calorías',nv('f-k',x.k))+field('Proteína g',nv('f-p',x.p))+field('Carbohidratos g',nv('f-c',x.c))+field('Grasas g',nv('f-f',x.f))+field('Fibra g',nv('f-fi',x.fi))+field('Hora','<input id="f-t" type="time" value="'+(x.t||nowT())+'">')+'</div>'+
@@ -3330,8 +3336,8 @@ document.addEventListener('click',function(e){
     return;}
   if(a==='reverif'){localStorage.removeItem('mt-verif');verifMail(false);b.textContent=T('Enviado');b.disabled=true;return;}
   if(a==='logout'||a==='swacc'){var ir=function(){setAU(null);AIQ=null;if(a==='swacc'){tmp.am='in';modal='auth';}render();};
-    if(navigator.onLine===false&&!tmp.sinRed){tmp.sinRed=1;payToast(T('Sin conexión: lo último que registraste aún no está en tu cuenta. Toca otra vez para salir.'));render();return;}
-    var fin=function(v){if((v==='tarde'||syFallo||syErr)&&!tmp.sinRed){tmp.sinRed=1;payToast(T('Sin conexión: lo último que registraste aún no está en tu cuenta. Toca otra vez para salir.'));render();return;}tmp.sinRed=0;ir();};
+    if(!(Date.now()-tmp.sinRed<15000))tmp.sinRed=0;if(navigator.onLine===false&&!tmp.sinRed){tmp.sinRed=Date.now();payToast(T('Sin conexión: lo último que registraste aún no está en tu cuenta. Toca otra vez para salir.'));render();return;}
+    var fin=function(v){if((v==='tarde'||syFallo||syErr)&&!tmp.sinRed){tmp.sinRed=Date.now();payToast(T('Sin conexión: lo último que registraste aún no está en tu cuenta. Toca otra vez para salir.'));render();return;}tmp.sinRed=0;ir();};
     Promise.race([syYa(),new Promise(function(r){setTimeout(r,5000,'tarde');})]).then(fin,fin);return;} // antes de salir se sube lo pendiente
   if(a==='obcancel'){S.onb=true;delete S.obd;tab='inicio';save();return;}
   if(a==='reonb'){startOnb();return;}
@@ -3560,13 +3566,14 @@ function vvGuarda(){try{localStorage.setItem('mt-vivo',JSON.stringify({d:VV.d,n:
 function vvPuede(){return !!(VP&&vvHay&&hcOn()&&hkAqui()&&!hcSinPasos());}
 function pasosSalud(){var d=hcOn()&&S.hc.day&&S.hc.day.date===today()?S.hc.day:{},loc=hcPL(),lp=loc.date===today()&&!hcSinPasos()?loc.steps:null;return d.steps==null&&lp==null?null:Math.max(d.steps||0,lp||0);}
 function vvSuma(h){h=h||0;if(!vvPuede()||!vvLee())return h;
-  if(VV.d!==today()||h>VV.b+VV.n-VV.n0)VV={d:today(),b:h,n0:VV.n||0,n:VV.n||0}; // día nuevo, o Salud ya trae más: esa es la base y se suma desde aquí
+  if(VV.d!==today()||h>VV.b+VV.n-VV.n0||(h>0&&h<VV.h))VV={d:today(),b:h,n0:VV.n||0,n:VV.n||0};if(h>0)VV.h=h; // (si Salud corrige el día hacia abajo, también manda)
+  // día nuevo, o Salud ya trae más: esa es la base y se suma desde aquí
   return VV.b+VV.n-VV.n0;}
 function vvPinta(){var e=document.querySelector('.vvn');if(!e)return;var st=vvSuma(pasosSalud()),c=e.closest('.tile').querySelectorAll('circle')[1];e.textContent=kf(st);
   if(c)c.setAttribute('stroke-dashoffset',c.getAttribute('stroke-dasharray')*(1-Math.min(1,st/8000)));}
 function vvPara(){if(!vvOn)return;vvOn=false;VP.parar().catch(function(){});VV.b+=VV.n-VV.n0;VV.n=VV.n0=0;if(vvLee())vvGuarda();}
 function vvArranca(pide){if(vvOn||vvIni||vvFuera||!vvPuede()||!(pide||vvLee()))return;vvIni=true;vvErr='';
-  VP.iniciar().then(function(){vvIni=false;vvOn=true;VV.n=VV.n0=0;if(!vvLee()){VV={d:today(),b:pasosSalud()||0,n0:0,n:0};vvGuarda();}if(vvFuera)vvPara();if(pide)render();},
+  VP.iniciar({pide:!!pide}).then(function(){vvIni=false;vvOn=true;VV.n=VV.n0=0;if(!vvLee()){VV={d:today(),b:pasosSalud()||0,n0:0,n:0};vvGuarda();}if(vvFuera)vvPara();if(pide)render();},
    function(e){vvIni=false;var no=e&&e.code==='PERMISO';if(no)try{localStorage.removeItem('mt-vivo');}catch(x){}
      if(pide){vvErr=T(no?'Sin permiso de movimiento. Actívalo en los Ajustes del teléfono para ver tus pasos en vivo.':'No pude leer el sensor de pasos. Inténtalo de nuevo.');render();}});}
 function vvBtn(){return !vvPuede()||vvLee()?'':'<div style="margin:10px 0 34px"><button class="tp" data-act="vivo" style="min-height:44px;width:100%;padding:7px 4px;white-space:normal">'+T('Pasos en vivo')+'</button><div class="tm" style="margin-top:6px;font-size:12px">'+T('Usa el sensor de movimiento, solo en este teléfono y con la app abierta. Te pediremos permiso.')+'</div>'+(vvErr?'<div class="tm" role="alert" style="margin-top:6px;font-size:12px">'+esc(vvErr)+'</div>':'')+'</div>';}
@@ -3597,7 +3604,7 @@ function wgSend(){
 function wAdd(d,ml,noHk){S.water[d]=Math.max(0,(S.water[d]||0)+ml);var wt=S.waterT=S.waterT||{};wt[d]=Math.max(Date.now(),(wt[d]||0)+1);
   if(!noHk&&ml>0&&Health&&hcOn()){var e=d===today()?new Date():new Date(d+'T'+nowT()+':00');Health.saveSample({dataType:'dietaryWater',value:ml/1000,unit:'liter',startDate:iso(new Date(e-1000)),endDate:iso(e)}).catch(function(){});}} // con su fecha; inicio < fin: Android 8–13 lo exige
 var aguaP=null; // lectura de Salud a la espera de unir la nube
-function hcAgua(hw){if(AU&&syUnida!==AU.uid){aguaP=hw;return;}
+function hcAgua(hw){if(AU&&syUnida!==AU.uid){aguaP={d:today(),ml:hw};return;}
   var d=today(),X=S.waterX=S.waterX||{},vis=X[d];
   if(vis==null){X[d]=hw;if(!S.water[d]&&hw>0)wAdd(d,hw,1);} // si ya hay agua, otro equipo (o la versión anterior) pudo haberla contado: mejor omitir que duplicar
   else if(hw>vis){X[d]=hw;wAdd(d,hw-vis,1);} // ponytail: Salud nunca resta

@@ -43,7 +43,8 @@ public class Pasos extends Plugin implements SensorEventListener {
     public void iniciar(PluginCall call) {
         // Antes de Android 10 (API 29) el sensor no pide permiso
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && getPermissionState("actividad") != PermissionState.GRANTED) {
-            requestPermissionForAlias("actividad", call, "permiso");
+            if (Boolean.TRUE.equals(call.getBoolean("pide", false))) requestPermissionForAlias("actividad", call, "permiso");
+            else call.reject("Sin permiso de actividad física", "PERMISO"); // al volver a la app nunca se abre la ventana sola
         } else arrancar(call);
     }
 

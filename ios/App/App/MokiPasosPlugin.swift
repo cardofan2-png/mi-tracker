@@ -20,6 +20,7 @@ public class MokiPasosPlugin: CAPPlugin, CAPBridgedPlugin {
     /// La primera vez iOS muestra su ventana de permiso (la lanza la consulta); si se niega, rechaza con código PERMISO
     @objc func iniciar(_ call: CAPPluginCall) {
         guard CMPedometer.isStepCountingAvailable() else { call.reject("Sin sensor de pasos", "SENSOR"); return }
+        if !call.getBool("pide", false) && CMPedometer.authorizationStatus() != .authorized { call.reject("Sin permiso de movimiento", "PERMISO"); return } // al volver a la app nunca se pide solo
         DispatchQueue.main.async {
             self.ped?.stopUpdates()
             let p = CMPedometer(), ahora = Date()

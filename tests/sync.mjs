@@ -73,6 +73,11 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
   // Reloj adelantado 2 h en otro equipo: borrar y volver a registrar el mismo día gana
   { const x = { _t: 1, weights: [{ d: D, kg: 80, _m: 9000 }], meals: [] }, copia = C(x); let p = sy.syMarca(x, null, 1000); x.weights = []; p = sy.syMarca(x, p, 1100); x.weights = [{ d: D, kg: 70 }]; sy.syMarca(x, p, 1200); assert.equal(sy.syFusion(x, copia).weights[0].kg, 70); assert.equal(sy.syFusion(copia, x).weights[0].kg, 70); }
   { const x = { _t: 1, meals: [{ d: D, n: 'a', _id: 'q', _m: 'basura' }] }; sy.syMarca(x, null, 5); assert.ok(x.meals[0]._m > 0); }
+  // Peso a mano contra el de Salud: gana el manual en cualquier orden y queda más nuevo (si no, una versión anterior lo devolvía en bucle)
+  { const m = { _t: 5, weights: [{ d: D, kg: 70.5, _m: 100 }] }, h = { _t: 9, weights: [{ d: D, kg: 72, src: 'hc', _m: 900 }] }; for (const u of [sy.syFusion(m, h), sy.syFusion(h, m)]) { assert.equal(u.weights[0].kg, 70.5); assert.ok(u.weights[0]._m > 900); } }
+  // Comparación: ni el orden de dos comidas del mismo minuto ni la marca _kt cuentan como cambio (subían sin fin)
+  { const can = new Function(src.slice(src.indexOf('function syCan('), src.indexOf('\n', src.indexOf('function syCan('))) + ';return syCan')(); const q = [{ _id: 'a', n: 1 }, { _id: 'b', n: 2 }];
+    assert.equal(can({ meals: q, _kt: { tr: { t: 1 } } }), can({ meals: q.slice().reverse() })); assert.notEqual(can({ meals: q }), can({ meals: q.slice(1) })); }
   // Pasos del día: otro equipo atrasado no los baja; el mismo equipo sí los corrige
   const pasos = (by, n, t) => ({ _t: t, hc: { on: true, day: { date: D, by, steps: n } } });
   assert.equal(sy.syFusion(pasos('ipad', 3000, 9), pasos('android', 8000, 5)).hc.day.steps, 8000); assert.equal(sy.syFusion(pasos('x', 8000, 9), pasos('x', 16000, 5)).hc.day.steps, 8000);

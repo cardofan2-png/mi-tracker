@@ -13,7 +13,7 @@ const STUB = a => {
     queryAggregated: o => r({ samples: o.dataType === 'steps' && H.steps != null ? [{ value: H.steps }] : [] }) };
   const en = D => (e, f) => { (D[e] = D[e] || []).push(f); return Promise.resolve({ remove() {} }); };
   const MokiPasos = { addListener: en(H.V), disponible: () => r({ hay: H.hay }), parar: () => { H.parar++; H.act = false; return r({}); },
-    iniciar: () => { H.ini++; return H.niega ? new Promise((_, j) => setTimeout(() => j(Object.assign(new Error('x'), { code: H.niega })), 20)) : r({}).then(() => { H.act = true; }); } };
+    iniciar: o => { H.ini++; H.pide = !!(o && o.pide); return H.niega ? new Promise((_, j) => setTimeout(() => j(Object.assign(new Error('x'), { code: H.niega })), 20)) : r({}).then(() => { H.act = true; }); } };
   H.paso = n => (H.V.paso || []).forEach(f => f({ pasos: n }));
   const pl = { Health, MokiPasos, App: { addListener: en(H.L), getLaunchUrl: () => Promise.resolve({ url: '' }) }, MokiWidgets: { addListener: () => Promise.resolve({}), update: () => Promise.resolve(), takeWater: () => Promise.resolve({ items: '[]' }) } };
   if (!a.web) window.Capacitor = { isNativePlatform: () => true, getPlatform: () => a.plat || 'ios', registerPlugin: n => pl[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
@@ -32,7 +32,7 @@ async function nueva(a = {}) {
   await p.goto(APP); await p.clock.runFor(2500); return p;
 }
 const num = p => p.evaluate(() => +document.querySelector('.vvn').textContent.replace(/\D/g, ''));
-const H = (p, o) => p.evaluate(o => Object.assign(H, o) && { ini: H.ini, parar: H.parar, patch: H.patch, act: H.act }, o || {});
+const H = (p, o) => p.evaluate(o => Object.assign(H, o) && { ini: H.ini, parar: H.parar, patch: H.patch, act: H.act, pide: H.pide }, o || {});
 const paso = (p, n) => p.evaluate(n => H.paso(n), n);
 const ev = (p, e) => p.evaluate(e => H.L[e].forEach(f => f({})), e);
 const boton = p => p.$('[data-act=vivo]');
@@ -60,7 +60,9 @@ await ev(p, 'pause'); await p.clock.runFor(100); ok(!(await H(p)).act, '4 no par
 await ev(p, 'resume'); await p.clock.runFor(5000); ok((await H(p)).act, '4 no arranca al volver'); await es(p, 3005, '4 baja al volver'); await paso(p, 5); await es(p, 3010, '4 suma al volver');
 // 4b: la sincronización completa no lleva pasos del sensor a la cuenta, y al reabrir la app el número no baja
 await p.clock.runFor(11 * 6e4); ok(JSON.parse(await guardado(p, 'mt-state')).hc.day.steps === 3000 && JSON.parse(await guardado(p, 'mt-hcp')).steps === 3000, '4b los pasos del sensor llegaron a la cuenta');
-await ev(p, 'pause'); await p.clock.runFor(100); await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('mt-hcp')); sessionStorage.setItem('s', s.steps); }); await p.reload(); await H(p, { steps: 3000 }); await p.clock.runFor(2500); await es(p, 3010, '4b al reabrir baja el número'); ok((await H(p)).act && !(await boton(p)), '4b al reabrir no arranca solo');
+await ev(p, 'pause'); await p.clock.runFor(100); await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('mt-hcp')); sessionStorage.setItem('s', s.steps); }); await p.addInitScript(() => { const s = sessionStorage.getItem('s'); if (s) H.steps = +s; }); await p.reload(); await H(p, { steps: 3000 }); await p.clock.runFor(2500); await es(p, 3010, '4b al reabrir baja el número'); ok((await H(p)).act && !(await boton(p)) && !(await H(p)).pide, '4b al reabrir no arranca solo o puede abrir la ventana de permiso'); await p.evaluate(() => sessionStorage.removeItem('s'));
+// 4c: Salud corrige el día hacia abajo → manda Salud
+{ const q = await nueva({}); await toca(q); ok((await H(q)).pide, '4c el botón no pide el permiso'); await H(q, { steps: 16000 }); await q.clock.runFor(61e3); await es(q, 16000, '4c sube'); await H(q, { steps: 8000 }); await q.evaluate(() => document.querySelector('[data-act=hcsync]').click()); await q.clock.runFor(2000); await es(q, 8000, '4c Salud corrigió y el número quedó arriba'); }
 // 5: medianoche con la app abierta
 await paso(p, 20); await es(p, 3030, '5 antes de medianoche'); await H(p, { steps: null }); await p.clock.setSystemTime(new Date('2026-12-16T00:00:05-05:00'));
 await paso(p, 21); await es(p, 0, '5 medianoche no reinicia'); await paso(p, 33); await es(p, 12, '5 primeros pasos del día'); await p.clock.runFor(20e3); await es(p, 12, '5 tras redibujar');

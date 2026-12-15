@@ -16,11 +16,11 @@ const STUB = plat => {
   Object.defineProperty(navigator, 'webdriver', { get: () => true });
 };
 // Nube compartida por equipos y por cuenta
-const nube = {}; let demora = 0, cae = false;
+const nube = {}, ver = {}; let demora = 0, cae = false, choques = 0; // ver: updateTime de cada documento, como Firestore
 const conNube = ctx => ctx.route('**/firestore.googleapis.com/**', async r => { const uid = r.request().url().match(/users\/(\w+)/)[1];
-  if (cae) return r.abort(); if (r.request().method() === 'PATCH') { nube[uid] = JSON.parse(JSON.parse(r.request().postData()).fields.state.stringValue); return r.fulfill({ contentType: 'application/json', body: '{}' }); }
-  const foto = nube[uid] && JSON.stringify(nube[uid]); if (demora) await new Promise(s => setTimeout(s, demora));
-  return foto ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ fields: { state: { stringValue: foto } } }) }) : r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }); });
+  if (cae) return r.abort(); if (r.request().method() === 'PATCH') { const c = new URL(r.request().url()).searchParams.get('currentDocument.updateTime'); if (c && c !== 'v' + (ver[uid] || 0)) { choques++; return r.fulfill({ status: 400, contentType: 'application/json', body: '{"error":{"status":"FAILED_PRECONDITION"}}' }); } ver[uid] = (ver[uid] || 0) + 1; nube[uid] = JSON.parse(JSON.parse(r.request().postData()).fields.state.stringValue); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ updateTime: 'v' + ver[uid] }) }); }
+  const foto = nube[uid] && JSON.stringify(nube[uid]), v = 'v' + (ver[uid] || 0); if (demora) await new Promise(s => setTimeout(s, demora));
+  return foto ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ updateTime: v, fields: { state: { stringValue: foto } } }) }) : r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }); });
 async function equipo({ plat = '', st = BASE, uid, locale = 'es-CO', ctx, init } = {}) {
   ctx = ctx || await b.newContext({ viewport: { width: 390, height: 844 }, locale, timezoneId: 'America/Bogota' }); await conNube(ctx);
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.addInitScript(STUB, plat); if (init) await p.addInitScript(init);
@@ -69,10 +69,19 @@ for (const locale of ['en-US', 'es-419', 'es-ES']) { const p = await equipo({ lo
   const N = await equipo({ uid: 'u2', st: null }); nube.u2 = { ...BASE, uid: 'u2', _t: 9, meals: [{ d: hoy[0], t: '08:00', n: 'Buena', k: 1, _id: 'q', _m: 1 }] }; await N.close(); cae = true; const T = await equipo({ uid: 'u2', st: null }); cae = false;
   await T.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await T.waitForTimeout(800); ok(nube.u2.onb && nombres(nube.u2) === 'Buena', '5) un teléfono nuevo sin terminar la bienvenida borró la nube'); }
 
+// 5a) Dos equipos guardan en el mismo instante (los dos leyeron la misma versión): la nube termina con lo de ambos
+{ nube.u5 = { ...BASE, uid: 'u5', _t: 5 }; const X = await equipo({ uid: 'u5' }), Y = await equipo({ uid: 'u5' }); await X.waitForTimeout(800); choques = 0; demora = 700; await Promise.all([comida(X, 'DeX'), comida(Y, 'DeY')]); await X.waitForTimeout(6500); demora = 0;
+  ok(choques > 0 && nombres(nube.u5) === 'DeX,DeY', '5a) guardado simultáneo: ' + choques + ' choques, nube ' + nombres(nube.u5)); }
+
 // 5b) Equipo atrasado con agua de Salud: no pisa la de la nube. Cambiar de cuenta con una bajada en curso no mezcla. Salir sin nube avisa.
 { nube.u3 = { ...BASE, uid: 'u3', _t: Date.now() - 5e3, water: { [hoy[0]]: 1750 }, waterT: { [hoy[0]]: Date.now() - 5e3 } }; demora = 900; const p = await equipo({ plat: 'ios', uid: 'u3', st: { ...BASE, _t: 1 }, init: `H.d.dietaryWater=[{value:.5,sourceId:'com.otra'}]` }); await p.waitForTimeout(3500); demora = 0;
   ok((await E(p)).water[hoy[0]] === 1750 && nube.u3.water[hoy[0]] === 1750, '5b) el agua de Salud pisó la de la nube: ' + (await E(p)).water[hoy[0]] + '/' + nube.u3.water[hoy[0]]);
   await comida(p, 'Pend'); cae = true; await toca(p, { act: 'logout' }); await p.waitForTimeout(1200); ok(await p.evaluate(() => !!localStorage.getItem('mt-auth')), '5b) sale sin avisar que faltó subir'); cae = false; await toca(p, { act: 'logout' }); await p.waitForTimeout(1200); ok(!(await p.evaluate(() => localStorage.getItem('mt-auth'))) && nombres(nube.u3) === 'Pend', '5b) al salir no se subió lo pendiente: ' + nombres(nube.u3)); }
+
+// 5c) Volver a la app sin nube: el agua de Salud espera y no pisa lo que otro equipo subió
+{ nube.u4 = { ...BASE, uid: 'u4', _t: Date.now() - 9e3 }; const p = await equipo({ plat: 'ios', uid: 'u4', st: { ...BASE, _t: 1 } }); await p.waitForTimeout(900); cae = true; nube.u4.water = { [hoy[0]]: 1750 }; nube.u4.waterT = { [hoy[0]]: Date.now() }; nube.u4._t = Date.now();
+  await p.evaluate(() => { H.d.dietaryWater = [{ value: .5, sourceId: 'com.otra' }]; H.L.resume.forEach(f => f()); }); await p.waitForTimeout(1500); cae = false; await p.evaluate(() => H.L.resume.forEach(f => f())); await p.waitForTimeout(2500);
+  ok((await E(p)).water[hoy[0]] >= 1750 && nube.u4.water[hoy[0]] >= 1750, '5c) al volver sin red se perdió agua: ' + JSON.stringify([(await E(p)).water, nube.u4.water])); }
 
 // 6) Dos pestañas: no se pisan
 { const ctx = await b.newContext({ locale: 'es-CO', timezoneId: 'America/Bogota' }); await ctx.route('http://localhost/**', r => new URL(r.request().url()).pathname === '/' ? r.fulfill({ path: new URL('../www/index.html', import.meta.url).pathname, contentType: 'text/html; charset=utf-8' }) : r.fulfill({ status: 404, body: '' }));
