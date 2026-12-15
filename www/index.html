@@ -2856,7 +2856,7 @@ function estimate(desc){
    Valores aproximados por 100 g (o 100 ml): [kcal, proteína, carbohidratos, grasa, fibra], g = gramos por unidad/porción.
    Referencia: valores típicos de tablas USDA FoodData Central. */
 var FOODS=[
- [/huevo|egg|ovo/,143,12.6,0.7,9.5,0,50],[/clara/,52,11,0.7,0.2,0,33],
+ [/huevo|\begg(?!plant)|\bovos?\b/,143,12.6,0.7,9.5,0,50],[/clara/,52,11,0.7,0.2,0,33],
  [/pechuga|pollo|chicken|frango/,165,31,0,3.6,0,150],[/\bres\b|carne|beef|bistec|lomo/,250,26,0,15,0,150],[/cerdo|pork|porco|chuleta/,242,27,0,14,0,150],
  [/atun|tuna|atum/,116,26,0,1,0,120],[/salmon/,208,20,0,13,0,150],[/pescado|tilapia|fish|peixe|mojarra/,128,26,0,2.7,0,150],
  [/chorizo/,455,24,2,38,0,70],[/salchicha|sausage|salsicha/,300,12,3,27,0,50],[/jamon|\bham\b|presunto/,145,21,1.5,6,0,20],
@@ -2875,18 +2875,29 @@ var FOODS=[
  [/almendra|nuez|nueces|almond|walnut|castanha/,579,21,22,50,12.5,30],[/mani|peanut|amendoim/,567,26,16,49,8.5,30],
  [/proteina en polvo|whey|scoop|protein powder|proteina em po/,400,80,8,6,0,30],[/galleta|cookie|biscoito/,480,6,65,22,2,10],[/azucar|sugar|acucar/,387,0,100,0,0,5],
  [/pizza/,266,11,33,10,2.3,110],[/hamburguesa|burger/,254,13,30,9,1,220],[/bandeja paisa/,140,7,12,7,2,800],
+ [/\b(te|tea|cha)\b|aromatica|infusion/,1,0,0.2,0,0,240],[/vino|wine|vinho/,85,0.1,2.6,0,0,150],
  [/cafe con leche|latte|cafe com leite/,42,2.2,3.4,2.1,0,240],[/cafe|tinto|coffee/,2,0.3,0,0,0,240],
- [/jugo|juice|suco/,45,0.7,10.4,0.2,0.2,240],[/gaseosa|soda|refresco|refrigerante|coca/,42,0,10.6,0,0,350],[/cerveza|beer|cerveja/,43,0.5,3.6,0,0,330]
+ [/jugo|juice|suco/,45,0.7,10.4,0.2,0.2,240],[/(gaseosa|soda|refresco|refrigerante|coca|pepsi|sprite|fanta)\b.*\b(zero|cero|light|diet|dieta)\b|\bdiet (coke|soda|pepsi)/,0,0,0,0,0,350],[/gaseosa|soda|refresco|refrigerante|coca/,42,0,10.6,0,0,350],[/cerveza|beer|cerveja/,43,0.5,3.6,0,0,330]
 ];
 var NUMW={un:1,uno:1,una:1,one:1,a:1,um:1,uma:1,dos:2,two:2,tres:3,three:3,cuatro:4,four:4,quatro:4,cinco:5,five:5,seis:6,six:6,media:0.5,medio:0.5,half:0.5,meia:0.5,meio:0.5};
 var UNITG={taza:240,cup:240,xicara:240,vaso:240,glass:240,copo:240,cucharada:14,tbsp:14,colher:14,cucharadita:5,tsp:5,lata:350,can:350,tajada:30,slice:30,fatia:30,rebanada:30};
 function nrm(t){return String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
+// Lo que el alimento NO lleva no cuenta: «café sin azúcar» es café (no azúcar) y «coca sin azúcar» es coca zero.
+function sinNeg(n){
+  return n.replace(/\b(?:sin|sem|without|no|cero|zero|0)\s+(?:(?:added|adicion de|adicao de)\s+)?(?:azucar(?:es)?|acucar(?:es)?|sugars?)\b|\bsugar[- ]free\b|\bunsweetened\b/g,' zero ')
+    .replace(/\b(?:sin|sem|without)\s+[a-z]+(?:\s+(?:ni|nem|or)\s+[a-z]+)*/g,' ').replace(/\s+/g,' ').trim();}
+// Alimento de la tabla que nombra el texto: manda el que aparece primero («jamón de cerdo» = jamón) y solo a inicio
+// de palabra («repollo» no es pollo, «espinaca» no es piña). Es la única búsqueda: la usan el escáner y el texto escrito.
+function foodOf(n){
+  n=sinNeg(n);var best=null,pos=1e9;
+  FOODS.forEach(function(F){var re=new RegExp(F[0].source,'g'),m;while((m=re.exec(n))){if(m.index>=pos)break;if(!m.index||!/[a-z]/.test(n[m.index-1])){best=F;pos=m.index;break;}re.lastIndex=m.index+1;}});
+  return best;}
 // "3 huevos y 200 g de aguacate" → suma de nutrientes; null si no reconoce nada
 function localEstimate(desc){
   var tot=[0,0,0,0,0],hit=0;
-  nrm(desc).split(/,| y | e | and | con | com | mas |\+/).forEach(function(part){
+  sinNeg(nrm(desc)).split(/,| y | e | and | con | com | mas |\+/).forEach(function(part){
     part=part.trim();if(!part)return;
-    var f=null;for(var i=0;i<FOODS.length;i++)if(FOODS[i][0].test(part)){f=FOODS[i];break;}
+    var f=foodOf(part);
     if(!f)return;hit++;
     var m=part.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr|gramos|grams|ml|l)?\b/),q=1,g=f[6];
     if(m){q=parseFloat(m[1].replace(',','.'));var u=m[2];if(u==='kg'||u==='l')g=q*1000;else if(u)g=q;else g=q*f[6];}
@@ -3307,9 +3318,12 @@ function usarFoto(id,f){
    (con su caja en la foto y valores por 100 g). La app los va dibujando sobre la foto, calcula con los gramos
    (que el usuario corrige) y contrasta cada alimento con su propia tabla (FOODS, valores USDA). */
 var SC=null;
-function scFood(it){ // tabla propia: si el alimento es simple y la IA se aleja >35 % en kcal, manda la tabla
-  var n=nrm(it.n);if(/ con | with | com |,/.test(' '+n+' '))return it;
-  for(var i=0;i<FOODS.length;i++)if(FOODS[i][0].test(n)){var F=FOODS[i];if(!it.kcal||Math.abs(it.kcal-F[1])/F[1]>0.35){it.kcal=F[1];it.p=F[2];it.c=F[3];it.f=F[4];it.fi=F[5];it.tb=1;}break;}
+function scFood(it){ // manda la IA (valores de tablas oficiales); la tabla propia solo la corrige si sus kcal no cuadran con sus propios macros
+  var m=4*it.p+4*Math.max(0,it.c-it.fi)+2*it.fi+9*it.f; // kcal que suman los macros (Atwater)
+  if((it.kcal||m)&&it.kcal<=900&&Math.abs(it.kcal-m)<=Math.max(25,m*0.35))return it;
+  var n=nrm(it.n),F=/ con | with | com |,/.test(' '+n+' ')?null:foodOf(n);
+  if(F){if(Math.abs(it.kcal-F[1])>F[1]*0.35){it.kcal=F[1];it.p=F[2];it.c=F[3];it.f=F[4];it.fi=F[5];it.tb=1;}}
+  else if(it.kcal<m||it.kcal>900)it.kcal=Math.min(900,Math.round(m)); // de más puede ser alcohol (ron: 231 kcal sin macros); de menos es imposible
   return it;}
 function scTot(){var t={k:0,p:0,c:0,f:0,fi:0};(SC&&SC.items||[]).forEach(function(it){var x=(+it.g||0)/100;t.k+=it.kcal*x;t.p+=it.p*x;t.c+=it.c*x;t.f+=it.f*x;t.fi+=it.fi*x;});
   for(var k in t)t[k]=Math.round(t[k]);return t;}

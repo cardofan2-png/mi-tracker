@@ -17,7 +17,13 @@ const b = await chromium.launch(process.env.CHROME ? { executablePath: process.e
 // El servidor del escáner, simulado dentro de la página: responde por partes con pausas (como Sonnet en vivo)
 const SERVIDOR = ([MS, modo]) => {
   window.__pedidos = [];
-  const lineas = [
+  const lineas = modo === 'cafe' ? [
+    '{"plato":"Sándwich de jamón y queso con café negro"}',
+    '{"n":"Pan integral tajado","g":60,"kcal":250,"p":10,"c":43,"f":4,"fi":6,"conf":0.9,"box":[0.5,0.5,0.3,0.3]}',
+    '{"n":"Jamón de cerdo en lonchas","g":50,"kcal":145,"p":21,"c":1.5,"f":6,"fi":0,"conf":0.8,"box":[0.1,0.3,0.3,0.3]}',
+    '{"n":"Queso blanco en lonchas","g":35,"kcal":300,"p":22,"c":3,"f":23,"fi":0,"conf":0.8,"box":[0.6,0.2,0.3,0.3]}',
+    '{"n":"Café negro sin azúcar","g":220,"kcal":1,"p":0.1,"c":0,"f":0,"fi":0,"conf":0.9,"box":[0.1,0.7,0.2,0.2]}',
+    '{"fin":true,"nota":""}'] : [
     '{"plato":"Bandeja de prueba"}',
     '{"n":"Arroz blanco","g":150,"kcal":130,"p":2.7,"c":28,"f":0.3,"fi":0.4,"conf":0.95,"box":[0.05,0.1,0.4,0.35]}',
     '{"n":"Fríjoles rojos","g":120,"kcal":127,"p":8.7,"c":22.8,"f":0.5,"fi":7.4,"conf":0.9,"box":[0.5,0.1,0.4,0.35]}',
@@ -106,6 +112,36 @@ await pg.waitForTimeout(1500);
 t = await txt(pg);
 ok(/foto/i.test(t) && !(await pg.$('.scf.vivo')), '4) con el cupo agotado no se avisó o quedó escaneando');
 ok(!pg.__err.length, '4) errores: ' + pg.__err.join(' | '));
+
+// 5) Caso real de Ricardo (15-dic): «Café negro sin azúcar» salía con 851 kcal (las del azúcar) y el jamón con las del cerdo
+pg = await abrir('cafe');
+await pg.waitForFunction(() => document.querySelector('[data-act=scgo]'), null, { timeout: 8000 }).catch(() => {});
+const kcal = async s => parseInt(await pg.textContent(s));
+ok(await kcal('#sc-f3') === 2, '5) el café sin azúcar no da ~2 kcal: ' + await pg.textContent('#sc-f3'));
+ok(await kcal('#sc-f1') === 73, '5) el jamón de cerdo no usa los valores del jamón: ' + await pg.textContent('#sc-f1'));
+ok(await kcal('#sc-k') === 330, '5) total esperado 330 kcal, salió ' + await pg.textContent('#sc-k'));
+await pg.fill('.sc-g[data-i="3"]', '440');
+ok(await kcal('#sc-k') === 332, '5) duplicar el café no puede sumar más de 2 kcal: ' + await pg.textContent('#sc-k'));
+for (const [i, g] of [[0, 120], [1, 100], [2, 70]]) { // cada porción al doble → su línea y el total al doble
+  const a = await kcal('#sc-f' + i), t0 = await kcal('#sc-k'); await pg.fill('.sc-g[data-i="' + i + '"]', String(g));
+  ok(Math.abs(await kcal('#sc-f' + i) - 2 * a) <= 1 && Math.abs(await kcal('#sc-k') - t0 - a) <= 1, '5) la porción ' + i + ' no recalculó línea y total'); }
+await pg.fill('.sc-g[data-i="0"]', '0');
+ok(await kcal('#sc-f0') === 0, '5) con 0 g el alimento debe dar 0 kcal');
+
+// 6) Nombres que confundían a la tabla propia: [nombre, kcal/100 g de la IA, p, c, f, kcal esperadas]
+const corta = (a, b) => { const i = HTML.indexOf(a); return HTML.slice(i, HTML.indexOf(b, i)); };
+const { scFood, localEstimate } = new Function(corta('var FOODS=[', 'var toast=null') + corta('function scFood(it)', 'function scTot') + ';return{scFood,localEstimate}')();
+const malos = (L => L.map(([n, k, p, c, f, e]) => [n, scFood({ n, g: 100, kcal: k, p, c, f, fi: 0 }).kcal, e]).filter(x => Math.abs(x[1] - x[2]) > 1))([
+  ['Té verde sin azúcar', 1, 0, .2, 0, 1], ['Café preto sem açúcar', 1, .1, 0, 0, 1], ['Black coffee no sugar', 1, .1, 0, 0, 1], ['Coca-Cola Zero', 0, 0, 0, 0, 0], ['Coca-Cola sin azúcar', 0, 0, 0, 0, 0],
+  ['Repollo', 25, 1.3, 5.8, .1, 25], ['Espinaca', 23, 2.9, 3.6, .4, 23], ['Papas fritas', 312, 3.4, 41, 15, 312], ['Leche de almendras', 15, .6, .6, 1.1, 15], ['Helado de fresa', 192, 3.2, 28, 8, 192],
+  ['Sopa de pollo', 40, 3, 4, 1.3, 40], ['Ron', 231, 0, 0, 0, 231], ['Arroz blanco', 0, 0, 0, 0, 130], ['Agua', 0, 0, 0, 0, 0], ['Pavo', 10, 24, 1, 1, 109]]);
+ok(!malos.length, '6) valores mal corregidos por la tabla: ' + JSON.stringify(malos));
+const escritos = (L => L.map(([t, a, b]) => [t, (localEstimate(t) || {}).kcal, a, b]).filter(x => !(x[1] >= x[2] && x[1] <= x[3])))([
+  ['una taza de café sin azúcar', 0, 5], ['café sin leche ni azúcar', 0, 5], ['coffee without sugar', 0, 5], ['café sem açúcar', 0, 5], ['coca cola zero', 0, 0], ['café con azúcar', 20, 30],
+  ['vino tinto', 110, 140], ['hamburguesa sin queso, papas', 650, 720], ['2 huevos y 1 arepa', 320, 335], ['200 g de arroz', 260, 260]]);
+ok(!escritos.length, '6) comida escrita mal calculada: ' + JSON.stringify(escritos));
+ok(!pg.__err.length, '5) errores: ' + pg.__err.join(' | '));
+await pg.evaluate(() => document.querySelector('#sc-l').scrollIntoView()); if (process.env.CAPTURA) await pg.screenshot({ path: process.env.CAPTURA });
 
 await b.close();
 if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); }
