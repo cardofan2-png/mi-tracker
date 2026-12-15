@@ -51,7 +51,8 @@ public class Mover extends BroadcastReceiver {
     static final int ID = 590; // fuera de los ids de los recordatorios de la app
     static final long MIN = 60000L;
     static final int PASOS = 20;      // pasos en 5 min que cuentan como levantarse
-    static final int DORMIDO = 50;    // confianza de sueño (0-100) desde la que no se avisa
+    static final int DORMIDO = 30;    // confianza de sueño (0-100) desde la que no se avisa: ante la duda, calla
+    static final int[] ACTIVIDADES = { DetectedActivity.WALKING, DetectedActivity.RUNNING, DetectedActivity.ON_BICYCLE, DetectedActivity.IN_VEHICLE };
     static final int SEGUIDOS = 3;    // avisos seguidos sin moverse; luego calla hasta que se mueva (teléfono olvidado en la mesa)
 
     @Override public void onReceive(Context c, Intent i) {
@@ -59,7 +60,7 @@ public class Mover extends BroadcastReceiver {
         if (!p.getBoolean("on", false)) return;
         if (SENAL.equals(i.getAction())) { senal(p, i); return; }
         if (!permiso(c)) { apagar(c); return; }
-        if (!REVISAR.equals(i.getAction())) { p.edit().putLong("alta", System.currentTimeMillis()).putBoolean("enMov", false).apply(); suscribir(c); } // reinicio o actualización
+        if (!REVISAR.equals(i.getAction())) { p.edit().putLong("alta", System.currentTimeMillis()).apply(); for (int a : ACTIVIDADES) p.edit().remove("act" + a).apply(); suscribir(c, true); } // reinicio o actualización
         PendingResult r = goAsync();
         revisar(c.getApplicationContext(), r::finish);
     }
@@ -68,17 +69,17 @@ public class Mover extends BroadcastReceiver {
     static void senal(SharedPreferences p, Intent i) {
         SharedPreferences.Editor e = p.edit();
         if (SleepClassifyEvent.hasEvents(i)) {
-            List<SleepClassifyEvent> l = SleepClassifyEvent.extractEvents(i);
-            if (!l.isEmpty()) {
-                SleepClassifyEvent s = l.get(l.size() - 1);
-                e.putLong("suenoT", s.getTimestampMillis()).putInt("suenoC", s.getConfidence());
-                if (s.getConfidence() >= DORMIDO) e.putLong("dormido", s.getTimestampMillis());
+            long t = p.getLong("suenoT", 0), d = p.getLong("dormido", 0);
+            for (SleepClassifyEvent s : SleepClassifyEvent.extractEvents(i)) { // pueden llegar varios juntos al despertar
+                if (s.getTimestampMillis() >= t) { t = s.getTimestampMillis(); e.putLong("suenoT", t).putInt("suenoC", s.getConfidence()); }
+                if (s.getConfidence() >= DORMIDO) d = Math.max(d, s.getTimestampMillis());
             }
+            e.putLong("dormido", d);
         }
         if (ActivityTransitionResult.hasResult(i)) {
             ActivityTransitionResult r = ActivityTransitionResult.extractResult(i);
             if (r != null) for (ActivityTransitionEvent t : r.getTransitionEvents())
-                e.putBoolean("enMov", t.getTransitionType() == ActivityTransition.ACTIVITY_TRANSITION_ENTER).putLong("mov", System.currentTimeMillis());
+                e.putLong("act" + t.getActivityType(), t.getTransitionType() == ActivityTransition.ACTIVITY_TRANSITION_ENTER ? System.currentTimeMillis() : 0).putLong("mov", System.currentTimeMillis());
         }
         e.apply();
     }
@@ -87,10 +88,11 @@ public class Mover extends BroadcastReceiver {
         if (GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(c, LocalRecordingClient.LOCAL_RECORDING_CLIENT_MIN_VERSION_CODE) != ConnectionResult.SUCCESS) return false;
         SharedPreferences p = prefs(c);
         SharedPreferences.Editor e = p.edit();
-        if (!p.getBoolean("on", false)) e.clear().putLong("alta", System.currentTimeMillis());
+        boolean nueva = !p.getBoolean("on", false);
+        if (nueva) e.clear().putLong("alta", System.currentTimeMillis());
         e.putBoolean("on", true).putInt("min", Math.max(15, o.optInt("min", 45))).putInt("desde", o.optInt("desde", 480)).putInt("hasta", o.optInt("hasta", 1260))
             .putLong("pausa", o.optLong("pausa", 0)).putString("titulo", o.optString("titulo")).putString("cuerpo", o.optString("cuerpo")).apply();
-        suscribir(c);
+        suscribir(c, nueva);
         revisar(c.getApplicationContext(), () -> {});
         return true;
     }
@@ -108,10 +110,11 @@ public class Mover extends BroadcastReceiver {
     }
 
     @SuppressLint("MissingPermission")
-    static void suscribir(Context c) {
-        FitnessLocal.getLocalRecordingClient(c).subscribe(LocalDataType.TYPE_STEP_COUNT_DELTA);
+    static void suscribir(Context c, boolean pasos) {
+        if (pasos) FitnessLocal.getLocalRecordingClient(c).subscribe(LocalDataType.TYPE_STEP_COUNT_DELTA); // renovarla borra el historial: solo al activar o reiniciar
+        prefs(c).edit().putLong("suscrito", System.currentTimeMillis()).apply();
         List<ActivityTransition> l = new ArrayList<>();
-        for (int a : new int[] { DetectedActivity.WALKING, DetectedActivity.RUNNING, DetectedActivity.ON_BICYCLE, DetectedActivity.IN_VEHICLE })
+        for (int a : ACTIVIDADES)
             for (int t : new int[] { ActivityTransition.ACTIVITY_TRANSITION_ENTER, ActivityTransition.ACTIVITY_TRANSITION_EXIT })
                 l.add(new ActivityTransition.Builder().setActivityType(a).setActivityTransition(t).build());
         ActivityRecognitionClient a = ActivityRecognition.getClient(c);
@@ -123,17 +126,20 @@ public class Mover extends BroadcastReceiver {
     static void revisar(Context c, Runnable fin) {
         long ahora = System.currentTimeMillis();
         int min = prefs(c).getInt("min", 45);
+        programar(c, ahora + 15 * MIN); // respaldo: si Android cierra el proceso antes de la respuesta, la vigilancia sigue
+        if (ahora - prefs(c).getLong("suscrito", 0) > 24 * 60 * MIN) suscribir(c, false); // por si la suscripción falló o caducó
         try {
             LocalDataReadRequest q = new LocalDataReadRequest.Builder().aggregate(LocalDataType.TYPE_STEP_COUNT_DELTA)
                 .bucketByTime(5, TimeUnit.MINUTES).setTimeRange(ahora - 24 * 60 * MIN, ahora, TimeUnit.MILLISECONDS).build();
             FitnessLocal.getLocalRecordingClient(c).readData(q).addOnSuccessListener(r -> {
-                int total = 0;
+                int total = 0, previo = 0;
                 long ultimo = 0;
                 for (LocalBucket b : r.getBuckets()) {
                     int n = 0;
                     for (LocalDataSet s : b.getDataSets()) for (LocalDataPoint d : s.getDataPoints()) n += d.getValue(LocalField.FIELD_STEPS).asInt();
                     total += n;
-                    if (n >= PASOS) ultimo = Math.min(ahora, b.getEndTime(TimeUnit.MILLISECONDS));
+                    if (n > 0 && n + previo >= PASOS) ultimo = Math.min(ahora, b.getEndTime(TimeUnit.MILLISECONDS));
+                    previo = n;
                 }
                 decidir(c, ahora, total, ultimo);
                 fin.run();
@@ -144,27 +150,33 @@ public class Mover extends BroadcastReceiver {
     static void decidir(Context c, long ahora, int total, long pasos) {
         SharedPreferences p = prefs(c);
         if (!p.getBoolean("on", false)) return;
-        long espera = p.getInt("min", 45) * MIN, aviso = p.getLong("aviso", 0), mov = Math.max(pasos, p.getLong("mov", 0));
-        if (p.getBoolean("enMov", false) && ahora - p.getLong("mov", 0) < 180 * MIN) mov = ahora; // sigue en movimiento (tope 3 h por si se pierde la señal de fin)
+        if (total > 0) p.edit().putLong("cuenta", ahora).putLong("mov", Math.max(pasos, p.getLong("mov", 0))).apply();
+        long espera = p.getInt("min", 45) * MIN, aviso = p.getLong("aviso", 0), mov = p.getLong("mov", 0);
+        for (int a : ACTIVIDADES) if (ahora - p.getLong("act" + a, 0) < 8 * 60 * MIN) mov = ahora; // sigue en movimiento (tope 8 h por si se pierde la señal de fin)
         long inicio = inicioVentana(ahora, p.getInt("desde", 480), p.getInt("hasta", 1260));
         if (inicio > ahora) { programar(c, inicio + espera); return; } // horario de sueño
         if (mov > aviso) p.edit().putInt("seguidos", 0).apply();
         // El tiempo quieto empieza en lo último que pasó: moverse, dormir, pausar, empezar el día, activar la alerta o el aviso anterior
-        long base = Math.max(Math.max(Math.max(mov, inicio), Math.max(p.getLong("alta", 0), aviso)), Math.max(p.getLong("pausa", 0), p.getLong("dormido", 0)));
+        long base = Math.max(Math.max(Math.max(mov, inicio), Math.max(p.getLong("alta", 0), aviso)), Math.max(p.getLong("pausa", 0), Math.max(p.getLong("dormido", 0), p.getLong("dudoso", 0))));
         if (ahora - base < espera - MIN) { programar(c, Math.max(base + espera, ahora + 5 * MIN)); return; }
-        // total == 0 en 24 h: el contador de pasos no funciona en este teléfono; mejor callar que avisar en falso
-        boolean fresco = ahora - p.getLong("suenoT", 0) < 25 * MIN;
+        // Sin pasos en 24 h: el contador no funciona en este teléfono; mejor callar que avisar en falso
+        if (ahora - p.getLong("cuenta", 0) > 24 * 60 * MIN) { programar(c, ahora + 15 * MIN); return; }
         boolean usando = ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isInteractive();
-        if (total == 0 || (!usando && !(fresco && p.getInt("suenoC", 100) < DORMIDO))) { programar(c, ahora + 10 * MIN); return; } // sin certeza de que esté despierto, espera
+        boolean despierto = ahora - p.getLong("suenoT", 0) < 15 * MIN && p.getInt("suenoC", 100) < DORMIDO;
+        if (!usando && !despierto) { // pudo quedarse dormido: el tiempo quieto vuelve a empezar desde aquí
+            p.edit().putLong("dudoso", ahora).apply();
+            programar(c, ahora + espera);
+            return;
+        }
         int s = mov > aviso ? 0 : p.getInt("seguidos", 0);
-        if (s < SEGUIDOS) avisar(c, p);
-        p.edit().putLong("aviso", ahora).putInt("seguidos", s + 1).apply();
+        if (s < SEGUIDOS && avisar(c, p)) s++;
+        p.edit().putLong("aviso", ahora).putInt("seguidos", s).apply();
         programar(c, ahora + espera);
     }
 
-    static void avisar(Context c, SharedPreferences p) {
+    static boolean avisar(Context c, SharedPreferences p) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (!nm.areNotificationsEnabled()) return;
+        if (!nm.areNotificationsEnabled()) return false;
         if (nm.getNotificationChannel(CANAL) == null) { // normalmente ya lo creó la app, traducido
             android.app.NotificationChannel k = new android.app.NotificationChannel(CANAL, p.getString("titulo", "MokiFit"), NotificationManager.IMPORTANCE_HIGH);
             k.enableVibration(true);
@@ -176,6 +188,7 @@ public class Mover extends BroadcastReceiver {
             .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(Widgets.abrir(c, "mover", 594)).build());
         Widgets.Bridge b = Widgets.puente.get();
         if (b != null) b.avisarMover(); // app abierta: alerta verde en pantalla
+        return true;
     }
 
     /** Inicio de la jornada en curso, o el próximo inicio si ahora es horario de sueño. La jornada puede cruzar la medianoche. */

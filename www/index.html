@@ -3638,7 +3638,7 @@ function alClick(a,d){
   if(a==='almov'){if(movG().on){movOff();render();}else if(IOSN)movOn();else{modal='movok';render();}return true;} // Google Play: la explicación va justo antes del permiso y exige un «sí»
   if(a==='almovok'){modal=null;render();movOn();return true;}
   if(a==='almin'){movS({min:+d.min});movSync();render();return true;}
-  if(a==='alpausa'){movS({pausa:d.p==='1'?0:Date.now()+72e5});movSync();render();return true;}
+  if(a==='alpausa'){movS({pausa:Date.now()+(d.p==='1'?0:72e5)});movSync();render();return true;}
   if(a==='alsq'){sqStart();return true;}
   return false;
 }
