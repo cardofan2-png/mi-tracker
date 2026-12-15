@@ -11,7 +11,7 @@ ANON_PHOTOS = "1"        # IA sin cuenta: fotos de comida por día
 ANON_BUDGET_USD = "2"    # bolsa mensual aparte para anónimos (un abuso no deja sin IA a los registrados)
 ANON_IP_DAILY = "40"     # tope diario por IP solo para anónimos (generoso por el CGNAT móvil)
 PREMIUM_DAILY = "28"     # consultas por día, usuario Premium (chat y fotos juntos)
-PREMIUM_BUDGET_USD = "60" # techo mensual de TODOS los Premium juntos (seguro contra abusos). Antes de VENTA=1, subir también el límite de gasto de la consola de Anthropic (hoy USD 20)
+PREMIUM_BUDGET_USD = "50" # techo mensual de TODOS los Premium juntos (seguro contra abusos). Antes de VENTA=1, subir también el límite de gasto de la consola de Anthropic (hoy USD 20)
 PREMIUM_MES_USD = "3"    # tope de gasto de IA por usuario al mes, plan mensual (neto ~USD 3,61)
 PREMIUM_ANUAL_USD = "2"  # tope por usuario al mes, plan anual (USD 39,99/año → neto ~USD 2,42 al mes)
 PRUEBA_USD = "1.5"       # tope por usuario en toda la prueba gratis de 14 días de la tienda
