@@ -2,10 +2,11 @@
 // la contraseña se puede ver y el resumen del plan muestra las mismas calorías que «Hoy».
 // Uso: node tests/pasos-calorias.mjs   (requiere playwright con chromium)
 import { chromium } from 'playwright';
-import { pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
 
-const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
+const APP = 'http://localhost/'; // no file://: ahí Chromium a veces pierde localStorage al recargar y la app arrancaba vacía
+const HTML = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8');
+const servir = p => p.route('http://localhost/**', r => new URL(r.request().url()).pathname === '/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 
 const STUB = () => {
@@ -26,7 +27,7 @@ const STUB = () => {
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const pg = await b.newPage({ viewport: { width: 412, height: 915 } });
 const errores = []; pg.on('pageerror', e => errores.push(e.message));
-await pg.addInitScript(STUB);
+await servir(pg); await pg.addInitScript(STUB);
 await pg.goto(APP); await pg.waitForTimeout(300);
 await pg.evaluate(() => {
   const S = JSON.parse(localStorage.getItem('mt-state') || '{}');
@@ -100,7 +101,7 @@ ok(/800/.test(await sync()) , 'en el mismo equipo un valor nuevo menor no se ref
 // 6) iPhone/iPad: «conectado» viene de la cuenta, pero el permiso de Salud es de cada equipo: se pide solo al tocar el botón
 {
   const p2 = await b.newPage();
-  await p2.addInitScript(STUB);
+  await servir(p2); await p2.addInitScript(STUB);
   await p2.addInitScript(() => { window.__pide = 0; window.__pasos = 812; window.__perm = localStorage.getItem('perm-prueba') ? ['steps'] : []; const g = window.Capacitor.registerPlugin; window.Capacitor.getPlatform = () => 'ios';
     window.Capacitor.registerPlugin = n => { const x = g(n); if (n === 'Health') { const r = x.requestAuthorization; x.requestAuthorization = o => { window.__pide++; return r(o); }; } return x; }; });
   await p2.goto(APP); await p2.waitForTimeout(300);
