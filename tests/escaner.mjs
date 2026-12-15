@@ -33,6 +33,7 @@ const SERVIDOR = ([MS, modo]) => {
     if (String(url).indexOf(MS) !== 0 || !o || o.method !== 'POST') return fetch(url, o);
     window.__pedidos.push(JSON.parse(o.body));
     if (modo === 'limite') return Promise.resolve(new Response(JSON.stringify({ error: { message: 'LIMIT_FOTO' }, cupo: { premium: false, fotos: { usados: 1, max: 1 } } }), { status: 429, headers: { 'content-type': 'application/json' } }));
+    if (modo === 'cafe' && window.__pedidos.length > 1) lineas.splice(0, lineas.length, ...(window.__resp2 || lineas));
     const enc = new TextEncoder();
     const cuerpo = new ReadableStream({ async start(c) {
       for (const l of lineas) { await new Promise(r => setTimeout(r, 400)); c.enqueue(enc.encode(l.slice(0, 20))); c.enqueue(enc.encode(l.slice(20) + '\n')); }
@@ -162,6 +163,13 @@ await pg.waitForTimeout(600);
 await pg.waitForFunction(() => document.querySelector('[data-act=scgo]'), null, { timeout: 8000 }).catch(() => {});
 const ped = await pg.evaluate(() => JSON.stringify(window.__pedidos[1]));
 ok(/Pan integral tajado 120 g/.test(ped) && /Quitó[^.]*Jamón/.test(ped) && await pg.inputValue('.sc-g[data-i="0"]') === '120', '7) «Corregir» pierde los gramos editados o no avisa lo quitado');
+// 8) Corregir con datos exactos: mandan sobre la tabla y la IA; lo que no se menciona no cambia aunque la IA lo re-estime
+await pg.evaluate(() => { window.__resp2 = ['{"plato":"Desayuno"}', '{"n":"Pan integral tajado","g":999,"kcal":400,"p":1,"c":90,"f":4,"fi":1,"conf":0.9,"box":[0.5,0.5,0.3,0.3]}',
+  '{"n":"Queso blanco en lonchas","g":40,"kcal":200,"p":0,"c":0,"f":0,"fi":0,"conf":0.9,"box":[0.6,0.2,0.3,0.3]}', '{"n":"Café negro sin azúcar","g":250,"kcal":0,"p":0,"c":0,"f":0,"fi":0,"conf":0.9,"box":[0.1,0.7,0.2,0.2]}', '{"fin":true,"nota":""}']; });
+await pg.fill('#sc-h', 'el queso son 40 g y 80 kcal, el café 250 g y 0 kcal'); await pg.click('#scfx button'); await pg.waitForTimeout(600);
+await pg.waitForFunction(() => document.querySelector('[data-act=scgo]'), null, { timeout: 8000 }).catch(() => {});
+const filas = await pg.evaluate(() => [...document.querySelectorAll('[id^=sc-f]')].filter(e => /^sc-f\d/.test(e.id)).map((e, i) => parseInt(e.textContent) + '/' + document.querySelector('.sc-g[data-i="' + i + '"]').value));
+ok(filas.join(' ') === '300/120 80/40 0/250', '8) «Corregir» con datos exactos no los respeta: ' + filas.join(' '));
 await pg.click('[data-act=scgo]'); await pg.waitForTimeout(200); await pg.click('[data-act=pendadd]'); await pg.waitForTimeout(300);
 const ult = () => pg.evaluate(() => JSON.parse(localStorage.getItem('mt-state')).meals.slice(-1)[0]);
 const m0 = await ult(); await pg.evaluate(() => document.querySelector('[data-m="meals"],[data-m="meal"]').click()); await pg.waitForTimeout(200);
