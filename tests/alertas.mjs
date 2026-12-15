@@ -10,8 +10,8 @@ const STUB = plat => {
   const L = window.__L = {}, N = window.__N = { vib: [], mover: [], notif: [], canales: [], L: {}, W: {} }; window.__okMover = true;
   const lis = o => (ev, fn) => { o[ev] = fn; return Promise.resolve({ remove() {} }); };
   const P = { App: { addListener: lis(L), getLaunchUrl: () => Promise.resolve({ url: '' }) },
-    LocalNotifications: { addListener: lis(N.L), cancel: () => Promise.resolve(), checkPermissions: () => Promise.resolve({ display: 'granted' }), requestPermissions: () => Promise.resolve({ display: 'granted' }), schedule: o => { N.notif = o.notifications; return Promise.resolve(); }, createChannel: o => { N.canales.push(o); return Promise.resolve(); } },
-    MokiWidgets: { addListener: lis(N.W), update: () => Promise.resolve(), takeWater: () => Promise.resolve({ items: '[]' }), barras: () => Promise.resolve(), vibrar: o => { N.vib.push(o.patron); return Promise.resolve(); }, mover: o => { N.mover.push(o); return Promise.resolve({ ok: window.__okMover }); } } };
+    LocalNotifications: { addListener: lis(N.L), cancel: () => Promise.resolve(), checkPermissions: () => Promise.resolve({ display: 'granted' }), requestPermissions: () => Promise.resolve({ display: 'granted' }), schedule: o => { N.notif = o.notifications; return Promise.resolve(); },  },
+    MokiWidgets: { addListener: lis(N.W), update: () => Promise.resolve(), takeWater: () => Promise.resolve({ items: '[]' }), barras: () => Promise.resolve(), vibrar: o => { N.vib.push(o.patron); return Promise.resolve(); }, canales: o => { N.canales.push(o); return Promise.resolve(); }, mover: o => { N.mover.push(o); return Promise.resolve({ ok: window.__okMover }); } } };
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => plat, registerPlugin: n => P[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
   Object.defineProperty(navigator, 'webdriver', { get: () => true });
 };
@@ -56,9 +56,9 @@ for (const pl of ['android', 'ios']) {
   pg = await abrir(pl); await pg.evaluate(() => save()); await pg.waitForTimeout(200);
   const n = await pg.evaluate(() => ({ a: __N.notif.filter(x => x.id >= 100 && x.id < 130), c: __N.canales }));
   ok(n.a.length > 5 && n.a.every(x => x.channelId === 'moki-agua' && (pl === 'ios' ? x.sound === 'default' : !x.sound)), pl + ': los avisos de agua no llevan canal/sonido que vibra');
-  if (pl === 'android') ok(n.c.some(x => x.id === 'moki-agua' && x.vibration === true && x.importance === 4), 'el canal del agua no vibra');
+  if (pl === 'android') ok(n.c.some(x => x.agua && x.mover) && /0, 400, 200, 400, 200, 400, 200, 400/.test(readFileSync(new URL('../android/app/src/main/java/com/ricardo/mitracker/Widgets.java', import.meta.url), 'utf8')), 'los canales de agua y movimiento no llevan 4 vibraciones');
   await pg.evaluate(() => __N.L.localNotificationReceived({ id: 103 }));
-  ok(await pg.evaluate(() => ALR.k === 'agua' && document.querySelector('.dest').style.getPropertyValue('--ac') === '#1f6fd6'), pl + ': el agua no destella en azul');
+  ok(await pg.evaluate(() => ALR.k === 'agua' && document.querySelector('.dest').style.getPropertyValue('--ac') === '#1f6fd6'), pl + ': el agua no destella en azul'); ok(await pg.evaluate(() => __N.vib.length === 1 && __N.vib[0].length === 7), pl + ': el agua no vibra 4 veces');
   await pg.click('.alb'); ok(await pg.evaluate(() => modal) === 'water', pl + ': «Registrar agua» no abre el agua');
 }
 
@@ -71,7 +71,7 @@ await pg.click('[data-act=almin][data-min="30"]'); ok(await pg.evaluate(() => __
 await pg.click('[data-act=alpausa]'); ok(await pg.evaluate(() => __N.mover.at(-1).pausa > Date.now() + 7e6), 'movimiento: no pausó'); await pg.click('[data-act=alpausa]');
 await pg.click('[data-act=almov]'); ok(await pg.evaluate(() => __N.mover.at(-1).on) === false, 'movimiento: no se apagó en el teléfono');
 await pg.evaluate(() => movS({ on: true })); await pg.reload(); await pg.waitForTimeout(500); await pg.evaluate(() => { S.notif = false; goTab('perfil'); render(); }); await pg.click('[data-act=almov]'); ok(await pg.evaluate(() => __N.mover.at(-1).on) === false, 'movimiento: tras reabrir no se apaga');
-await pg.evaluate(() => __N.W.mover()); ok(await pg.evaluate(() => ALR.k === 'mov' && document.querySelector('.dest').style.getPropertyValue('--ac') === '#157a45'), 'movimiento: no destella en verde');
+await pg.evaluate(() => __N.W.mover()); ok(await pg.evaluate(() => ALR.k === 'mov' && document.querySelector('.dest').style.getPropertyValue('--ac') === '#157a45'), 'movimiento: no destella en verde'); ok(await pg.evaluate(() => __N.vib.at(-1).length === 7), 'movimiento: no vibra 4 veces');
 await pg.evaluate(() => __L.appUrlOpen({ url: 'mokifit://mover' })); ok(await pg.evaluate(() => modal) === 'squat', 'tocar la notificación no abre las sentadillas');
 pg = await abrir('android'); await pg.evaluate(() => { window.__okMover = false; goTab('perfil'); render(); }); await pg.click('[data-act=almov]'); await pg.click('[data-act=almovok]'); await pg.waitForTimeout(200);
 ok(await pg.evaluate(() => !movG().on && /permite las notificaciones/.test(document.body.innerText)), 'movimiento: sin permiso quedó encendida o no explicó');
@@ -107,6 +107,22 @@ for (const l of ['en', 'pt']) { pg = await abrir('android', { lang: l }); const 
   ok(!/Alerta de movimiento|sentadillas|Sostén|Vibra y destella/.test(t), l + ': quedaron textos en español'); }
 pg = await abrir('android', {}, { reducedMotion: 'reduce' }); await come(pg, 1.2);
 ok(await pg.$eval('.dest', e => getComputedStyle(e).animationName) === 'destq', 'con «reducir movimiento» sigue el destello a pantalla completa');
+// 7) Todos los equipos: la alerta cabe y el halo cubre la pantalla (celular chico, grande, plegable, tableta, horizontal, escritorio; es/en/pt)
+for (const [w, h] of [[320, 568], [360, 800], [393, 852], [412, 915], [440, 956], [280, 653], [884, 1104], [820, 1180], [1180, 820], [852, 393], [1440, 900]]) for (const pl of ['android', 'ios']) {
+  pg = await abrir(pl, { lang: pl === 'ios' ? 'pt' : 'en' }, { viewport: { width: w, height: h } }); await pg.evaluate(() => __N.W.mover());
+  const q = await pg.evaluate(() => { const a = document.querySelector('.alr').getBoundingClientRect(), d = document.querySelector('.dest').getBoundingClientRect(); return a.left >= 0 && a.right <= innerWidth && a.bottom <= innerHeight && [...document.querySelectorAll('.alr button')].every(b => { const r = b.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && r.right <= innerWidth && r.bottom <= innerHeight; }) && d.width === innerWidth && d.height === innerHeight; });
+  ok(q, `${pl} ${w}×${h}: la alerta o el halo no caben`);
+  await pg.click('.alb'); ok(await pg.evaluate(() => { const b = document.querySelector('[data-act=alsq]'); b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(); return r.bottom <= innerHeight && r.right <= innerWidth; }), `${pl} ${w}×${h}: no se alcanza «Empezar»`);
+  await pg.context().close();
+}
+// 8) Sensores distintos: de 15 a 200 lecturas por segundo, celular vertical, inclinado u horizontal, y equipos que solo entregan la aceleración con gravedad
+for (const pl of ['android', 'ios']) for (const hz of [15, 50, 100, 200]) for (const [nom, u] of [['vertical', [0, 1, 0]], ['inclinado', [0, .77, .64]], ['horizontal', [1, 0, 0]]]) for (const solo of [false, true]) {
+  if (solo && hz !== 50) continue;
+  pg = await abrir(pl); await pg.evaluate(() => { modal = 'squat'; render(); }); await pg.click('[data-act=alsq]'); await pg.waitForTimeout(100);
+  const n = await pg.evaluate(({ s, hz, u, solo }) => { const h = 1 / hz, y = t => { t -= 2; if (t < 0 || t > 6 * 3.4) return 0; const f = t % 3.4; return f > 2.6 ? 0 : -.2 * (1 - Math.cos(2 * Math.PI * f / 2.6)); }, o = k => ({ x: u[0] * k * s, y: u[1] * k * s, z: u[2] * k * s });
+    let i = 0; for (let t = 0; t < 19.2; t += h) { const a = (y(t + .01) - 2 * y(t) + y(t - .01)) / 1e-4, e = new Event('devicemotion'); Object.defineProperties(e, { timeStamp: { value: 1000 + (++i) * h * 1000 }, acceleration: { value: solo ? null : o(a) }, accelerationIncludingGravity: { value: o(a + 9.8) } }); window.dispatchEvent(e); } return SQ.n; }, { s: pl === 'ios' ? -1 : 1, hz, u, solo });
+  ok(solo ? n >= 4 : n === 5, `${pl} ${hz} Hz ${nom}${solo ? ' sin aceleración lineal' : ''}: contó ${n}`); await pg.context().close();
+}
 if (errores.length) fallas.push('errores de JavaScript: ' + [...new Set(errores)].join(' | '));
 await b.close();
 if (fallas.length) { console.error('✘ Alertas:\n  - ' + fallas.join('\n  - ')); process.exit(1); }

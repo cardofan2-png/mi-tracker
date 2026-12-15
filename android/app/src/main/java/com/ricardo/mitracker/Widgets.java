@@ -104,6 +104,13 @@ public class Widgets {
             } catch (Exception e) { call.reject(e.getMessage()); }
         }
 
+        /** Canales de los avisos de agua y movimiento, con 4 vibraciones aunque la app esté cerrada. Nombres ya traducidos. */
+        @PluginMethod public void canales(PluginCall call) {
+            canal(getContext(), "moki-agua", call.getString("agua", "MokiFit"));
+            canal(getContext(), Mover.CANAL, call.getString("mover", "MokiFit"));
+            call.resolve();
+        }
+
         /** Alerta de movimiento: {on, min, desde, hasta, pausa, titulo, cuerpo, pedir}. Responde {ok}. El permiso solo se pide si el usuario tocó «Activar». */
         @PluginMethod public void mover(PluginCall call) {
             if (!Boolean.TRUE.equals(call.getBoolean("on", false))) { Mover.apagar(getContext()); moverOk(call, true); return; }
@@ -119,6 +126,13 @@ public class Widgets {
 
         void avisarAgua() { notifyListeners("agua", new JSObject()); }
         void avisarMover() { notifyListeners("mover", new JSObject()); }
+    }
+
+    static void canal(Context c, String id, String nombre) {
+        android.app.NotificationChannel k = new android.app.NotificationChannel(id, nombre, android.app.NotificationManager.IMPORTANCE_HIGH);
+        k.enableVibration(true);
+        k.setVibrationPattern(new long[] { 0, 400, 200, 400, 200, 400, 200, 400 }); // igual que VIB en la app
+        ((android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(k);
     }
 
     // ---------- Widgets ----------

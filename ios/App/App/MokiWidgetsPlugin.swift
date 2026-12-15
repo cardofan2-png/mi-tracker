@@ -47,7 +47,7 @@ public class MokiWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Patrón en ms (vibra, pausa, vibra…). iOS no deja elegir la duración: una vibración por cada tramo
     @objc func vibrar(_ call: CAPPluginCall) {
         let p = (call.getArray("patron") ?? []).compactMap { ($0 as? NSNumber)?.doubleValue }
-        for i in 0..<min(3, (p.count + 1) / 2) {
+        for i in 0..<min(5, (p.count + 1) / 2) {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.6) { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
         }
         call.resolve()

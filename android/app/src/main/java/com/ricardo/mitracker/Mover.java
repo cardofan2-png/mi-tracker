@@ -177,11 +177,7 @@ public class Mover extends BroadcastReceiver {
     static boolean avisar(Context c, SharedPreferences p) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (!nm.areNotificationsEnabled()) return false;
-        if (nm.getNotificationChannel(CANAL) == null) { // normalmente ya lo creó la app, traducido
-            android.app.NotificationChannel k = new android.app.NotificationChannel(CANAL, p.getString("titulo", "MokiFit"), NotificationManager.IMPORTANCE_HIGH);
-            k.enableVibration(true);
-            nm.createNotificationChannel(k);
-        }
+        if (nm.getNotificationChannel(CANAL) == null) Widgets.canal(c, CANAL, p.getString("titulo", "MokiFit")); // normalmente ya lo creó la app, traducido
         String t = p.getString("cuerpo", "");
         nm.notify(ID, new NotificationCompat.Builder(c, CANAL).setSmallIcon(R.drawable.ic_stat_notify).setColor(0xFF157A45)
             .setContentTitle(p.getString("titulo", "MokiFit")).setContentText(t).setStyle(new NotificationCompat.BigTextStyle().bigText(t))
