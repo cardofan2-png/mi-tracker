@@ -3700,7 +3700,8 @@ function sqStart(){
     q.w=setInterval(function(){if(modal!=='squat'){if(SQ===q)sqStop();else clearInterval(q.w);}else if(!vio&&Date.now()-ini>3000)no();else if(q.on)sqPinta();},500);
     window.addEventListener('devicemotion',q.f);render();};
   if(!DM)return no();
-  if(DM.requestPermission){sqEsp=true;DM.requestPermission().then(function(p){sqEsp=false;if(p==='granted')go();else no();},function(){sqEsp=false;no();});}else go();
+  if(DM.requestPermission&&!ios){try{Promise.resolve(DM.requestPermission()).catch(function(){});}catch(e){}go();} // Chromium reciente también lo tiene; si lo niega, a los 3 s se avisa que no hay sensor
+  else if(DM.requestPermission){sqEsp=true;DM.requestPermission().then(function(p){sqEsp=false;if(p==='granted')go();else no();},function(){sqEsp=false;no();});}else go();
 }
 
 if(aiOn()){llm=makeLLM();ai=llm;}

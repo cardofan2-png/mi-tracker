@@ -13,6 +13,8 @@ const STUB = plat => {
     LocalNotifications: { addListener: lis(N.L), cancel: () => Promise.resolve(), checkPermissions: () => Promise.resolve({ display: 'granted' }), requestPermissions: () => Promise.resolve({ display: 'granted' }), schedule: o => { N.notif = o.notifications; return Promise.resolve(); },  },
     MokiWidgets: { addListener: lis(N.W), update: () => Promise.resolve(), takeWater: () => Promise.resolve({ items: '[]' }), barras: () => Promise.resolve(), vibrar: o => { N.vib.push(o.patron); return Promise.resolve(); }, canales: o => { N.canales.push(o); return Promise.resolve(); }, mover: o => { N.mover.push(o); return Promise.resolve({ ok: window.__okMover }); } } };
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => plat, registerPlugin: n => P[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
+  // iPhone concede el permiso del sensor al tocar; en Android se simula un Chromium que lo niega: igual debe contar si llegan lecturas
+  window.DeviceMotionEvent = window.DeviceMotionEvent || function () {}; window.DeviceMotionEvent.requestPermission = () => Promise.resolve(plat === 'ios' ? 'granted' : 'denied');
   Object.defineProperty(navigator, 'webdriver', { get: () => true });
 };
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
