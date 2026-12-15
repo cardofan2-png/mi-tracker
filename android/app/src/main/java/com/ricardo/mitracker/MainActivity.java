@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(android.os.Bundle savedInstanceState) {
         registerPlugin(Widgets.Bridge.class); // puente con los widgets de la pantalla de inicio
+        registerPlugin(Pasos.class); // pasos en vivo con la app abierta
         super.onCreate(savedInstanceState);
     }
 

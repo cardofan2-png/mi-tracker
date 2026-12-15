@@ -2411,9 +2411,9 @@ function weightTile(cw){var ws=sortedW().slice(-8),st=startW(),d=cw-st,sp='';
     var pts=v.map(function(x,i){return [Math.round(i/L*330+5),Math.round(8+(mx-x)/r*44)];});
     sp='<svg viewBox="0 0 340 60" width="100%" height="60" style="margin-top:12px;display:block" aria-hidden="true"><polyline points="'+pts.map(function(q){return q.join(',');}).join(' ')+'" fill="none" stroke="#1e9e5a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+pts[L][0]+'" cy="'+pts[L][1]+'" r="6" fill="#1e9e5a"/></svg>';}
   return tile(T('Peso')+'<span class="tpill">'+(kM()?T('Referencia')+' '+fW(S.prof.target):T('Meta')+' '+fW(S.prof.target))+'</span>','<div class="tb">'+fW(cw)+'</div><div class="tm">'+(Math.abs(d)<0.05?T('Igual que al inicio'):Tf('{0} desde el inicio',[(d<0?'−':'+')+fW(Math.abs(d))]))+'</div>'+sp,'linear-gradient(135deg,#0f7a57,#16a37f)','data-tab="progreso"','wide wsolo');}
-function actTile(){var g=hcG(),d=hcOn()&&S.hc.day&&S.hc.day.date===today()?S.hc.day:{},loc=hcPL(),lp=loc.date===today()&&!hcSinPasos()?loc.steps:null,sv=d.steps==null&&lp==null?null:Math.max(d.steps||0,lp||0),st=sv||0,on=NATIVE&&hcOn();
-  return tile(T('Actividad'),'<div class="row" style="gap:10px;margin-top:14px;flex-wrap:wrap">'+ring(Math.min(st,8000),8000,64,8,'#a3e635',ico('Actividad',22,'#5b9bff'))+'<div style="min-width:0"><b style="font-size:20px;white-space:nowrap">'+kf(st)+'</b><div class="tm" style="margin:0;white-space:nowrap">'+T('pasos')+'</div></div></div>'+
-   (NATIVE&&!on?'<button class="tp" data-act="hc" style="margin-top:12px;background:var(--p)">'+T('Conectar')+'</button>':on&&!hkAqui()?'<button class="tp" data-act="hc" style="margin-top:10px;background:var(--p);white-space:normal;min-height:44px;width:100%">'+T('Conectar Apple Salud aquí')+'</button>':on?'<button class="x" data-act="hcsync" aria-label="'+T('Sincronizar')+'" style="position:absolute;right:6px;bottom:6px;width:44px;height:44px">↻</button>'+(hcVac?'<div class="tm" role="alert" style="margin-top:8px;font-size:13px;padding-right:40px">'+T('Salud no envía pasos · revisa el permiso de Pasos')+'</div>':'')+((d.date||lp!=null)&&sv==null?(g&&g.indexOf('steps')<0?'<button class="tp" data-act="hcpasos" style="margin-top:10px;background:var(--p);white-space:normal;min-height:44px;width:100%">'+T('Permitir pasos')+'</button>'+(hcErr?'<div class="tm" role="alert" style="margin-top:6px;font-size:12px">'+esc(hcErr)+'</div>':''):'<div class="tm" style="margin-top:8px;font-size:13px;padding-right:40px">'+T(/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)?'Sin pasos · activa Salud en iCloud':/SM-|Samsung/i.test(navigator.userAgent)?'Sin pasos hoy · Samsung Health › Ajustes › Health Connect':'Sin pasos hoy · revisa Health Connect')+'</div>'):''):'<div class="tm" style="margin-top:10px;font-size:12px">'+T('Se llena con tu reloj en la app del teléfono.')+'</div>'),'','','',{f:st/8000,c:'#1e9e5a'});}
+function actTile(){var g=hcG(),d=hcOn()&&S.hc.day&&S.hc.day.date===today()?S.hc.day:{},sv=pasosSalud(),st=vvSuma(sv),on=NATIVE&&hcOn();
+  return tile(T('Actividad'),'<div class="row" style="gap:10px;margin-top:14px;flex-wrap:wrap">'+ring(Math.min(st,8000),8000,64,8,'#a3e635',ico('Actividad',22,'#5b9bff'))+'<div style="min-width:0"><b class="vvn" style="font-size:20px;white-space:nowrap">'+kf(st)+'</b><div class="tm" style="margin:0;white-space:nowrap">'+T('pasos')+'</div></div></div>'+
+   (NATIVE&&!on?'<button class="tp" data-act="hc" style="margin-top:12px;background:var(--p)">'+T('Conectar')+'</button>':on&&!hkAqui()?'<button class="tp" data-act="hc" style="margin-top:10px;background:var(--p);white-space:normal;min-height:44px;width:100%">'+T('Conectar Apple Salud aquí')+'</button>':on?'<button class="x" data-act="hcsync" aria-label="'+T('Sincronizar')+'" style="position:absolute;right:6px;bottom:6px;width:44px;height:44px">↻</button>'+(hcVac?'<div class="tm" role="alert" style="margin-top:8px;font-size:13px;padding-right:40px">'+T('Salud no envía pasos · revisa el permiso de Pasos')+'</div>':'')+vvBtn()+(d.date&&sv==null?(g&&g.indexOf('steps')<0?'<button class="tp" data-act="hcpasos" style="margin-top:10px;background:var(--p);white-space:normal;min-height:44px;width:100%">'+T('Permitir pasos')+'</button>'+(hcErr?'<div class="tm" role="alert" style="margin-top:6px;font-size:12px">'+esc(hcErr)+'</div>':''):'<div class="tm" style="margin-top:8px;font-size:13px;padding-right:40px">'+T(/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)?'Sin pasos · activa Salud en iCloud':/SM-|Samsung/i.test(navigator.userAgent)?'Sin pasos hoy · Samsung Health › Ajustes › Health Connect':'Sin pasos hoy · revisa Health Connect')+'</div>'):''):'<div class="tm" style="margin-top:10px;font-size:12px">'+T('Se llena con tu reloj en la app del teléfono.')+'</div>'),'','','',{f:st/8000,c:'#1e9e5a'});}
 function actCard(){
   if(!NATIVE)return'';
   if(!hcOn())return '<div class="card row"><span style="font-size:30px">⌚</span><div class="f"><b>Conecta tu reloj y tu báscula</b><div class="mu">Peso, pasos y calorías se llenan solos desde Health Connect.</div><div class="mu" style="font-size:12px">'+T('Solo los usamos para tu plan; no se venden ni se usan para publicidad.')+'</div></div><button class="btn sm" data-act="hc">Conectar</button></div>';
@@ -3312,7 +3312,8 @@ document.addEventListener('click',function(e){
   if(a==='hcsync'){hcSync();persist();return;}
   if(a==='hcpasos'){Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true}).then(function(st){hcGSet(st.readAuthorized);if((st.readAuthorized||[]).indexOf('steps')<0)throw 0;return hcSync();}).catch(function(){return hcPerm();}).catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');}).then(render);return;} // primero la ventana de Android; si ya la negó dos veces, directo a los permisos de MokiFit
   if(a==='hcset'){hcPerm().catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');render();});return;}
-  if(a==='hcoff'){S.hc={on:false};try{localStorage.removeItem('mt-hcg');localStorage.removeItem('mt-hcp');}catch(e){}save();return;}
+  if(a==='vivo'){vvArranca(1);return;}
+  if(a==='hcoff'){vvPara();VV={};S.hc={on:false};try{localStorage.removeItem('mt-vivo');localStorage.removeItem('mt-hcg');localStorage.removeItem('mt-hcp');}catch(e){}save();return;}
   if(a==='notif'){if(S.notif){S.notif=false;save();return;}LN.requestPermissions().then(function(p){S.notif=p.display==='granted';save();}).catch(function(){});return;}
   if(a==='clearchat'){chat=[];try{localStorage.removeItem('mt-chat');}catch(e){}render();return;}
   var fut=['dose','weight','meas','bowel','bodysave','sleepsave'].indexOf(a)>=0&&($('f-d')||$('s-d'));
@@ -3518,6 +3519,25 @@ function intro(){
 
 /* ---------- Widgets de la pantalla de inicio (Android e iPhone) ----------
    La app calcula y traduce todo; el widget solo lo pinta. Moki se dibuja aquí (mismo cuerpo, cara y moño que en la app). */
+// Pasos en vivo: con la app abierta el sensor del teléfono suma sobre los pasos de Salud. Se muestra el mayor de los dos, nunca la suma doble.
+// Solo en este equipo (mt-vivo): no toca mt-state, ni mt-hcp, ni la nube.
+Object.assign(I18N,{'Pasos en vivo':['Live steps','Passos ao vivo'],'Sin permiso de movimiento. Actívalo en los Ajustes del teléfono para ver tus pasos en vivo.':['No motion permission. Turn it on in your phone’s Settings to see live steps.','Sem permissão de movimento. Ative nos Ajustes do telefone para ver seus passos ao vivo.'],'No pude leer el sensor de pasos. Inténtalo de nuevo.':['I couldn’t read the step sensor. Try again.','Não consegui ler o sensor de passos. Tente de novo.']});
+var VP=NATIVE?Capacitor.registerPlugin('MokiPasos'):null,vvHay=false,vvOn=false,vvIni=false,vvFuera=false,vvErr='',VV=vvLee()||{}; // VV: {d: día, b: base, n0: lectura del sensor al fijar la base, n: última lectura}
+function vvLee(){try{var m=JSON.parse(localStorage.getItem('mt-vivo')||'null');return m&&{d:m.d,b:+m.n||0,n0:0,n:0};}catch(e){return null;}}
+function vvGuarda(){try{localStorage.setItem('mt-vivo',JSON.stringify({d:VV.d,n:VV.b+VV.n-VV.n0}));}catch(e){}}
+function vvPuede(){return !!(VP&&vvHay&&hcOn()&&hkAqui()&&!hcSinPasos());}
+function pasosSalud(){var d=hcOn()&&S.hc.day&&S.hc.day.date===today()?S.hc.day:{},loc=hcPL(),lp=loc.date===today()&&!hcSinPasos()?loc.steps:null;return d.steps==null&&lp==null?null:Math.max(d.steps||0,lp||0);}
+function vvSuma(h){h=h||0;if(!vvPuede()||!vvLee())return h;
+  if(VV.d!==today()||h>VV.b+VV.n-VV.n0)VV={d:today(),b:h,n0:VV.n||0,n:VV.n||0}; // día nuevo, o Salud ya trae más: esa es la base y se suma desde aquí
+  return VV.b+VV.n-VV.n0;}
+function vvPinta(){var e=document.querySelector('.vvn');if(!e)return;var st=vvSuma(pasosSalud()),c=e.closest('.tile').querySelectorAll('circle')[1];e.textContent=kf(st);
+  if(c)c.setAttribute('stroke-dashoffset',c.getAttribute('stroke-dasharray')*(1-Math.min(1,st/8000)));}
+function vvPara(){if(!vvOn)return;vvOn=false;VP.parar().catch(function(){});VV.b+=VV.n-VV.n0;VV.n=VV.n0=0;if(vvLee())vvGuarda();}
+function vvArranca(pide){if(vvOn||vvIni||vvFuera||!vvPuede()||!(pide||vvLee()))return;vvIni=true;vvErr='';
+  VP.iniciar().then(function(){vvIni=false;vvOn=true;VV.n=VV.n0=0;if(!vvLee()){VV={d:today(),b:pasosSalud()||0,n0:0,n:0};vvGuarda();}if(vvFuera)vvPara();if(pide)render();},
+   function(e){vvIni=false;var no=e&&e.code==='PERMISO';if(no)try{localStorage.removeItem('mt-vivo');}catch(x){}
+     if(pide){vvErr=T(no?'Sin permiso de movimiento. Actívalo en los Ajustes del teléfono para ver tus pasos en vivo.':'No pude leer el sensor de pasos. Inténtalo de nuevo.');render();}});}
+function vvBtn(){return !vvPuede()||vvLee()?'':'<div style="margin:10px 0 34px"><button class="tp" data-act="vivo" style="min-height:44px;width:100%;padding:7px 4px;white-space:normal">'+T('Pasos en vivo')+'</button>'+(vvErr?'<div class="tm" role="alert" style="margin-top:6px;font-size:12px">'+esc(vvErr)+'</div>':'')+'</div>';}
 var WG=NATIVE&&Capacitor.getPlatform&&/^(android|ios)$/.test(Capacitor.getPlatform())?Capacitor.registerPlugin('MokiWidgets'):null,wgT=null,wgLast='',wgImgK='';
 function wgSync(now){if(!WG)return;clearTimeout(wgT);if(now)wgSend();else wgT=setTimeout(wgSend,800);}
 function wgData(){
@@ -3598,6 +3618,11 @@ if(NATIVE){
   // Widgets: datos al abrir, al volver y al salir; agua sumada desde el widget; enlaces de los widgets
   AppP.addListener('resume',function(){wgWater();wgSync();});
   AppP.addListener('pause',function(){wgSync(1);});
+  // Pasos en vivo: el sensor solo trabaja con la app a la vista
+  AppP.addListener('pause',function(){vvFuera=true;vvPara();});AppP.addListener('resume',function(){vvFuera=false;vvPara();vvArranca();});
+  VP.disponible().then(function(r){vvHay=!!(r&&r.hay);if(!vvHay)return;
+    VP.addListener('paso',function(e){if(!vvOn)return;if(!vvPuede()){vvPara();return;}VV.n=Math.max(VV.n,+(e&&e.pasos)||0);vvPinta();});
+    vvArranca();if(S.onb&&!syEscribe())render();}).catch(function(){});
   AppP.addListener('appUrlOpen',function(e){deep(e&&e.url);});
   AppP.getLaunchUrl().then(function(r){if(r&&r.url)deep(r.url);}).catch(function(){});
   if(WG){WG.addListener('agua',wgWater);wgWater();wgSync(1);}
@@ -3607,7 +3632,7 @@ if(NATIVE){
     if(tab!=='inicio'){goTab('inicio');history.replaceState(null,'','#inicio');render();window.scrollTo(0,0);return;}
     AppP.exitApp();
   });
-  hcSync();setInterval(function(){if(document.hidden)return;if(Date.now()-((S.hc&&S.hc.last)||0)>=10*6e4&&!syEscribe())hcSync();else hcPasos();},6e4); // Health Connect no deja leer en segundo plano
+  hcSync();setInterval(function(){if(document.hidden)return;vvArranca();if(Date.now()-((S.hc&&S.hc.last)||0)>=10*6e4&&!syEscribe())hcSync();else hcPasos();},6e4); // Health Connect no deja leer en segundo plano
   if(S.notif&&LN)LN.checkPermissions().then(function(p){if(p.display!=='granted')return LN.requestPermissions();}).then(scheduleReminders).catch(function(){});
   render();
 } else if(window.claude&&claude.use){

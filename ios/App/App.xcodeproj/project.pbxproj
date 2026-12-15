@@ -20,6 +20,7 @@
 		9582B6852FE996820072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6842FE996800072D4E8 /* SceneDelegate.swift */; };
 		A084ECDBA7D38E1E42DFC39D /* Pods_App.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF277DCFFFF123FFC6DF26C7 /* Pods_App.framework */; };
 		A1F0CA5E0000000000000002 /* MokiWidgetsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0CA5E0000000000000001 /* MokiWidgetsPlugin.swift */; };
+		A1F0CA5E00000000000000F2 /* MokiPasosPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0CA5E00000000000000F1 /* MokiPasosPlugin.swift */; };
 		A1F0CA5E0000000000000004 /* MokiWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0CA5E0000000000000003 /* MokiWidgets.swift */; };
 		A1F0CA5E0000000000000009 /* moki_widget.png in Resources */ = {isa = PBXBuildFile; fileRef = A1F0CA5E0000000000000007 /* moki_widget.png */; };
 		A1F0CA5E000000000000000A /* moki_sed_widget.png in Resources */ = {isa = PBXBuildFile; fileRef = A1F0CA5E0000000000000008 /* moki_sed_widget.png */; };
@@ -89,6 +90,7 @@
 		AF51FD2D460BCFE21FA515B2 /* Pods-App.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.release.xcconfig"; path = "Pods/Target Support Files/Pods-App/Pods-App.release.xcconfig"; sourceTree = "<group>"; };
 		FC68EB0AF532CFC21C3344DD /* Pods-App.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.debug.xcconfig"; path = "Pods/Target Support Files/Pods-App/Pods-App.debug.xcconfig"; sourceTree = "<group>"; };
 		A1F0CA5E0000000000000001 /* MokiWidgetsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MokiWidgetsPlugin.swift; sourceTree = "<group>"; };
+		A1F0CA5E00000000000000F1 /* MokiPasosPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MokiPasosPlugin.swift; sourceTree = "<group>"; };
 		A1F0CA5E0000000000000003 /* MokiWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MokiWidgets.swift; sourceTree = "<group>"; };
 		A1F0CA5E0000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1F0CA5E0000000000000006 /* MokiWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MokiWidgets.entitlements; sourceTree = "<group>"; };
@@ -164,6 +166,7 @@
 			children = (
 				9582B6842FE996800072D4E8 /* SceneDelegate.swift */,
 				A1F0CA5E0000000000000001 /* MokiWidgetsPlugin.swift */,
+				A1F0CA5E00000000000000F1 /* MokiPasosPlugin.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -396,6 +399,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6852FE996820072D4E8 /* SceneDelegate.swift in Sources */,
 				A1F0CA5E0000000000000002 /* MokiWidgetsPlugin.swift in Sources */,
+				A1F0CA5E00000000000000F2 /* MokiPasosPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
