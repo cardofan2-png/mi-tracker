@@ -3123,7 +3123,7 @@ document.addEventListener('scroll',function(e){if(e.target.id!=='rl')return;rScr
 // escribir el número a mano: mueve la regla
 document.addEventListener('change',function(e){if(e.target.id!=='rv'||!RC)return;var v=RC.parse?RC.parse(e.target.value):num(e.target.value,NaN);if(!isNaN(v)){v=Math.round(Math.min(RC.max,Math.max(RC.min,v))/RC.step)*RC.step;RC.cur=Math.round(v*100)/100;RC.touched=false;rGo(RC.cur,true);}e.target.blur();setTimeout(rShow,400);});
 document.addEventListener('input',function(e){
-  if(e.target.classList&&e.target.classList.contains('sc-g')&&SC){var it=SC.items[+e.target.dataset.i];if(it){it.g=Math.max(0,Math.min(3000,+e.target.value||0));var t=scTot(),k=$('sc-k'),mm=$('sc-m');if(k)k.textContent=t.k+' kcal';if(mm)mm.textContent='P '+t.p+' g · C '+t.c+' g · G '+t.f+' g · '+T('Fibra')+' '+t.fi+' g';}return;}
+  if(e.target.classList&&e.target.classList.contains('sc-g')&&SC){var it=SC.items[+e.target.dataset.i];if(it){it.g=Math.max(0,Math.min(3000,+e.target.value||0));var fl=$('sc-f'+e.target.dataset.i);if(fl)fl.textContent=scFila(it);var t=scTot(),k=$('sc-k'),mm=$('sc-m');if(k)k.textContent=t.k+' kcal';if(mm)mm.textContent='P '+t.p+' g · C '+t.c+' g · G '+t.f+' g · '+T('Fibra')+' '+t.fi+' g';}return;}
   var id=e.target.id;
   if(!S.onb&&id==='ob-in'&&STEPS[step].live) STEPS[step].live(e.target.value);
   if(!S.onb&&id==='ob-in'&&step===1) tmp.name=e.target.value;
@@ -3195,7 +3195,7 @@ document.addEventListener('click',function(e){
   if(a==='scdel'&&SC){SC.items.splice(+d.i,1);scPaint();return;}
   if(a==='scno'){SC=null;modal=null;render();return;}
   if(a==='scgo'&&SC){var tt=scTot(),nm=SC.plato||SC.items.map(function(x){return x.n;}).join(', ');pend={d:today(),t:nowT(),n:nm.slice(0,80),k:tt.k,p:tt.p,c:tt.c,f:tt.f,fi:tt.fi,it:SC.items.map(function(x){return{n:x.n,g:Math.round(+x.g||0)};})};pendQ=1;pendImg=SC.src;SC=null;modal='meal';render();window.scrollTo(0,0);return;}
-  if(a==='pendadd'){var q=pendQ,x=JSON.parse(JSON.stringify(pend));['k','p','c','f','fi','az','na'].forEach(function(k){if(x[k]!=null)x[k]=Math.round(x[k]*q);});if(q!==1)x.n+=' (×'+String(q).replace('.',',')+')';pend=null;autoAdd(x);return;}
+  if(a==='pendadd'){var q=pendQ,x=JSON.parse(JSON.stringify(pend));['k','p','c','f','fi','az','na'].forEach(function(k){if(x[k]!=null)x[k]=Math.round(x[k]*q);});if(q!==1){x.n+=' (×'+String(q).replace('.',',')+')';(x.it||[]).forEach(function(i){i.g=Math.round(i.g*q);});}pend=null;autoAdd(x);return;}
   if(a==='pendno'){pend=null;render();return;}
   if(a==='pq'){pendQ=+d.pq;render();return;}
   if(a==='nodose'){tmp.mg='';obNav(1,true);return;}
@@ -3296,14 +3296,15 @@ function scFood(it){ // tabla propia: si el alimento es simple y la IA se aleja 
   return it;}
 function scTot(){var t={k:0,p:0,c:0,f:0,fi:0};(SC&&SC.items||[]).forEach(function(it){var x=(+it.g||0)/100;t.k+=it.kcal*x;t.p+=it.p*x;t.c+=it.c*x;t.f+=it.f*x;t.fi+=it.fi*x;});
   for(var k in t)t[k]=Math.round(t[k]);return t;}
+function scFila(x){var g=(+x.g||0)/100;return Math.round(x.kcal*g)+' kcal · P '+Math.round(x.p*g)+' g'+(x.conf!=null&&x.conf<0.6?' · '+T('revisa'):'');} // línea de cada alimento; se recalcula al cambiar los gramos
 function scHTML(){
   var it=SC.items,t=scTot(),vivo=SC.fase==='scan',col=['#5b3df5','#f59e0b','#22a861','#ef4f5f','#2f80ed','#d9468f','#14b8a6','#7a5af8'];
   // ponytail: punto en el alimento + flecha hacia una etiqueta al borde; scLay() las acomoda sin que se encimen
   var cajas=it.map(function(x,i){var b=x.box;if(!b||b.length!==4)return '';var c=function(v){return Math.max(0,Math.min(1,v));},nv=i===SC.nuevo?' nv':'';
     return '<b class="scd'+nv+'" data-i="'+i+'" style="--c:'+col[i%8]+'"></b><div class="sct'+nv+'" data-i="'+i+'" data-x="'+c(b[0]+b[2]/2)+'" data-y="'+c(b[1]+b[3]/2)+'" style="--c:'+col[i%8]+'"><i></i><span>'+esc(x.n)+'</span></div>';}).join('');
   if(cajas)cajas='<svg class="scv" aria-hidden="true"></svg>'+cajas;
-  var filas=it.map(function(x,i){var k=Math.round(x.kcal*(+x.g||0)/100);
-    return '<div class="scr'+(i===SC.nuevo?' fade':'')+'"><i style="background:'+col[i%8]+'"></i><div class="f"><b>'+esc(x.n)+'</b><div class="mu" style="font-size:12px">'+k+' kcal · P '+Math.round(x.p*x.g/100)+' g'+(x.conf!=null&&x.conf<0.6?' · '+T('revisa'):'')+'</div></div>'+
+  var filas=it.map(function(x,i){
+    return '<div class="scr'+(i===SC.nuevo?' fade':'')+'"><i style="background:'+col[i%8]+'"></i><div class="f"><b>'+esc(x.n)+'</b><div class="mu" id="sc-f'+i+'" style="font-size:12px">'+scFila(x)+'</div></div>'+
       '<label class="scg"><input class="sc-g" data-i="'+i+'" type="number" inputmode="numeric" min="0" max="3000" value="'+Math.round(+x.g||0)+'" aria-label="'+esc(T('Gramos de')+' '+x.n)+'"> g</label>'+
       '<button class="x" data-act="scdel" data-i="'+i+'" aria-label="'+esc(T('Quitar')+' '+x.n)+'">✕</button></div>';}).join('');
   return '<h3 style="margin:0 0 10px">'+T('Escáner de comida')+'</h3>'+

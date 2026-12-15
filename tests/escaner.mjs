@@ -86,6 +86,8 @@ ok(/revisa/.test(t), '1) el alimento con poca confianza no pide revisión');
 await pg.fill('.sc-g[data-i="0"]', '300');
 const total1 = +(await pg.textContent('#sc-k')).replace(/\D/g, '');
 ok(total1 === total0 + 195, '2) al cambiar los gramos del arroz el total no cambió bien: ' + total1);
+const fila1 = await pg.textContent('#sc-f0');
+ok(/^390 kcal · P 8 g/.test(fila1), '2) al cambiar los gramos, la línea del alimento no se recalculó: ' + fila1);
 
 // 3) Quitar un alimento y continuar a la revisión con el total correcto
 await pg.click('[data-act=scdel][data-i="2"]');
