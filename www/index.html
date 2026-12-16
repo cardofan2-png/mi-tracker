@@ -2091,7 +2091,7 @@ function fbTok(){if(!AU)return Promise.reject('NOAUTH');if(Date.now()<AU.exp-600
 function fbDoc(){return 'https://firestore.googleapis.com/v1/projects/'+FB.project+'/databases/(default)/documents/users/'+AU.uid;}
 /* SYNC-INICIO — Fusión entre equipos (celular, tableta, reloj vía celular, computador). En vez de «el último gana sobre todo»,
    cada registro lleva _id (o su día, en listas de uno por día) y _m (cuándo cambió); lo borrado deja una marca en _del
-   para que no resucite. Agua por día = máximo; suplementos del día = unión; perfil y ajustes = el estado con _t más reciente. */
+   para que no resucite. Agua por día = máximo; suplementos = el último cambio de cada uno por día (suppT); perfil y ajustes = el estado con _t más reciente. */
 var SY_ID=['meals','sym','doses','bowel','fastLog','supp'],SY_DIA=['weights','sleep','meas','body'],SY_VIDA=180*864e5,SY_AJ=['name','prof','tr','inv','fast','fastPlan','sleepGoal','vial','diet','dietOther','worries','notif','lang','units'],sySnap=null;
 function syHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
 function syHv(v){return syHash(String(JSON.stringify(v,function(k,x){if(x&&typeof x==='object'&&!Array.isArray(x)){var o={};Object.keys(x).sort().forEach(function(q){o[q]=x[q];});return o;}return x;})));}
@@ -2099,6 +2099,12 @@ function syHv(v){return syHash(String(JSON.stringify(v,function(k,x){if(x&&typeo
 function syKt(x,k){if(!x._kt||typeof x._kt!=='object')return +x._t||0;var e=x._kt[k];return !e?0:e.h===syHv(x[k])?+e.t||0:+x._t||0;}
 function syJ(r){return JSON.stringify(r,function(k,v){return k==='_m'||k==='_id'||k==='img'?undefined:v;});}
 function syKey(L,r){return SY_DIA.indexOf(L)>=0?r.d:r._id;}
+// Suplementos: suppT['día nombre'] = hora del último cambio, + marcado / − desmarcado. Si no cuadra con suppLog, lo tocó una versión anterior: vale la hora de ese estado (como syKt)
+function sySupp(x,lim){var T=x.suppT=x.suppT&&typeof x.suppT==='object'?x.suppT:{},sl=x.suppLog||{},L={},d,k;
+  for(d in sl)if(d.length===10&&Array.isArray(sl[d]))sl[d].forEach(function(n){L[d+' '+n]=1;});
+  for(k in Object.assign({},T,L)){if(lim&&k<lim)delete T[k];else if(!!L[k]!==(T[k]>0))T[k]=(L[k]?1:-1)*Math.max(+x._t||1,Math.abs(+T[k]||0)+1);}
+  sySuppL(x);return T;}
+function sySuppL(x){var o=x.suppLog={};Object.keys(x.suppT).sort().forEach(function(k){if(x.suppT[k]>0){var d=k.slice(0,10);(o[d]=o[d]||[]).push(k.slice(11));}});} // siempre en el mismo orden: si no, dos equipos se suben lo mismo sin fin
 // Pone _id/_m a lo nuevo o cambiado y anota en _del lo que desapareció desde la foto anterior (prev). prev=null: solo prepara.
 // El _id de un registro viejo sale de su contenido: dos equipos con la misma comida antigua le dan el mismo _id (no se duplica).
 function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;var del=x._del=(x._del&&typeof x._del==='object')?x._del:{};
@@ -2113,6 +2119,7 @@ function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;
   var ks=snap._k={},kt=x._kt&&typeof x._kt==='object'?x._kt:null;if(!kt&&prev)kt=x._kt={}; // sin _kt = estado escrito por una versión anterior
   SY_AJ.forEach(function(k){var h=ks[k]=syHv(x[k]);if(prev&&prev._k&&prev._k[k]!==h)kt[k]={t:Math.max(now,((kt[k]||{}).t||0)+1),h:h};}); // cada ajuste lleva su hora y la huella de su valor
   for(var q in del)if(!(del[q]>now-SY_VIDA))delete del[q]; // marcas viejas se olvidan
+  sySupp(x,new Date(now-120*864e5).toISOString().slice(0,10));
   return snap;}
 // Une dos estados ya marcados. a = este equipo, b = la nube. Pura: no toca a ni b.
 function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringify(b));
@@ -2130,7 +2137,7 @@ function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringi
     if(Array.isArray(a[L])||Array.isArray(b[L]))r[L]=out;});
   var w={},wt={};[o,r].forEach(function(x){var v=x.water||{},h=x.waterT||{};for(var d in v){var t=+h[d]||0,n=+v[d]||0;if(!(d in w)||t>wt[d]||(t===wt[d]&&n>w[d])){w[d]=n;wt[d]=t;}}});r.water=w; // el agua resta: gana el cambio más nuevo del día
   for(var d in wt)if(!wt[d])delete wt[d];r.waterT=wt;
-  var sl={};[o.suppLog,r.suppLog].forEach(function(x){for(var d in (x||{}))(Array.isArray(x[d])?x[d]:[]).forEach(function(n){sl[d]=sl[d]||[];if(sl[d].indexOf(n)<0)sl[d].push(n);});});r.suppLog=sl;
+  var ta=sySupp(a),tb=sySupp(b),sT={},tope=0;for(k in Object.assign({},ta,tb)){var p=+ta[k]||0,q=+tb[k]||0,dif=Math.abs(p)-Math.abs(q);sT[k]=dif?(dif>0?p:q):Math.max(p,q);if(sT[k]<0&&(p>0||q>0))tope=Math.max(tope,-sT[k],(+a._t||0)+1,(+b._t||0)+1);}r.suppT=sT;sySuppL(r);
   var nk={};SY_AJ.forEach(function(k){var p=syKt(a,k),q=syKt(b,k),g=p>q?a:b;if(p!==q)r[k]=g[k]===undefined?null:g[k];if(p||q)nk[k]={t:Math.max(p,q),h:syHv(r[k])};});r._kt=nk;
   var wx={};[a.waterX,b.waterX].forEach(function(x){for(var d in (x||{}))wx[d]=Math.max(wx[d]||0,+x[d]||0);});r.waterX=wx; // agua de otras apps ya contada, por día
   var ha=(a.hc||{}).day,hb=(b.hc||{}).day;if(ha&&hb&&ha.date===hb.date&&ha.by!==hb.by&&r.hc&&r.hc.day){var hd=(ha.steps||0)-(hb.steps||0),hm=hd>0||(!hd&&String(ha.by)>String(hb.by))?ha:hb;/* empate: los dos equipos eligen el mismo o se suben en bucle */r.hc.day.steps=hm.steps;r.hc.day.by=hm.by;} // otro equipo atrasado no baja los pasos del día; el mismo equipo sí puede corregirlos
@@ -2141,7 +2148,7 @@ function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringi
   // Inventario: la dosis que se registró en el otro equipo también se descuenta (solo las del mismo conteo: si contó a mano después, ese número manda)
   if(gi){var mas=(r.doses||[]).filter(function(x){return !sabe[x._id]&&x.iv!=null&&(x.iv===(gi.k||1)||(gi.k&&x._m>gi.k));}).length;
     if(mas||syHv(gi)!==syHv(r.inv)){r.inv=Object.assign({},gi,{n:Math.max(0,(+gi.n||0)-mas)});nk.inv={t:Math.max(ka,kb)+1,h:syHv(r.inv)};}}
-  r._del=del;r._t=Math.max(a._t||0,b._t||0);return r;}
+  r._del=del;r._t=Math.max(a._t||0,b._t||0,tope);/* tope: al desmarcar, este estado queda como el más nuevo; si no, una versión anterior devuelve su marca en bucle */return r;}
 /* SYNC-FIN */
 function permiso(k,v){var p=S._pt=S._pt||{};p[k]={t:Math.max(Date.now(),((p[k]||{}).t||0)+1,(+S[k]||0)+1),v:v};if(v==null)delete S[k];else S[k]=v;}
 function syPt(x){return JSON.stringify([x.iaOk2||0,x.noKal||0,['iaOk2','noKal'].map(function(k){var p=(x._pt||{})[k];return p?[p.t,p.v]:0;})]);}
@@ -2150,7 +2157,7 @@ function syPub(v){try{if(v)localStorage.setItem('mt-pt',v);return localStorage.g
 var syNube=null,saliendo=false;function syH(x){return syHash(syCan(x)+syPt(x));}
 function syDebe(){return !!AU&&syNube!==syH(S);}
 // Comparación sin importar el orden de las claves (evita subir y bajar lo mismo una y otra vez)
-function syCan(x){return JSON.stringify(x,function(k,v){if(Array.isArray(v)&&v[0]&&v[0]._id)return v.slice().sort(function(a,b){return String((a||{})._id)<String((b||{})._id)?-1:1;}); /* dos comidas del mismo minuto en otro orden no son un cambio */if(v&&typeof v==='object'&&!Array.isArray(v)){var o={};Object.keys(v).sort().forEach(function(q){if(q!=='key'&&q!=='aik'&&q!=='uid'&&q!=='_t'&&q!=='_kt'&&q!=='waterX'&&q!=='iaOk2'&&q!=='noKal'&&q!=='_pt')o[q]=v[q];});return o;}return v;});}
+function syCan(x){return JSON.stringify(x,function(k,v){if(Array.isArray(v)&&v[0]&&v[0]._id)return v.slice().sort(function(a,b){return String((a||{})._id)<String((b||{})._id)?-1:1;}); /* dos comidas del mismo minuto en otro orden no son un cambio */if(v&&typeof v==='object'&&!Array.isArray(v)){var o={};Object.keys(v).sort().forEach(function(q){if(q!=='key'&&q!=='aik'&&q!=='uid'&&q!=='_t'&&q!=='_kt'&&q!=='suppT'&&q!=='waterX'&&q!=='iaOk2'&&q!=='noKal'&&q!=='_pt')o[q]=v[q];});return o;}return v;});}
 var pushT=null;
 // Subir = bajar, unir y subir: si otro equipo guardó algo antes, no se pisa
 function syYa(){clearTimeout(pushT);pushT=null;return S.onb?fbPull():fbPush();}
@@ -2175,7 +2182,7 @@ function syEscribe(){var e=document.activeElement;return !!(modal||(e&&/^(INPUT|
 function syAplicar(c){sano(c);var now=Date.now();syMarca(c,null,now);var m=syFusion(S,c);m.key=S.key;m.aik=S.aik;m.uid=S.uid||AU.uid;for(var k in DEF)if(m[k]==null)m[k]=DEF[k];
   var mp=syPt(m),aqui=syCan(m)!==syCan(S)||mp!==syPt(S),alla=syCan(m)!==syCan(c)||(mp!==syPt(c)&&syPub()!==mp);
   if(aqui){S=m;sySnap=syMarca(S,null,now);try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}if(S.onb&&!syEscribe())render();wgSync();try{kalCheck(1);}catch(e){}try{scheduleReminders();}catch(e){}}
-  else S._t=Math.max(S._t||0,c._t||0);
+  else{S._t=m._t;S.suppT=m.suppT;}
   if(alla)return fbPush();syNube=syH(S);syErr=false;}
 // Bajar de la nube al volver a la app y cada minuto en primer plano (no mientras se escribe)
 function syBajar(){if(!AU||!S.onb||document.hidden||syEscribe()||Date.now()-syUlt<15000)return;fbPull();}
@@ -2505,7 +2512,7 @@ function vInicio(){
     fastTile(),
     sleepTile(),
     doseTile()
-   ])+weightTile(cw)+tiles([
+   ])+suppCard()+weightTile(cw)+tiles([
     actTile(),
     '<div class="tile qk">'+[['meal','Comida',T('Comida')],['weight','Peso',T('Peso')],['supp','Suplementos',T('Suplementos')],['menu','',T('Registrar')]].map(function(x){return '<button class="qb" data-m="'+x[0]+'" aria-label="'+x[2]+'">'+ico(x[1]||'Más',30)+'</button>';}).join('')+'</div>'
    ])+(kM()?keepCard():'');
@@ -2811,12 +2818,12 @@ function bowelGap(){var l=(S.bowel||[]).slice().sort(byD);if(!l.length)return 0;
 var SUPPQ=['Multivitamínico','Vitamina D','Vitamina B12','Proteína en polvo','Electrolitos','Magnesio','Omega 3','Fibra'];
 function suppDone(n){return ((S.suppLog||{})[today()]||[]).indexOf(n)>=0;}
 function suppCard(){
-  var L=(S.supp||[]).filter(function(s){return !s.t;});if(!L.length)return'';var done=L.filter(function(s){return suppDone(s.n);}).length;
-  return '<div class="card"><div class="row" style="margin-bottom:10px">'+ict('Suplementos',0,18)+'<b class="f">'+T('Suplementos de hoy')+' <span class="mu">'+done+'/'+L.length+'</span></b><button class="x" data-m="supp" style="font-size:15px">'+T('Editar')+'</button></div><div class="chips">'+
-   L.map(function(s){return '<button class="chip'+(suppDone(s.n)?' on':'')+'" data-supp="'+esc(s.n)+'">'+(suppDone(s.n)?'✓ ':'')+esc(T(s.n))+(s.t?' · '+s.t:'')+'</button>';}).join('')+'</div></div>';
+  var L=S.supp||[];if(!L.length)return'';var done=L.filter(function(s){return suppDone(s.n);}).length;
+  return '<div class="card"><div class="row" style="margin-bottom:10px">'+ict('Suplementos',0,18)+'<b class="f">'+T('Suplementos de hoy')+' <span class="mu">'+done+'/'+L.length+'</span></b><button class="x" data-m="supp" style="font-size:15px;min-height:44px">'+T('Editar')+'</button></div><div class="chips">'+
+   L.map(function(s){var si=suppDone(s.n);return '<button class="chip'+(si?' on':'')+'" data-supp="'+esc(s.n)+'" aria-pressed="'+si+'" style="min-height:44px;max-width:100%;overflow-wrap:anywhere">'+(si?'<span aria-hidden="true">✓ </span>':'')+esc(T(s.n))+(s.t?' · '+s.t:'')+'</button>';}).join('')+'</div></div>';
 }
 function suppModal(){
-  return '<h3 style="margin-bottom:12px">'+T('Suplementos y vitaminas')+'</h3>'+((S.supp||[]).length?'<ul>'+S.supp.map(function(s,i){return '<li class="it"><div><b>'+esc(T(s.n))+'</b><div class="mu">'+(s.t?'🔔 '+s.t:T('Sin recordatorio'))+'</div></div><button class="x" data-delsupp="'+i+'">✕</button></li>';}).join('')+'</ul>':'<div class="mu" style="margin-bottom:10px">'+T('Agrega lo que tomas con tu tratamiento y te recordamos a la hora que elijas.')+'</div>')+
+  return '<h3 style="margin-bottom:12px">'+T('Suplementos y vitaminas')+'</h3>'+((S.supp||[]).length?'<ul>'+S.supp.map(function(s){return '<li class="it"><div><b>'+esc(T(s.n))+'</b><div class="mu">'+(s.t?'🔔 '+s.t:T('Sin recordatorio'))+'</div></div><button class="x" data-delsupp="'+esc(s._id)+'" aria-label="'+T('Borrar')+' '+esc(T(s.n))+'" style="min-width:44px;min-height:44px">✕</button></li>';}).join('')+'</ul>':'<div class="mu" style="margin-bottom:10px">'+T('Agrega lo que tomas con tu tratamiento y te recordamos a la hora que elijas.')+'</div>')+
    '<div class="chips" style="margin:10px 0">'+SUPPQ.filter(function(q){return !(S.supp||[]).some(function(s){return s.n===q;});}).map(function(q){return '<button class="chip" data-suppq="'+q+'">+ '+T(q)+'</button>';}).join('')+'</div>'+
    '<div class="grid2">'+field(T('Nombre'),'<input id="sp-n" placeholder="'+T('Ej: Hierro')+'">')+field(T('Hora del recordatorio'),'<input id="sp-t" type="time" value="08:00">')+'</div><button class="btn" data-act="suppadd">'+T('Agregar')+'</button>';
 }
@@ -3412,9 +3419,9 @@ document.addEventListener('click',function(e){
   if(d.sh){tmp.sh=tmp.sh||[];var hi=tmp.sh.indexOf(d.sh);hi>=0?tmp.sh.splice(hi,1):tmp.sh.push(d.sh);b.classList.toggle('on');return;}
   if(d.sleeptips){tmp.tips=!tmp.tips;render();return;}
   if(d.bt){tmp.bt=+d.bt;[].forEach.call(document.querySelectorAll('[data-bt]'),function(x){x.classList.toggle('on',x===b);});return;}
-  if(d.supp){var sl=S.suppLog=S.suppLog||{},td=today(),li=sl[td]=sl[td]||[],si=li.indexOf(d.supp);si>=0?li.splice(si,1):li.push(d.supp);for(var dk in sl)if(dk<addDays(td,-120))delete sl[dk];save();return;}
+  if(d.supp){var sl=S.suppLog=S.suppLog||{},td=today(),li=sl[td]=sl[td]||[],si=li.indexOf(d.supp);si>=0?li.splice(si,1):li.push(d.supp);save();return;}
   if(d.suppq){S.supp.push({n:d.suppq,t:'08:00'});save();return;}
-  if(d.delsupp!=null){S.supp.splice(+d.delsupp,1);save();return;}
+  if(d.delsupp!=null){S.supp=S.supp.filter(function(s){return s._id!==d.delsupp;});save();return;}
   if(d.fp!=null){S.fastPlan=+d.fp?{h:+d.fp,eat:(S.fastPlan&&S.fastPlan.eat)||'12:00'}:null;save();return;}
   if(d.fh){S.fast={st:Date.now(),h:+d.fh};modal=null;save();return;}
   if(d.site){[].forEach.call(document.querySelectorAll('[data-site]'),function(x){x.classList.remove('on');});b.classList.add('on');return;}
