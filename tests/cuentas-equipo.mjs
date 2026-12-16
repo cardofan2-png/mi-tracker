@@ -1,0 +1,104 @@
+// Candados de los cinco fallos altos del 15-dic: cuentas en un mismo teléfono, salir con la nube caída, permisos retirados, avisos e inventario.
+// Uso: node tests/cuentas-equipo.mjs   (requiere playwright con chromium; HTML=ruta prueba otra versión)
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+const leer = f => readFileSync(f, 'utf8').replace('\nfunction goalCheck(){', '\nwindow.__ev=function(c){return eval(c);};\nfunction goalCheck(){');
+const ACT = leer(process.env.HTML || new URL('../www/index.html', import.meta.url));
+const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const BASE = { onb: true, lang: 'es', units: 'met', name: 'Ana', legal: true, catLvl: 9, prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: .5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72 }], tr: { stage: 'using', med: 'Ozempic', mg: '1', freq: 7 } };
+const STUB = plat => {
+  const H = window.H = { prog: [], canc: [], L: {}, lecturas: 0, peso: 91 }, r = v => new Promise(s => setTimeout(() => s(v), 10));
+  const Health = { isAvailable: () => r({ available: true }), requestAuthorization: () => r({ readAuthorized: ['steps', 'weight'] }), checkAuthorization: () => r({ readAuthorized: ['steps', 'weight'] }), saveSample: () => r({}),
+    readSamples: o => { H.lecturas++; return r({ samples: o.dataType === 'weight' ? [{ startDate: new Date().toISOString(), value: H.peso }] : [] }); }, queryWorkouts: () => r({ workouts: [] }), queryAggregated: o => r({ samples: o.dataType === 'steps' ? [{ value: 7777 }] : [] }) };
+  const lis = (e, f) => { (H.L[e] = H.L[e] || []).push(f); return Promise.resolve({ remove() {} }); };
+  const LN = { addListener: lis, cancel: o => { H.canc = o.notifications.map(n => n.id); return Promise.resolve(); }, checkPermissions: () => Promise.resolve({ display: 'granted' }), requestPermissions: () => Promise.resolve({ display: 'granted' }), schedule: o => { H.prog = o.notifications.map(n => ({ id: n.id, at: +n.schedule.at })); H.veces = (H.veces || 0) + 1; return Promise.resolve(); } };
+  const pl = { Health, LocalNotifications: LN, App: { addListener: lis, getLaunchUrl: () => Promise.resolve({ url: '' }) } };
+  if (plat) window.Capacitor = { isNativePlatform: () => true, getPlatform: () => plat, registerPlugin: n => pl[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
+  Object.defineProperty(navigator, 'webdriver', { get: () => true });
+};
+// Nube simulada: cuentas + documentos con updateTime
+const nube = {}, ver = {}, cuenta = {}, ctl = { estado: 0, demoraPatch: 0, subidas: 0 };
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+async function equipo({ plat = '', st = null, uid, html = ACT, init, extra } = {}) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-CO', timezoneId: 'America/Bogota' });
+  await ctx.route('**/*', async r => { const q = r.request(), u = new URL(q.url()), J = (o, s = 200) => r.fulfill({ status: s, contentType: 'application/json', headers: cors, body: JSON.stringify(o) });
+    if (u.href === 'http://localhost/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    if (/identitytoolkit/.test(u.host)) { const k = u.pathname.split(':')[1], d = JSON.parse(q.postData() || '{}'); if (k === 'sendOobCode') { ctl.correo = (ctl.correo || 0) + 1; return J({}); } const id = 'u_' + String(d.email || 'anon').split('@')[0]; if (k === 'signUp' && cuenta[id]) return J({ error: { message: 'EMAIL_EXISTS' } }, 400); cuenta[id] = 1; return J({ idToken: 'x.' + Buffer.from('{"email_verified":false}').toString('base64') + '.x', email: d.email, localId: id, refreshToken: 'r', expiresIn: '360000' }); }
+    if (/firestore/.test(u.host)) { const id = u.pathname.match(/users\/(\w+)/)[1]; if (ctl.estado) return J({ error: { status: 'X' } }, ctl.estado);
+      if (q.method() === 'PATCH') { if (ctl.demoraPatch) await new Promise(s => setTimeout(s, ctl.demoraPatch)); const c = u.searchParams.get('currentDocument.updateTime'); if (c && c !== 'v' + (ver[id] || 0)) return J({ error: { status: 'FAILED_PRECONDITION' } }, 400); ver[id] = (ver[id] || 0) + 1; ctl.subidas++; nube[id] = JSON.parse(JSON.parse(q.postData()).fields.state.stringValue); return J({ updateTime: 'v' + ver[id] }); }
+      return nube[id] ? J({ updateTime: 'v' + (ver[id] || 0), fields: { state: { stringValue: JSON.stringify(nube[id]) } } }) : J({}, 404); }
+    return r.abort(); });
+  const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => { if (e.message !== 'stub') p.errs.push(e.message); }); await p.addInitScript(STUB, plat); if (init) await p.addInitScript(init);
+  await p.addInitScript(a => { if (localStorage.getItem('ini')) return; localStorage.setItem('ini', 1); for (const k in a.extra || {}) localStorage.setItem(k, a.extra[k]); if (a.uid) localStorage.setItem('mt-auth', JSON.stringify({ email: a.uid.slice(2) + '@b.c', uid: a.uid, tok: 'x.e30.x', ref: 'r', exp: Date.now() + 9e8 })); if (a.st) localStorage.setItem('mt-state', JSON.stringify({ _t: Date.now() - 1000, uid: a.uid, ...a.st })); }, { uid, st, extra });
+  await p.goto('http://localhost/'); await p.waitForTimeout(700); return p;
+}
+const ev = (p, c) => p.evaluate(c => window.__ev(c), c), E = p => p.evaluate(() => JSON.parse(localStorage.getItem('mt-state') || '{}'));
+const toca = (p, ds, ms = 150) => p.evaluate(ds => { const x = document.createElement('button'); Object.assign(x.dataset, ds); document.body.appendChild(x); x.click(); }, ds).then(() => p.waitForTimeout(ms));
+const entra = async (p, quien, modo = 'in') => { await ev(p, `tmp.am='${modo}';modal='auth';render()`); await p.fill('#au-e', quien + '@b.c'); await p.fill('#au-p', 'secreta12'); if (modo === 'up') await p.check('#au-ok'); await p.evaluate(m => document.querySelector(`[data-act=${m}]`).click(), modo === 'up' ? 'signup' : 'signin'); await p.waitForTimeout(1800); };
+const sale = async p => { await toca(p, { act: 'logout' }, 900); if (await ev(p, '!!AU')) await toca(p, { act: 'logout' }, 900); };
+const come = (p, n) => ev(p, `S.meals.push({d:today(),t:nowT(),n:'${n}',k:100,p:1,c:1,f:1,fi:0});save()`);
+const N = s => (s.meals || []).map(m => m.n).sort().join(',');
+let hd = 0; const dosis = async p => { await toca(p, { m: 'dose' }); await p.evaluate(t => { document.querySelector('#f-t').value = t; document.querySelector('[data-act=dose]').click(); }, '00:0' + (hd++ % 10)); await p.waitForTimeout(100); }; // cada una a su hora: la misma dosis en el mismo minuto es una sola
+const bajar = p => ev(p, 'fbPull()').then(() => p.waitForTimeout(150));
+const FOTO = JSON.stringify([{ d: '2026-11-01', img: 'data:image/jpeg;base64,AAAA' }]), CHAT = JSON.stringify([{ role: 'user', content: 'secreto de Ana' }]);
+
+// 1) Otra cuenta en el mismo teléfono: ni Salud, ni chat, ni fotos, ni comidas del dueño; y todo vuelve cuando el dueño entra
+for (const plat of ['android', 'ios']) for (const modo of ['up', 'in']) { const t = `1) ${plat}/${modo}: `, A = 'ana' + plat + modo, B = 'beto' + plat + modo;
+  if (modo === 'in') nube['u_' + B] = { ...BASE, name: 'Beto', _t: 5, weights: [{ d: '2026-10-01', kg: 80 }], meals: [], hc: { on: true } }, cuenta['u_' + B] = 1; // Beto conectó Salud en SU teléfono
+  const p = await equipo({ plat, uid: 'u_' + A, st: { ...BASE, hc: { on: true } }, extra: { 'mt-hk': '1', 'mt-hcg': '["steps","weight"]', 'mt-chat': CHAT, 'mt-photos': FOTO } }); cuenta['u_' + A] = 1;
+  await come(p, 'De Ana'); await p.waitForTimeout(1800); ok(N(nube['u_' + A]) === 'De Ana', t + 'preparación: Ana no subió');
+  ok((await E(p)).weights.some(w => w.kg === 91), t + 'preparación: no leyó Salud'); await sale(p); await entra(p, B, modo); const l0 = await p.evaluate(() => H.lecturas);
+  for (const e of ['resume']) await p.evaluate(e => (H.L[e] || []).forEach(f => f()), e); await p.waitForTimeout(500);
+  if (modo === 'up') { await ev(p, `Object.assign(S,${JSON.stringify({ ...BASE, name: 'Beto' })});S.meals=[];save()`); await p.waitForTimeout(300); }
+  await come(p, 'De Beto'); await p.waitForTimeout(2000); const nb = JSON.stringify(nube['u_' + B] || {}), s = await E(p);
+  ok(!/De Ana|7777|"kg":91/.test(nb) && !/De Ana|7777|"kg":91/.test(JSON.stringify(s)), t + 'los datos del dueño llegaron a la otra cuenta'); ok(N(nube['u_' + B]) === 'De Beto', t + 'se perdió la primera comida: ' + N(nube['u_' + B] || {}));
+  ok(await p.evaluate(() => H.lecturas) === 0 && l0 === 0, t + 'leyó la Salud del dueño'); ok(await ev(p, 'chat.length+PH.length') === 0 && !(await p.evaluate(() => localStorage.getItem('mt-chat') || localStorage.getItem('mt-photos'))), t + 've el chat o las fotos del dueño');
+  if (modo === 'up') ok(ctl.correo > 0, t + 'no envió el correo de verificación'); ctl.correo = 0;
+  await toca(p, { act: 'hc' }, 900); ok((await E(p)).weights.some(w => w.kg === 91), t + 'ni tocando «Conectar» lee Salud'); // decisión expresa
+  await sale(p); await entra(p, A); const v = await E(p); ok(N(v) === 'De Ana' && await ev(p, 'chat.length===1&&PH.length===1&&hcOn()'), t + 'al volver, el dueño perdió algo: ' + N(v) + ' ' + await ev(p, '[chat.length,PH.length,hcOn()]')); ok(!p.errs.length, t + p.errs); await p.context().close(); }
+// 1b) Borrar los datos de una cuenta no toca lo guardado de la otra
+{ const p = await equipo({ uid: 'u_x1', st: BASE, extra: { 'mt-photos@u_otro': FOTO } }); await ev(p, 'setAU(null)'); await toca(p, { act: 'delacc' }, 900); const k = await p.evaluate(() => Object.keys(localStorage)); ok(k.includes('mt-photos@u_otro') && !k.includes('mt-auth'), '1b) borrar mis datos: ' + k); await p.context().close(); }
+// 1c) La misma cuenta que sale y vuelve a entrar no pierde nada; quien aún no tenía cuenta conserva lo suyo al crearla
+{ const p = await equipo({ st: BASE, extra: { 'mt-chat': CHAT } }); await come(p, 'Sin cuenta'); await entra(p, 'nueva', 'up'); ok(N(nube.u_nueva || {}) === 'Sin cuenta' && await ev(p, 'chat.length') === 1, '1c) crear la cuenta perdió lo registrado antes'); await sale(p); await entra(p, 'nueva'); ok(N(await E(p)) === 'Sin cuenta' && await ev(p, 'chat.length') === 1, '1c) salir y volver a entrar perdió datos'); await p.context().close(); }
+
+// 2) Salir con la nube caída (503, 429, 403), o con una subida lenta: avisa y no se pierde aunque luego entre otra cuenta
+for (const e of [503, 429, 403]) { const A = 'caida' + e, p = await equipo({ uid: 'u_' + A, st: BASE }); cuenta['u_' + A] = 1; ctl.estado = e; await come(p, 'Última'); await toca(p, { act: 'logout' }, 900);
+  ok(await ev(p, '!!AU') && /Toca otra vez para salir/.test(await p.evaluate(() => document.body.innerText)), `2) ${e}: salió sin avisar`); await toca(p, { act: 'logout' }, 900); ok(await ev(p, '!AU'), `2) ${e}: el segundo toque no sale`);
+  ctl.estado = 0; await entra(p, 'otra' + e, 'up'); ok(!/Última/.test(JSON.stringify(await E(p))), `2) ${e}: la otra cuenta ve la comida`); await sale(p); await entra(p, A); await p.waitForTimeout(600); ok(N(nube['u_' + A] || {}) === 'Última', `2) ${e}: lo último se perdió: ` + N(nube['u_' + A] || {})); await p.context().close(); }
+{ const p = await equipo({ uid: 'u_lenta', st: BASE }); ctl.demoraPatch = 1200; await come(p, 'Uno'); await ev(p, 'syYa();0'); await p.waitForTimeout(400); await come(p, 'Dos'); await toca(p, { act: 'logout' }, 4200); ok(await ev(p, '!AU') && N(nube.u_lenta) === 'Dos,Uno', '2) subida lenta: salió sin subir lo último: ' + N(nube.u_lenta || {})); ctl.demoraPatch = 0; await p.context().close(); }
+{ const p = await equipo({ uid: 'u_bien', st: BASE }); await come(p, 'A'); await toca(p, { act: 'logout' }, 900); ok(await ev(p, '!AU'), '2) con la nube bien pide un segundo toque'); await p.context().close(); }
+
+// 3) Permisos: lo retirado aquí no lo revive otro equipo atrasado, con cualquier hora de estado; y aceptar después sí vale
+{ const st = { ...BASE, iaOk2: Date.now() - 9e6, hc: { on: true } }, a = await equipo({ plat: 'android', uid: 'u_perm', st, extra: { 'mt-hcg': '["steps"]' } }), z = await equipo({ plat: 'android', uid: 'u_perm', st, extra: { 'mt-hcg': '["steps"]' } }); await bajar(a); await bajar(z);
+  await toca(a, { act: 'aino' }); await toca(a, { act: 'alkal' }); await toca(a, { act: 'hcoff' }); await a.waitForTimeout(1800); await ev(z, `S.meals.push({d:today(),t:nowT(),n:'z',k:1,_id:'z'});S._t=Date.now()+5000;sySnap=syMarca(S,sySnap,S._t);0`); // z estaba sin red y tiene un cambio más nuevo
+  await bajar(z); await bajar(a); await bajar(z); for (const [q, n] of [[a, 'quien lo retiró'], [z, 'el otro']]) { const s = await ev(q, '({ia:S.iaOk2||0,kal:!!S.noKal})'); ok(!s.ia && s.kal, `3) ${n}: permiso revivido ` + JSON.stringify(s)); }
+  ok(!await ev(a, 'hcOn()'), '3) «Desconectar Salud» se revirtió'); const l = await a.evaluate(() => H.lecturas); await a.evaluate(() => H.L.resume.forEach(f => f())); await a.waitForTimeout(500); ok(await a.evaluate(() => H.lecturas) === l, '3) siguió leyendo Salud'); ok(!nube.u_perm.iaOk2 && nube.u_perm.noKal, '3) la nube no guardó el retiro');
+  await toca(z, { act: 'iaok' }); await z.waitForTimeout(1800); await bajar(a); ok(await ev(a, '!!S.iaOk2'), '3) volver a aceptar no llega al otro equipo'); await a.context().close(); await z.context().close(); }
+
+// 4) Avisos: siguen después del tercer día, sin pasar de 64 en iPhone, la dosis siempre entra, y al cambiar de zona horaria se recalculan
+for (const plat of ['android', 'ios']) { const supp = plat === 'ios' ? Array.from({ length: 9 }, (_, i) => ({ n: 's' + i, t: '1' + i + ':15' })) : [], p = await equipo({ plat, st: { ...BASE, supp, doses: [{ d: '2026-01-01', t: '08:00' }], tr: { ...BASE.tr, freq: 7 } } });
+  await ev(p, `S.doses=[{d:today(),t:'08:00',mg:'1'}];save()`); await p.waitForTimeout(400); const g = await p.evaluate(() => H.prog), canc = await p.evaluate(() => H.canc), dia = x => Math.floor((x.at - Date.now()) / 864e5);
+  ok(g.some(x => x.id === 1), `4) ${plat}: falta la dosis`); ok(new Set(g.map(x => x.id)).size === g.length, `4) ${plat}: ids repetidos`); ok(g.every(x => canc.includes(x.id)), `4) ${plat}: avisos que no se cancelan`); ok(!canc.some(i => i >= 500 && i < 510), `4) ${plat}: cancela la alerta de movimiento`);
+  if (plat === 'ios') ok(g.length <= 60, '4) iOS: ' + g.length + ' avisos'); else { ok(g.some(x => x.id >= 1000 && x.id < 1020 && dia(x) >= 11) && g.some(x => x.id >= 1020 && x.id < 1040 && dia(x) >= 11), '4) android: se agotan antes de dos semanas'); ok(g.filter(x => dia(x) === 8 && x.id !== 1).length <= 2, '4) android: demasiados avisos a quien no abre la app'); }
+  const h = async () => new Date((await p.evaluate(() => H.prog.find(x => x.id === 1).at))).toISOString().slice(11, 16); ok(await h() === '13:00', `4) ${plat}: dosis a otra hora ` + await h());
+  const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setTimezoneOverride', { timezoneId: '' }).catch(() => {}); await cdp.send('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Tokyo' }).catch(() => {}); if (await p.evaluate(() => new Date().getTimezoneOffset()) !== -540) { await p.evaluate(() => { Date.prototype.getTimezoneOffset = () => -540; }); }
+  const v0 = await p.evaluate(() => H.veces); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(300); ok(await p.evaluate(() => H.veces) > v0, `4) ${plat}: al viajar no se recalculan`); ok(!p.errs.length, '4) ' + p.errs); await p.context().close(); }
+
+// 5) Inventario: dos dosis en dos equipos descuentan dos; contar a mano después manda; sin bucles
+{ const st = { ...BASE, inv: { n: 4, exp: '', on: true }, doses: [] }, a = await equipo({ uid: 'u_inv', st }), z = await equipo({ uid: 'u_inv', st }); await bajar(a); await bajar(z);
+  
+  await ev(a, 'clearTimeout(pushT);sube=function(){};0'); await ev(z, 'sube=function(){};0'); await dosis(a); await z.waitForTimeout(30); await dosis(z); for (let i = 0; i < 3; i++) { await bajar(a); await bajar(z); }
+  const n = async p => ev(p, '[S.inv.n,S.doses.length].join()'); ok(await n(a) === '2,2' && await n(z) === '2,2', '5) inventario: ' + await n(a) + ' | ' + await n(z)); const s0 = ctl.subidas; for (let i = 0; i < 5; i++) { await bajar(a); await bajar(z); } ok(ctl.subidas === s0, '5) sube sin parar: ' + (ctl.subidas - s0));
+  await dosis(a); await a.waitForTimeout(30); await toca(z, { m: 'inv' }); await z.fill('#f-n', '8'); await z.evaluate(() => document.querySelector('[data-act=inv]').click()); for (let i = 0; i < 2; i++) { await bajar(a); await bajar(z); } ok(await n(a) === '8,3' && await n(z) === '8,3', '5) el conteo a mano no manda: ' + await n(a) + ' | ' + await n(z));
+  await dosis(a); await bajar(a); await bajar(z); ok(await n(z) === '7,4', '5) tras contar a mano: ' + await n(z)); await a.context().close(); await z.context().close(); }
+
+// 6) Convivencia con la versión publicada (VIEJA=ruta de su index.html): en 10 ciclos quietos no hay bucle (una subida suelta ya pasaba entre la 1.158 y la 1.188)
+if (process.env.VIEJA) for (const caso of ['permiso', 'inventario', 'ambos']) { const uid = 'u_mix' + caso, st = { ...BASE, iaOk2: Date.now() - 9e6, inv: { n: 4, exp: '', on: true }, doses: [] }, a = await equipo({ uid, st }), v = await equipo({ uid, st, html: leer(process.env.VIEJA) }); await bajar(a); await bajar(v);
+  await ev(a, 'sube=function(){};0'); await ev(v, 'sube=function(){};0'); 
+  if (caso !== 'inventario') await toca(a, { act: 'aino' }); if (caso !== 'permiso') { await dosis(a); await dosis(v); } await come(v, 'vieja'); for (let i = 0; i < 4; i++) { await bajar(a); await bajar(v); } const s0 = ctl.subidas; for (let i = 0; i < 10; i++) { await bajar(a); await bajar(v); }
+  ok(ctl.subidas - s0 <= 1, `6) ${caso}: bucle con la versión publicada, ${ctl.subidas - s0} subidas`); if (caso !== 'inventario') ok(!await ev(a, 'S.iaOk2'), `6) ${caso}: la versión vieja revivió el permiso`); if (caso !== 'permiso') ok(await ev(a, 'S.doses.length') === 2, `6) ${caso}: se perdió una dosis`); await a.context().close(); await v.context().close(); }
+await b.close();
+if (fallas.length) { console.error('✘ Cuentas y equipos: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
+console.log('✔ Cuentas y equipos: cambio de cuenta, salida con la nube caída, permisos retirados, avisos e inventario' + (process.env.VIEJA ? ', con la versión publicada.' : '.'));

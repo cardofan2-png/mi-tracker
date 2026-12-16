@@ -892,12 +892,14 @@ function iso(d){return d.toISOString();}
 function dayStart(){var d=new Date();d.setHours(0,0,0,0);return d;}
 // iPhone/iPad: el permiso de Apple Salud es de cada equipo, pero «conectado» viaja con la cuenta. Esta marca local dice si ESTE equipo ya lo dio.
 function hkAqui(){try{return Capacitor.getPlatform()!=='ios'||localStorage.getItem('mt-hk')==='1';}catch(e){return true;}}
-function hkMarca(){try{localStorage.setItem('mt-hk','1');}catch(e){}}
+function hkMarca(){try{localStorage.setItem('mt-hk','1');localStorage.removeItem('mt-hcno');}catch(e){}}
+// La Salud de ESTE equipo no se lee: aquí tocaron «Desconectar», o entró otra cuenta y la Salud es del dueño. Solo lo quita «Conectar»; ninguna nube lo revierte
+function hcNo(v){try{if(v)localStorage.setItem('mt-hcno','1');return localStorage.getItem('mt-hcno')==='1';}catch(e){return false;}}
 // Permisos y pasos de Health Connect son de ESTE equipo: no viajan con la cuenta (el iPad subía los suyos y el Android mostraba «Permitir pasos» y 0)
 function hcG(){try{return JSON.parse(localStorage.getItem('mt-hcg')||'null');}catch(e){return null;}}
 function hcGSet(g){try{localStorage.setItem('mt-hcg',JSON.stringify(g||[]));}catch(e){}}
 // ¿Conectado en ESTE equipo? En Android manda lo que Health Connect concedió aquí (si el iPad toca «Desconectar», el teléfono sigue leyendo)
-function hcOn(){var g=NATIVE?hcG():null;if(g&&!g.length&&Capacitor.getPlatform()==='ios')g=null;return !!(S.hc&&(g?g.length>0:S.hc.on));}
+function hcOn(){if(hcNo())return false;var g=NATIVE?hcG():null;if(g&&!g.length&&Capacitor.getPlatform()==='ios')g=null;return !!(S.hc&&(g?g.length>0:S.hc.on));}
 // Android dijo que NO hay permiso de pasos (en iOS no se sabe: Apple oculta el permiso de lectura)
 function hcSinPasos(){var g=hcG();return !!(NATIVE&&Capacitor.getPlatform()==='android'&&g&&g.indexOf('steps')<0);}
 function hcPL(){try{return JSON.parse(localStorage.getItem('mt-hcp')||'{}')||{};}catch(e){return{};}} // últimos pasos leídos aquí: {date,steps}
@@ -965,6 +967,7 @@ function hcSync(){
     safe(Health.checkAuthorization({read:HC_READ,write:['dietaryWater']})),
     safe(Health.readSamples({dataType:'steps',startDate:iso(d0),endDate:iso(d1),limit:5000}))
   ]);}).then(function(r){
+    if(!hcOn())return; // tocó «Desconectar» mientras se leía
     if(r[10]&&r[10].readAuthorized)hcGSet(r[10].readAuthorized); // permisos al día: si quitó «Pasos» en Health Connect, se avisa en la tarjeta
     if(r[9]&&r[9].samples)hcSleep(r[9].samples);
     // Agua de OTRAS apps (la que guardó MokiFit, en este equipo o por iCloud en otro, no se vuelve a sumar). Lo ya contado va en la cuenta (S.waterX).
@@ -988,10 +991,13 @@ function ago(t){if(!t)return'nunca';var m=Math.round((Date.now()-t)/6e4);return 
 // Momentos de comida: [hora, minuto, nombre]
 var MEALT=[[8,30,'desayuno'],[13,0,'almuerzo'],[16,30,'merienda'],[20,0,'cena']],WATERH=[9,11,13,15,17,19];
 function mealsAfter(d,h){return S.meals.filter(function(m){return m.d===d&&(m.t||'00:00')>=pad(Math.max(0,h))+':00';}).length;}
+// Los avisos quedan programados con hora fija: al cambiar de día o de zona horaria (viaje) se vuelven a calcular
+var avK='';function avAhora(){return today()+new Date().getTimezoneOffset();}
+function avRevisa(){if(LN&&avK&&!document.hidden&&avK!==avAhora())scheduleReminders();}
 function scheduleReminders(){
   movSync();
   if(!LN)return;
-  var ids=[{id:1},{id:2},{id:3},{id:4},{id:400},{id:401},{id:402},{id:403}];for(var k=0;k<30;k++){ids.push({id:100+k});ids.push({id:200+k});ids.push({id:300+k});}
+  var ids=[{id:1},{id:2},{id:3},{id:4},{id:400},{id:401},{id:402},{id:403}];for(var k=0;k<30;k++){ids.push({id:100+k});ids.push({id:200+k});ids.push({id:300+k});}for(k=1000;k<1180;k++)ids.push({id:k});avK=avAhora();
   LN.cancel({notifications:ids}).catch(function(){}).then(function(){
     if(!S.notif)return;
     var list=[],n=nextDoseAt(),now=new Date(),P=plan(),t=today(),wl=(S.water[t]||0)/1000;
@@ -999,16 +1005,19 @@ function scheduleReminders(){
     if(n&&n>now)list.push({id:1,title:T('Hora de tu aplicación 💉'),body:(S.tr.med||T('Tu dosis'))+' · '+T('sitio sugerido')+': '+T(nextSite())+'. '+T('Sigue la indicación de tu médico.'),schedule:{at:n,allowWhileIdle:true}});
     if(S.fast){var fa=new Date(S.fast.st+S.fast.h*36e5);if(fa>now)list.push({id:4,title:T('Cumpliste tu ayuno ⏳'),body:Tf('Llevas {0} h. Rompe el ayuno con proteína y agua.',[S.fast.h]),schedule:{at:fa,allowWhileIdle:true}});}
     var fw=eatWin();if(fw)for(var fd=0;fd<2;fd++)[[fw[0],T('Abre tu ventana de comida 🍽️'),Tf('Puedes comer hasta las {0}. Empieza con proteína.',[hhmm(fw[1])])],[fw[1]-30,T('Tu ventana de comida cierra en 30 min ⏳'),T('Es buen momento para tu última comida y un vaso de agua.')]].forEach(function(x,k){var at=new Date();at.setDate(at.getDate()+fd);at.setHours(0,((x[0]%1440)+1440)%1440,0,0);if(at>now)list.push({id:400+fd*2+k,title:x[1],body:x[2],schedule:{at:at,allowWhileIdle:true}});});
-    for(var d=0;d<3;d++){
+    // 3 días completos; del 4.º al 14.º, si no vuelve a abrir la app, solo un aviso de agua, uno de comida y los suplementos
+    for(var d=0;d<14;d++){var lej=d>2;
       (S.supp||[]).slice(0,9).forEach(function(sp,i){if(!sp.t)return;var at=new Date();at.setDate(at.getDate()+d);var hh=sp.t.split(':');at.setHours(+hh[0],+hh[1]||0,0,0);if(at<=now||(d===0&&suppDone(sp.n)))return;
-        list.push({id:300+d*10+i,title:T('Hora de tus suplementos 💊'),body:T(sp.n),schedule:{at:at,allowWhileIdle:true}});});
-      WATERH.forEach(function(h,i){var at=new Date();at.setDate(at.getDate()+d);at.setHours(h,0,0,0);if(at<=now||(d===0&&wl>=P.water))return;
-        list.push({id:100+d*10+i,title:T('Moki tiene sed 💧'),body:T('Toma un vaso de agua y regístralo en MokiFit.'),largeIcon:'mochi_sed',channelId:'moki-agua',sound:IOSN?'default':undefined,schedule:{at:at,allowWhileIdle:true}});});
-      mealSched().forEach(function(m,i){var at=new Date();at.setDate(at.getDate()+d);at.setHours(m[0],m[1]+20,0,0);if(at<=now||(d===0&&mealsAfter(t,m[0]-2)))return;
-        list.push({id:200+d*10+i,title:T('Moki se está quedando sin energía 😴'),body:T('¿Ya registraste tu '+m[2]+'? Tómale una foto y listo.'),largeIcon:'mochi_zz',schedule:{at:at,allowWhileIdle:true}});});
+        list.push({id:(lej?1040:300)+d*10+i,title:T('Hora de tus suplementos 💊'),body:T(sp.n),schedule:{at:at,allowWhileIdle:true}});});
+      WATERH.forEach(function(h,i){var at=new Date();at.setDate(at.getDate()+d);at.setHours(h,0,0,0);if(at<=now||(d===0&&wl>=P.water)||(lej&&i!==1))return;
+        list.push({id:lej?1000+d:100+d*10+i,title:T('Moki tiene sed 💧'),body:T('Toma un vaso de agua y regístralo en MokiFit.'),largeIcon:'mochi_sed',channelId:'moki-agua',sound:IOSN?'default':undefined,schedule:{at:at,allowWhileIdle:true}});});
+      mealSched().forEach(function(m,i,ms){var at=new Date();at.setDate(at.getDate()+d);at.setHours(m[0],m[1]+20,0,0);if(at<=now||(d===0&&mealsAfter(t,m[0]-2))||(lej&&i!==Math.min(1,ms.length-1)))return;
+        list.push({id:lej?1020+d:200+d*10+i,title:T('Moki se está quedando sin energía 😴'),body:T('¿Ya registraste tu '+m[2]+'? Tómale una foto y listo.'),largeIcon:'mochi_zz',schedule:{at:at,allowWhileIdle:true}});});
     }
     // Sin isExactNotification:false el complemento abre «Alarmas y recordatorios» cada vez (la app no pide alarmas exactas: política de Play)
     list.forEach(function(n){n.isExactNotification=false;});
+    // iOS guarda 64 avisos por app: la dosis siempre entra; del resto, los más próximos
+    if(IOSN)list=list.sort(function(a,b){return (b.id===1)-(a.id===1)||a.schedule.at-b.schedule.at;}).slice(0,60);
     return canales().then(function(){return LN.schedule({notifications:list});});
   }).catch(function(){});
 }
@@ -1832,7 +1841,7 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 "Estás en ayuno":["You’re fasting", "Você está em jejum"],
 "Comes en {0}":["You eat in {0}", "Você come em {0}"]
 };
-Object.assign(I18N,{"No se pudo guardar en este equipo: falta espacio o el navegador lo bloquea.":["Couldn’t save on this device: storage is full or blocked by the browser.","Não foi possível salvar neste aparelho: falta espaço ou o navegador bloqueia."],"Sin conexión: lo último que registraste aún no está en tu cuenta. Toca otra vez para salir.":["You’re offline: your latest entries aren’t in your account yet. Tap again to sign out.","Sem conexão: seus últimos registros ainda não estão na conta. Toque de novo para sair."],"El teléfono tiene bloqueados los avisos de MokiFit. Actívalos en Ajustes › Notificaciones.":["Your phone is blocking MokiFit notifications. Turn them on in Settings › Notifications.","O telefone está bloqueando os avisos do MokiFit. Ative em Ajustes › Notificações."],"Salud no envía pasos · revisa el permiso de Pasos":["Health isn’t sharing steps · check the Steps permission","O Saúde não envia passos · confira a permissão de Passos"],"Esa fecha todavía no llega.":["That date hasn’t arrived yet.","Essa data ainda não chegou."],"Es tu único peso: registra otro antes de borrarlo.":["It’s your only weight: log another one before deleting it.","É o seu único peso: registre outro antes de apagar."],"Escáner de comida":["Food scanner","Scanner de comida"],"Fibra":["Fiber","Fibra"],"Descartar":["Discard","Descartar"],"Identificando alimentos…":["Identifying foods…","Identificando alimentos…"],"{0} alimentos encontrados":["{0} foods found","{0} alimentos encontrados"],"revisa":["check it","confira"],"Gramos de":["Grams of","Gramas de"],"Quitar":["Remove","Remover"],"¿Algo no cuadra? Ej: es arroz integral, la carne es cerdo":["Something off? E.g. it's brown rice, the meat is pork","Algo errado? Ex.: é arroz integral, a carne é de porco"],"Corregir":["Fix","Corrigir"],"Estimación con IA: ajusta los gramos si hace falta.":["AI estimate: adjust the grams if needed.","Estimativa com IA: ajuste os gramas se precisar."],"Se cortó el análisis. Inténtalo de nuevo.":["The analysis was cut off. Try again.","A análise foi interrompida. Tente de novo."],"Mostrar contraseña":["Show password","Mostrar senha"],"Permitir pasos":["Allow steps","Permitir passos"],"Sin pasos · activa Salud en iCloud":["No steps · turn on Health in iCloud","Sem passos · ative Saúde no iCloud"],"Conectar Apple Salud aquí":["Connect Apple Health here","Conectar Apple Saúde aqui"],"Sin pasos hoy · revisa Health Connect":["No steps today · check Health Connect","Sem passos hoje · verifique o Health Connect"],"Sin pasos hoy · Samsung Health › Ajustes › Health Connect":["No steps today · Samsung Health › Settings › Health Connect","Sem passos hoje · Samsung Health › Configurações › Health Connect"],"Menú":["Menu","Cardápio"],"Snack":["Snack","Lanche"],"Postre":["Dessert","Sobremesa"],"Déficit":["Deficit","Déficit"],"Mantenimiento":["Maintenance","Manutenção"],"Volumen":["Bulking","Ganho de massa"],"Cambiar":["Swap","Trocar"],"No hay recetas con estos filtros.":["No recipes match these filters.","Nenhuma receita com esses filtros."],"Costo bajo":["Low cost","Custo baixo"],"Costo medio":["Medium cost","Custo médio"],"Costo alto":["High cost","Custo alto"],"Preparación fácil":["Easy","Fácil"],"Preparación media":["Medium effort","Preparo médio"],"Preparación elaborada":["Elaborate","Elaborada"],"Premio del día":["Treat of the day","Prêmio do dia"],"Disfrutado":["Enjoyed","Aproveitado"],"Desbloqueado":["Unlocked","Desbloqueado"],"¡Disfrutaste tu premio de hoy!":["You enjoyed today’s treat!","Você aproveitou o prêmio de hoje!"],"Te lo ganaste: 3 comidas sin pasarte de tu meta.":["You earned it: 3 meals without going over your goal.","Você mereceu: 3 refeições sem passar da sua meta."],"Bloqueado":["Locked","Bloqueado"],"Registra 3 comidas sin pasarte de tu meta":["Log 3 meals without going over your goal","Registre 3 refeições sem passar da sua meta"],"Hoy llevas {0} de {1} kcal: ya pasaste tu meta. Mañana lo intentamos de nuevo.":["Today you’re at {0} of {1} kcal: you’ve passed your goal. We’ll try again tomorrow.","Hoje você está em {0} de {1} kcal: já passou da meta. Amanhã tentamos de novo."],"Llevas {0} de 3 comidas · {1} de {2} kcal":["{0} of 3 meals · {1} of {2} kcal","{0} de 3 refeições · {1} de {2} kcal"],"No pude cargar las recetas. Revisa tu conexión e inténtalo de nuevo.":["I couldn’t load the recipes. Check your connection and try again.","Não consegui carregar as receitas. Verifique sua conexão e tente de novo."],"Reintentar":["Try again","Tentar de novo"],"Cargando recetas…":["Loading recipes…","Carregando receitas…"],"Menú de la semana":["This week’s menu","Cardápio da semana"],"Total del {0}":["Total for {0}","Total de {0}"],"de {0} kcal de tu meta":["of your {0} kcal goal","da sua meta de {0} kcal"],"Recetas para {0}":["Recipes for {0}","Receitas disponíveis: {0}"],"Recetas de todos los países":["Recipes from every country","Receitas de todos os países"],"Día":["Day","Dia"],"Presupuesto":["Budget","Orçamento"],"Cualquiera":["Any","Qualquer"],"Bajo":["Low","Baixo"],"Hasta medio":["Up to medium","Até médio"],"Dieta":["Diet","Dieta"],"Todas":["All","Todas"],"Vegetariano":["Vegetarian","Vegetariano"],"Sin gluten":["Gluten-free","Sem glúten"],"Sin lácteos":["Dairy-free","Sem lácteos"],"Solo fáciles":["Easy only","Só fáceis"],"Hay pocas recetas con todos tus filtros; incluimos otras parecidas.":["Few recipes match all your filters, so we added similar ones.","Há poucas receitas com todos os seus filtros; incluímos outras parecidas."],"Porciones de tu plan ({0}). Toca una receta para ver ingredientes y pasos. Valores nutricionales: USDA FoodData Central.":["Portions for your plan ({0}). Tap a recipe to see ingredients and steps. Nutrition data: USDA FoodData Central.","Porções do seu plano ({0}). Toque numa receita para ver ingredientes e passos. Valores nutricionais: USDA FoodData Central."],"Supermercados":["Supermarkets","Supermercados"],"Frescos (mercados y fruterías)":["Fresh produce (markets and greengrocers)","Frescos (feiras e hortifrútis)"],"Tiendas especializadas":["Specialty stores","Lojas especializadas"],"Porción {0}":["{0} portion","Porção {0}"],"Ingredientes":["Ingredients","Ingredientes"],"Preparación":["Steps","Modo de preparo"],"Etiquetas":["Tags","Etiquetas"],"Región":["Region","Região"],"Dónde comprar en {0}":["Where to buy in {0}","Onde comprar: {0}"],"Dónde comprar":["Where to buy","Onde comprar"],"Lo comí":["I ate it","Comi"],"Se registra con la porción de tu plan: {0} kcal.":["It’s logged with your plan’s portion: {0} kcal.","É registrado com a porção do seu plano: {0} kcal."],"sin gluten":["gluten-free","sem glúten"],"alto en proteína":["high protein","rico em proteína"],"sin lácteos":["dairy-free","sem lácteos"],"vegetariano":["vegetarian","vegetariano"],"rápido":["quick","rápido"],"apto GLP-1":["GLP-1 friendly","adequado para GLP-1"],"meal prep":["meal prep","marmita"],"para llevar":["to go","para levar"],"alto en fibra":["high fiber","rico em fibra"],"premio":["treat","prêmio"],"rápido (≤15 min)":["quick (≤15 min)","rápido (≤15 min)"],"vegano":["vegan","vegano"]}); // Plan › Menú
+Object.assign(I18N,{"No se pudo guardar en este equipo: falta espacio o el navegador lo bloquea.":["Couldn’t save on this device: storage is full or blocked by the browser.","Não foi possível salvar neste aparelho: falta espaço ou o navegador bloqueia."],"No pude guardar lo último en tu cuenta. Si sales, queda solo en este equipo. Toca otra vez para salir.":["I couldn’t save your latest entries to your account. If you sign out, they stay only on this device. Tap again to sign out.","Não consegui salvar seus últimos registros na conta. Se você sair, eles ficam só neste aparelho. Toque de novo para sair."],"El teléfono tiene bloqueados los avisos de MokiFit. Actívalos en Ajustes › Notificaciones.":["Your phone is blocking MokiFit notifications. Turn them on in Settings › Notifications.","O telefone está bloqueando os avisos do MokiFit. Ative em Ajustes › Notificações."],"Salud no envía pasos · revisa el permiso de Pasos":["Health isn’t sharing steps · check the Steps permission","O Saúde não envia passos · confira a permissão de Passos"],"Esa fecha todavía no llega.":["That date hasn’t arrived yet.","Essa data ainda não chegou."],"Es tu único peso: registra otro antes de borrarlo.":["It’s your only weight: log another one before deleting it.","É o seu único peso: registre outro antes de apagar."],"Escáner de comida":["Food scanner","Scanner de comida"],"Fibra":["Fiber","Fibra"],"Descartar":["Discard","Descartar"],"Identificando alimentos…":["Identifying foods…","Identificando alimentos…"],"{0} alimentos encontrados":["{0} foods found","{0} alimentos encontrados"],"revisa":["check it","confira"],"Gramos de":["Grams of","Gramas de"],"Quitar":["Remove","Remover"],"¿Algo no cuadra? Ej: es arroz integral, la carne es cerdo":["Something off? E.g. it's brown rice, the meat is pork","Algo errado? Ex.: é arroz integral, a carne é de porco"],"Corregir":["Fix","Corrigir"],"Estimación con IA: ajusta los gramos si hace falta.":["AI estimate: adjust the grams if needed.","Estimativa com IA: ajuste os gramas se precisar."],"Se cortó el análisis. Inténtalo de nuevo.":["The analysis was cut off. Try again.","A análise foi interrompida. Tente de novo."],"Mostrar contraseña":["Show password","Mostrar senha"],"Permitir pasos":["Allow steps","Permitir passos"],"Sin pasos · activa Salud en iCloud":["No steps · turn on Health in iCloud","Sem passos · ative Saúde no iCloud"],"Conectar Apple Salud aquí":["Connect Apple Health here","Conectar Apple Saúde aqui"],"Sin pasos hoy · revisa Health Connect":["No steps today · check Health Connect","Sem passos hoje · verifique o Health Connect"],"Sin pasos hoy · Samsung Health › Ajustes › Health Connect":["No steps today · Samsung Health › Settings › Health Connect","Sem passos hoje · Samsung Health › Configurações › Health Connect"],"Menú":["Menu","Cardápio"],"Snack":["Snack","Lanche"],"Postre":["Dessert","Sobremesa"],"Déficit":["Deficit","Déficit"],"Mantenimiento":["Maintenance","Manutenção"],"Volumen":["Bulking","Ganho de massa"],"Cambiar":["Swap","Trocar"],"No hay recetas con estos filtros.":["No recipes match these filters.","Nenhuma receita com esses filtros."],"Costo bajo":["Low cost","Custo baixo"],"Costo medio":["Medium cost","Custo médio"],"Costo alto":["High cost","Custo alto"],"Preparación fácil":["Easy","Fácil"],"Preparación media":["Medium effort","Preparo médio"],"Preparación elaborada":["Elaborate","Elaborada"],"Premio del día":["Treat of the day","Prêmio do dia"],"Disfrutado":["Enjoyed","Aproveitado"],"Desbloqueado":["Unlocked","Desbloqueado"],"¡Disfrutaste tu premio de hoy!":["You enjoyed today’s treat!","Você aproveitou o prêmio de hoje!"],"Te lo ganaste: 3 comidas sin pasarte de tu meta.":["You earned it: 3 meals without going over your goal.","Você mereceu: 3 refeições sem passar da sua meta."],"Bloqueado":["Locked","Bloqueado"],"Registra 3 comidas sin pasarte de tu meta":["Log 3 meals without going over your goal","Registre 3 refeições sem passar da sua meta"],"Hoy llevas {0} de {1} kcal: ya pasaste tu meta. Mañana lo intentamos de nuevo.":["Today you’re at {0} of {1} kcal: you’ve passed your goal. We’ll try again tomorrow.","Hoje você está em {0} de {1} kcal: já passou da meta. Amanhã tentamos de novo."],"Llevas {0} de 3 comidas · {1} de {2} kcal":["{0} of 3 meals · {1} of {2} kcal","{0} de 3 refeições · {1} de {2} kcal"],"No pude cargar las recetas. Revisa tu conexión e inténtalo de nuevo.":["I couldn’t load the recipes. Check your connection and try again.","Não consegui carregar as receitas. Verifique sua conexão e tente de novo."],"Reintentar":["Try again","Tentar de novo"],"Cargando recetas…":["Loading recipes…","Carregando receitas…"],"Menú de la semana":["This week’s menu","Cardápio da semana"],"Total del {0}":["Total for {0}","Total de {0}"],"de {0} kcal de tu meta":["of your {0} kcal goal","da sua meta de {0} kcal"],"Recetas para {0}":["Recipes for {0}","Receitas disponíveis: {0}"],"Recetas de todos los países":["Recipes from every country","Receitas de todos os países"],"Día":["Day","Dia"],"Presupuesto":["Budget","Orçamento"],"Cualquiera":["Any","Qualquer"],"Bajo":["Low","Baixo"],"Hasta medio":["Up to medium","Até médio"],"Dieta":["Diet","Dieta"],"Todas":["All","Todas"],"Vegetariano":["Vegetarian","Vegetariano"],"Sin gluten":["Gluten-free","Sem glúten"],"Sin lácteos":["Dairy-free","Sem lácteos"],"Solo fáciles":["Easy only","Só fáceis"],"Hay pocas recetas con todos tus filtros; incluimos otras parecidas.":["Few recipes match all your filters, so we added similar ones.","Há poucas receitas com todos os seus filtros; incluímos outras parecidas."],"Porciones de tu plan ({0}). Toca una receta para ver ingredientes y pasos. Valores nutricionales: USDA FoodData Central.":["Portions for your plan ({0}). Tap a recipe to see ingredients and steps. Nutrition data: USDA FoodData Central.","Porções do seu plano ({0}). Toque numa receita para ver ingredientes e passos. Valores nutricionais: USDA FoodData Central."],"Supermercados":["Supermarkets","Supermercados"],"Frescos (mercados y fruterías)":["Fresh produce (markets and greengrocers)","Frescos (feiras e hortifrútis)"],"Tiendas especializadas":["Specialty stores","Lojas especializadas"],"Porción {0}":["{0} portion","Porção {0}"],"Ingredientes":["Ingredients","Ingredientes"],"Preparación":["Steps","Modo de preparo"],"Etiquetas":["Tags","Etiquetas"],"Región":["Region","Região"],"Dónde comprar en {0}":["Where to buy in {0}","Onde comprar: {0}"],"Dónde comprar":["Where to buy","Onde comprar"],"Lo comí":["I ate it","Comi"],"Se registra con la porción de tu plan: {0} kcal.":["It’s logged with your plan’s portion: {0} kcal.","É registrado com a porção do seu plano: {0} kcal."],"sin gluten":["gluten-free","sem glúten"],"alto en proteína":["high protein","rico em proteína"],"sin lácteos":["dairy-free","sem lácteos"],"vegetariano":["vegetarian","vegetariano"],"rápido":["quick","rápido"],"apto GLP-1":["GLP-1 friendly","adequado para GLP-1"],"meal prep":["meal prep","marmita"],"para llevar":["to go","para levar"],"alto en fibra":["high fiber","rico em fibra"],"premio":["treat","prêmio"],"rápido (≤15 min)":["quick (≤15 min)","rápido (≤15 min)"],"vegano":["vegan","vegano"]}); // Plan › Menú
 Object.assign(I18N,{"kcal restantes":["kcal left","kcal restantes"],"kcal de más":["kcal over","kcal a mais"],"Foto de comida":["Meal photo","Foto da refeição"],"Agua de hoy":["Today's water","Água de hoje"],"de {0}":["of {0}","de {0}"],"Nivel {0}":["Level {0}","Nível {0}"],"Faltan {0} para el nivel {1}":["{0} to level {1}","Faltam {0} para o nível {1}"],"¡Meta lograda!":["Goal reached!","Meta alcançada!"],"Rango de mantenimiento":["Maintenance range","Faixa de manutenção"],"Sesión iniciada como {0}":["Signed in as {0}","Sessão iniciada como {0}"],"Usar otra cuenta":["Use another account","Usar outra conta"],"Volver a la app":["Back to the app","Voltar ao app"],"Tu progreso se guarda en tu cuenta":["Your progress is saved to your account","Seu progresso fica salvo na sua conta"]}); // Widgets y cuenta
 // Pagos (pantalla de suscripción, Perfil)
 var I18PAY={"Calcula calorías y nutrientes con una foto":["Get calories and nutrients from a photo", "Calcule calorias e nutrientes com uma foto"],
@@ -2036,6 +2045,17 @@ function offLookup(code){var msg=$('ai-msg');msg.textContent=T('Buscando el prod
 var FB={key:'AIzaSyA87L7RDrjnL4HhKoyTVLL06oYl9MPlsRc',project:'mi-tracker-a6d2e'};
 var AU=null;try{AU=JSON.parse(localStorage.getItem('mt-auth')||'null');}catch(e){}
 function setAU(a){AU=a;try{a?localStorage.setItem('mt-auth',JSON.stringify(a)):localStorage.removeItem('mt-auth');}catch(e){}if(VENTA&&a)payLogin();}
+// Lo que vive solo en este equipo (chat, fotos, Salud, lo que no alcanzó a subir) es de una cuenta. Si entra otra, se guarda aparte con su dueño, vuelve cuando el dueño entre,
+// y la app arranca de cero con la cuenta nueva: al recargar mueren también las lecturas de Salud y las respuestas de la IA que venían en camino.
+var LOCK=['mt-state','mt-photos','mt-chat','mt-hcg','mt-hk','mt-hcp','mt-hcno','mt-vivo','mt-kal','mt-pt'];
+function dueno(){if(!AU||!S.uid||S.uid===AU.uid)return false;var L=localStorage,v='@'+S.uid,n='@'+AU.uid,x={},lg=S.lang,un=S.units,hay;
+  try{L.removeItem('mt-lastai');L.removeItem('mt-verif');LOCK.forEach(function(k){x[k]=L.getItem(k);L.removeItem(k);});
+    LOCK.forEach(function(k){if(x[k]!=null)try{L.setItem(k+v,x[k]);}catch(e){console.warn('dueno',k);}}); // cabe: es el mismo texto que se acaba de quitar
+    hay=L.getItem('mt-state'+n)!=null;LOCK.forEach(function(k){var y=L.getItem(k+n);if(y!=null){L.removeItem(k+n);L.setItem(k,y);}});
+    S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;S._t=1;chat=[];PH=[];tmp={};step=0;phase='ans';
+    if(!hay){L.setItem('mt-state',JSON.stringify(S));hcNo(1);}
+  }catch(e){S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;chat=[];PH=[];return false;} // sin almacenamiento: al menos en memoria
+  guarda=function(){};location.reload();return true;}
 function fbPost(url,body,form){return fetch(url,{method:'POST',headers:{'content-type':form?'application/x-www-form-urlencoded':'application/json'},body:form?body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw (j.error&&j.error.message)||'ERR';return j;});});}
 // La IA da el cupo completo solo a correos verificados (frena cuentas falsas en masa)
 function sinVerif(){try{return !!AU&&!JSON.parse(atob(AU.tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email_verified;}catch(e){return false;}}
@@ -2089,6 +2109,8 @@ function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;
 // Une dos estados ya marcados. a = este equipo, b = la nube. Pura: no toca a ni b.
 function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringify(b));
   var nuevo=(b._t||0)>(a._t||0),r=nuevo?b:a,o=nuevo?a:b,del={},k;
+  // Antes de unir (r es a o b y cambia abajo): qué inventario manda y cuántas dosis de ese conteo conocía
+  var ka=syKt(a,'inv'),kb=syKt(b,'inv'),gi=(ka>kb?a:kb>ka?b:r).inv,ci=function(L){return (Array.isArray(L)?L:[]).filter(function(x){return x&&x.iv!=null&&x.iv===(gi.k||1);}).length;},sabia=gi?ci((ka>kb?a:kb>ka?b:r).doses):0;
   [a._del||{},b._del||{}].forEach(function(d){for(var q in d)if(!(del[q]>=d[q]))del[q]=d[q];});
   SY_ID.concat(SY_DIA).forEach(function(L){var m={},ord=[];
     [a[L],b[L]].forEach(function(lst){(Array.isArray(lst)?lst:[]).forEach(function(x){if(!x||typeof x!=='object')return;var k=syKey(L,x);if(k==null)return;
@@ -2104,10 +2126,22 @@ function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringi
   var nk={};SY_AJ.forEach(function(k){var p=syKt(a,k),q=syKt(b,k),g=p>q?a:b;if(p!==q)r[k]=g[k]===undefined?null:g[k];if(p||q)nk[k]={t:Math.max(p,q),h:syHv(r[k])};});r._kt=nk;
   var wx={};[a.waterX,b.waterX].forEach(function(x){for(var d in (x||{}))wx[d]=Math.max(wx[d]||0,+x[d]||0);});r.waterX=wx; // agua de otras apps ya contada, por día
   var ha=(a.hc||{}).day,hb=(b.hc||{}).day;if(ha&&hb&&ha.date===hb.date&&ha.by!==hb.by&&r.hc&&r.hc.day){var hd=(ha.steps||0)-(hb.steps||0),hm=hd>0||(!hd&&String(ha.by)>String(hb.by))?ha:hb;/* empate: los dos equipos eligen el mismo o se suben en bucle */r.hc.day.steps=hm.steps;r.hc.day.by=hm.by;} // otro equipo atrasado no baja los pasos del día; el mismo equipo sí puede corregirlos
+  // Permisos (IA, alerta de calorías): manda la última decisión de la persona, no el estado más reciente: un equipo atrasado no revive un permiso retirado
+  var pa=a._pt||{},pb=b._pt||{},pt={};['iaOk2','noKal'].forEach(function(k){var x=pa[k],y=pb[k],w=x&&y?(y.t>x.t?y:x):x||y;if(!w)return;
+    if(k==='iaOk2'){var q=Math.max(+a[k]||0,+b[k]||0);if(q>w.t)w={t:q,v:q};} // aceptado después desde una versión anterior
+    pt[k]=w;if(w.v==null)delete r[k];else r[k]=w.v;});if(Object.keys(pt).length)r._pt=pt;
+  // Inventario: la dosis que se registró en el otro equipo también se descuenta (solo las del mismo conteo: si contó a mano después, ese número manda)
+  if(gi){var mas=ci(r.doses)-sabia;if(mas>0){r.inv=Object.assign({},gi,{n:Math.max(0,(+gi.n||0)-mas)});nk.inv={t:Math.max(ka,kb)+1,h:syHv(r.inv)};}}
   r._del=del;r._t=Math.max(a._t||0,b._t||0);return r;}
 /* SYNC-FIN */
+function permiso(k,v){var p=S._pt=S._pt||{};p[k]={t:Math.max(Date.now(),((p[k]||{}).t||0)+1),v:v};if(v==null)delete S[k];else S[k]=v;}
+function syPt(x){return JSON.stringify([x.iaOk2||0,x.noKal||0,['iaOk2','noKal'].map(function(k){var p=(x._pt||{})[k];return p?[p.t,p.v]:0;})]);}
+function syPub(v){try{if(v)localStorage.setItem('mt-pt',v);return localStorage.getItem('mt-pt');}catch(e){return v||null;}} // permisos que este equipo ya subió: si una versión anterior los pisa, no se insiste (sería un bucle)
+// ¿Queda algo sin subir? Huella de lo último confirmado por la nube contra lo que hay aquí
+var syNube=null;function syH(x){return syHash(syCan(x)+syPt(x));}
+function syDebe(){return !!AU&&syNube!==syH(S);}
 // Comparación sin importar el orden de las claves (evita subir y bajar lo mismo una y otra vez)
-function syCan(x){return JSON.stringify(x,function(k,v){if(Array.isArray(v)&&v[0]&&v[0]._id)return v.slice().sort(function(a,b){return String((a||{})._id)<String((b||{})._id)?-1:1;}); /* dos comidas del mismo minuto en otro orden no son un cambio */if(v&&typeof v==='object'&&!Array.isArray(v)){var o={};Object.keys(v).sort().forEach(function(q){if(q!=='key'&&q!=='aik'&&q!=='uid'&&q!=='_t'&&q!=='_kt'&&q!=='waterX')o[q]=v[q];});return o;}return v;});}
+function syCan(x){return JSON.stringify(x,function(k,v){if(Array.isArray(v)&&v[0]&&v[0]._id)return v.slice().sort(function(a,b){return String((a||{})._id)<String((b||{})._id)?-1:1;}); /* dos comidas del mismo minuto en otro orden no son un cambio */if(v&&typeof v==='object'&&!Array.isArray(v)){var o={};Object.keys(v).sort().forEach(function(q){if(q!=='key'&&q!=='aik'&&q!=='uid'&&q!=='_t'&&q!=='_kt'&&q!=='waterX'&&q!=='iaOk2'&&q!=='noKal'&&q!=='_pt')o[q]=v[q];});return o;}return v;});}
 var pushT=null;
 // Subir = bajar, unir y subir: si otro equipo guardó algo antes, no se pisa
 function syYa(){clearTimeout(pushT);pushT=null;return S.onb?fbPull():fbPush();}
@@ -2115,24 +2149,24 @@ function sube(){if(AU){clearTimeout(pushT);pushT=setTimeout(syYa,1500);}}
 var syUT=null,syRe=0; // versión de la nube que este equipo leyó por última vez
 var syErr=false,syUnida=null,syFallo=false,syLeida=null; // cuenta cuya nube ya se leyó en esta sesión: sin plan y sin haberla leído no se sube (borraría los datos buenos)
 function fbPush(){if(!AU||!FB.key)return Promise.resolve();if(!S.onb&&syLeida!==AU.uid)return fbPull();if(S.uid&&S.uid!==AU.uid)return Promise.resolve(); // datos de otra cuenta: no se suben
-  S.uid=AU.uid;var c=JSON.parse(JSON.stringify(S));delete c.key;delete c.aik;
-  var u1=AU.uid,cond=syUT&&syUT.u===u1?'?currentDocument.updateTime='+encodeURIComponent(syUT.t):'';
-  return fbTok().then(function(t){return fetch(fbDoc()+cond,{method:'PATCH',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({fields:{state:{stringValue:JSON.stringify(c)},t:{integerValue:String(S._t||0)}}})});}).then(function(r){if(r&&!r.ok){console.warn('fbPush',r.status);syErr=true;
+  if(S.uid!==AU.uid){S.uid=AU.uid;guarda();}var c=JSON.parse(JSON.stringify(S));delete c.key;delete c.aik;
+  var u1=AU.uid,doc=fbDoc(),hu=syH(c),hp=syPt(c),cond=syUT&&syUT.u===u1?'?currentDocument.updateTime='+encodeURIComponent(syUT.t):'';
+  return fbTok().then(function(t){if(!AU||AU.uid!==u1)throw 'CUENTA';return fetch(doc+cond,{method:'PATCH',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({fields:{state:{stringValue:JSON.stringify(c)},t:{integerValue:String(S._t||0)}}})});}).then(function(r){if(r&&!r.ok){console.warn('fbPush',r.status);syErr=true;
       syUT=null;if(cond&&/^(400|404|409|412)$/.test(r.status)&&syRe++<3)setTimeout(fbPull,200+Math.random()*600);return r;} // otro equipo guardó en ese instante: se baja, se une y se reintenta
-    syErr=false;syRe=0;return r.json().then(function(j){syUT=j&&j.updateTime?{u:u1,t:j.updateTime}:null;return r;},function(){syUT=null;return r;});}).catch(function(){syErr=true;});}
+    syErr=false;syRe=0;syNube=hu;syPub(hp);return r.json().then(function(j){syUT=j&&j.updateTime?{u:u1,t:j.updateTime}:null;return r;},function(){syUT=null;return r;});}).catch(function(){syErr=true;});}
 // force=true al iniciar sesión: manda la cuenta. Nunca un perfil sin terminar pisa uno terminado.
 var fbPullP=null,syUlt=0;
 function fbPull(force){if(!AU||!FB.key)return Promise.resolve();if(fbPullP&&!force)return fbPullP;syUlt=Date.now();var u0=AU.uid;
-  return fbPullP=fbTok().then(function(t){return fetch(fbDoc(),{headers:{authorization:'Bearer '+t}});}).then(function(r){if(!AU||AU.uid!==u0)return;/* respuesta de otra cuenta */if(r.ok||r.status===404)syLeida=u0;if(r.status===404){syUT=null;if(S.uid&&S.uid!==AU.uid){var lg=S.lang,un=S.units;S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;sySnap=syMarca(S,null,Date.now());tmp={};step=0;phase='ans';modal=null;try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}render();}return fbPush();}return r.json().then(function(j){if(!AU||AU.uid!==u0)return;syUT=j.updateTime?{u:u0,t:j.updateTime}:null;
-    var c=j.fields&&j.fields.state&&JSON.parse(j.fields.state.stringValue);if(!c)return;var mine=!S.uid||S.uid===AU.uid,both=!c.onb&&!S.onb,ahead=(((c.obd||{}).s)|0)>=(((S.obd||{}).s)|0),fuse=mine&&c.onb&&S.onb&&!(force&&S.uid!==AU.uid),take=!mine||(c.onb&&!S.onb)||(!(S.onb&&!c.onb)&&(force?(!both||ahead):(c._t||0)>(S._t||0)));/* dos bienvenidas a medias: gana la más avanzada */if(fuse)return syAplicar(c);/* ambos con plan: se unen los registros */if(take){sano(c);c.key=S.key;c.aik=S.aik;S=c;for(var k in DEF)if(S[k]==null)S[k]=DEF[k];sySnap=syMarca(S,null,Date.now());wgSync();try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}modal=null;tab='inicio';if(!S.onb){tmp={};step=0;phase='ans';obResume();}render();}else fbPush();});}).then(function(){syFallo=false;},function(){syFallo=true;syUnida=null;}).then(function(){fbPullP=null;if(AU&&AU.uid===u0&&syLeida===u0&&!syFallo){syUnida=u0;if(aguaP){var q=aguaP,w0=S.water[q.d];aguaP=null;hcAgua(q.ml,q.d);/* al día en que se leyó */if(S.water[q.d]!==w0){S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();if(S.onb&&!syEscribe())render();sube();}}}});}
+  return fbPullP=fbTok().then(function(t){return fetch(fbDoc(),{headers:{authorization:'Bearer '+t}});}).then(function(r){if(!AU||AU.uid!==u0)return;/* respuesta de otra cuenta */if(r.ok||r.status===404)syLeida=u0;if(r.status===404){syUT=null;if(S.uid&&S.uid!==AU.uid){var lg=S.lang,un=S.units;S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;sySnap=syMarca(S,null,Date.now());tmp={};step=0;phase='ans';modal=null;try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}render();}return fbPush();}if(!r.ok)throw r.status; /* 403, 429, 503: no se leyó nada */return r.json().then(function(j){if(!AU||AU.uid!==u0)return;syUT=j.updateTime?{u:u0,t:j.updateTime}:null;
+    var c=j.fields&&j.fields.state&&JSON.parse(j.fields.state.stringValue);if(!c)return;var mine=!S.uid||S.uid===AU.uid,both=!c.onb&&!S.onb,ahead=(((c.obd||{}).s)|0)>=(((S.obd||{}).s)|0),fuse=mine&&c.onb&&S.onb&&!(force&&S.uid!==AU.uid),take=!mine||(c.onb&&!S.onb)||(!(S.onb&&!c.onb)&&(force?(!both||ahead):(c._t||0)>(S._t||0)));/* dos bienvenidas a medias: gana la más avanzada */if(fuse)return syAplicar(c);/* ambos con plan: se unen los registros */if(take){sano(c);c.key=S.key;c.aik=S.aik;S=c;for(var k in DEF)if(S[k]==null)S[k]=DEF[k];S.uid=u0;sySnap=syMarca(S,null,Date.now());syNube=syH(S);wgSync();try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}modal=null;tab='inicio';if(!S.onb){tmp={};step=0;phase='ans';obResume();}render();}else fbPush();});}).then(function(){syFallo=false;},function(){syFallo=true;syUnida=null;}).then(function(){fbPullP=null;if(AU&&AU.uid===u0&&syLeida===u0&&!syFallo){syUnida=u0;if(!S.uid){S.uid=u0;guarda();}if(aguaP){var q=aguaP,w0=S.water[q.d];aguaP=null;hcAgua(q.ml,q.d);/* al día en que se leyó */if(S.water[q.d]!==w0){S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();if(S.onb&&!syEscribe())render();sube();}}}});}
 // ¿El usuario está escribiendo? (ventana abierta o un campo con el foco): no se redibuja encima
 function syEscribe(){var e=document.activeElement;return !!(modal||(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)));}
 // Lo de la nube se une con lo de este equipo; si aquí había algo que la nube no tiene, se sube
 function syAplicar(c){sano(c);var now=Date.now();syMarca(c,null,now);var m=syFusion(S,c);m.key=S.key;m.aik=S.aik;m.uid=S.uid||AU.uid;for(var k in DEF)if(m[k]==null)m[k]=DEF[k];
-  var aqui=syCan(m)!==syCan(S),alla=syCan(m)!==syCan(c);
+  var mp=syPt(m),aqui=syCan(m)!==syCan(S)||mp!==syPt(S),alla=syCan(m)!==syCan(c)||(mp!==syPt(c)&&syPub()!==mp);
   if(aqui){S=m;sySnap=syMarca(S,null,now);try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}if(S.onb&&!syEscribe())render();wgSync();try{kalCheck(1);}catch(e){}try{scheduleReminders();}catch(e){}}
   else S._t=Math.max(S._t||0,c._t||0);
-  if(alla)return fbPush();}
+  if(alla)return fbPush();syNube=syH(S);}
 // Bajar de la nube al volver a la app y cada minuto en primer plano (no mientras se escribe)
 function syBajar(){if(!AU||!S.onb||document.hidden||syEscribe()||Date.now()-syUlt<15000)return;fbPull();}
 var AUERR={EMAIL_EXISTS:'Ese correo ya tiene una cuenta.',INVALID_LOGIN_CREDENTIALS:'Correo o contraseña incorrectos.',INVALID_PASSWORD:'Correo o contraseña incorrectos.',EMAIL_NOT_FOUND:'Correo o contraseña incorrectos.',INVALID_EMAIL:'Correo no válido.',MISSING_PASSWORD:'La contraseña debe tener al menos 8 caracteres.',OFF:'Las cuentas aún no están activadas en esta versión.'};
@@ -3397,16 +3431,16 @@ document.addEventListener('click',function(e){
   if(a==='measdel'){var ml=measSorted();if(ml.length){S.meas.splice(S.meas.indexOf(ml[ml.length-1]),1);save();}return;}
   if(a==='addphoto'){pick('ph-file');return;}
   if(a==='bc'){if(BS){bcNative();return;}if(window.BarcodeDetector)$('bc-file').click();else{$('bcf').style.display='flex';$('bc-code').focus();}return;}
-  if(a==='aino'){delete S.iaOk2;save();toast=T('Ya no se enviarán datos a la IA hasta que vuelvas a aceptar el aviso.');toastNoUndo=true;render();return;}
+  if(a==='aino'){permiso('iaOk2',null);save();toast=T('Ya no se enviarán datos a la IA hasta que vuelvas a aceptar el aviso.');toastNoUndo=true;render();return;}
   if(a==='signup'&&!($('au-ok')&&$('au-ok').checked)){$('au-msg').textContent=T('Para crear la cuenta, marca la autorización de datos.');return;} // Ley 1581: autorización expresa para datos sensibles
   if(a==='signup'||a==='signin'||a==='reset'){var em=$('au-e').value.trim(),pw=$('au-p').value,msg=$('au-msg'),enGuardar=!S.onb&&STEPS[step].q==='Guarda tu progreso';msg.textContent=T('Entrando…');
     var pr=a==='reset'?fbAuth('sendOobCode',{requestType:'PASSWORD_RESET',email:em}).then(function(){msg.textContent=T('Te enviamos un correo para cambiar tu contraseña.');}):
-      fbAuth(a==='signup'?'signUp':'signInWithPassword',{email:em,password:pw,returnSecureToken:true}).then(function(){verifMail(a==='signup');return a==='signup'?fbPush():fbPull(true);}).then(function(){modal=null;if(enGuardar&&!S.onb&&STEPS[step].q==='Guarda tu progreso')obNav(1,true);else render();aiStatus();});
+      fbAuth(a==='signup'?'signUp':'signInWithPassword',{email:em,password:pw,returnSecureToken:true}).then(function(){if(dueno()){if(a==='signup')try{sessionStorage.setItem('mt-nueva','1');}catch(e){}return new Promise(function(){});}verifMail(a==='signup');return a==='signup'?fbPush():fbPull(true);}).then(function(){modal=null;if(enGuardar&&!S.onb&&STEPS[step].q==='Guarda tu progreso')obNav(1,true);else render();aiStatus();});
     pr.catch(function(e){msg.textContent=auErr(e);});return;}
   if(VENTA&&/^pay/.test(a||'')&&payClick(a,d))return;
   if(a==='buy'){var pm=$('pw-msg');if(pm)pm.textContent=T('Muy pronto podrás suscribirte desde aquí. Te avisaremos cuando esté disponible.');return;}
-  if(a==='iaok'){S.iaOk2=Date.now();save();modal=null;render();var pq=tmp.iaQ;tmp.iaQ=null;if(pq)ask(pq[0],pq[1]);var pf=tmp.iaF;tmp.iaF=null;if(pf)usarFoto(pf[0],pf[1]);return;}
-  if(a==='delacc'){var dm=$('del-msg'),wipe=function(){try{movOff();}catch(e){}try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0;}).forEach(function(k){localStorage.removeItem(k);});}catch(e){}location.reload();};
+  if(a==='iaok'){permiso('iaOk2',Date.now());save();modal=null;render();var pq=tmp.iaQ;tmp.iaQ=null;if(pq)ask(pq[0],pq[1]);var pf=tmp.iaF;tmp.iaF=null;if(pf)usarFoto(pf[0],pf[1]);return;}
+  if(a==='delacc'){var dm=$('del-msg'),wipe=function(){try{movOff();}catch(e){}try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0&&k.indexOf('@')<0;}).forEach(function(k){localStorage.removeItem(k);});}catch(e){}location.reload();};
     if(!AU){if(AN&&MS_AI){var bd=document.querySelector('[data-act=delacc]');if(bd)bd.disabled=true;aiTok(false).then(function(t){return Promise.all([fetch(MS_AI,{method:'DELETE',headers:{authorization:'Bearer '+t}}),fbPost('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:t})]);}).catch(function(){}).then(wipe);return;}wipe();return;}
     var pw=($('del-p')||{}).value||'';if(!pw){dm.textContent=T('Escribe tu contraseña para confirmar.');return;}
     b.disabled=true;dm.textContent=T('Eliminando…');
@@ -3419,10 +3453,11 @@ document.addEventListener('click',function(e){
      .catch(function(e){b.disabled=false;dm.textContent=e==='DATA'?T('No se pudieron borrar tus datos en la nube. Revisa tu conexión e inténtalo de nuevo.'):auErr(e);});
     return;}
   if(a==='reverif'){localStorage.removeItem('mt-verif');verifMail(false);b.textContent=T('Enviado');b.disabled=true;return;}
-  if(a==='logout'||a==='swacc'){var ir=function(){setAU(null);AIQ=null;if(a==='swacc'){tmp.am='in';modal='auth';}render();};
-    if(!(Date.now()-tmp.sinRed<15000))tmp.sinRed=0;if(navigator.onLine===false&&!tmp.sinRed){tmp.sinRed=Date.now();payToast(T('Sin conexión: lo último que registraste aún no está en tu cuenta. Toca otra vez para salir.'));render();return;}
-    var fin=function(v){if((v==='tarde'||syFallo||syErr)&&!tmp.sinRed){tmp.sinRed=Date.now();payToast(T('Sin conexión: lo último que registraste aún no está en tu cuenta. Toca otra vez para salir.'));render();return;}tmp.sinRed=0;ir();};
-    Promise.race([syYa(),new Promise(function(r){setTimeout(r,5000,'tarde');})]).then(fin,fin);return;} // antes de salir se sube lo pendiente
+  if(a==='logout'||a==='swacc'){var ir=function(){if(AU&&!S.uid){S.uid=AU.uid;guarda();}setAU(null);AIQ=null;if(a==='swacc'){tmp.am='in';modal='auth';}render();};
+    if(!(Date.now()-tmp.sinRed<15000))tmp.sinRed=0;
+    var fin=function(){if(syDebe()&&!tmp.sinRed){tmp.sinRed=Date.now();payToast(T('No pude guardar lo último en tu cuenta. Si sales, queda solo en este equipo. Toca otra vez para salir.'));render();return;}tmp.sinRed=0;ir();};
+    if(navigator.onLine===false){fin();return;}
+    Promise.race([syYa().then(function(){return syDebe()?syYa():0;}),new Promise(function(r){setTimeout(r,5000);})]).then(fin,fin);return;} // antes de salir se sube lo pendiente
   if(a==='obcancel'){S.onb=true;delete S.obd;tab='inicio';save();return;}
   if(a==='reonb'){startOnb();return;}
   if(a==='hc'){hcConnect();return;}
@@ -3435,13 +3470,13 @@ document.addEventListener('click',function(e){
   if(a==='hcpasos'){Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true}).then(function(st){hcGSet(st.readAuthorized);if((st.readAuthorized||[]).indexOf('steps')<0)throw 0;return hcSync();}).catch(function(){return hcPerm();}).catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');}).then(render);return;} // primero la ventana de Android; si ya la negó dos veces, directo a los permisos de MokiFit
   if(a==='hcset'){hcPerm().catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');render();});return;}
   if(a==='vivo'){vvArranca(1);return;}
-  if(a==='hcoff'){vvPara();VV={};S.hc={on:false};try{localStorage.removeItem('mt-vivo');localStorage.removeItem('mt-hcg');localStorage.removeItem('mt-hcp');}catch(e){}save();return;}
+  if(a==='hcoff'){vvPara();VV={};S.hc={on:false};try{localStorage.removeItem('mt-vivo');localStorage.removeItem('mt-hcg');localStorage.removeItem('mt-hcp');}catch(e){}hcNo(1);save();return;}
   if(a==='notif'){if(S.notif){S.notif=false;save();return;}LN.requestPermissions().then(function(p){S.notif=p.display==='granted';if(!S.notif)payToast(T('El teléfono tiene bloqueados los avisos de MokiFit. Actívalos en Ajustes › Notificaciones.'));save();}).catch(function(){});return;}
   if(a==='clearchat'){chat=[];try{localStorage.removeItem('mt-chat');}catch(e){}render();return;}
   var fut=['dose','weight','meas','bowel','bodysave','sleepsave'].indexOf(a)>=0&&($('f-d')||$('s-d'));
   if(fut){fut.setCustomValidity(fut.value>today()?T('Esa fecha todavía no llega.'):'');if(!fut.reportValidity()){fut.oninput=function(){fut.setCustomValidity('');};return;}}
   if(a==='meal'){var pos=function(id){return Math.max(0,Math.round(ent(($(id)||{}).value,0)));},n=$('f-n').value.trim(),k=pos('f-k')||(!n||['f-p','f-c','f-f'].filter(pos).length>1?4*pos('f-p')+4*pos('f-c')+9*pos('f-f'):0);if(!n&&k)n=T('Comida');if(!n)return;if(!k){b.disabled=true;quickAdd(n,$('ai-msg'),function(){modal=null;});return;}S.meals.push({d:today(),t:nowT(),n:n,k:k,p:pos('f-p'),c:pos('f-c'),f:pos('f-f'),fi:pos('f-fi')});}
-  else if(a==='dose'){var s=document.querySelector('[data-site].on');S.doses.push({d:$('f-d').value||today(),t:$('f-t').value||nowT(),site:s?s.dataset.site:'',med:S.tr.med,mg:S.tr.mg});S.doses.sort(function(x,y){return (x.d+x.t)<(y.d+y.t)?-1:1;});if(S.inv.n>0)S.inv.n--;if(S.tr.stage==='start')S.tr.stage='using';}
+  else if(a==='dose'){var s=document.querySelector('[data-site].on');var dz={d:$('f-d').value||today(),t:$('f-t').value||nowT(),site:s?s.dataset.site:'',med:S.tr.med,mg:S.tr.mg};if(S.inv.n>0)dz.iv=S.inv.k||1;/* salió de este conteo del inventario */S.doses.push(dz);S.doses.sort(function(x,y){return (x.d+x.t)<(y.d+y.t)?-1:1;});if(S.inv.n>0)S.inv.n--;if(S.tr.stage==='start')S.tr.stage='using';}
   else if(a==='msave'){var me=miIdx()<0?null:S.meals[miIdx()],mn=$('f-n').value.trim();if(!me||!mn)return;var mx=document.querySelector('[data-mx].on');if(mx){(me.it||[]).forEach(function(i){i.g=Math.round(i.g*mx.dataset.mx);});['az','na'].forEach(function(k){if(me[k]!=null)me[k]=Math.round(me[k]*mx.dataset.mx);});}me.n=mn;me.k=Math.max(0,Math.round(ent($('f-k').value,0)));['p','c','f','fi'].forEach(function(k){me[k]=Math.max(0,Math.round(ent($('f-'+k).value,0)));});me.t=$('f-t').value||me.t;nextM='meals';}
   else if(a==='mdel'){if(miIdx()>=0)S.meals.splice(miIdx(),1);nextM='meals';}
   else if(a==='weight'){var w=wVal();if(!w)return;var dd=$('f-d').value||today();S.weights=S.weights.filter(function(x){return x.d!==dd;});S.weights.push({d:dd,kg:w});}
@@ -3452,7 +3487,7 @@ document.addEventListener('click',function(e){
   else if(a==='bodysave'){var bd={d:$('f-d').value||today()},bw=num($('bd-w').value,NaN);BODYF.forEach(function(f){var v=num($('bd-'+f[0]).value,NaN);if(!isNaN(v))bd[f[0]]=f[2]==='kg'?toKg(v):v;});S.body=S.body.filter(function(x){return x.d!==bd.d;});S.body.push(bd);if(bw>0){S.weights=S.weights.filter(function(x){return x.d!==bd.d;});S.weights.push({d:bd.d,kg:toKg(bw)});}tmp.body=null;}
   else if(a==='sleepsave'){var e=sleepFromForm();if(!e)return;S.sleep=S.sleep.filter(function(x){return x.d!==e.d;});S.sleep.push(e);S.sleep.sort(function(x,y){return x.d<y.d?-1:1;});tmp.sq=null;tmp.sh=null;}
   else if(a==='sleepgoal'){S.sleepGoal={bed:$('g-bed').value||'22:30',wake:$('g-wake').value||'06:30'};}
-  else if(a==='inv'){S.inv={n:Math.max(0,Math.round(num($('f-n').value,0))),exp:$('f-e').value,on:true};}
+  else if(a==='inv'){S.inv={n:Math.max(0,Math.round(num($('f-n').value,0))),exp:$('f-e').value,on:true,k:Date.now()};}
   else if(a==='tr'){var med=$('f-m').value;S.tr={stage:med?(S.doses.length?'using':'start'):'none',med:med,mg:String(num($('f-mg').value,'')),freq:+$('f-fr').value};}
   else ok=false;
   if(ok){modal=nextM;save();}
@@ -3770,7 +3805,7 @@ function alAbrir(k){if(!S.onb)return;var v=k==='mov'?'squat':'water';if(modal&&m
 function alClick(a,d){
   if(a==='alx'){alFin();return true;}
   if(a==='alir'){var k=ALR&&ALR.k;alFin();if(k)alAbrir(k);return true;}
-  if(a==='alkal'){S.noKal=!S.noKal;save();return true;}
+  if(a==='alkal'){permiso('noKal',S.noKal?null:true);save();return true;}
   if(a==='almov'){if(movG().on){movOff();render();}else if(IOSN)movOn();else{modal='movok';render();}return true;} // Google Play: la explicación va justo antes del permiso y exige un «sí»
   if(a==='almovok'){modal=null;render();movOn();return true;}
   if(a==='almin'){movS({min:+d.min});movSync();render();return true;}
@@ -3779,7 +3814,7 @@ function alClick(a,d){
   return false;
 }
 // Con la app abierta la notificación se ve como alerta de color; al tocarla, abre agua o sentadillas
-function alTipo(n){var i=+(n&&n.id);return i>=100&&i<130?'agua':i>=500&&i<510?'mov':'';}
+function alTipo(n){var i=+(n&&n.id);return i>=100&&i<130||i>=1000&&i<1020?'agua':i>=500&&i<510?'mov':'';}
 function alVer(k){if(document.hidden||!S.onb||!k||modal==='squat')return;
   if(ALR&&ALR.k!==k){setTimeout(function(){alVer(k);},12500);return;} // una a la vez
   var bt=!modal; // con una ventana abierta no se ofrece el botón: se perdería lo escrito
@@ -3871,11 +3906,13 @@ render();
 // Medianoche con la app abierta: «Hoy» pasa al día nuevo (si está escribiendo, espera a que termine)
 var diaV=today();function diaNuevo(){if(document.hidden||today()===diaV||!S.onb||syEscribe())return;diaV=today();render();}
 setInterval(diaNuevo,15000);document.addEventListener('visibilitychange',diaNuevo);
+setInterval(avRevisa,60000);document.addEventListener('visibilitychange',avRevisa);
 if(VENTA)payInit(); // pagos: estado de la suscripción al abrir
 intro(); // video de inicio: SIEMPRE al abrir la app (y al rehacer el plan). Volver de segundo plano no lo repite
 // Otra pestaña guardó: se une en vez de pisarse
-window.addEventListener('storage',function(e){if(e.key!=='mt-state'||!e.newValue||!S.onb)return;var c;try{c=JSON.parse(e.newValue);}catch(x){return;}if(!c||!c.onb||(c.uid||'')!==(S.uid||''))return;sano(c);S=syFusion(S,c);sySnap=syMarca(S,null,Date.now());if(!syEscribe())render();});
-fbPull();
+window.addEventListener('storage',function(e){if(e.key==='mt-auth'){var na=null;try{na=JSON.parse(e.newValue);}catch(x){}if((na&&na.uid)!==(AU&&AU.uid))location.reload();return;} // en otra pestaña salió o entró otra cuenta
+  if(e.key!=='mt-state'||!e.newValue||!S.onb)return;var c;try{c=JSON.parse(e.newValue);}catch(x){return;}if(!c||!c.onb||(c.uid||'')!==(S.uid||''))return;sano(c);S=syFusion(S,c);sySnap=syMarca(S,null,Date.now());if(!syEscribe())render();});
+if(!dueno()){try{if(AU&&sessionStorage.getItem('mt-nueva')){sessionStorage.removeItem('mt-nueva');verifMail(true);}}catch(e){}fbPull();}
 aiStatus();
 if(NATIVE){
   AppP.addListener('resume',function(){if(hcErr&&!(hcOn())&&Health)Health.checkAuthorization({read:HC_READ,write:['dietaryWater']}).then(function(st){if((st.readAuthorized||[]).length){hcErr='';hcImport();}}).catch(function(){});else hcVuelve();});
@@ -3900,6 +3937,7 @@ if(NATIVE){
     AppP.exitApp();
   });
   hcSync();setInterval(function(){if(document.hidden)return;vvArranca();if(Date.now()-((S.hc&&S.hc.last)||0)>=10*6e4&&!syEscribe())hcSync();else hcPasos();},6e4); // Health Connect no deja leer en segundo plano
+  if(LN&&!S.notif)scheduleReminders(); // quita los que dejó otra cuenta
   if(S.notif&&LN)LN.checkPermissions().then(function(p){if(p.display!=='granted')return LN.requestPermissions();}).then(scheduleReminders).catch(function(){});
   render();
 } else if(window.claude&&claude.use){

@@ -193,7 +193,7 @@ marcas.push(
   ['Google Play IA: botón para reportar respuestas de Moki', app, "data-rep=\"'+i+'\""],
   ['Google Play IA: reportar también la estimación por foto', app, 'data-rep="foto"'],
   ['Google Play IA: el worker guarda los reportes', wk, "q.op === 'reportar'"],
-  ['Aviso de IA con todos los datos que se envían y nuevo consentimiento', app, 'if(a===\'iaok\'){S.iaOk2='],
+  ['Aviso de IA con todos los datos que se envían y nuevo consentimiento', app, 'if(a===\'iaok\'){permiso(\'iaOk2\',Date.now())'],
   ['La IA no recibe el nombre del usuario', app, "return 'Usuario: '+(S.prof.sex==='F'?'mujer':'hombre')"],
   ['Botones de acción en tarjetas: morado con texto blanco (contraste)', app, '.tp.tpa,.tn .tp.tpa{background:var(--p)!important;color:#fff!important}'],
   ['Barra de consultas legible en modo oscuro', app, 'background:var(--card);color:var(--tx);border:1px solid var(--ln);'],
