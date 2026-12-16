@@ -1373,6 +1373,7 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 "Suscribirme":["Subscribe", "Assinar"],
 "Ahora no":["Not now", "Agora não"],
 "Muy pronto podrás suscribirte desde aquí. Te avisaremos cuando esté disponible.":["You’ll be able to subscribe here very soon. We’ll let you know when it’s available.", "Em breve você poderá assinar por aqui. Avisaremos quando estiver disponível."],
+'sin contar: {0}':['not counted: {0}','sem contar: {0}'],'No conté: {0}. Guardé solo {1} kcal; puedes corregirlas en Comidas de hoy.':['Not counted: {0}. I saved only {1} kcal; you can fix it in Today’s meals.','Não contei: {0}. Salvei só {1} kcal; você pode corrigir em Refeições de hoje.'],
 'No reconocí esos alimentos. Escríbelos más simple (ej: 2 huevos y 1 arepa) o pon los números.':['I didn’t recognize those foods. Write them more simply (e.g.: 2 eggs and 1 arepa) or enter the numbers.','Não reconheci esses alimentos. Escreva de forma mais simples (ex.: 2 ovos e 1 arepa) ou coloque os números.'],
 'Sin una IA conectada no puedo leer la foto. Escribe qué es (ej: 2 arepas con queso) y lo calculo. Para que se analice sola, conecta una IA en la pestaña Perfil.':['Without a connected AI I can’t read the photo. Type what it is (e.g.: 2 arepas with cheese) and I’ll calculate it. To analyze photos automatically, connect an AI in the Profile tab.','Sem uma IA conectada não consigo ler a foto. Escreva o que é (ex.: 2 arepas com queijo) e eu calculo. Para analisar sozinho, conecte uma IA na aba Perfil.'],
 'Activa con tu Claude de claude.ai (sin clave)':['Active with your Claude from claude.ai (no key)','Ativa com seu Claude do claude.ai (sem chave)'],
@@ -3077,18 +3078,38 @@ var GRANO=new RegExp('(?:\\bde\\s+)?\\b(?:\\d+|'+Object.keys(NUMW).join('|')+')\
 function cant(t){return t.replace(/\b([1-9]\d{0,2})[.,](\d{3})(?=\s*(?:g|gr|gramos?|grams?|gramas?|ml|cc)\b)/g,'$1$2').replace(/\bfl\.?\s*oz\b/g,'oz').replace(/\bcolher(es)? de cha\b/g,'tsp')
   .replace(/\b(\w+)\s+(?:docenas?|duzias?|dozen)\b(?:\s+de\b)?/g,function(a,w){var q=+w||NUMW[w];return q?q*12:a;}).replace(GRANO,' ').replace(NUMU,function(_,w){return NUMW[w]+' ';}).replace(/[;&\n]/g,' , ').replace(/(\d),(\d)/g,'$1.$2').replace(/(\d*)\s*([½¼¾])/g,function(_,a,b){return +a+{'½':.5,'¼':.25,'¾':.75}[b]+' ';})
   .replace(/(?:(\d+)\s+)?(\d+)\s*\/\s*([1-9]\d*)/g,function(_,a,b,c){return Math.round((+(a||0)+b/c)*100)/100;}).replace(/\d+(?:\.\d+)?\s*%/g,' ')
-  .replace(/\bcopos? de avena/g,'avena').replace(/\bcafe (?:con leche|com leite)\b(?! de)/g,'latte');}
+  .replace(/\bcopos? de avena/g,'avena').replace(/\b(?:cafe (?:con leche|com leite)|coffee with milk)\b(?! de)/g,'latte')
+  // «pizza 4 quesos» es una variedad, no 4 porciones
+  .replace(/\b(pizzas?|pastas?|lasan\w+|lasagnas?|gnocchi|raviol\w*|salsa|molho|empanadas?|arepas?)((?:\s+(?!(?:y|e|and|mas)\b)[a-z]+){0,4})\s+(?:[3-6]|tres|three|cuatro|quatro|four|cinco|five|seis|six)\s+(?:quesos|queijos|cheeses?|estaciones|estacoes|seasons|carnes|meats)\b/g,'$1$2')
+  .replace(/\b(?:[3-6]|three|four|five|six)[ -](?:cheese|meat|seasons?)\s+(?=(?:pizza|pasta|lasagna|ravioli|sauce)\b)/g,'');}
+// Trozos del texto que la tabla no conoce. Solo cuentan si parecen un alimento aparte: se quitan cantidades, medidas y RELL
+// (relleno, preparación, condimentos casi sin calorías). POCO: se avisan, pero no valen una consulta de IA.
+var SEP=/,| y | e | and | con | com | with | mas |\+/,
+ UNI='(?:kg|kilo(?:gramo)?s?|quilos?|g|gr|gramos?|grams?|gramas?|ml|mililitros?|milliliters?|cc|l|lt|litros?|liters?|oz|onzas?|ounces?|lbs?|libras?|pounds?|tazas?|cups?|xicaras?|vasos?|glass(?:es)?|copos?|cucharad(?:it)?as?|tbsp|tablespoons?|teaspoons?|tsp|colher(?:es)?|latas?|cans?|tajadas?|slices?|fatias?|rebanadas?|porcion(?:es)?|porcao|porcoes|servings?|portions?|punados?|handfuls?|punhados?|platos?|pratos?|plates?|bowls?|tazon(?:es)?|unidad(?:es)?|unidades?|units?|pedazos?|pedacos?|pieces?|trozos?|botellas?|bottles?|garrafas?|paquetes?|pacotes?|packs?|scoops?|pocillos?|potes?|cajas?)\\b',
+ CU=new RegExp('(?:\\d+(?:\\.\\d+)?|\\b(?:una?|uma?|one))\\s*'+UNI+'(?=\\s+(?!(?:de|of|do|da|x)\\b)[a-z])','g'),CU2=new RegExp('\\s(?:\\d|(?:una?|uma?|one)\\s+'+UNI+')'),
+ RELL=new RegExp('^(?:'+UNI+'|'+['los|las|del|por|para|the|for|from|this|that|some|con|com|sin|sem|muy|muito|muita|very|poc[oa]|poquit[oa]|pouc[oa]|pouquinho|bit|little|algo|mis?|meu|minha|otr[oa]s?|outr[oa]s?|another|other|tod[oa]s?|all|cada|each|tambien|tambem|also|plus|luego|despues|depois|then|como|unos|unas|uns|umas|more|menos|less|sobre|encima|top|lado|side|aparte|bien|bem|well|casi|quase|almost|about|around|aprox|solo|only|just|hech[oa]s?|feit[oa]s?|made|estilo|style|tipo|marca|brand|doble|double|dupl[oa]|simple|sencill[oa]s?|soper[oa]s?|junto|acompanad[oa]s?|servid[oa]s?',
+  'hoy|hoje|today|ayer|ontem|yesterday|noches?|noites?|night|tardes?|manana|manha|morning|afternoon|evening|horas?|minutos?|minutes?|casa|home|trabajo|trabalho|work|restaurante?|mama|papa|familia|family|amig[oa]s?|friends?|gracias|obrigad[oa]|thanks|favor|please',
+  'almuerzo|almoco|lunch|desayuno|breakfast|cena|dinner|supper|jantar|merienda|lanche|onces|snacks?|comidas?|refeicao|meal|food|comi|com(?:er|ido)|almorce|almocei|desayune|cene|jantei|tom[eo]|tomei|beb[io]|ate|eat|eaten|had|have|drank|drink|fue|foi|estaba|estava|was|were|era|creo|acho|think',
+  'asad[oa]s?|assad[oa]s?|frit[oa]s?|cocid[oa]s?|cocinad[oa]s?|cozid[oa]s?|hervid[oa]s?|fervid[oa]s?|guisad[oa]s?|sudad[oa]s?|ahumad[oa]s?|hornead[oa]s?|horno|forno|grelhad[oa]s?|parrilla|plancha|vapor|revuelt[oa]s?|mexid[oa]s?|pochad[oa]s?|tibi[oa]s?|calientes?|quentes?|hot|warm|cold|iced|fri[oa]s?|gelad[oa]s?|helad[oa]|fresc[oa]s?|fresh|picad[oa]s?|rallad[oa]s?|ralad[oa]s?|molid[oa]s?|desmechad[oa]s?|desfiad[oa]s?|crud[oa]s?|cru|crua|raw|boiled|fried|grilled|baked|roasted|scrambled|steamed|cooked|shredded|toasted|tostad[oa]s|pelad[oa]s?|cortad[oa]s?',
+  'natural(?:es)?|integral(?:es)?|integrais|casero?s?|caseras?|caseir[oa]s?|homemade|grandes?|pequen[oa]s?|median[oa]s?|medi[oa]s?|small|large|medium|big|extra|normal|regular|tradicional|entero?s?|enteras?|inteir[oa]s?|whole|organic[oa]?s?|light|diet|zero|cero|low|high|fat|grasa|gordura|descremad[oa]s?|desnatad[oa]s?|skim|magr[oa]s?|lean|blanc[oa]s?|branc[oa]s?|white|negr[oa]s?|pret[oa]s?|black|brown|verdes?|green|roj[oa]s?|vermelh[oa]s?|red|amarill[oa]s?|amarel[oa]s?|yellow|ric[oa]s?|delicios[oa]s?|gostos[oa]s?|saboros[oa]s?|tasty|delicious|good|buen[oa]s?|piel|pele|skin|hueso|osso|bone',
+  'agua|water|hielo|gelo|ice|sal|salt|pimienta|pimenta|pepper|canela|cinnamon|limon|limao|lemon|lime|cilantro|coentro|perejil|salsinha|parsley|cheiro|oregano|ajo|alho|garlic|comino|cominho|cumin|especias|especiarias|spices?|hierbas|ervas|herbs|vinagre|vinegar|stevia|edulcorantes?|endulzantes?|adocantes?|sweetener|splenda|menta|hortela|mint|albahaca|manjericao|basil|laurel|louro|jengibre|gengibre|ginger|curcuma|turmeric'].join('|')+')$'),
+ POCO=/^(?:cebolla|cebola|onion|cebollin|cebolinha|scallion|pepino?|cucumber|espinaca|espinafre|spinach|repollo|repolho|cabbage|apio|aipo|celery|champinon(?:es)?|champignon|cogumelo|mushroom|hongo|pimenton(?:es)?|pimentao|pimentoes|pimiento|calabacin(?:es)?|zucchini|abobrinha|coliflor(?:es)?|cauliflower|couve|acelga|rabano|rucula|arugula|berro|kale|esparrago|aspargo|asparagus|mostaza|mostarda|mustard)s?$/;
+// Alimento que nombra el trozo: la fila de la tabla, o el texto si parece comida y no está en ella, o null
+function nomb(p){var f=foodOf(p);if(f)return f;var w=(p.match(/[a-z]{3,}/g)||[]).filter(function(x){return !RELL.test(x)&&NUMW[x]==null;});
+  return w.length?p.slice(p.search(new RegExp('\\b'+w[0]+'\\b')),p.lastIndexOf(w[w.length-1])+w[w.length-1].length):null;}
 var PESO={k:1000,q:1000,c:1,l:1000,o:28.35,g:1,m:1}; // por la primera letra de la unidad; libra aparte
-// "3 huevos y 200 g de aguacate" → suma de nutrientes; null si no reconoce nada
+// "3 huevos y 200 g de aguacate" → suma de nutrientes; null si no reconoce nada. falta: lo que no está en la tabla; ia: si vale preguntar
 function localEstimate(desc){
-  var tot=[0,0,0,0,0],hit=0;
+  var tot=[0,0,0,0,0],hit=0,falta=[];
   // «2 huevos 1 arepa» (dictado): también separa ante un número si a cada lado hay un alimento; «jugo de 2 naranjas» no
-  var trozos=[];sinNeg(cant(nrm(desc))).split(/,| y | e | and | con | com | mas |\+/).forEach(function(p){var u=null,pn=p.trim(),q0=/^\d/.test(pn)||NUMW[pn.split(/\s+/)[0]]!=null;pn.split(/\s+(?=\d)/).forEach(function(x){
-    if(u!=null&&!(q0&&foodOf(x)&&foodOf(u)&&foodOf(x)!==foodOf(u)&&!/\b(de|of|x|por)$/.test(u)))trozos[trozos.length-1]=u=u+' '+x;else trozos.push(u=x);});});
+  // y tras cada medida si la cantidad va después: «café 1 taza pan 1 tajada»
+  var trozos=[];sinNeg(cant(nrm(desc))).replace(CU,function(a,i,s){var b=s.slice(0,i).split(SEP).pop(),c=s.slice(i+a.length).split(SEP)[0],k=c.search(CU2),A=nomb(b),B=k>0&&nomb(c.slice(0,k));
+    return A&&B&&A!==B&&!/^\s*\d/.test(b)&&NUMW[b.trim().split(/\s+/)[0]]==null?a+',':a;}).split(SEP).forEach(function(p){var u=null,pn=p.trim(),q0=/^\d/.test(pn)||NUMW[pn.split(/\s+/)[0]]!=null;pn.split(/\s+(?=\d)/).forEach(function(x){
+    if(u!=null&&!(q0&&nomb(x)&&nomb(u)&&nomb(x)!==nomb(u)&&!/\b(de|of|x|por)$/.test(u)))trozos[trozos.length-1]=u=u+' '+x;else trozos.push(u=x);});});
   trozos.forEach(function(part){
     part=part.trim();if(!part)return;
-    var f=foodOf(part);
-    if(!f)return;hit++;
+    var f=nomb(part);
+    if(!f)return;if(typeof f==='string'){falta.push(f);return;}hit++;
     var m=part.match(/(\d+(?:\.\d+)?)\s*(kg|kilo(?:gramo)?s?|quilos?|g|gr|gramos?|grams?|gramas?|ml|mililitros?|milliliters?|cc|l|lt|litros?|liters?|oz|onzas?|ounces?|lbs?|libras?|pounds?)?\b/),q=1,g=f[6],w=NUMW[part.split(/\s+/)[0]];
     var pz=/porcion|porcao|serving|punado|handful|punhado|plato|bowl/.test(part)?f[6]:f[7]||f[6]; // gramos de cada pieza al contar («10 almendras»)
     if(m){q=+m[1];var u=m[2];g=u?q*(/^(lb|libra|pound)/.test(u)?454:PESO[u[0]]):!f[7]&&q>=30&&!(q<=60&&/^\d+ [a-z]+s\b/.test(part)&&!/frit/.test(part))?q:q*pz; // «pollo 200» son gramos
@@ -3098,13 +3119,15 @@ function localEstimate(desc){
     for(var j=0;j<5;j++)tot[j]+=f[j+1]*g/100;
   });
   if(!hit)return null;
-  return {nombre:desc,kcal:Math.round(tot[0]),proteina_g:Math.round(tot[1]),carbohidratos_g:Math.round(tot[2]),grasas_g:Math.round(tot[3]),fibra_g:Math.round(tot[4])};
+  var D=desc.normalize('NFC'),N=nrm(D);
+  return {falta:falta.map(function(x){var i=N.length===D.length?N.indexOf(x):-1;return i<0?x:D.substr(i,x.length);}),ia:falta.some(function(x){return x.match(/[a-z]{3,}/g).some(function(w){return !RELL.test(w)&&!POCO.test(w);});}),
+    nombre:desc,kcal:Math.round(tot[0]),proteina_g:Math.round(tot[1]),carbohidratos_g:Math.round(tot[2]),grasas_g:Math.round(tot[3]),fibra_g:Math.round(tot[4])};
 }
 var toast=null,toastT=null,toastNoUndo=false; // toastNoUndo: avisos informativos (sin «Deshacer»)
 var undoM=null;
 // Comida abierta para editar: por su _id, no por la posición (la lista cambia al sincronizar)
 function miIdx(){if(!tmp.mid)return S.meals[tmp.mi]?tmp.mi:-1;for(var i=0;i<S.meals.length;i++)if(S.meals[i]._id===tmp.mid)return i;return -1;}
-function autoAdd(m){undoM=m;S.meals.push(m);modal=null;toastNoUndo=false;toast='✓ '+esc(m.n)+' · '+m.k+' kcal · P '+m.p+' g';clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},6000);save();}
+function autoAdd(m,av){undoM=m;S.meals.push(m);modal=null;toastNoUndo=false;toast=av?'⚠️ '+esc(av):'✓ '+esc(m.n)+' · '+m.k+' kcal · P '+m.p+' g';clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},av?12000:6000);save();}
 // La IA a veces responde con texto, ```json, varios objetos, rangos ("450-550") o claves en inglés.
 // aiObj saca el objeto JSON útil de cualquier respuesta; normMeal lleva los nombres de campo a los de la app.
 function aiObj(t){
@@ -3137,12 +3160,13 @@ function normMeal(o){
 }
 function mealFrom(r,fallback){r=normMeal(r);return{d:today(),t:nowT(),n:r.nombre||fallback,k:Math.round(num(r.kcal,0)),p:Math.round(num(r.proteina_g,0)),c:Math.round(num(r.carbohidratos_g,0)),f:Math.round(num(r.grasas_g,0)),fi:Math.round(num(r.fibra_g,0)),az:r.azucar_g==null?null:Math.round(num(r.azucar_g,0)),na:r.sodio_mg==null?null:Math.round(num(r.sodio_mg,0))};}
 function quickAdd(desc,msgEl,done){
-  var local=function(why){var r=localEstimate(desc);if(r){if(done)done();autoAdd(mealFrom(r,desc));return true;}
+  var local=function(why){var r=localEstimate(desc);if(r){if(done)done();var m=mealFrom(r,desc),x=r.falta.join(', ');if(x)m.n+=' ('+Tf('sin contar: {0}',[x])+')';
+      autoAdd(m,x&&Tf('No conté: {0}. Guardé solo {1} kcal; puedes corregirlas en Comidas de hoy.',[x,m.k]));return true;}
     [].forEach.call(document.querySelectorAll('.sheet button[disabled],#qm'),function(x){x.disabled=false;});
     if(!modal){modal='meal';render();$('f-n').value=desc;msgEl=$('ai-msg');}
     msgEl.textContent=T(why||'No reconocí esos alimentos. Escríbelos más simple (ej: 2 huevos y 1 arepa) o pon los números.');var d=document.querySelector('details.man');if(d&&!why)d.open=true;return false;};
-  // Gratis: primero la tabla propia (no gasta cupo); si no reconoce la comida y ya aceptó el aviso, pregunta a la IA
-  if(!llm||!(AIQ&&AIQ.premium)){var lr=localEstimate(desc);if(lr||!llm||!MS_AI||!S.iaOk2){local();return;}}
+  // Gratis: primero la tabla propia (no gasta cupo); si no reconoce la comida (o una parte que sí pesa) y ya aceptó el aviso, pregunta a la IA
+  if(!llm||!(AIQ&&AIQ.premium)){var lr=localEstimate(desc);if(lr&&lr.ia)lr=null;if(lr||!llm||!MS_AI||!S.iaOk2){local();return;}}
   msgEl.textContent=T('Calculando calorías y nutrientes…');
   estimate(desc).then(function(r){var m=mealFrom(r,desc);if(!m.k&&!(normMeal(r).kcal===0&&/\bagua\b|water|\bte\b|\btea\b|\bcha\b|cafe|coffee|zero|cero|light|diet|black|sin azucar|sem acucar|sugar/.test(nrm(desc))))throw{};if(done)done();autoAdd(m);})
    .catch(function(e){local(e&&e.code==='rate_limited'?'Muchas consultas seguidas, espera un momento.':null);});
