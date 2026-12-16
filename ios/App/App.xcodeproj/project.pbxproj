@@ -28,6 +28,7 @@
 		B2C0FFEE0000000000000002 /* MokiWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C0FFEE0000000000000001 /* MokiWatchApp.swift */; };
 		B2C0FFEE0000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B2C0FFEE0000000000000003 /* Assets.xcassets */; };
 		B2C0FFEE0000000000000007 /* MokiWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B2C0FFEE0000000000000006 /* MokiWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D0C0FFEE00000000000000B2 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = D0C0FFEE00000000000000B1 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -102,6 +103,9 @@
 		B2C0FFEE0000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B2C0FFEE0000000000000006 /* MokiWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MokiWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D0C0FFEE00000000000000A1 /* MokiFit.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = MokiFit.storekit; sourceTree = "<group>"; };
+		D0C0FFEE00000000000000B3 /* en */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		D0C0FFEE00000000000000B4 /* es */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		D0C0FFEE00000000000000B5 /* pt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = pt; path = pt.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -173,6 +177,7 @@
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
+				D0C0FFEE00000000000000B1 /* InfoPlist.strings */,
 				C0FFEE0000000000000000A1 /* PrivacyInfo.xcprivacy */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
@@ -304,6 +309,8 @@
 			knownRegions = (
 				en,
 				Base,
+				es,
+				pt,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -325,6 +332,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C0FFEE0000000000000000A2 /* PrivacyInfo.xcprivacy in Resources */,
+				D0C0FFEE00000000000000B2 /* InfoPlist.strings in Resources */,
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
@@ -449,6 +457,16 @@
 				504EC3111FED79650016851F /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		D0C0FFEE00000000000000B1 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				D0C0FFEE00000000000000B3 /* en */,
+				D0C0FFEE00000000000000B4 /* es */,
+				D0C0FFEE00000000000000B5 /* pt */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
