@@ -12,8 +12,10 @@
 	<string>MokiFit usa el micrófono solo cuando dictas por voz.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>MokiFit convierte tu voz en texto cuando dictas una comida o un mensaje.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>MokiFit usa el sensor de movimiento para mostrar tus pasos en vivo mientras tienes la app abierta. Esa lectura no sale de tu iPhone.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>MokiFit lee tu peso, estatura, sueño, agua, pasos, calorías activas, frecuencia cardiaca y entrenamientos de Salud para mostrar tu progreso y ajustar tus metas.</string>
+	<string>MokiFit lee tu peso, estatura, sueño, agua, pasos, calorías activas, frecuencia cardiaca y entrenamientos de Salud para mostrar tu progreso, ajustar tus metas y avisarte si llevas mucho tiempo sin moverte.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>MokiFit guarda en Salud el agua que registras en la app.</string>
 	<key>CFBundleURLTypes</key>

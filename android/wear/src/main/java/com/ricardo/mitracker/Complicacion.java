@@ -18,7 +18,7 @@ public class Complicacion extends ComplicationDataSourceService {
     @Override public void onComplicationRequest(ComplicationRequest r, ComplicationRequestListener l) {
         JSONObject d = Estado.data(this);
         ComplicationData c = Estado.listo(d)
-                ? armar(this, r.getComplicationType(), Estado.comido(d), Estado.meta(d), Estado.num(Math.abs(Estado.quedan(d)), d), Estado.etiquetaKcal(this, d))
+                ? armar(this, r.getComplicationType(), Estado.comido(d), Estado.meta(d), (Estado.quedan(d) < 0 ? "+" : "") + Estado.num(Math.abs(Estado.quedan(d)), d), Estado.etiquetaKcal(this, d))
                 : armar(this, r.getComplicationType(), 0, 1, "MF", getString(R.string.abrir));
         try { l.onComplicationData(c); } catch (Exception ignored) {}
     }

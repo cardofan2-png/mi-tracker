@@ -96,6 +96,16 @@ def crear_perfiles(cert_id):
         ent = plistlib.loads(contenido[ini:fin]).get('Entitlements', {})
         grupos = ent.get('com.apple.security.application-groups', [])
         print(f'✔ Perfil {nombre}: grupos {grupos}' + (', HealthKit' if ent.get('com.apple.developer.healthkit') else ''))
+        # Alerta de movimiento: si el perfil no trae la entrega en segundo plano de Salud, se quita del proyecto para no frenar la firma
+        bg = 'com.apple.developer.healthkit.background-delivery'
+        if ident == 'com.ricardo.mitracker' and bg not in ent:
+            ruta = 'ios/App/App/App.entitlements'
+            with open(ruta, 'rb') as f:
+                e = plistlib.load(f)
+            e.pop(bg, None)
+            with open(ruta, 'wb') as f:
+                plistlib.dump(e, f)
+            print('::warning::El perfil no incluye HealthKit Background Delivery: en iPhone la alerta de movimiento solo se actualiza al abrir la app')
         if GRUPO not in grupos and ident not in SIN_GRUPO:
             sys.exit(f'::error::El identificador {ident} no tiene asignado el grupo {GRUPO} en developer.apple.com')
 

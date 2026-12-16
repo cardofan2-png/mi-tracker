@@ -3,15 +3,17 @@
 // recargar a mitad, registrarse a mitad, otro teléfono / app de pantalla de inicio, cuenta con perfil terminado,
 // cambiar de cuenta y rehacer el plan.   Uso: node tests/cuenta.mjs   (requiere playwright con chromium)
 import { chromium, devices } from 'playwright';
-import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
 
-const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
+const APP = 'http://localhost/'; // no file://: ahí Chromium a veces pierde localStorage al recargar
+const HTML = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8');
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 
 // ---------- Nube simulada (Auth + Firestore por REST, como la app) ----------
 const cuentas = {}, docs = {};
 async function nube(ctx) {
+  await ctx.route('http://localhost/**', r => new URL(r.request().url()).pathname === '/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
   await ctx.route('**/identitytoolkit.googleapis.com/**', async r => {
     const kind = r.request().url().match(/accounts:(\w+)/)[1], { email, password } = JSON.parse(r.request().postData() || '{}');
     const err = m => r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { message: m } }) });

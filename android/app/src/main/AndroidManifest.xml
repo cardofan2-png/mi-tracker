@@ -59,11 +59,23 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_moki_info" />
         </receiver>
 
+        <!-- Alerta de movimiento: revisa pasos, quietud y sueño con la app cerrada -->
+        <receiver android:name=".Mover" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- App del reloj (Wear OS): recibe el agua sumada en el reloj -->
         <service android:name=".RelojPuente" android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/agua" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/agua/" />
             </intent-filter>
         </service>
 
@@ -81,8 +93,14 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Alertas con vibración y alerta de movimiento (el permiso de actividad física solo se pide al activarla) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" android:maxSdkVersion="28" />
     <!-- Compras dentro de la app (Google Play Billing, vía RevenueCat) -->
     <uses-permission android:name="com.android.vending.BILLING" />
+    <!-- Pasos en vivo con la app abierta (Pasos.java): se pide solo al tocar el botón, en Android 10+ -->
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
 
     <!-- Play Store: solo los datos de salud que la app usa (los mismos 10 de la política de privacidad). El plugin pide ~47; el resto se quita. -->

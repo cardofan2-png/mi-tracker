@@ -76,7 +76,7 @@ const marcas = [
   ['Video de bienvenida de Moki', app, 'function intro()'],
   ['Video de inicio siempre al abrir la app', app, 'intro(); // video de inicio: SIEMPRE al abrir la app'],
   ['Video al rehacer el plan', app, "S.onb=false;render();intro();"],
-  ['Escáner: valores oficiales de restaurante no pasan por la tabla genérica', app, 'var it=(o.of?function(x){return x;}:scFood)'],
+  ['Escáner: valores oficiales de restaurante no pasan por la tabla genérica', app, 'var it=(o.of||antes.length?function(x){return x;}:scFood)'],
   ['Tabla: «proteína» solo es el polvo (un batido de proteína no vale 400 kcal/100 g)', app, '[/proteina en polvo|whey|scoop|protein powder|proteina em po/'],
   ['Foto sin aviso aceptado: abre el aviso y analiza al aceptar', app, "tmp.iaF=[id,f];modal='iaok'"],
   ['Comida escrita gratis: si la tabla no la reconoce, pregunta a la IA', app, 'if(lr||!llm||!MS_AI||!S.iaOk2){local();return;}'],
@@ -198,7 +198,7 @@ marcas.push(
   ['Botones de acción en tarjetas: morado con texto blanco (contraste)', app, '.tp.tpa,.tn .tp.tpa{background:var(--p)!important;color:#fff!important}'],
   ['Barra de consultas legible en modo oscuro', app, 'background:var(--card);color:var(--tx);border:1px solid var(--ln);'],
   ['Tarjeta de foto con plato real arriba', app, 'url(platos/D06.webp) center 58%/cover'],
-  ['Comidas de hoy: ver, corregir cantidades, porción y borrar', app, "if(d.mi!=null){tmp.mi=+d.mi;modal='medit';render();return;}"],
+  ['Comidas de hoy: ver, corregir cantidades, porción y borrar', app, "tmp.mi=+d.mi;modal='medit';render();return;}"],
   ['Tarjeta de dosis: «Toca para registrar» que cabe', app, "T('Toca para registrar'))+'</div><div class=\"tm\">'+esc(S.tr.med)"],
   ['Seguridad: esc() también escapa la comilla simple', app, "\"'\":'&#39;'"],
   ['Seguridad: datos de la nube saneados antes de usarlos', app, 'if(take){sano(c);'],
@@ -252,7 +252,7 @@ marcas.push(
   ['iPhone: barras con SystemBars del núcleo de Capacitor 8', app, 'capacitorExports.SystemBars'],
   ['Teléfono en horizontal: nada debajo de la cámara ni de la barra de 3 botones', app, 'html{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}'],
   ['Android: Atrás predictivo activado', man, 'android:enableOnBackInvokedCallback="true"'],
-  ['Android: Atrás cierra la ventana abierta', app, "AppP.addListener('backButton',function(){\n    if(modal){modal=null;"],
+  ['Android: Atrás cierra la ventana abierta', app, "\n    if(modal){modal=null;pend=null;phSt=null;"],
   ['Plegables/tabletas: girar o plegar no reinicia la app', man, 'orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout'],
   ['Android 13+: permiso de notificaciones al activar recordatorios', app, "LN.requestPermissions().then(function(p){S.notif=p.display==='granted'"],
   ['Health Connect: botón para abrir sus ajustes', app, 'Health.openHealthConnectSettings()'],
@@ -264,7 +264,7 @@ marcas.push(
   ['Wear OS: standalone declarado (necesita la app del teléfono)', wman, 'com.google.android.wearable.standalone'],
   ['Wear OS: tile y complicación', wman, 'androidx.wear.tiles.action.BIND_TILE_PROVIDER'],
   ['Wear OS: el reloj recibe los datos del teléfono', wman, 'android:pathPrefix="/mokifit"'],
-  ['Wear OS: +vaso viaja al teléfono', f('android/wear/src/main/java/com/ricardo/mitracker/Estado.java'), 'sendMessage(n.getId(), "/agua", b)'],
+  ['Wear OS: +vaso viaja al teléfono', f('android/wear/src/main/java/com/ricardo/mitracker/Estado.java'), 'PutDataMapRequest.create("/agua/" + id)'],
 );
 {
   const mal = [];
@@ -299,14 +299,21 @@ marcas.push(
 );
 marcas.push(
   ['Sync: fusión por registro en vez de «el último gana»', app, 'if(fuse)return syAplicar(c);'],
-  ['Sync: borrados con marca (_del) para que no resuciten', app, "del[L+':'+k]=now"],
+  ['Sync: borrados con marca (_del) para que no resuciten', app, "del[L+':'+k]=Math.max(now,"],
   ['Sync: agua del día = cambio más nuevo (respeta el «−»; sin hora = máximo)', app, 'if(!(d in w)||t>wt[d]||(t===wt[d]&&n>w[d]))'],
-  ['Agua: el «−» no se deshace al leer Apple Salud / Health Connect', app, 'else if(hw>vis){hkW(wd,hw-vis);wAdd(wd,hw-vis,1);}'],
+  ['Agua: el «−» no se deshace al leer Apple Salud / Health Connect', app, 'else if(hw>vis){X[d]=hw;wAdd(d,hw-vis,1);}'],
   ['Sync: cada registro se marca al guardar', app, 'sySnap=syMarca(S,sySnap,S._t)'],
   ['Sync: baja al volver a la app y cada minuto (no mientras se escribe)', app, "window.addEventListener('focus',syBajar);setInterval(syBajar,60000);"],
   ['Sync: widgets y reloj se actualizan tras bajar de la nube', app, "try{scheduleReminders();}catch(e){}"],  ['Actualización: aviso una vez por versión (se puede cerrar)', app, "localStorage.setItem('mt-upd-no',UPD)"],
   ['Actualización: iPhone consulta la App Store, Android version.json', app, 'itunes.apple.com/lookup?bundleId=com.ricardo.mitracker'],
   ['Actualización: el botón abre la tienda (o recarga la web)', app, "window.open(PAY_STORE[payPlat()],'_system');else location.reload();"],
+);
+marcas.push(
+  ['Alertas: el agua usa un canal que vibra (el «default» no vibra) y sonido en iPhone', app, "channelId:'moki-agua',sound:IOSN?'default':undefined"],
+  ['Alertas: calorías al 90 % y al pasarse', app, 'lv=k>g?2:k>=g*.9?1:0'],
+  ['Alertas: destello rojo, azul y verde', app, "ALC={kal:'#c9303a',agua:'#1f6fd6',mov:'#157a45'}"],
+  ['Movimiento: no avisa dormido ni sin certeza de que esté despierto', f('android/app/src/main/java/com/ricardo/mitracker/Mover.java'), 'p.getInt("suenoC", 100) < DORMIDO'],
+  ['Movimiento: política de privacidad declara la actividad física', pv, 'Actividad física (alerta de movimiento)'],
 );
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
 if (/Michi/.test(app) || /Michi/.test(wk)) { console.error('✘ Moki para todos: volvió a aparecer el nombre «Michi» en la app o en la IA'); process.exit(1); }

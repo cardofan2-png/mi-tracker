@@ -20,6 +20,9 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import com.getcapacitor.PermissionState;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -42,9 +45,9 @@ public class Widgets {
     static WeakReference<Bridge> puente = new WeakReference<>(null);
 
     // ---------- Puente con la app ----------
-    @CapacitorPlugin(name = "MokiWidgets")
+    @CapacitorPlugin(name = "MokiWidgets", permissions = @Permission(alias = "pasos", strings = { "android.permission.ACTIVITY_RECOGNITION" }))
     public static class Bridge extends com.getcapacitor.Plugin {
-        @Override public void load() { puente = new WeakReference<>(this); }
+        @Override public void load() { puente = new WeakReference<>(this); RelojPuente.recoger(getContext().getApplicationContext()); }
 
         /** data: JSON con los valores del día; moki / mokiSed: PNG en base64 (solo cuando cambian). */
         @PluginMethod public void update(PluginCall call) {
@@ -60,10 +63,12 @@ public class Widgets {
 
         /** Entrega el agua sumada desde el widget y la borra: [{d:'2026-11-28', ml:250}, …] */
         @PluginMethod public void takeWater(PluginCall call) {
-            SharedPreferences p = prefs(getContext());
             JSObject r = new JSObject();
-            r.put("items", p.getString("pend", "[]"));
-            p.edit().remove("pend").apply();
+            synchronized (Widgets.class) { // sin esto, un vaso sumado justo ahora se perdía o se contaba dos veces
+                SharedPreferences p = prefs(getContext());
+                r.put("items", p.getString("pend", "[]"));
+                p.edit().remove("pend").commit();
+            }
             call.resolve(r);
         }
 
@@ -88,7 +93,48 @@ public class Widgets {
             } catch (Exception e) { call.reject(e.getMessage()); }
         }
 
+        /** Vibra con un patrón en ms: vibra, pausa, vibra… (respeta el modo silencio, como una notificación). */
+        @PluginMethod public void vibrar(PluginCall call) {
+            try {
+                JSONArray a = call.getArray("patron");
+                long[] t = new long[a.length() + 1]; // Android empieza por la pausa: 0
+                for (int i = 0; i < a.length(); i++) t[i + 1] = Math.max(0, Math.min(1000, a.getLong(i)));
+                android.os.Vibrator v = (android.os.Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
+                v.vibrate(android.os.VibrationEffect.createWaveform(t, -1),
+                    new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build());
+                call.resolve();
+            } catch (Exception e) { call.reject(e.getMessage()); }
+        }
+
+        /** Canales de los avisos de agua y movimiento, con 4 vibraciones aunque la app esté cerrada. Nombres ya traducidos. */
+        @PluginMethod public void canales(PluginCall call) {
+            canal(getContext(), "moki-agua", call.getString("agua", "MokiFit"));
+            canal(getContext(), Mover.CANAL, call.getString("mover", "MokiFit"));
+            call.resolve();
+        }
+
+        /** Alerta de movimiento: {on, min, desde, hasta, pausa, titulo, cuerpo, pedir}. Responde {ok}. El permiso solo se pide si el usuario tocó «Activar». */
+        @PluginMethod public void mover(PluginCall call) {
+            if (!Boolean.TRUE.equals(call.getBoolean("on", false))) { Mover.apagar(getContext()); moverOk(call, true); return; }
+            if (Mover.permiso(getContext())) { moverOk(call, Mover.encender(getContext(), call.getData())); return; }
+            if (Boolean.TRUE.equals(call.getBoolean("pedir", false)) && getPermissionState("pasos") != PermissionState.GRANTED) { requestPermissionForAlias("pasos", call, "moverPermiso"); return; }
+            Mover.apagar(getContext());
+            moverOk(call, false);
+        }
+        @PermissionCallback private void moverPermiso(PluginCall call) {
+            moverOk(call, Mover.permiso(getContext()) && Mover.encender(getContext(), call.getData()));
+        }
+        private void moverOk(PluginCall call, boolean ok) { JSObject r = new JSObject(); r.put("ok", ok); call.resolve(r); }
+
         void avisarAgua() { notifyListeners("agua", new JSObject()); }
+        void avisarMover() { notifyListeners("mover", new JSObject()); }
+    }
+
+    static void canal(Context c, String id, String nombre) {
+        android.app.NotificationChannel k = new android.app.NotificationChannel(id, nombre, android.app.NotificationManager.IMPORTANCE_HIGH);
+        k.enableVibration(true);
+        k.setVibrationPattern(new long[] { 0, 400, 200, 400, 200, 400, 200, 400 }); // igual que VIB en la app
+        ((android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(k);
     }
 
     // ---------- Widgets ----------
@@ -202,13 +248,22 @@ public class Widgets {
     }
 
     // ---------- Agua desde el widget ----------
-    static void addWater(Context c, int ml) {
-        SharedPreferences p = prefs(c);
-        try {
-            JSONArray a = new JSONArray(p.getString("pend", "[]"));
-            a.put(new JSONObject().put("d", hoy()).put("ml", ml));
-            p.edit().putString("pend", a.toString()).apply();
-        } catch (Exception ignored) {}
+    static void addWater(Context c, int ml) { addWater(c, ml, hoy(), null); }
+
+    /** id: vaso del reloj (puede llegar repetido); null = widget. */
+    static void addWater(Context c, int ml, String dia, String id) {
+        synchronized (Widgets.class) {
+            SharedPreferences p = prefs(c);
+            try {
+                String vistos = p.getString("vasos", "");
+                if (id != null && vistos.contains(id)) return;
+                JSONArray a = new JSONArray(p.getString("pend", "[]"));
+                a.put(new JSONObject().put("d", dia).put("ml", ml));
+                SharedPreferences.Editor e = p.edit().putString("pend", a.toString());
+                if (id != null) { vistos = id + "," + vistos; e.putString("vasos", vistos.substring(0, Math.min(vistos.length(), 2000))); }
+                e.commit();
+            } catch (Exception ignored) {}
+        }
         refreshAll(c);
         Bridge br = puente.get();
         if (br != null) br.avisarAgua(); // si la app está abierta la recoge al instante

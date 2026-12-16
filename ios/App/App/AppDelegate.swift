@@ -8,6 +8,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         RelojPuente.shared.activar() // Apple Watch: recibe el agua que quedó en cola mientras la app estaba cerrada
+        Mover.shared.arrancar() // alerta de movimiento: Salud puede abrir la app en segundo plano cuando hay pasos nuevos
         return true
     }
 
