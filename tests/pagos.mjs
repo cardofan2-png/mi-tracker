@@ -317,13 +317,14 @@ const foto = async pagina => {
   for (const t of ['inicio', 'plan', 'progreso', 'perfil', 'ia']) { await tab(p, t); out[t] = limpiar(await p.evaluate(() => document.body.innerHTML)); }
   await tab(p, 'inicio'); await p.evaluate(() => { const x = document.createElement('button'); x.dataset.m = 'meal'; document.body.appendChild(x); x.click(); }); await p.waitForTimeout(150);
   out.comida = limpiar(await p.evaluate(() => document.querySelector('.sheet')?.innerHTML || ''));
-  await p.evaluate(() => document.querySelector('.sheet [data-m=premium]')?.click()); await p.waitForTimeout(150);
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.m = 'premium'; document.body.appendChild(x); x.click(); }); await p.waitForTimeout(150);
   out.paywall = await p.evaluate(() => document.querySelector('.ov')?.outerHTML || '');
   out.calls = out.calls.concat(await llamadas(p)); out.err = out.err.concat(p.__err); await p.context().close(); return out;
 };
 const nuevo = await foto('actual.html');
 ok(!nuevo.calls.length, '15) con VENTA=false se llamó a la tienda: ' + JSON.stringify(nuevo.calls));
 ok(!/paycard|Administrar suscripción|paysh/.test(nuevo.perfil), '15) con VENTA=false aparece la tarjeta de suscripción en Perfil');
+ok(!/data-m="premium"/.test(nuevo.comida), '15) con VENTA=false Agregar comida ofrece Premium (Apple 2.1)');
 ok(/Moki necesita un descanso/.test(nuevo.paywall) && !/payo|Probar gratis|Restaurar compras/.test(nuevo.paywall), '15) con VENTA=false cambió la ventana «Moki necesita un descanso»');
 ok(nuevo.finBienvenida === 'sin ventana' || !/paysh/.test(nuevo.finBienvenida), '15) con VENTA=false salió la pantalla de pago al terminar la bienvenida');
 errs = errs.concat(nuevo.err);
