@@ -67,6 +67,11 @@ const g2 = await ev(A, `(function(){var k='weights:${D}',h='hc:${D}:72',del={};d
   nube=syFusion({_t:300,_del:{},weights:[{d:'${D}',kg:72,src:'hc',_m:300}]},{_t:100,_del:del,weights:[]}),a={_t:200,_del:JSON.parse(JSON.stringify(del)),weights:[H(200)]},kg=function(s){return s.weights.map(function(x){return x.kg;}).join();},
   r=syFusion(a,nube),r2=syFusion(nube,a),b=JSON.parse(JSON.stringify(nube));b._del[k]=400;return [kg(nube),kg(r),kg(r2),syCan(r)===syCan(syFusion(r,r2)),kg(syFusion(a,b))];})()`);
 ok(J(g2) === J(['', '71', '71', true, '']), 'Peso a mano contra importación vieja: ' + J(g2));
+// Segunda auditoría: el borrado de la persona es siempre entero (no pasa por automático) y un equipo atrasado no revive lo que ella borró
+const g4 = await ev(A, `(function(){var k='weights:${D}',s={_t:1,_del:{},weights:[{d:'${D}',kg:71,_m:9e15/1000+.5}]},sn=syMarca(s,null,1);s.weights=[];syMarca(s,sn,2);
+  var del={};del['hc:${D}:72']=150;del[k]=200;var n=syFusion({_t:200,_del:del,weights:[]},{_t:300,_del:{},weights:[{d:'${D}',kg:72,src:'hc',_m:300}]}),r=syFusion(n,{_t:100,_del:{},weights:[{d:'${D}',kg:71,_m:100}]});
+  var c=JSON.parse(JSON.stringify(S));delete c.meas;c._t=S._t+50;S.meas=[{d:'${D}',cin:80,_m:1}];syAplicar(c);return [s._del[k]%1,r.weights.length,S._t>c._t];})()`);
+ok(J(g4) === J([0, 0, true]), 'Borrado de la persona o empate de hora con la nube: ' + J(g4));
 // Medidas y báscula del mismo día en dos equipos sin red: se unen, gana lo más nuevo, los dos llegan a lo mismo y no revive lo borrado
 for (const L of ['meas', 'body']) { const g3 = await ev(A, `(function(){var x=function(t,o,del){var s={_t:t,_del:del||{}};s.${L}=o?[Object.assign({d:'${D}',_m:t},o)]:[];return s;},c=function(s){return s.${L}.map(function(r){return [r.a,r.b,r.c].join('/');}).join();},
   a=x(100,{a:1,b:2}),b=x(200,{b:3,c:4}),r=syFusion(a,b),q=syFusion(b,a),del={};del['${L}:${D}']=150;return [c(r),c(q),syCan(syFusion(r,q))===syCan(r)&&syFusion(r,q).${L}[0]._m===r.${L}[0]._m,c(syFusion(a,x(200,{b:3},del))),c(syFusion(x(100,{a:1}),x(100,{a:2})))===c(syFusion(x(100,{a:2}),x(100,{a:1})))];})()`);

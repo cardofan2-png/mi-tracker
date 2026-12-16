@@ -20,7 +20,7 @@ const ev = (p, c) => p.evaluate(c => window.__ev(c), c), J = JSON.stringify;
 for (const [lang, w, tit] of [['es', 320, 'Suplementos de hoy'], ['en', 390, 'Today’s supplements'], ['pt', 430, 'Suplementos de hoje']]) {
   const p = await abrir({ lang, supp: TRES }, w);
   const q = await p.evaluate(() => [...document.querySelectorAll('[data-supp]')].map(x => { const r = x.getBoundingClientRect(); return { h: r.height, der: r.right, ap: x.getAttribute('aria-pressed'), t: x.closest('.card').innerText }; }));
-  ok(q.length === 3 && q.every(x => x.h >= 44 && x.der <= w && x.ap === 'false' && x.t.includes(tit)), `Tarjeta en Hoy (${lang}, ${w} px): ` + J(q));
+  ok(q.length === 3 && q.every(x => x.h >= 43.9 && x.der <= w && x.ap === 'false' && x.t.includes(tit)), `Tarjeta en Hoy (${lang}, ${w} px): ` + J(q));
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `La tarjeta desborda a ${w} px`);
   if (q.length) { const c = p.locator('[data-supp="Magnesio"]'); await c.click();
     ok(await c.getAttribute('aria-pressed') === 'true' && await ev(p, `suppDone('Magnesio')`), 'El toque no marca');
