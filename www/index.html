@@ -2618,7 +2618,7 @@ function trTools(bg){
    '<div class="tools">'+[['symtips','Médico','Guía','Guía de síntomas'],['bowel','Digestión','Digestión','Deposición'],['supp','Suplementos','Suplem.','Suplementos']].map(function(x){return '<button class="tool" data-m="'+x[0]+'" aria-label="'+T(x[3])+'">'+ict(x[1],0,20)+'<span>'+T(x[2])+'</span></button>';}).join('')+'</div>';}
 function trHist(tl){
   return '<div class="card"><div class="row" style="margin-bottom:6px">'+ict('Informe',0,18)+'<b class="f">'+T('Historial')+'</b><button class="btn sec sm" data-m="sym">+ '+T('Síntoma')+'</button></div>'+
-   (tl.length?tl.slice(0,30).map(function(x){return '<div class="dl">'+ict(x.ic,0,18)+'<span class="f"><b>'+x.h+'</b><span class="mu">'+fmt(x.d)+(x.t?' · '+x.t:'')+(x.s?' · '+x.s:'')+'</span></span><button class="x" data-del="'+x.k+'" data-i="'+x.i+'" aria-label="'+T('Borrar')+'">✕</button></div>';}).join(''):'<div class="mu">'+T('Sin registros aún.')+'</div>')+'</div>';}
+   (tl.length?tl.slice(0,30).map(function(x){return '<div class="dl">'+ict(x.ic,0,18)+'<span class="f"><b>'+x.h+'</b><span class="mu">'+fmt(x.d)+(x.t?' · '+x.t:'')+(x.s?' · '+x.s:'')+'</span></span><button class="x" data-del="'+x.k+'" data-i="'+esc(syKey(x.k,S[x.k][x.i]))+'" aria-label="'+T('Borrar')+'">✕</button></div>';}).join(''):'<div class="mu">'+T('Sin registros aún.')+'</div>')+'</div>';}
 
 function weightChart(){
   var ws=sortedW(),TG=S.prof.target,P=plan();
@@ -2659,7 +2659,7 @@ function vProg(){
    '<div class="card pcard"><div class="tlh">'+pti('Foto',T('Progreso en fotos'))+'</div><div class="ph">'+PH.map(function(x,i){return '<div><img src="'+x.img+'" alt=""><span>'+(i===0&&PH.length>1?T('Inicio')+' · ':'')+fmt(x.d)+'</span><button class="x" data-delph="'+i+'">✕</button></div>';}).join('')+
     '<button class="add" data-act="addphoto">+ '+T('Agregar foto')+'</button></div><input type="file" id="ph-file" accept="image/*" style="display:none"><div class="mu" style="font-size:12px;margin-top:10px">Las fotos se guardan solo en este teléfono.</div></div>'+
    sleepSection()+measCard()+bodyCard()+
-   '<div class="card pcard"><div class="tlh">'+pti('Calendario',T('Historial de peso'))+'</div><ul>'+ws.slice().reverse().map(function(w,i,a){var prev=a[i+1],d=prev?w.kg-prev.kg:0;return '<li class="it"><div><b>'+fW(w.kg)+'</b><div class="mu">'+fmtY(w.d)+(w.src==='hc'?' · ⚖️ báscula/Health Connect':'')+'</div></div><div class="row">'+(prev?'<span style="color:'+(d<=0?'var(--ok)':'var(--bad)')+';font-weight:700">'+(d>0?'+':'')+nf(rW(d),1)+'</span>':'')+'<button class="x" data-del="weights" data-i="'+S.weights.indexOf(w)+'">✕</button></div></li>';}).join('')+'</ul></div>';
+   '<div class="card pcard"><div class="tlh">'+pti('Calendario',T('Historial de peso'))+'</div><ul>'+ws.slice().reverse().map(function(w,i,a){var prev=a[i+1],d=prev?w.kg-prev.kg:0;return '<li class="it"><div><b>'+fW(w.kg)+'</b><div class="mu">'+fmtY(w.d)+(w.src==='hc'?' · ⚖️ báscula/Health Connect':'')+'</div></div><div class="row">'+(prev?'<span style="color:'+(d<=0?'var(--ok)':'var(--bad)')+';font-weight:700">'+(d>0?'+':'')+nf(rW(d),1)+'</span>':'')+'<button class="x" data-del="weights" data-i="'+w.d+'" aria-label="'+T('Borrar')+'">✕</button></div></li>';}).join('')+'</ul></div>';
 }
 // Parte 3: Perfil con tarjetas (persona, Premium, meta, plan diario y ajustes en lista)
 function srow(n,t,sub,right,extra,attr){return '<div class="srow"'+(attr?' '+attr:'')+'>'+ict(n,0,20)+'<div class="f"><b>'+t+'</b>'+(sub?'<div class="mu">'+sub+'</div>':'')+'</div>'+(right||'')+'</div>'+(extra?'<div class="sx">'+extra+'</div>':'');}
@@ -3434,7 +3434,7 @@ document.addEventListener('click',function(e){
   if(d.q){ask(d.q,d.kind);return;}
   if(d.lv){lvlRange=+d.lv;render();return;}
   if(d.del==='weights'&&S.weights.length<2){toastNoUndo=true;toast=T('Es tu único peso: registra otro antes de borrarlo.');clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},5000);render();return;}
-  if(d.del){var dx=S[d.del].splice(+d.i,1)[0];if(dx&&d.del==='weights'&&dx.src==='hc')(S._del=S._del||{})['hc:'+dx.d+':'+dx.kg]=Date.now();/* ese valor no vuelve a entrar de Salud */save();return;}
+  if(d.del){var dl=S[d.del],dx=dl.filter(function(x){return String(syKey(d.del,x))===d.i;})[0];if(!dx)return;dl.splice(dl.indexOf(dx),1);/* por su clave: la posición cambia al sincronizar */if(d.del==='weights'&&dx.src==='hc')(S._del=S._del||{})['hc:'+dx.d+':'+dx.kg]=Date.now();/* ese valor no vuelve a entrar de Salud */save();return;}
   if(d.mi!=null){tmp.mid=(S.meals[+d.mi]||{})._id;tmp.mi=+d.mi;modal='medit';render();return;}
   if(d.mx){var q=+d.mx;['f-k','f-p','f-c','f-f','f-fi'].forEach(function(id){var e=$(id);if(!e)return;if(e.dataset.b==null)e.dataset.b=ent(e.value,0);e.value=Math.round(+e.dataset.b*q);});[].forEach.call(document.querySelectorAll('[data-mx]'),function(x){x.classList.toggle('on',x===b);});return;} // porción sobre la cantidad original: ×2 dos veces sigue siendo ×2
   if(d.water){var t=today();wAdd(t,+d.water);if(d.close)modal=null;save();return;}

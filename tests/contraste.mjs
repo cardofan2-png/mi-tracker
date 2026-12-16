@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
 const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
 const st0 = JSON.parse(readFileSync(new URL('./estado-demo.json', import.meta.url), 'utf8'));
-const b=await chromium.launch(); const out={};
+const b=await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); const out={};
 const scan=()=>{const P=c=>{const m=c.match(/[\d.]+/g);return m?m.map(Number):[0,0,0,0]};
  const L=([r,g,b])=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(r)+.7152*f(g)+.0722*f(b)};
  const bg=el=>{for(;el;el=el.parentElement){const s=getComputedStyle(el);if(s.backgroundImage!=='none'&&!/gradient/.test(s.backgroundImage))return null;const c=P(s.backgroundColor);if((c[3]??1)>.85&&s.backgroundColor!=='rgba(0, 0, 0, 0)')return c;}return null};

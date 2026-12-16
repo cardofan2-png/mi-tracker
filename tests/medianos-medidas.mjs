@@ -25,7 +25,7 @@ async function equipo(st = {}, cuenta = true) {
 }
 const ev = (p, c) => p.evaluate(c => window.__ev(c), c), lee = p => ev(p, 'hcSync()').then(() => p.waitForTimeout(50)), baja = p => ev(p, 'fbPull()').then(() => p.waitForTimeout(250));
 const kg = (p, d = dia) => ev(p, `S.weights.filter(function(w){return w.d==='${d}';}).map(function(w){return w.kg;}).join()`);
-const borra = async (p, d = dia) => { await ev(p, `modal=null;tab='progreso';render()`); await p.evaluate(i => document.querySelector(`[data-del=weights][data-i="${i}"]`).click(), await ev(p, `S.weights.findIndex(function(w){return w.d==='${d}';})`)); };
+const borra = async (p, d = dia) => { await ev(p, `modal=null;tab='progreso';render()`); await p.evaluate(i => document.querySelector(`[data-del=weights][data-i="${i}"]`).click(), d); };
 const llena = async (p, m, act, o) => { await ev(p, `modal='${m}';render()`); await p.evaluate(([a, o]) => { for (const k in o) document.getElementById(k).value = o[k]; document.querySelector(`[data-act=${a}]`).click(); }, [act, o]); await p.waitForTimeout(80); };
 
 /* 1) Medidas y báscula: lo nuevo pisa solo lo escrito, y cuenta como cambio para la nube */
@@ -36,6 +36,10 @@ for (const [L, m, act, uno, dos, esp] of [['meas', 'meas', 'meas', { 'ms-cin': '
   await llena(p, m, act, { 'f-d': D, ...dos }); await llena(p, m, act, { 'f-d': '2026-12-11', ...uno }); const r = await ev(p, `S.${L}`), x = r.find(y => y.d === D);
   ok(r.length === 2 && J(Object.keys(esp).map(k => x[k])) === J(Object.values(esp)), `${L}: perdió campos del mismo día: ${J(r)}`); ok(x._m > m0, L + ': editar no se marcó como cambio');
   const u = await ev(p, `[syFusion(S,${viejo}),syFusion(${viejo},S)].map(function(s){return s.${L}.filter(function(y){return y.d==='${D}';})[0];})`); ok(u.every(y => J(Object.keys(esp).map(k => y[k])) === J(Object.values(esp))), L + ': la copia vieja de otro equipo ganó: ' + J(u)); }
+// Se borra el registro que se tocó, aunque la lista haya cambiado desde que se dibujó (sincronización)
+const tocar = L => p.evaluate(L => { window.__ev(L === 'weights' ? "S.weights.unshift({d:'2026-09-01',kg:80})" : "S.doses.unshift({_id:'x0',d:'2026-09-01',t:'08:00',med:'Wegovy',mg:'1'})"); document.querySelector(`[data-del=${L}]`).click(); }, L);
+await ev(p, `S.weights=[{d:'2026-10-01',kg:75}];S.doses=[{_id:'x1',d:'2026-10-01',t:'08:00',med:'Wegovy',mg:'1'}];modal=null;tab='progreso';render()`); await tocar('weights'); ok(await ev(p, 'S.weights.map(function(x){return x.kg;}).join()') === '80', 'Borró otro peso');
+await ev(p, `S.tr.stage='using';tab='tratamiento';render()`); await tocar('doses'); ok(await ev(p, 'S.doses.map(function(x){return x._id;}).join()') === 'x0', 'Borró otra dosis');
 ok(!p.errs.length, 'Errores: ' + p.errs); await p.context().close();
 
 /* 2) Peso de Salud borrado: no vuelve aquí, ni al reabrir, ni desde otro equipo */
