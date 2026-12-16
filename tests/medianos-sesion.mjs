@@ -1,0 +1,61 @@
+// Candados de dos fallos medianos: lo que Perfil dice de la nube y los ayunos de 0 h.
+// Uso: node tests/medianos-sesion.mjs   (requiere playwright con chromium)
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+const HTML = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8').replace('\nfunction goalCheck(){', '\nwindow.__ev=function(c){return eval(c);};\nfunction goalCheck(){');
+const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const BASE = { _t: 5, uid: 'u_ana', onb: true, lang: 'es', units: 'met', name: 'Ana', legal: true, catLvl: 9, prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: .5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72 }], tr: { stage: 'none' } };
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+// Nube simulada. ctl.token: error al renovar la sesión ('RED' = sin conexión) · ctl.estado: error de Firestore · ctl.demora: subida lenta
+async function abrir(ctl, st = {}, sesion = true) {
+  const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/Bogota' })).newPage(); let v = 0; ctl.nube = null; p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+  await p.route('**/*', async r => { const q = r.request(), u = new URL(q.url()), J = (o, s = 200) => r.fulfill({ status: s, contentType: 'application/json', headers: cors, body: JSON.stringify(o) });
+    if (u.href === 'http://localhost/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
+    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    if (/securetoken/.test(u.host)) return ctl.token === 'RED' ? r.abort() : ctl.token ? J({ error: { message: ctl.token } }, 400) : J({ id_token: 'x.e30.x', refresh_token: 'r2', expires_in: '3600' });
+    if (/identitytoolkit/.test(u.host)) return J({ idToken: 'x.e30.x', email: 'ana@b.c', localId: 'u_ana', refreshToken: 'r3', expiresIn: '3600' });
+    if (/firestore/.test(u.host)) { if (ctl.estado) return J({}, ctl.estado);
+      if (q.method() === 'PATCH') { if (ctl.demora) await new Promise(s => setTimeout(s, ctl.demora)); ctl.nube = JSON.parse(JSON.parse(q.postData()).fields.state.stringValue); return J({ updateTime: 'v' + ++v }); }
+      return ctl.nube ? J({ updateTime: 'v' + v, fields: { state: { stringValue: JSON.stringify(ctl.nube) } } }) : J({}, 404); }
+    return r.abort(); });
+  await p.addInitScript(([st, s]) => { Object.defineProperty(navigator, 'webdriver', { get: () => true }); if (localStorage.getItem('mt-state')) return; localStorage.setItem('mt-state', JSON.stringify(st)); if (s) localStorage.setItem('mt-auth', JSON.stringify({ email: 'ana@b.c', uid: 'u_ana', tok: 'x.e30.x', ref: 'r', exp: 1 })); }, [{ ...BASE, ...st }, sesion]);
+  await p.goto('http://localhost/'); await p.waitForFunction(() => window.__ev && document.querySelector('nav')); await p.evaluate(() => document.querySelector('nav [data-tab=perfil]').click()); return p;
+}
+const ev = (p, c) => p.evaluate(c => window.__ev(c), c);
+const fila = p => p.evaluate(() => [...document.querySelectorAll('.srow')].find(x => /Cuenta y respaldo|Account|Conta/.test(x.innerText)).innerText);
+const llega = (p, re) => p.waitForFunction(s => [...document.querySelectorAll('.srow')].some(x => /ana@b\.c/.test(x.innerText) && new RegExp(s).test(x.innerText)), re.source, { timeout: 6000 }).then(() => true, () => false);
+const come = (p, n) => ev(p, `S.meals.push({d:today(),t:nowT(),n:'${n}',k:100,p:1,c:1,f:1,fi:0});save()`);
+const BIEN = /Sincronizado en la nube/, FALTA = /Hay cambios sin subir/, CADUCO = /Tu sesión caducó/;
+
+// 1) Con la nube bien dice «Sincronizado»; una subida normal (lenta) no alarma; si la nube falla lo dice, y al volver se corrige solo
+{ const ctl = {}, p = await abrir(ctl); ok(await llega(p, BIEN), '1) con la nube bien no dice «Sincronizado»: ' + await fila(p));
+  ctl.demora = 1200; await p.evaluate(() => { window.vistos = []; setInterval(() => { const x = [...document.querySelectorAll('.srow')].find(x => /ana@b/.test(x.innerText)); if (x && vistos.at(-1) !== x.innerText) vistos.push(x.innerText); }, 30); });
+  await come(p, 'Uno'); ok(!BIEN.test(await fila(p)), '1) dice «Sincronizado» antes de subir'); await p.waitForTimeout(3600); const vistos = (await p.evaluate(() => vistos)).join('|');
+  ok(!FALTA.test(vistos) && !CADUCO.test(vistos), '1) alarma durante una subida normal: ' + vistos); ok(BIEN.test(await fila(p)), '1) tras subir no vuelve a «Sincronizado»: ' + await fila(p));
+  ctl.demora = 0; ctl.estado = 503; await come(p, 'Dos'); ok(await llega(p, FALTA), '1) la nube falla y Perfil dice: ' + await fila(p)); ok(!await p.$('.srow [data-m=auth]'), '1) pide entrar por un fallo de la nube');
+  // Quien escribe no pierde su texto cuando el estado cambia
+  await p.evaluate(() => { const i = document.createElement('input'); i.id = 'esc'; document.querySelector('.wrap').prepend(i); i.focus(); i.value = 'a medias'; }); ctl.estado = 0; await ev(p, 'syUlt=0;fbPull()');
+  ok(await llega(p, BIEN), '1) la nube volvió y Perfil dice: ' + await fila(p)); ok(await p.evaluate(() => document.activeElement.id === 'esc' && document.activeElement.value === 'a medias'), '1) redibujó encima de quien escribía');
+  ok(!p.errs.length, '1) ' + p.errs); await p.context().close(); }
+
+// 2) Sin red al renovar la sesión no es sesión caducada
+{ const ctl = { token: 'RED' }, p = await abrir(ctl); ok(await llega(p, /No pude conectar con la nube/), '2) sin red Perfil dice: ' + await fila(p)); ok(!await p.$('.srow [data-m=auth]'), '2) sin red pide entrar de nuevo'); await p.context().close(); }
+
+// 3) Sesión rechazada por Firebase: lo dice, y volver a entrar sube lo que faltaba sin perder nada
+for (const e of ['TOKEN_EXPIRED', 'INVALID_REFRESH_TOKEN', 'USER_DISABLED', 'USER_NOT_FOUND']) { const ctl = { token: e }, p = await abrir(ctl); ok(await llega(p, CADUCO), `3) ${e}: Perfil dice: ` + await fila(p));
+  if (e === 'TOKEN_EXPIRED' && await p.$('.srow [data-m=auth]')) { await come(p, 'Sin subir'); ctl.nube = { ...BASE, meals: [{ d: '2026-12-01', t: '08:00', n: 'De la nube', k: 1, _id: 'n1', _m: 5 }] };
+    await p.click('.srow [data-m=auth]'); ok(await p.inputValue('#au-e') === 'ana@b.c', '3) no trae el correo escrito'); await p.fill('#au-p', 'secreta12'); await p.click('[data-act=signin]'); ok(await llega(p, BIEN), '3) tras entrar Perfil dice: ' + await fila(p));
+    const n = s => (s.meals || []).map(m => m.n).sort().join(); ok(n(ctl.nube) === 'De la nube,Sin subir' && n(await ev(p, 'S')) === 'De la nube,Sin subir', '3) volver a entrar perdió registros: ' + n(ctl.nube)); }
+  ok(!p.errs.length, '3) ' + p.errs); await p.context().close(); }
+
+// 4) Ayuno: uno de 0 h no se guarda, uno corto real sí; los 0 h viejos no rompen la racha ni bajan el promedio
+{ const p = await abrir({}, { fastLog: [{ d: '2026-12-01', h: 16, g: 16 }, { d: '2026-12-02', h: 18, g: 16 }, { d: '2026-12-02', h: 0, g: 16 }] }, false);
+  await ev(p, `tab='plan';planSub='ayuno';render()`); const t = await p.evaluate(() => [...document.querySelectorAll('.tb')].map(x => x.innerText).join()); ok(t === '2,17 h', '4) racha y promedio con un 0 h viejo: ' + t);
+  const fin = async ms => { await ev(p, `S.fast={st:Date.now()-${ms},h:16};tab='plan';planSub='ayuno';render()`); await p.click('[data-act=faststop]'); return ev(p, `[S.fastLog.length,S.fast,S.fastLog[S.fastLog.length-1].h]`); };
+  let r = await fin(1000); ok(r[0] === 3 && r[1] === null, '4) guardó un ayuno de 0 h: ' + r); ok(/no se guardó/.test(await p.evaluate(() => document.body.innerText)), '4) no avisa que no lo guardó');
+  r = await fin(30 * 6e4); ok(r[0] === 4 && r[2] === .5, '4) no guardó un ayuno corto real: ' + r); ok(!p.errs.length, '4) ' + p.errs); await p.context().close(); }
+
+await b.close();
+if (fallas.length) { console.error('✘ Sesión y ayuno: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
+console.log('✔ Sesión y ayuno: Perfil dice la verdad de la nube y los ayunos de 0 h no cuentan.');
