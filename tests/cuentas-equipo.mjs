@@ -124,6 +124,10 @@ for (const ms of [0, 20]) { const B = 'dob' + ms; nube['u_' + B] = { ...BASE, na
 // j) Comida sin subir + rehacer el plan + reabrir: no se pierde
 { const p = await equipo({ uid: 'u_rehsub', st: BASE }); cuenta.u_rehsub = 1; await bajar(p); await p.waitForTimeout(400); ctl.estado = 503; await come(p, 'Sin subir'); await p.waitForTimeout(1800); await toca(p, { act: 'reonb' }); await ev(p, 'guarda();0'); ctl.estado = 0; await p.reload(); await p.waitForTimeout(3000); const s = await E(p);
   ok(s.onb && N(s) === 'Sin subir' && N(nube.u_rehsub) === 'Sin subir', '7j) se perdió: ' + s.onb + ' ' + N(s) + ' | nube ' + N(nube.u_rehsub)); ok(!p.errs.length, '7j) ' + p.errs); await p.context().close(); }
+// k) Red colgada al entrar: avisa a los 20 s, deja reintentar y la respuesta tardía no entra
+{ const p = await equipo({ st: { onb: false } }); cuenta.u_colg = 1; nube.u_colg = { ...BASE, _t: 5 }; await p.evaluate(() => { const f = window.fetch, t = window.setTimeout; window.__f = f; window.setTimeout = (a, ms, ...z) => t(a, ms === 2e4 ? 1500 : ms, ...z); window.fetch = (u, o) => /signInWithPassword/.test(u) ? new Promise(s => { window.__tarde = () => s(f(u, o)); }) : f(u, o); });
+  await entra(p, 'colg'); ok(await ev(p, '!AU&&!auEsp') && !/Entrando/.test(await p.evaluate(() => document.querySelector('#au-msg').textContent)), '7k) la red colgada deja el botón bloqueado'); await p.evaluate(() => window.__tarde()); await p.waitForTimeout(500); ok(await ev(p, '!AU'), '7k) entró con la respuesta tardía');
+  await p.evaluate(() => { window.fetch = window.__f; }); await entra(p, 'colg'); ok(await ev(p, '!!AU'), '7k) no deja reintentar'); await p.context().close(); }
 // f) Apagar los avisos mientras se programan no deja ninguno vivo
 { const p = await equipo({ plat: 'android', st: BASE }); await p.waitForTimeout(400); await ev(p, `H.prog=[];canales=function(){return new Promise(function(r){setTimeout(r,80);});};save();S.notif=false;save();0`); await p.waitForTimeout(400); ok((await p.evaluate(() => H.prog.length)) === 0, '7f) avisos vivos tras apagarlos'); await p.context().close(); }
 // g) Una dosis en otro equipo no anula un conteo a mano anterior
