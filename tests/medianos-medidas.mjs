@@ -62,6 +62,15 @@ const w = (k, m, hc) => J({ _t: m, _del: {}, weights: [{ d: D, kg: k, _m: m, ...
 const f = await ev(A, `(function(){var D=${del},une=function(a,b){return [syFusion(a,b),syFusion(b,a)].map(function(s){return s.weights.map(function(x){return x.kg;}).join();}).join('|');},con=function(x){x._del=D._del;return x;};
   return [une(D,${w(72, 900, 1)}),une(D,${w(72, 900)}),une(D,${w(73, 900, 1)}),une(con(${w(73, 800, 1)}),${w(72, 900, 1)}),une(con(${w(70, 800)}),${w(72, 900, 1)})];})()`);
 ok(J(f) === J(['|', '72|72', '73|73', '73|73', '70|70']), 'Fusión: ' + J(f));
+// Auditoría externa: una importación vieja de Salud no se lleva el peso escrito a mano en otro equipo; borrarlo a mano sí manda
+const g2 = await ev(A, `(function(){var k='weights:${D}',h='hc:${D}:72',del={};del[k]=100;del[h]=100;var H=function(m){return {d:'${D}',kg:71,_m:m};},
+  nube=syFusion({_t:300,_del:{},weights:[{d:'${D}',kg:72,src:'hc',_m:300}]},{_t:100,_del:del,weights:[]}),a={_t:200,_del:JSON.parse(JSON.stringify(del)),weights:[H(200)]},kg=function(s){return s.weights.map(function(x){return x.kg;}).join();},
+  r=syFusion(a,nube),r2=syFusion(nube,a),b=JSON.parse(JSON.stringify(nube));b._del[k]=400;return [kg(nube),kg(r),kg(r2),syCan(r)===syCan(syFusion(r,r2)),kg(syFusion(a,b))];})()`);
+ok(J(g2) === J(['', '71', '71', true, '']), 'Peso a mano contra importación vieja: ' + J(g2));
+// Medidas y báscula del mismo día en dos equipos sin red: se unen, gana lo más nuevo, los dos llegan a lo mismo y no revive lo borrado
+for (const L of ['meas', 'body']) { const g3 = await ev(A, `(function(){var x=function(t,o,del){var s={_t:t,_del:del||{}};s.${L}=o?[Object.assign({d:'${D}',_m:t},o)]:[];return s;},c=function(s){return s.${L}.map(function(r){return [r.a,r.b,r.c].join('/');}).join();},
+  a=x(100,{a:1,b:2}),b=x(200,{b:3,c:4}),r=syFusion(a,b),q=syFusion(b,a),del={};del['${L}:${D}']=150;return [c(r),c(q),syCan(syFusion(r,q))===syCan(r)&&syFusion(r,q).${L}[0]._m===r.${L}[0]._m,c(syFusion(a,x(200,{b:3},del))),c(syFusion(x(100,{a:1}),x(100,{a:2})))===c(syFusion(x(100,{a:2}),x(100,{a:1})))];})()`);
+  ok(J(g3) === J(['1/3/4', '1/3/4', true, '/3/', true]), L + ' entre equipos: ' + J(g3)); }
 for (const q of [A, B, C]) ok(!q.errs.length, 'Errores: ' + q.errs);
 await b.close();
 if (fallas.length) { console.error('✘ Medidas y Salud:\n' + fallas.map(x => '  - ' + x).join('\n')); process.exit(1); }
