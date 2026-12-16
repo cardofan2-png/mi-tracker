@@ -1,0 +1,9 @@
+/* Textos de permisos del iPhone. Deben decir lo mismo en en, es y pt, e igual que Info.plist (tests/ios-permisos.mjs). */
+"NSCameraUsageDescription" = "MokiFit uses the camera for the photo of your food, to scan barcodes and for your progress photos.";
+"NSPhotoLibraryUsageDescription" = "MokiFit opens your photos only when you choose a food or progress photo.";
+"NSPhotoLibraryAddUsageDescription" = "MokiFit saves to your photos the progress images you decide to export.";
+"NSMicrophoneUsageDescription" = "MokiFit uses the microphone only when you dictate by voice.";
+"NSSpeechRecognitionUsageDescription" = "MokiFit turns your voice into text when you dictate a meal or a message.";
+"NSMotionUsageDescription" = "MokiFit uses the motion sensor to show your steps live while you have the app open and to count the 5 guided squats. Those readings do not leave your iPhone.";
+"NSHealthShareUsageDescription" = "MokiFit reads your weight, height, body fat, sleep, water, steps, active calories, heart rate (including resting heart rate) and workouts from Health to show your progress, adjust your goals and alert you if you have gone a long time without moving.";
+"NSHealthUpdateUsageDescription" = "MokiFit saves to Health the water you log in the app.";
