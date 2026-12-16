@@ -313,6 +313,7 @@ marcas.push(
   ['Alertas: calorías al 90 % y al pasarse', app, 'lv=k>g?2:k>=g*.9?1:0'],
   ['Alertas: destello rojo, azul y verde', app, "ALC={kal:'#c9303a',agua:'#1f6fd6',mov:'#157a45'}"],
   ['Premium: sin enlace en Agregar comida mientras no se venda (Apple 2.1)', app, "+(VENTA?' · <button class=\"link2\" type=\"button\" data-m=\"premium\""],
+  ['Báscula: sin botón si la lectura no está disponible (Apple 2.1)', app, "lee=VENTA||(AIQ&&AIQ.premium)"],
   ['Movimiento iPhone: si Salud abre la app en segundo plano, cuenta como pasos nuevos', f('ios/App/App/MokiWidgetsPlugin.swift'), '|| UIApplication.shared.applicationState == .background'],
   ['Movimiento iPhone: recrea el observador al volver', f('ios/App/App/SceneDelegate.swift'), 'func sceneDidBecomeActive(_ scene: UIScene) { Mover.shared.arrancar() }'],
   ['Movimiento: no avisa dormido ni sin certeza de que esté despierto', f('android/app/src/main/java/com/ricardo/mitracker/Mover.java'), 'p.getInt("suenoC", 100) < DORMIDO'],

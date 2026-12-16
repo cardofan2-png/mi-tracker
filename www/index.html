@@ -2824,8 +2824,9 @@ function fastModal(){
 var BODYF=[['fat','Grasa corporal','%'],['mus','Masa muscular','kg'],['wat','Agua corporal','%'],['visc','Grasa visceral',''],['bone','Masa ósea','kg'],['age','Edad metabólica','años']];
 function fBody(k,v){var u=BODYF.filter(function(x){return x[0]===k;})[0][2];return u==='kg'?fW(v):u==='años'?Tf('{0} años',[v]):nf(v,1)+(u?' '+u:'');}
 function bodyCard(){
-  var l=(S.body||[]).slice().sort(byD),last=l[l.length-1],first=l[0];
-  return '<h2>'+T('Composición corporal')+'</h2><div class="card"><div class="row" style="margin-bottom:8px"><div class="f mu">'+(last?Tf('Lectura del {0}',[fmtY(last.d)]):T('Sube una captura de la app de tu báscula y Moki lee la grasa, el músculo, el agua y la grasa visceral.'))+'</div><button class="btn sm" data-act="scale">📷 '+T('Leer báscula')+'</button></div><input type="file" id="sc-file" accept="image/*" style="display:none"><div class="mu" id="sc-msg" style="min-height:4px"></div>'+
+  var l=(S.body||[]).slice().sort(byD),last=l[l.length-1],first=l[0],lee=VENTA||(AIQ&&AIQ.premium); // Apple 2.1: sin Premium a la venta no se ofrece lo que no se puede usar
+  if(!lee&&!last)return '';
+  return '<h2>'+T('Composición corporal')+'</h2><div class="card"><div class="row" style="margin-bottom:8px"><div class="f mu">'+(last?Tf('Lectura del {0}',[fmtY(last.d)]):T('Sube una captura de la app de tu báscula y Moki lee la grasa, el músculo, el agua y la grasa visceral.'))+'</div>'+(lee?'<button class="btn sm" data-act="scale">📷 '+T('Leer báscula')+'</button>':'')+'</div><input type="file" id="sc-file" accept="image/*" style="display:none"><div class="mu" id="sc-msg" style="min-height:4px"></div>'+
    (last?'<div class="grid2">'+BODYF.filter(function(f){return last[f[0]]!=null;}).map(function(f){var dl=first!==last&&first[f[0]]!=null?last[f[0]]-first[f[0]]:0;return '<div><div class="mu" style="font-size:12px">'+T(f[1])+'</div><b>'+fBody(f[0],last[f[0]])+'</b>'+(Math.abs(dl)>=0.05?' <span class="mu" style="font-size:12px">('+(dl>0?'+':'−')+(f[2]==='kg'?fW(Math.abs(dl)):nf(Math.abs(dl),1))+')</span>':'')+'</div>';}).join('')+'</div>':'')+'</div>';
 }
 function bodyModal(){

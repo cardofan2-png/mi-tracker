@@ -198,10 +198,10 @@ final class Mover {
     /// Se llama también al abrir la app en segundo plano (AppDelegate): sin el observador, Salud deja de avisar
     func arrancar() {
         guard cfg != nil, obs == nil, HKHealthStore.isHealthDataAvailable() else { return }
-        let q = HKObserverQuery(sampleType: pasos, predicate: nil) { [weak self] _, listo, error in
+        let q = HKObserverQuery(sampleType: pasos, predicate: nil) { [weak self] consulta, listo, error in
             DispatchQueue.main.async {
                 guard let self = self else { listo(); return }
-                guard error == nil else { self.obs = nil; listo(); return } // se vuelve a crear al abrir la app
+                guard error == nil else { if self.obs === consulta { self.obs = nil }; listo(); return } // se vuelve a crear al abrir la app
                 // la primera llamada es del arranque, no de pasos nuevos; salvo en segundo plano: ahí fue Salud quien abrió la app por pasos nuevos
                 let nuevos = !self.primera || UIApplication.shared.applicationState == .background
                 self.primera = false
