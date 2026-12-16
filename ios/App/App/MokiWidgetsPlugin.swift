@@ -202,7 +202,8 @@ final class Mover {
             DispatchQueue.main.async {
                 guard let self = self else { listo(); return }
                 guard error == nil else { self.obs = nil; listo(); return } // se vuelve a crear al abrir la app
-                let nuevos = !self.primera // la primera llamada es del arranque, no de pasos nuevos
+                // la primera llamada es del arranque, no de pasos nuevos; salvo en segundo plano: ahí fue Salud quien abrió la app por pasos nuevos
+                let nuevos = !self.primera || UIApplication.shared.applicationState == .background
                 self.primera = false
                 self.programar(nuevos, listo)
             }
