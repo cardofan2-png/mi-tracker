@@ -314,7 +314,12 @@ marcas.push(
   ['Alertas: destello rojo, azul y verde', app, "ALC={kal:'#c9303a',agua:'#1f6fd6',mov:'#157a45'}"],
   ['Movimiento: no avisa dormido ni sin certeza de que esté despierto', f('android/app/src/main/java/com/ricardo/mitracker/Mover.java'), 'p.getInt("suenoC", 100) < DORMIDO'],
   ['Movimiento: política de privacidad declara la actividad física', pv, 'Actividad física (alerta de movimiento)'],
+  ['iPhone: el permiso de movimiento explica pasos en vivo y sentadillas', ipl, 'tus pasos en vivo mientras tienes la app abierta y para contar las 5 sentadillas guiadas.'],
+  ['Movimiento: aviso previo exacto en inglés', app, 'whether you’re walking, running, cycling or in a vehicle, and whether you’re asleep'],
+  ['Movimiento: aviso previo exacto en portugués', app, 'se você está caminhando, correndo, de bicicleta ou em um veículo, e se está dormindo'],
 );
+// El mismo aviso va en la ventana previa, en la tarjeta de Alertas y como clave de traducción: si uno cambia solo, en/pt saldrían en español
+if (app.split('MokiFit usa los datos de actividad física de tu teléfono (pasos, si caminas, corres, vas en bicicleta o en un vehículo, y si duermes), también con la app cerrada, solo para saber cuándo avisarte. No salen de tu teléfono.').length !== 4) { console.error('✘ Movimiento: el aviso previo no coincide en la ventana, la tarjeta y la traducción'); process.exit(1); }
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
 if (/Michi/.test(app) || /Michi/.test(wk)) { console.error('✘ Moki para todos: volvió a aparecer el nombre «Michi» en la app o en la IA'); process.exit(1); }
 if (app.includes("['vial','Vial'") || app.includes('bacteriost')) { console.error('✘ Apple 1.4.2: la calculadora de viales volvió a la pantalla de herramientas'); process.exit(1); }
