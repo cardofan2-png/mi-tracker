@@ -39,7 +39,7 @@ for (const [L, m, act, uno, dos, esp] of [['meas', 'meas', 'meas', { 'ms-cin': '
 // Se borra el registro que se tocó, aunque la lista haya cambiado desde que se dibujó (sincronización)
 const tocar = L => p.evaluate(L => { window.__ev(L === 'weights' ? "S.weights.unshift({d:'2026-09-01',kg:80})" : "S.doses.unshift({_id:'x0',d:'2026-09-01',t:'08:00',med:'Wegovy',mg:'1'})"); document.querySelector(`[data-del=${L}]`).click(); }, L);
 await ev(p, `S.weights=[{d:'2026-10-01',kg:75}];S.doses=[{_id:'x1',d:'2026-10-01',t:'08:00',med:'Wegovy',mg:'1'}];modal=null;tab='progreso';render()`); await tocar('weights'); ok(await ev(p, 'S.weights.map(function(x){return x.kg;}).join()') === '80', 'Borró otro peso');
-await ev(p, `S.tr.stage='using';tab='tratamiento';render()`); await tocar('doses'); ok(await ev(p, 'S.doses.map(function(x){return x._id;}).join()') === 'x0', 'Borró otra dosis');
+await ev(p, `S.tr.stage='using';planSub='trat';tab='plan';render()`); await tocar('doses'); ok(await ev(p, 'S.doses.map(function(x){return x._id;}).join()') === 'x0', 'Borró otra dosis');
 ok(!p.errs.length, 'Errores: ' + p.errs); await p.context().close();
 
 /* 2) Peso de Salud borrado: no vuelve aquí, ni al reabrir, ni desde otro equipo */

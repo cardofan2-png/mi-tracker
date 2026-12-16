@@ -53,9 +53,14 @@ for (const L of ['es', 'en', 'pt']) {
   if (L === 'es') { r = await escribe(p, 'pan con mantequilla y cebolla'); ok(/No conté: cebolla/.test(r.aviso), 'La verdura que no se suma no se avisa: ' + r.aviso);
     r = await escribe(p, 'arroz y puré de maíz <b>'); ok(/No conté: puré de maíz/.test(r.aviso), 'El aviso pierde las tildes: ' + r.aviso);
     r = await escribe(p, '200 g de pollo'); ok(!/No conté/.test(r.aviso) && r.n === '200 g de pollo', 'Aviso de más en una comida completa: ' + JSON.stringify(r));
+    // Número pegado a una palabra desconocida (antes: excepción y no guardaba, o la omitía sin avisar)
+    for (const [x, q] of [['pollo y hummus2cdas', /No conté: hummus/], ['arroz y mazamorra200g', /No conté: mazamorra/], ['arroz con abc_def', /No conté: abc_def/], ['pan con nutella2', /No conté: nutella/]]) { r = await escribe(p, x); ok(r.k > 0 && q.test(r.aviso), `«${x}»: ${JSON.stringify(r)}`); }
+    r = await escribe(p, 'arroz y mazamorra, hogao, changua, masato, champus, bofe'); ok(/…\. Guardé/.test(r.aviso), 'Aviso sin límite: ' + r.aviso);
+    const ia = await p.evaluate(L => L.map(x => [x, window.__ev(`localEstimate(${JSON.stringify(x)})`)]).filter(x => !x[1] || x[1].ia).map(x => x[0]), ['pollo con mi esposo', 'chicken with my husband and kids', 'frango com arroz e meu marido', 'arroz con pollo y nada más', 'pollo, arroz, etc', 'pollo con arroz, repetí', 'huevos con picante', 'papas con ketchup', 'eggs with hot sauce', 'arepa con ají']);
+    ok(!ia.length, 'Gastaría IA sin ser comida: ' + ia.join(' | '));
     // 4) Números que son variedad, y cantidades después del alimento
     await K(p, [['pizza 4 quesos', 285, 300], ['1 pizza 4 quesos', 285, 300], ['2 pizzas 4 quesos', 580, 590], ['pizza con 4 quesos', 285, 300], ['pizza cuatro estaciones', 285, 300], ['four cheese pizza', 285, 300], ['pizza quatro queijos', 285, 300], ['4 pizzas', 1165, 1175], ['pizza 4 porciones', 1165, 1175], ['pizza y 4 quesos', 645, 660],
-      ['café 1 taza pan 1 tajada', 80, 84], ['café una taza pan una tajada', 80, 84], ['coffee 1 cup bread 1 slice', 80, 84], ['café 1 xícara pão 1 fatia', 80, 84], ['pollo 200 g arroz 100 g', 455, 465], ['leche 1 vaso de leche', 145, 148], ['rice with chicken', 440, 446]]); }
+      ['café 1 taza pan 1 tajada', 80, 84], ['café una taza pan una tajada', 80, 84], ['coffee 1 cup bread 1 slice', 80, 84], ['café 1 xícara pão 1 fatia', 80, 84], ['pollo 200 g arroz 100 g', 455, 465], ['leche 1 vaso de leche', 145, 148], ['rice with chicken', 440, 446], ['coffee with a splash of milk', 10, 20], ['café con un chorrito de leche', 10, 20], ['latte with whole milk', 98, 104], ['pizza con queso', 285, 300], ['burger with cheese', 640, 655]]); }
   await p.context().close();
 }
 await b.close();
