@@ -1,0 +1,79 @@
+// Candados del escaneo diario de bugs: cada caso falló de verdad antes de su arreglo. Se agregan aquí los de cada día.
+// Uso: node tests/escaneo.mjs   (requiere playwright con chromium)
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+// Las funciones de la app viven en un cierre: la copia de prueba abre una rendija para llamarlas
+const HTML = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8').replace('\nfunction goalCheck(){', '\nwindow.__ev=function(c){return eval(c);};\nfunction goalCheck(){');
+const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+async function abrir(st = {}) {
+  const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/Bogota' })).newPage();
+  p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+  await p.route('**/*', r => r.request().url() === 'http://localhost/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.abort());
+  await p.addInitScript(s => { Object.defineProperty(navigator, 'webdriver', { get: () => true }); if (!localStorage.getItem('mt-state')) localStorage.setItem('mt-state', JSON.stringify(s)); },
+    { _t: Date.now(), onb: true, lang: 'es', units: 'met', name: 'M', legal: true, prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: .5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72 }], tr: { stage: 'none' }, ...st });
+  await p.goto('http://localhost/'); await p.waitForFunction(() => window.__ev && document.querySelector('nav,.nav,[data-tab]')); return p;
+}
+const ev = (p, c) => p.evaluate(c => window.__ev(c), c);
+
+/* ---------- 15-dic-2026 ---------- */
+let p = await abrir();
+// 1) Comida escrita: [texto, kcal mín., kcal máx.]
+const casos = [['Café negro sin azúcar 250 g', 2, 3], ['200 cc de leche', 120, 124], ['250 mililitros de leche', 150, 155], ['12 fl oz of beer', 140, 152], ['8 fl. oz of milk', 135, 148], ['pollo 200', 325, 335], ['arroz 100', 128, 132],
+  ['dois ovos', 141, 145], ['duas bananas', 210, 218], ['ocho huevos', 570, 575], ['una docena de huevos', 850, 862], ['a dozen eggs', 850, 862], ['un litro de leche', 605, 615], ['medio kilo de carne', 1245, 1255], ['meio quilo de frango', 820, 830], ['una libra de arroz', 585, 595], ['1 kilogramo de papa', 865, 875],
+  ['1.200 g de papa', 1040, 1048], ['1,200 g of potato', 1040, 1048], ['1,250 kg de papa', 1085, 1090], ['1,5 l de leche', 910, 920], ['2 huevos 1 arepa', 325, 329], ['2 huevos; 1 arepa', 325, 329], ['jugo de 2 naranjas', 85, 220], ['leche 2 vasos', 290, 296], ['pollo 2 porciones', 490, 500],
+  ['1 slice of pizza', 280, 300], ['2 tajadas de pizza', 570, 600], ['una lata de atún', 135, 145], ['1 taza de avena', 300, 320], ['1 taza de almendras', 800, 840], ['2 tajadas de pan', 155, 162], ['2 huevos de 60 g', 170, 174], ['1 arepa de 100 g', 228, 232], ['2 vasos de 200 ml de leche', 240, 248],
+  ['3 egg whites', 48, 54], ['cheeseburger', 480, 600], ['hambúrguer', 480, 600], ['2 tablespoons of peanut butter', 155, 195], ['1 colher de chá de açúcar', 18, 20], ['1 colher de chá de azeite', 42, 46], ['papas fritas 100 g', 310, 314], ['leche condensada 30 g', 95, 98], ['leche en polvo 30 g', 145, 151], ['leite em pó 30 g', 145, 151],
+  ['carrot cake', 400, 430], ['cheesecake', 300, 340], ['apple pie', 280, 310], ['green beans 100 g', 30, 32], ['butternut squash 100 g', 44, 46], ['un té', 0, 4], ['10 almendras', 65, 75], ['2 arepas y 1 huevo', 435, 442], ['café con leche', 98, 104], ['½ taza de arroz', 150, 160],
+  ['proteína en polvo 1 scoop', 118, 122], ['pollo 1 pechuga', 245, 250], ['hamburguesa 150 g de carne', 375, 385], ['leche 1 vaso de leche', 145, 148], ['30 huevos', 2140, 2150], ['31 empanadas', 7800, 7820], ['10 papas fritas', 245, 255], ['hambúrguer de frango', 240, 255],
+  ['nine grain bread', 78, 82], ['pan de 7 granos', 78, 82], ['1 docena de huevos', 850, 862], ['media docena de huevos', 425, 432], ['2 dozen eggs', 1710, 1720], ['1 slice of cheesecake', 300, 340]];
+const got = await ev(p, `(${JSON.stringify(casos)}).map(function(c){var r=localEstimate(c[0]);return r&&r.kcal;})`);
+casos.forEach((c, i) => ok(got[i] >= c[1] && got[i] <= c[2], `Texto «${c[0]}»: ${got[i]} kcal, esperado ${c[1]}–${c[2]}`));
+// 2) La fecha de la meta sale del déficit real (piso de 1.200 kcal o tope del 25 %), no del ritmo elegido
+const pl = await ev(p, `(function(){var d=function(o,w){var P=plan(o,w),t=Math.round((new Date(P.eta+'T12:00')-new Date(today()+'T12:00'))/864e5);return [t,P.tdee-P.kcal];};
+  return [d({sex:'F',age:60,h:155,act:1.2,goal:'lose',rate:1,target:50},60),d({sex:'F',age:35,h:168,act:1.55,goal:'lose',rate:.25,target:65},72),d({sex:'F',age:80,h:145,act:1.2,goal:'lose',rate:.5,target:42},45)];})()`);
+ok(Math.abs(pl[0][0] - 10 * 7700 / pl[0][1]) < 8, 'Meta: fecha inalcanzable con el plan, ' + pl[0]); ok(pl[1][0] === 196, 'Meta: cambió la fecha de un ritmo que sí se cumple: ' + pl[1]); ok(pl[2][0] > 0 && pl[2][0] < 1000, 'Meta: sin déficit la fecha no es un número: ' + pl[2]);
+// 3) Nube: con los mismos pasos, los dos equipos eligen al mismo dueño (si no, se suben sin parar)
+const em = await ev(p, `(function(){var m=function(by){var s=JSON.parse(JSON.stringify(S));s.hc={on:true,day:{date:today(),steps:4000,by:by}};return s;};return [syFusion(m('a'),m('b')).hc.day.by,syFusion(m('b'),m('a')).hc.day.by];})()`);
+ok(em[0] === em[1], 'Nube: empate de pasos, cada equipo se elige a sí mismo: ' + em);
+// 4) Código de barras
+const barra = (n, x = {}) => p.evaluate(([n, x]) => { const f = window.fetch; window.fetch = () => Promise.resolve(new Response(JSON.stringify({ product: { product_name: 'P', nutriments: n, ...x } })));
+  return window.__ev(`modal='meal';render();offLookup('1').then(function(){var m=S.meals.pop();return m&&[m.k,m.p,m.c,m.f,m.n];})`).finally(() => { window.fetch = f; }); }, [n, x]);
+const igual = async (n, x, esp, m) => { const r = await barra(n, x); ok(JSON.stringify(r) === JSON.stringify(esp), `Barras, ${m}: ${JSON.stringify(r)}`); };
+await igual({ 'energy-kcal_serving': 140, proteins_100g: 7, carbohydrates_100g: 66, fat_100g: 20 }, { serving_size: '30 g' }, [140, 2, 20, 6, 'P (30 g)'], 'macros en 0 sin serving_quantity');
+await igual({ 'energy-kcal_100g': 2250, proteins_100g: 7 }, {}, [538, 7, 0, 0, 'P (100 g)'], 'kJ digitados como kcal');
+await igual({ 'energy-kcal_100g': 500, 'energy-kcal_serving': 0, fat_100g: 30 }, { serving_size: '40 g', serving_quantity: 40 }, [200, 0, 0, 12, 'P (40 g)'], 'porción en 0');
+await igual({ 'energy-kcal_100g': 42, carbohydrates_100g: 10.6 }, { serving_size: '1 lata (355 ml)' }, [149, 0, 38, 0, 'P (1 lata (355 ml))'], 'porción conocida');
+await igual({ 'energy-kcal_100g': 0, 'energy-kcal_serving': 0 }, { serving_size: '330 ml' }, [0, 0, 0, 0, 'P (330 ml)'], 'agua o zero');
+await igual({ 'energy-kcal_100g': 42 }, { serving_size: '1 bottle (1,000 ml)' }, [420, 0, 0, 0, 'P (1 bottle (1,000 ml))'], 'porción con coma de miles');
+await igual({ 'energy-kcal_100g': 500 }, { serving_size: '5 galletas con 12g de azúcar (40 g)' }, [200, 0, 0, 0, 'P (5 galletas con 12g de azúcar (40 g))'], 'porción entre paréntesis');
+await igual({ 'energy-kcal_100g': 400 }, { serving_size: '12.5 g' }, [50, 0, 0, 0, 'P (12.5 g)'], 'porción decimal');
+await igual({ 'energy-kcal_100g': 2250, 'energy-kcal_serving': 675 }, { serving_size: '30 g' }, [161, 0, 0, 0, 'P (30 g)'], 'kJ en la porción');
+// Escáner: la constante de bebidas con alcohol no puede chocar con otra (con vino o cerveza se caía todo el análisis)
+const vino = await ev(p, `(function(){try{return ['Vino tinto','Cerveza','Margarita'].map(function(n){return scFood({n:n,g:150,kcal:n==='Margarita'?168:n==='Cerveza'?43:85,p:.1,c:2.6,f:0,fi:0}).kcal;});}catch(e){return String(e);}})()`);
+ok(Array.isArray(vino) && vino[0] === 85 && vino[1] === 43, 'Escáner: falla con bebidas alcohólicas: ' + vino);
+// 5) Números de la IA con punto o espacio de miles
+const nv = await ev(p, `['1.250 kcal','1 200 kcal','450-550 kcal','12.5 g','1,250',' 350 kcal','95.125 kcal','1.100-1.300 kcal'].map(nval)`); ok(JSON.stringify(nv) === '[1250,1200,500,12.5,1250,350,95.125,1200]', 'IA: miles mal leídos: ' + nv);
+// 6) Un solo macro con nombre no reemplaza la estimación. A mano: macros sin calorías, calorías sin nombre, y la porción ×2 también escala azúcar y sodio
+await ev(p, `S.meals=[];modal='meal';render()`);
+const man = async (o) => { await ev(p, `modal='meal';render()`); await p.evaluate(o => { const d = document.querySelector('details.man'); if (d) d.open = true; for (const k in o) document.getElementById('f-' + k).value = o[k]; document.querySelector('[data-act=meal]').click(); }, o); await p.waitForTimeout(100); return ev(p, `S.meals[S.meals.length-1]`); };
+let m = await man({ n: 'Pollo casero', p: '40', f: '5' }); ok(m && m.k === 205 && m.p === 40 && m.f === 5, 'A mano: pierde los macros sin calorías: ' + JSON.stringify(m));
+m = await man({ k: '500', p: '30' }); ok(m && m.k === 500 && m.p === 30 && m.n === 'Comida', 'A mano: sin nombre no guarda ni avisa: ' + JSON.stringify(m));
+m = await man({ n: 'Hamburguesa', p: '30' }); ok(m && m.k > 500, 'A mano: un solo macro pisa la estimación: ' + JSON.stringify(m));
+await ev(p, `S.meals=[{_id:'z',d:today(),t:'12:00',n:'X',k:400,p:10,c:50,f:10,fi:2,az:20,na:800}];tmp.mid='z';tmp.mi=0;modal='medit';render()`);
+m = await p.evaluate(() => { const x = document.querySelector('[data-mx="2"]'); if (!x) return null; x.click(); document.querySelector('[data-act=msave]').click(); return window.__ev('S.meals[0]'); });
+ok(m && m.k === 800 && m.az === 40 && m.na === 1600, 'Porción ×2: azúcar y sodio quedan viejos: ' + JSON.stringify(m));
+ok(!p.errs.length, 'Excepciones: ' + p.errs);
+// 7) Inglés y portugués: bienvenida, revisión de la foto, consejos de sueño y saludo sin nombre
+const ES = /\b(perder|ganar|tu|tus|con esta comida|límite diario de|según|superas|semanas|días|sano|estudio con dieta|Fuentes|Muévete|Ocultar|Agregar|Aporte|Hoy|faltan|Puedo|más|sugerida)\b/;
+for (const lang of ['en', 'pt']) {
+  p = await abrir({ lang, name: '' });
+  const t = await ev(p, `(function(){var o=[],n=function(h){var d=document.createElement('div');d.innerHTML=h;trDom(d);o.push(d.innerText||d.textContent);};
+    [['lose',80,78],['lose',80,50],['lose',100,64],['lose',100,88],['lose',80,85],['lose',50,48],['gain',60,58],['gain',75,80],['gain',60,75],['gain',60,68],['gain',50,54]].forEach(function(x){['none','using'].forEach(function(st){tmp={name:'',h:168,age:35,sex:'F',act:1.2,stage:st,med:st==='none'?'':'Mounjaro',goal:x[0],w:x[1],target:x[2]};n(goalCheck());n(goalLive(x[2]));n(actPlan());});});
+    tmp={tips:1};n(vProg());n(vIA());S.meals=[{d:today(),k:1000,p:20,c:150,f:30,fi:3,az:5,na:300}];pend={n:'X',k:900,p:60,c:80,f:40,fi:25,az:40,na:1900};[.5,2].forEach(function(q){pendQ=q;n(review());});return o;})()`);
+  const mal = [...new Set(t.join('\n').split('\n').filter(x => lang === 'en' ? ES.test(x) : /\b(tu|tus|según|superas|semanas para|días|sano|Fuentes|Muévete|Agregar|Aporte|Hoy|faltan|Puedo|estudio|más)\b/.test(x)))];
+  ok(!mal.length, `Sin traducir en ${lang}: ` + mal.slice(0, 6).join(' | ').slice(0, 600)); ok(!p.errs.length, `Excepciones ${lang}: ` + p.errs);
+}
+await b.close();
+if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
+console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');

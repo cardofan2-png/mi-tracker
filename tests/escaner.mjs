@@ -133,7 +133,7 @@ ok(await kcal('#sc-f0') === 0, '5) con 0 g el alimento debe dar 0 kcal');
 
 // 6) Nombres que confundían a la tabla propia: [nombre, kcal/100 g de la IA, p, c, f, kcal esperadas]
 const corta = (a, b) => { const i = HTML.indexOf(a); return HTML.slice(i, HTML.indexOf(b, i)); };
-const { scFood, localEstimate } = new Function(corta('var FOODS=[', 'var toast=null') + corta('var ALC=', 'function scTot') + ';return{scFood,localEstimate}')();
+const { scFood, localEstimate } = new Function(corta('var FOODS=[', 'var toast=null') + corta('var ALCOH=', 'function scTot') + ';return{scFood,localEstimate}')();
 const malos = (L => L.map(([n, k, p, c, f, e]) => [n, scFood({ n, g: 100, kcal: k, p, c, f, fi: 0 }).kcal, e]).filter(x => Math.abs(x[1] - x[2]) > 1))([
   ['Té verde sin azúcar', 1, 0, .2, 0, 1], ['Café preto sem açúcar', 1, .1, 0, 0, 1], ['Black coffee no sugar', 1, .1, 0, 0, 1], ['Coca-Cola Zero', 0, 0, 0, 0, 0], ['Coca-Cola sin azúcar', 0, 0, 0, 0, 0],
   ['Repollo', 25, 1.3, 5.8, .1, 25], ['Espinaca', 23, 2.9, 3.6, .4, 23], ['Papas fritas', 312, 3.4, 41, 15, 312], ['Leche de almendras', 15, .6, .6, 1.1, 15], ['Helado de fresa', 192, 3.2, 28, 8, 192],

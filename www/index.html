@@ -1138,7 +1138,7 @@ function plan(pr,w,hc){
   var gain=pr.goal==='gain',keep=pr.goal==='keep'; // superávit moderado: rate×1100, máx. +500 kcal/día
   var kcal=keep?Math.round(tdee):gain?Math.round(tdee+Math.min(pr.rate*1100,500)):Math.round(Math.min(tdee,Math.max(tdee-pr.rate*1100,tdee*0.75,pr.sex==='F'?1200:1500))); // piso sin supervisión médica: 1200 mujeres / 1500 hombres (Harvard Health)
   var prot=Math.round(keep?1.4*w:gain?1.6*Math.max(w,pr.target):1.5*pr.target), fat=Math.round(kcal*0.30/9), carb=Math.max(0,Math.round((kcal-prot*4-fat*9)/4));
-  var h2=Math.pow(pr.h/100,2), weeks=keep?0:Math.max(0,(gain?pr.target-w:w-pr.target)/pr.rate);
+  var h2=Math.pow(pr.h/100,2), weeks=keep?0:Math.max(0,(gain?pr.target-w:w-pr.target)/Math.max(0.05,Math.min(pr.rate,Math.abs(tdee-kcal)/1100))); // ritmo real: el piso de kcal o el tope del 25 % pueden frenar el elegido. ponytail: mínimo 0,05 kg/sem para no dar fecha infinita
   return {tdee:Math.round(tdee),kcal:kcal,prot:prot,fat:fat,carb:carb,fib:pr.sex==='F'?25:30,water:Math.round(w*35/100)/10,bmi:w/h2,bmiT:pr.target/h2,eta:addDays(today(),Math.round(weeks*7)),lose:Math.max(0,w-pr.target),gain:Math.max(0,pr.target-w),hc:useHC};
 }
 function bmiCat(b){return b<18.5?'Bajo peso':b<25?'Normal':b<30?'Sobrepeso':b<35?'Obesidad I':b<40?'Obesidad II':'Obesidad III';}
@@ -1498,7 +1498,7 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 'Mi plan':['My plan','Meu plano'],'Mujer':['Woman','Mulher'],'Hombre':['Man','Homem'],'Metas diarias':['Daily goals','Metas diárias'],'Rehacer mi plan':['Redo my plan','Refazer meu plano'],
 'Estimaciones con la fórmula Mifflin-St Jeor. La dosis y el ritmo de tu tratamiento los define tu médico.':['Estimates using the Mifflin-St Jeor formula. Your dose and treatment pace are set by your doctor.','Estimativas com a fórmula Mifflin-St Jeor. A dose e o ritmo do seu tratamento são definidos pelo seu médico.'],
 'Calculado con tu reloj: reposo + la mitad de tus {0} kcal activas promedio de los últimos 7 días.':['Calculated with your watch: resting + half of your average {0} active kcal over the last 7 days.','Calculado com seu relógio: repouso + metade das suas {0} kcal ativas médias dos últimos 7 dias.'],
-'Gastas unas <b>{0} kcal</b> al día. Al ritmo elegido llegarías a {1} hacia el <b>{2}</b>.':['You burn about <b>{0} kcal</b> a day. At the chosen pace you’d reach {1} around <b>{2}</b>.','Você gasta cerca de <b>{0} kcal</b> por dia. No ritmo escolhido, chegaria a {1} por volta de <b>{2}</b>.'],
+'Gastas unas <b>{0} kcal</b> al día. Con este plan llegarías a {1} hacia el <b>{2}</b>.':['You burn about <b>{0} kcal</b> a day. With this plan you’d reach {1} around <b>{2}</b>.','Você gasta cerca de <b>{0} kcal</b> por dia. Com este plano, chegaria a {1} por volta de <b>{2}</b>.'],
 'Conexiones':['Connections','Conexões'],'Conectado':['Connected','Conectado'],'Báscula, reloj, Samsung Health y más':['Scale, watch, Samsung Health and more','Balança, relógio, Samsung Health e mais'],'Sincronizar':['Sync','Sincronizar'],'Administrar permisos':['Manage permissions','Gerenciar permissões'],'Desconectar':['Disconnect','Desconectar'],
 'Tu báscula y tu reloj deben tener activada la sincronización con Health Connect (en Samsung Health: Ajustes → Health Connect).':['Your scale and watch must have Health Connect sync turned on (in Samsung Health: Settings → Health Connect).','Sua balança e seu relógio precisam ter a sincronização com o Health Connect ativada (no Samsung Health: Configurações → Health Connect).'],
 'Recordatorios':['Reminders','Lembretes'],'Activados':['On','Ativados'],'Activar':['Turn on','Ativar'],
@@ -1921,6 +1921,65 @@ var RULES=[
  [/^Fibra (\d.*)$/,function(m){return 'Fiber '+m[1];},function(m){return 'Fibra '+m[1];}],
  [/^Health Connect no está disponible en este teléfono(.*)\. Instálalo desde la Play Store\.$/,function(m){return 'Health Connect isn’t available on this phone'+m[1]+'. Install it from the Play Store.';},function(m){return 'O Health Connect não está disponível neste telefone'+m[1]+'. Instale pela Play Store.';}]
 ];
+/* Bienvenida (meta y actividad), revisión de la foto y consejos de sueño: salían en español en inglés y portugués */
+Object.assign(I18N,{
+'Esperable según estudios':['Expected from studies','Esperado segundo estudos'],'IMC con tu meta':['BMI at your goal','IMC com sua meta'],
+'Promedios de ensayos clínicos; tu resultado puede variar. Perder 5–10% ya mejora la presión, la glucosa y el colesterol. No reemplaza la indicación médica.':['Clinical trial averages; your result may vary. Losing 5–10% already improves blood pressure, glucose and cholesterol. This does not replace medical advice.','Médias de ensaios clínicos; seu resultado pode variar. Perder 5–10% já melhora a pressão, a glicose e o colesterol. Não substitui a orientação médica.'],
+'Meta sana y realista':['Healthy, realistic goal','Meta saudável e realista'],'Dentro del rango sano y de lo que se logra en estudios.':['Within the healthy range and what studies achieve.','Dentro da faixa saudável e do que se alcança em estudos.'],
+'Ese peso no es sano para ti':['That weight isn’t healthy for you','Esse peso não é saudável para você'],'. Al lograrla, ajusta la siguiente con tu médico.':['. Once you reach it, set the next one with your doctor.','. Ao alcançá-la, ajuste a próxima com seu médico.'],
+'Al lograrla, ajusta la siguiente con tu médico.':['Once you reach it, set the next one with your doctor.','Ao alcançá-la, ajuste a próxima com seu médico.'],
+'Meta poco realista por ahora':['Not very realistic for now','Meta pouco realista por enquanto'],'Muy por encima de lo que se logra con este tratamiento.':['Far above what this treatment achieves.','Muito acima do que se alcança com este tratamento.'],
+'Meta sana, pero ambiciosa':['Healthy but ambitious goal','Meta saudável, mas ambiciosa'],'Más de lo que logra la mayoría con este tratamiento.':['More than most people achieve with this treatment.','Mais do que a maioria alcança com este tratamento.'],
+'Tu meta no implica perder peso':['Your goal doesn’t involve losing weight','Sua meta não implica perder peso'],'No es sano bajar más de peso':['Losing more weight isn’t healthy','Não é saudável perder mais peso'],
+'Tu peso actual ya está en el límite bajo para tu estatura.':['Your current weight is already at the low limit for your height.','Seu peso atual já está no limite baixo para sua altura.'],
+'Tu meta no implica ganar peso':['Your goal doesn’t involve gaining weight','Sua meta não implica ganhar peso'],
+'Con tu IMC actual, subir más de peso aumenta el riesgo cardiovascular y metabólico. Si quieres ganar músculo, hazlo con entrenamiento de fuerza manteniendo tu peso, y consúltalo con tu médico o nutricionista.':['With your current BMI, gaining more weight raises your cardiovascular and metabolic risk. If you want to gain muscle, do strength training while keeping your weight, and check with your doctor or nutritionist.','Com seu IMC atual, ganhar mais peso aumenta o risco cardiovascular e metabólico. Se quiser ganhar músculo, faça treino de força mantendo o peso e consulte seu médico ou nutricionista.'],
+'Tu plan de actividad recomendado':['Your recommended activity plan','Seu plano de atividade recomendado'],'Cardio moderado':['Moderate cardio','Cardio moderado'],'Fuerza (todo el cuerpo)':['Strength (full body)','Força (corpo todo)'],
+'min al día, subiendo a 150 min/semana':['min a day, building up to 150 min/week','min por dia, subindo até 150 min/semana'],'min/semana':['min/week','min/semana'],'días por semana':['days a week','dias por semana'],
+'Suma ~2.000 pasos a tu promedio actual':['Add ~2,000 steps to your current average','Some ~2.000 passos à sua média atual'],'pasos/día':['steps/day','passos/dia'],'Mantén tu volumen actual':['Keep your current volume','Mantenha seu volume atual'],'Mantén tus pasos':['Keep your steps','Mantenha seus passos'],
+'Empieza suave: caminar después de comer ayuda con la glucosa y la digestión.':['Start easy: walking after meals helps with glucose and digestion.','Comece leve: caminhar depois de comer ajuda com a glicose e a digestão.'],
+'Agrega 1 día más de caminata rápida, bici o natación.':['Add 1 more day of brisk walking, cycling or swimming.','Acrescente mais 1 dia de caminhada rápida, bicicleta ou natação.'],
+'Ya estás en buen nivel: prioriza la fuerza para no perder músculo.':['You’re already at a good level: prioritize strength so you don’t lose muscle.','Você já está em um bom nível: priorize a força para não perder músculo.'],
+'Con déficit calórico no subas el volumen de golpe: cuida el descanso y la proteína.':['In a calorie deficit, don’t increase volume suddenly: look after your rest and protein.','Em déficit calórico, não aumente o volume de repente: cuide do descanso e da proteína.'],
+'Fuentes: OMS 2020 (150–300 min/semana de actividad moderada + fuerza ≥2 días) y ACSM (200–300 min/semana para bajar de peso y mantenerlo). Si tienes una condición médica, consulta antes de empezar.':['Sources: WHO 2020 (150–300 min/week of moderate activity + strength ≥2 days) and ACSM (200–300 min/week to lose weight and keep it off). If you have a medical condition, check with your doctor before starting.','Fontes: OMS 2020 (150–300 min/semana de atividade moderada + força ≥2 dias) e ACSM (200–300 min/semana para perder peso e mantê-lo). Se você tem uma condição médica, consulte antes de começar.'],
+'Con GLP-1, en estudios con DEXA entre ~25% y ~40% del peso perdido fue masa magra. El entrenamiento de fuerza y la proteína ayudan a conservar músculo.':['With GLP-1s, DEXA studies found that ~25% to ~40% of the weight lost was lean mass. Strength training and protein help preserve muscle.','Com GLP-1, em estudos com DEXA, entre ~25% e ~40% do peso perdido foi massa magra. O treino de força e a proteína ajudam a conservar músculo.'],
+'Sueño y descanso':['Sleep and rest','Sono e descanso'],'Ocultar':['Hide','Ocultar'],
+'Muévete durante el día; si el ejercicio de noche te desvela, hazlo más temprano.':['Move during the day; if exercising at night keeps you awake, do it earlier.','Movimente-se durante o dia; se o exercício à noite tira seu sono, faça mais cedo.'],
+'En un estudio con dieta, quienes durmieron 5,5 h en vez de 8,5 h perdieron 55% menos grasa y 60% más masa muscular (Annals of Internal Medicine, 2010).':['In a diet study, people who slept 5.5 h instead of 8.5 h lost 55% less fat and 60% more muscle mass (Annals of Internal Medicine, 2010).','Em um estudo com dieta, quem dormiu 5,5 h em vez de 8,5 h perdeu 55% menos gordura e 60% mais massa muscular (Annals of Internal Medicine, 2010).'],
+'Fuentes: AASM y Sleep Research Society (7 h o más en adultos), NHS (higiene del sueño), Sleep Education / J Clin Sleep Med 2013 (cafeína).':['Sources: AASM and Sleep Research Society (7 h or more for adults), NHS (sleep hygiene), Sleep Education / J Clin Sleep Med 2013 (caffeine).','Fontes: AASM e Sleep Research Society (7 h ou mais em adultos), NHS (higiene do sono), Sleep Education / J Clin Sleep Med 2013 (cafeína).'],
+'¡Hola! Puedo ayudarte con comidas, proteína, síntomas, hidratación o cómo vas con tu plan. ¿Qué necesitas?':['Hi! I can help with meals, protein, symptoms, hydration or how you’re doing with your plan. What do you need?','Olá! Posso ajudar com refeições, proteína, sintomas, hidratação ou como você está indo no plano. Do que você precisa?'],
+'Meta más real y sana:':['A more realistic, healthy goal:','Meta mais realista e saudável:'],
+'Información nutricional':['Nutrition facts','Informação nutricional'],'Estimado por foto. Revisa la porción.':['Estimated from the photo. Check the portion.','Estimado pela foto. Confira a porção.'],'Porción:':['Portion:','Porção:'],
+'Con esta comida superas tu límite diario de':['With this meal you go over your daily limit for','Com esta refeição você passa do limite diário de'],'Ya habías superado tu límite diario de':['You had already gone over your daily limit for','Você já tinha passado do limite diário de'],
+'Esta comida sola aporta el':['This meal alone provides','Só esta refeição fornece'],'Con esta comida completas tu meta de':['With this meal you reach your goal for','Com esta refeição você completa sua meta de'],'del día.':['for the day.','do dia.'],
+'Aporte a tu plan de hoy (% de tu meta diaria)':['Contribution to today’s plan (% of your daily goal)','Contribuição para o plano de hoje (% da sua meta diária)'],'Agregar al día':['Add to today','Adicionar ao dia'],
+'Azúcares':['Sugars','Açúcares'],'Sodio':['Sodium','Sódio'],'calorías':['calories','calorias'],'carbohidratos':['carbs','carboidratos'],'grasas':['fat','gorduras'],'azúcares':['sugars','açúcares'],'sodio':['sodium','sódio'],'fibra':['fiber','fibra'],'proteína':['protein','proteína'],
+'Valores aproximados. Límites de azúcar y sodio según la OMS.':['Approximate values. Sugar and sodium limits per WHO.','Valores aproximados. Limites de açúcar e sódio segundo a OMS.']});
+(function(){
+var cm=function(x){return String(x).replace(/\.(?=\d{1,2}(?!\d))/,',');},
+  es=function(x,l){return x.replace('dieta + ejercicio intensivo',l?'dieta + exercício intensivo':'diet + intensive exercise').replace('referencia GLP-1',l?'referência GLP-1':'GLP-1 reference').replace(/(tirzepatid|semaglutid|liraglutid)a/,l?'$1a':'$1e').replace(/(\d),(\d)/,l?'$1,$2':'$1.$2');},
+  E=' del estudio (.+) \\((.+)% en (\\d+) semanas\\)',
+  bajo=[' Your current BMI ({}) is underweight: ask a doctor to rule out causes such as thyroid or digestive problems.',' Seu IMC atual ({}) está abaixo do peso: convém que um médico descarte causas como tireoide ou problemas digestivos.'],
+  B='(?: Tu IMC actual \\((.+)\\) está en bajo peso: conviene que un médico descarte causas como tiroides o problemas digestivos\\.)?$';
+// [texto con grupos, inglés, portugués]: {1}, {2}… son los datos; s = el grupo que nombra el estudio, b = el del aviso de bajo peso
+RULES.unshift.apply(RULES,[
+ ['^Perder (.+)% de tu peso está dentro de lo que lograron en promedio los participantes'+E+', y tu IMC final quedaría en un rango sano\\.$','Losing {1}% of your weight is within what participants in the {2} study achieved on average ({3}% in {4} weeks), and your final BMI would be in a healthy range.','Perder {1}% do seu peso está dentro do que os participantes do estudo {2} alcançaram em média ({3}% em {4} semanas), e seu IMC final ficaria em uma faixa saudável.',2],
+ ['^El peso es sano para tu estatura, pero perder (.+)% supera el promedio'+E+'\\. Algunas personas lo logran; la mayoría no\\. Mejor ir por etapas\\.$','The weight is healthy for your height, but losing {1}% exceeds the average of the {2} study ({3}% in {4} weeks). Some people achieve it; most don’t. Better to go in stages.','O peso é saudável para sua altura, mas perder {1}% supera a média do estudo {2} ({3}% em {4} semanas). Algumas pessoas conseguem; a maioria não. Melhor ir por etapas.',2],
+ ['^Perder (.+)% es muy superior al promedio'+E+'\\. Es poco probable lograrlo en una sola fase\\.$','Losing {1}% is well above the average of the {2} study ({3}% in {4} weeks). It’s unlikely in a single phase.','Perder {1}% é muito superior à média do estudo {2} ({3}% em {4} semanas). É pouco provável conseguir em uma única fase.',2],
+ ['^Peso sano para tu estatura: (.+) – (.+) \\(IMC 18,5–24,9, OMS\\)\\.$','Healthy weight for your height: {1} – {2} (BMI 18.5–24.9, WHO).','Peso saudável para sua altura: {1} – {2} (IMC 18,5–24,9, OMS).'],
+ ['^en ~(\\d+) semanas$','in ~{1} weeks','em ~{1} semanas'],['^Usar (.+) como meta$','Use {1} as my goal','Usar {1} como meta'],['^Meta sugerida: (.+)$','Suggested goal: {1}','Meta sugerida: {1}'],['^Mantener: (.+)$','Maintain: {1}','Manter: {1}'],
+ ['^Con (.+) tu IMC sería (.+), por debajo de 18,5: bajo peso según la OMS\\. Eso aumenta .+$','At {1} your BMI would be {2}, below 18.5: underweight according to WHO. That raises the risk of muscle loss, malnutrition, hair loss and hormonal problems. It isn’t a suitable goal.','Com {1} seu IMC seria {2}, abaixo de 18,5: baixo peso segundo a OMS. Isso aumenta o risco de perda de músculo, desnutrição, queda de cabelo e problemas hormonais. Não é uma meta adequada.'],
+ ['^Con (.+) tu IMC sería (.+), por encima de 24,9: sobrepeso según la OMS\\. Te sugerimos .+$','At {1} your BMI would be {2}, above 24.9: overweight according to WHO. We suggest a goal within the healthy range.','Com {1} seu IMC seria {2}, acima de 24,9: sobrepeso segundo a OMS. Sugerimos uma meta dentro da faixa saudável.'],
+ ['^Quedarías con IMC ([\\d.]+) \\(bajo peso\\)\\.$','You’d end up with a BMI of {1} (underweight).','Você ficaria com IMC {1} (baixo peso).'],['^Quedarías con IMC ([\\d.]+)\\.$','You’d end up with a BMI of {1}.','Você ficaria com IMC {1}.'],
+ ['^Tu IMC actual es ([\\d.]+)\\. Bajar más .+$','Your current BMI is {1}. Losing more would make you underweight, with a risk of muscle loss and malnutrition. We recommend keeping your weight and seeing your doctor.','Seu IMC atual é {1}. Perder mais levaria ao baixo peso, com risco de perder músculo e de desnutrição. O recomendável é manter seu peso e consultar seu médico.'],
+ ['^Tu IMC actual ya es ([\\d.]+) \\(sobrepeso según la OMS\\)\\.$','Your current BMI is already {1} (overweight according to WHO).','Seu IMC atual já é {1} (sobrepeso segundo a OMS).'],
+ ['^Ganar ([\\d.]+)% de tu peso es posible, pero a 0,25–0,5 kg por semana tomará varios meses\\. Ve por etapas y revisa tus medidas para que sea músculo y no solo grasa\\.'+B,'Gaining {1}% of your weight is possible, but at 0.25–0.5 kg per week it will take several months. Go in stages and check your measurements so it’s muscle and not just fat.','Ganhar {1}% do seu peso é possível, mas a 0,25–0,5 kg por semana levará vários meses. Vá por etapas e confira suas medidas para que seja músculo e não só gordura.',0,2],
+ ['^Ganar ([\\d.]+)% de tu peso poco a poco, con proteína suficiente y entrenamiento de fuerza, te deja con un IMC sano \\(([\\d.]+)\\)\\.'+B,'Gaining {1}% of your weight little by little, with enough protein and strength training, leaves you with a healthy BMI ({2}).','Ganhar {1}% do seu peso aos poucos, com proteína suficiente e treino de força, deixa você com um IMC saudável ({2}).',0,3],
+ ['^Según tu nivel: (.+)$','Based on your level: {1}','Segundo seu nível: {1}'],
+ ['^Hoy: (\\S+) →$','Today: {1} →','Hoje: {1} →'],['^de (\\S+ \\S+) · faltan (.+)$','of {1} · {2} to go','de {1} · faltam {2}'],
+ ['^de tu límite diario de (.+)\\.$','of your daily limit for {1}.','do seu limite diário de {1}.']
+].map(function(x){var f=function(l){return function(m){var t=x[1+l].replace(/\{(\d)\}/g,function(_,i){var v=+i===x[3]?es(m[i],l):/limite? /.test(x[1+l])?tr(m[i]):m[i];return l&&/^[\d.]+( \S+)?$/.test(v)?cm(v):v;});return t+(x[4]&&m[x[4]]?bajo[l].replace('{}',l?cm(m[x[4]]):m[x[4]]):'');};};return [new RegExp(x[0]),f(0),f(1)];}));
+})();
 function tr(txt){
   if(li()<0||!txt)return txt;
   var m=txt.match(/^([^\p{L}¿¡]*)([\s\S]*?)(\s*)$/u);if(!m||!m[2])return txt;
@@ -1966,9 +2025,10 @@ function bcNative(){var msg=$('ai-msg');
   }).catch(function(e){var m=String(e&&e.message||e);if(/cancel/i.test(m))return;bcManual(/denied|permission|permiso/i.test(m)?'Activa el permiso de la cámara en Ajustes para escanear, o escríbelo:':'No pude leer el código. Escríbelo:');});}
 function offLookup(code){var msg=$('ai-msg');msg.textContent=T('Buscando el producto…');
   return fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,nutriments,serving_size,serving_quantity').then(function(r){return r.json();}).then(function(j){
-    var p=j&&j.product;if(!p||!p.nutriments)throw 0;var n=p.nutriments,sq=+p.serving_quantity||0,
+    var p=j&&j.product;if(!p||!p.nutriments)throw 0;var n=p.nutriments,sq=+p.serving_quantity||+((String(p.serving_size||'').replace(/(\d),(\d{3})\b/g,'$1$2').match(/(?:.*[^\d.,])?(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b/i)||[])[1]||'').replace(',','.')||0,
       kc=function(u){var v=n['energy-kcal'+u];return v!=null&&v!==''?+v:n['energy'+u]!=null&&n['energy'+u]!==''?n['energy'+u]/4.184:null;}, // muchos productos solo traen kJ
-      sv=kc('_serving')!=null,k=sv?kc('_serving'):kc('_100g');if(k==null||isNaN(k))throw 0; // sin energía no se inventa un 0
+      k1=kc('_100g'),k=kc('_serving');if(k1>950)k1/=4.184;if(sq&&k>9.5*sq)k/=4.184; // más de ~900 kcal/100 g es imposible: eran kJ
+    if(!(k>0)&&k1!=null&&sq)k=k1*sq/100;var sv=k!=null;if(!sv)k=k1;if(k==null||isNaN(k))throw 0; // sin energía no se inventa un 0
     var g=function(x){var v=n[x+(sv?'_serving':'_100g')];if(v==null&&sv&&sq&&n[x+'_100g']!=null)v=n[x+'_100g']*sq/100;return Math.round(v)||0;};
     autoAdd({d:today(),t:nowT(),n:(p.product_name||code)+' ('+(sv?(p.serving_size||T('porción')):'100 g')+')',k:Math.round(k),p:g('proteins'),c:g('carbohydrates'),f:g('fat'),fi:g('fiber')});}).catch(function(){msg.textContent=T('No encontré ese código. Escríbelo a mano.');});}
 /* ---------- Cuentas con correo: Firebase (Auth + Firestore por REST, sin librerías) ---------- */
@@ -2043,7 +2103,7 @@ function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringi
   var sl={};[o.suppLog,r.suppLog].forEach(function(x){for(var d in (x||{}))(Array.isArray(x[d])?x[d]:[]).forEach(function(n){sl[d]=sl[d]||[];if(sl[d].indexOf(n)<0)sl[d].push(n);});});r.suppLog=sl;
   var nk={};SY_AJ.forEach(function(k){var p=syKt(a,k),q=syKt(b,k),g=p>q?a:b;if(p!==q)r[k]=g[k]===undefined?null:g[k];if(p||q)nk[k]={t:Math.max(p,q),h:syHv(r[k])};});r._kt=nk;
   var wx={};[a.waterX,b.waterX].forEach(function(x){for(var d in (x||{}))wx[d]=Math.max(wx[d]||0,+x[d]||0);});r.waterX=wx; // agua de otras apps ya contada, por día
-  var ha=(a.hc||{}).day,hb=(b.hc||{}).day;if(ha&&hb&&ha.date===hb.date&&ha.by!==hb.by&&r.hc&&r.hc.day){var hm=(ha.steps||0)>=(hb.steps||0)?ha:hb;r.hc.day.steps=hm.steps;r.hc.day.by=hm.by;} // otro equipo atrasado no baja los pasos del día; el mismo equipo sí puede corregirlos
+  var ha=(a.hc||{}).day,hb=(b.hc||{}).day;if(ha&&hb&&ha.date===hb.date&&ha.by!==hb.by&&r.hc&&r.hc.day){var hd=(ha.steps||0)-(hb.steps||0),hm=hd>0||(!hd&&String(ha.by)>String(hb.by))?ha:hb;/* empate: los dos equipos eligen el mismo o se suben en bucle */r.hc.day.steps=hm.steps;r.hc.day.by=hm.by;} // otro equipo atrasado no baja los pasos del día; el mismo equipo sí puede corregirlos
   r._del=del;r._t=Math.max(a._t||0,b._t||0);return r;}
 /* SYNC-FIN */
 // Comparación sin importar el orden de las claves (evita subir y bajar lo mismo una y otra vez)
@@ -2159,7 +2219,7 @@ function keepCard(){ // Hábitos del National Weight Control Registry; recuperac
 }
 function goalLive(g){ // aviso en vivo bajo la regla del peso meta
   var R=goalEval({w:tmp.w,h:tmp.h,target:g,stage:tmp.stage,med:tmp.med,goal:tmp.goal}),ic={ok:'✅',hi:'⚠️',no:'⛔',bad:'🚫',gain:'ℹ️'}[R.k];
-  return '<div style="font-weight:800;color:'+R.c+';font-size:16px">'+ic+' '+R.t+'</div><div class="mu" style="font-size:14px;margin-top:2px">'+R.s+'</div>'+
+  return '<div style="font-weight:800;color:'+R.c+';font-size:16px">'+ic+' '+T(R.t)+'</div><div class="mu" style="font-size:14px;margin-top:2px">'+R.s+'</div>'+
    (R.k!=='ok'&&R.k!=='gain'&&Math.abs(R.mid-g)>=0.5?'<button class="btn sm sec" style="margin-top:10px" data-act="usesug" data-kg="'+R.mid+'">🎯 '+((R.gain?R.mid<=tmp.w:R.mid>=tmp.w)?'Mantener':'Meta sugerida')+': '+fW(R.mid)+'</button>':'');
 }
 function goalCheck(){
@@ -2559,7 +2619,7 @@ function vPerfil(){
     tile(pti('Calorías',T('Tu plan diario')),'<div class="tb">'+kf(P.kcal)+'</div><div class="tm">kcal · '+Tf('{0} g proteína',[P.prot])+'</div>','','','pt tsh')
    ])+
    '<h2>Metas diarias</h2>'+goalsGrid(P)+
-   '<div class="card" style="margin-top:12px"><div class="mu">'+(P.hc?'⌚ '+Tf('Calculado con tu reloj: reposo + la mitad de tus {0} kcal activas promedio de los últimos 7 días.',[S.hc.avgActive])+' ':'')+Tf('Gastas unas <b>{0} kcal</b> al día. Al ritmo elegido llegarías a {1} hacia el <b>{2}</b>.',[P.tdee,fW(p.target),fmtY(P.eta)])+'</div></div>'+
+   '<div class="card" style="margin-top:12px"><div class="mu">'+(P.hc?'⌚ '+Tf('Calculado con tu reloj: reposo + la mitad de tus {0} kcal activas promedio de los últimos 7 días.',[S.hc.avgActive])+' ':'')+Tf('Gastas unas <b>{0} kcal</b> al día. Con este plan llegarías a {1} hacia el <b>{2}</b>.',[P.tdee,fW(p.target),fmtY(P.eta)])+'</div></div>'+
    '<div class="card slist"><div class="tlh">'+pti('Ajustes',T('Ajustes'))+'</div>'+
     srow('Nube',T('Cuenta y respaldo'),AU?esc(AU.email)+' · '+T('Sincronizado en la nube')+(sinVerif()?'<br><b>'+T('Verifica tu correo para usar a Moki sin límites reducidos: revisa tu bandeja de entrada.')+'</b> <button class="link2" data-act="reverif"'+(tmp.verifSent?' disabled':'')+'>'+T(tmp.verifSent?'Enviado':'Reenviar correo')+'</button>':''):T('Sin cuenta: tus datos están solo en este teléfono.'),AU?'<button class="btn sec sm" data-act="logout">Cerrar sesión</button>':'<button class="btn sm" data-m="auth" data-am="up">Crear cuenta</button>')+
     connCard()+aiCard()+themeCard()+legalCard()+privCard()+'</div>'+
@@ -2909,7 +2969,7 @@ function review(){
       '<div class="mu" style="font-size:12px;margin-top:4px">Hoy: '+before+' → <b style="color:'+(over?'var(--bad)':'var(--tx)')+'">'+after+'</b> de '+g+' '+r[2]+(r[4]==='min'&&after<g?' · faltan '+(g-after):'')+'</div></div>';}).join('');
   return '<h3 style="margin-bottom:10px">Información nutricional</h3>'+
    '<div class="row" style="margin-bottom:10px">'+(pendImg?'<img src="'+pendImg+'" alt="" style="width:74px;height:74px;object-fit:cover;border-radius:16px">':'')+'<div class="f"><b>'+esc(m.n)+'</b><div class="mu" style="font-size:13px">Estimado por foto. Revisa la porción.</div>'+(pendImg?'<button class="rep" data-rep="foto">'+T('Reportar estimación')+'</button>':'')+'</div></div>'+
-   '<div class="row" style="gap:6px;margin-bottom:10px"><span class="mu" style="font-size:13px">Porción:</span>'+[0.5,1,1.5,2].map(function(x){return '<button class="chip'+(x===q?' on':'')+'" data-act="pq" data-pq="'+x+'" style="padding:7px 12px">×'+String(x).replace('.',',')+'</button>';}).join('')+'</div>'+
+   '<div class="row" style="gap:6px;margin-bottom:10px"><span class="mu" style="font-size:13px">Porción:</span>'+[0.5,1,1.5,2].map(function(x){return '<button class="chip'+(x===q?' on':'')+'" data-act="pq" data-pq="'+x+'" style="padding:7px 12px">×'+dc(x)+'</button>';}).join('')+'</div>'+
    (al.length?'<div class="alert" style="background:#fdecec;color:#a3212e;border-color:#f8c9cd">⚠️ '+al.join('<br>⚠️ ')+'</div>':'')+
    (ok.length?'<div class="alert" style="background:#e8f7ee;color:#11704f;border-color:#bfe8d3">✅ '+ok.join('<br>✅ ')+'</div>':'')+
    '<div class="card" style="padding:6px 16px;margin-bottom:12px"><div class="mu" style="font-size:12px;padding-top:8px">Aporte a tu plan de hoy (% de tu meta diaria)</div>'+rows+'</div>'+
@@ -2925,6 +2985,10 @@ function estimate(desc){
    Valores aproximados por 100 g (o 100 ml): [kcal, proteína, carbohidratos, grasa, fibra], g = gramos por unidad/porción.
    Referencia: valores típicos de tablas USDA FoodData Central. */
 var FOODS=[
+ // compuestos: van primero porque a igual posición gana el primero («peanut butter» no es «butter»; «cheesecake» no es queso)
+ [/cheesecake|(torta|tarta|pastel) de queso/,321,5.5,25.5,22.5,0.4,100],[/carrot cake|(torta|tarta|bolo|pastel|ponque) de (zanahoria|cenoura)/,415,4.6,47,23,1.2,100],[/(apple|cherry) pie|pie de manzana|(torta|tarta) de (manzana|maca)\b/,237,1.9,34,11,1.6,125],
+ [/papas? (fritas?|a la francesa)|batatas? fritas?|french fries/,312,3.4,41,15,3.8,120],[/leche condensada|leite condensado|condensed milk/,321,7.9,54,8.7,0,30],[/(leche|leite) (en|em) (polvo|po)\b|(powdered|dry) milk/,496,26,38,27,0,30],
+ [/green beans?|habichuelas? verdes?|judias? verdes?/,31,1.8,7,0.2,2.7,100],[/butternut/,45,1,11.7,0.1,2,200],[/egg whites?/,52,11,0.7,0.2,0,33],[/peanut butter/,588,25,20,50,6,32],[/cheeseburger|hamburgu?er\b(?! (?:bun|patt|bovin|de ))/,254,13,30,9,1,220],
  [/huevo|\begg(?!plant)|\bovos?\b/,143,12.6,0.7,9.5,0,50],[/clara/,52,11,0.7,0.2,0,33],
  [/pechuga|pollo|chicken|frango/,165,31,0,3.6,0,150],[/\bres\b|carne|beef|bistec|lomo/,250,26,0,15,0,150],[/cerdo|pork|porco|chuleta/,242,27,0,14,0,150],
  [/atun|tuna|atum/,116,26,0,1,0,120],[/salmon/,208,20,0,13,0,150],[/pescado|tilapia|fish|peixe|mojarra/,128,26,0,2.7,0,150],
@@ -2946,11 +3010,11 @@ var FOODS=[
  [/proteina en polvo|whey|scoop|protein powder|proteina em po/,400,80,8,6,0,30],[/galleta|cookie|biscoito/,480,6,65,22,2,10],[/azucar|sugar|acucar/,387,0,100,0,0,5],
  [/pizza/,266,11,33,10,2.3,110],[/hamburguesa|burger/,254,13,30,9,1,220],[/bandeja paisa/,140,7,12,7,2,800],
  [/\b(te|tea|cha)\b|aromatica|infusion/,1,0,0.2,0,0,240],[/vino|wine|vinho/,85,0.1,2.6,0,0,150],
- [/cafe con leche|latte|cafe com leite/,42,2.2,3.4,2.1,0,240],[/cafe|tinto|coffee|descafeinad|decaf/,2,0.3,0,0,0,240],
+ [/cafe con leche|latte|cafe com leite/,42,2.2,3.4,2.1,0,240],[/cafe|tinto|coffee|descafeinad|decaf/,1,0.1,0,0,0,240],
  [/jugo|juice|suco/,45,0.7,10.4,0.2,0.2,240],[/(gaseosa|soda|refresco|refrigerante|coca|cola|pepsi|sprite|fanta)[a-z]*\b.*\b(zero|cero|light|diet|dieta|black)\b|\b(zero|cero|light|diet)\b.*(gaseosa|soda|coke|cola|pepsi|refresco|refrigerante)|soda water|sparkling water|agua con gas/,0,0,0,0,0,350],[/gaseosa|soda|refresco|refrigerante|coca\b|coca[- ]?cola|\b(coke|pepsi|sprite|fanta)\b/,42,0,10.6,0,0,350],[/cerveza|beer|cerveja/,43,0.5,3.6,0,0,330]
 ];
-var NUMW={un:1,uno:1,una:1,one:1,a:1,um:1,uma:1,dos:2,two:2,tres:3,three:3,cuatro:4,four:4,quatro:4,cinco:5,five:5,seis:6,six:6,media:0.5,medio:0.5,half:0.5,meia:0.5,meio:0.5};
-var UNITG={taza:240,cup:240,xicara:240,vaso:240,glass:240,copo:240,cucharada:14,tbsp:14,colher:14,cucharadita:5,tsp:5,lata:350,can:350,tajada:30,slice:30,fatia:30,rebanada:30};
+var NUMW={un:1,uno:1,una:1,one:1,a:1,um:1,uma:1,dos:2,dois:2,duas:2,two:2,tres:3,three:3,cuatro:4,four:4,quatro:4,cinco:5,five:5,seis:6,six:6,siete:7,sete:7,seven:7,ocho:8,oito:8,eight:8,nueve:9,nove:9,nine:9,diez:10,dez:10,ten:10,docena:12,duzia:12,dozen:12,media:0.5,medio:0.5,half:0.5,meia:0.5,meio:0.5};
+var UNITG={taza:240,cup:240,xicara:240,vaso:240,glass:240,copo:240,cucharada:14,tbsp:14,tablespoon:14,teaspoon:5,colher:14,cucharadita:5,tsp:5,lata:350,can:350,tajada:30,slice:30,fatia:30,rebanada:30};
 function nrm(t){return String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
 // Lo que el alimento NO lleva no cuenta: «café sin azúcar» es café (no azúcar) y «coca sin azúcar» es coca zero.
 function sinNeg(n){
@@ -2964,22 +3028,30 @@ function foodOf(n){
     if(F[0].source.indexOf('ensalada')===0)sal=F;else{best=F;pos=m.index;}break;}re.lastIndex=m.index+1;}});
   return best||sal;} // «ensalada de pollo» es pollo: la ensalada solo cuenta si no hay otro alimento
 // Cantidades escritas: 1,5 → 1.5 (la coma no separa alimentos), 1/2 y ½ → 0.5, y los porcentajes («0% grasa») no son cantidad
-function cant(t){return t.replace(/(\d),(\d)/g,'$1.$2').replace(/(\d*)\s*([½¼¾])/g,function(_,a,b){return +a+{'½':.5,'¼':.25,'¾':.75}[b]+' ';})
+// Antes: miles («1.200 g»), «fl oz», «de chá» (cucharadita, no té) y números en palabras pegados a una unidad («medio kilo»)
+var NUMU=new RegExp('\\b('+Object.keys(NUMW).join('|')+')\\s+(?=(?:kilo|quilo|litro|liter|libra|pound|onza|ounce|oz\\b|kg\\b|lbs?\\b))','g');
+var GRANO=new RegExp('(?:\\bde\\s+)?\\b(?:\\d+|'+Object.keys(NUMW).join('|')+')\\s+(?:granos|graos|grains?)\\b','g'); // «pan de 7 granos» no son 7 panes
+function cant(t){return t.replace(/\b([1-9]\d{0,2})[.,](\d{3})(?=\s*(?:g|gr|gramos?|grams?|gramas?|ml|cc)\b)/g,'$1$2').replace(/\bfl\.?\s*oz\b/g,'oz').replace(/\bcolher(es)? de cha\b/g,'tsp')
+  .replace(/\b(\w+)\s+(?:docenas?|duzias?|dozen)\b(?:\s+de\b)?/g,function(a,w){var q=+w||NUMW[w];return q?q*12:a;}).replace(GRANO,' ').replace(NUMU,function(_,w){return NUMW[w]+' ';}).replace(/[;&\n]/g,' , ').replace(/(\d),(\d)/g,'$1.$2').replace(/(\d*)\s*([½¼¾])/g,function(_,a,b){return +a+{'½':.5,'¼':.25,'¾':.75}[b]+' ';})
   .replace(/(?:(\d+)\s+)?(\d+)\s*\/\s*([1-9]\d*)/g,function(_,a,b,c){return Math.round((+(a||0)+b/c)*100)/100;}).replace(/\d+(?:\.\d+)?\s*%/g,' ')
   .replace(/\bcopos? de avena/g,'avena').replace(/\bcafe (?:con leche|com leite)\b(?! de)/g,'latte');}
-var PESO={k:1000,l:1000,o:28.35,g:1,m:1}; // por la primera letra de la unidad; libra aparte
+var PESO={k:1000,q:1000,c:1,l:1000,o:28.35,g:1,m:1}; // por la primera letra de la unidad; libra aparte
 // "3 huevos y 200 g de aguacate" → suma de nutrientes; null si no reconoce nada
 function localEstimate(desc){
   var tot=[0,0,0,0,0],hit=0;
-  sinNeg(cant(nrm(desc))).split(/,| y | e | and | con | com | mas |\+/).forEach(function(part){
+  // «2 huevos 1 arepa» (dictado): también separa ante un número si a cada lado hay un alimento; «jugo de 2 naranjas» no
+  var trozos=[];sinNeg(cant(nrm(desc))).split(/,| y | e | and | con | com | mas |\+/).forEach(function(p){var u=null,pn=p.trim(),q0=/^\d/.test(pn)||NUMW[pn.split(/\s+/)[0]]!=null;pn.split(/\s+(?=\d)/).forEach(function(x){
+    if(u!=null&&!(q0&&foodOf(x)&&foodOf(u)&&foodOf(x)!==foodOf(u)&&!/\b(de|of|x|por)$/.test(u)))trozos[trozos.length-1]=u=u+' '+x;else trozos.push(u=x);});});
+  trozos.forEach(function(part){
     part=part.trim();if(!part)return;
     var f=foodOf(part);
     if(!f)return;hit++;
-    var m=part.match(/(\d+(?:\.\d+)?)\s*(kg|kilos?|g|gr|gramos?|grams?|gramas?|ml|l|litros?|liters?|oz|onzas?|ounces?|lbs?|libras?|pounds?)?\b/),q=1,g=f[6],w=NUMW[part.split(/\s+/)[0]];
+    var m=part.match(/(\d+(?:\.\d+)?)\s*(kg|kilo(?:gramo)?s?|quilos?|g|gr|gramos?|grams?|gramas?|ml|mililitros?|milliliters?|cc|l|lt|litros?|liters?|oz|onzas?|ounces?|lbs?|libras?|pounds?)?\b/),q=1,g=f[6],w=NUMW[part.split(/\s+/)[0]];
     var pz=/porcion|porcao|serving|punado|handful|punhado|plato|bowl/.test(part)?f[6]:f[7]||f[6]; // gramos de cada pieza al contar («10 almendras»)
-    if(m){q=+m[1];var u=m[2];g=u?q*(/^(lb|libra|pound)/.test(u)?454:PESO[u[0]]):q*pz;}
+    if(m){q=+m[1];var u=m[2];g=u?q*(/^(lb|libra|pound)/.test(u)?454:PESO[u[0]]):!f[7]&&q>=30&&!(q<=60&&/^\d+ [a-z]+s\b/.test(part)&&!/frit/.test(part))?q:q*pz; // «pollo 200» son gramos
+      var cu=!u&&part.match(/\b(?:de|of|x)\s+(\d+(?:\.\d+)?)\s*(?:g|gr|gramos?|gramas?|grams?|ml|cc)\b/);if(cu)g=q*cu[1];else if(!u&&q>=5&&q<=60&&/^\d+ (?:(?:pap|batat)as (?:frit|a la )|french fries)/.test(part))g=q*8;} // 10 papas fritas son tiras, no porciones; // «2 huevos de 60 g»
     else if(w!=null)g=w*pz;
-    for(var k in UNITG)if(new RegExp('\\b'+k+'(?:e?s)?\\b').test(part)&&!(m&&m[2])){g=(m?q:(w||1))*UNITG[k];break;}
+    for(var k in UNITG)if(new RegExp('\\b'+k+'(?:e?s)?\\b').test(part)&&!(m&&m[2])&&!cu){g=(m?q:(w||1))*(/pizza|cake| pie/.test(f[0].source)||(/^(lata|can)$/.test(k)&&/atun/.test(f[0].source))?f[6]:UNITG[k]===240&&/avena/.test(f[0].source)&&f[1]>300?80:UNITG[k]===240&&f[1]>500&&/almendra|nuez|mani/.test(f[0].source)?140:UNITG[k]);break;} // tajada de pizza, lata de atún y taza de avena o frutos secos no pesan lo genérico
     for(var j=0;j<5;j++)tot[j]+=f[j+1]*g/100;
   });
   if(!hit)return null;
@@ -3008,7 +3080,7 @@ var MKEYS={kcal:['kcal','calorias','calorías','calories','calorie','energia','e
   carbohidratos_g:['carbohidratos_g','carbohidratos','carbohidrato','carbos','carbs','carbs_g','carbohydrates','carbohydrates_g'],
   grasas_g:['grasas_g','grasas','grasa','lipidos','lípidos','fat','fat_g','fats'],fibra_g:['fibra_g','fibra','fiber','fiber_g','fibre'],
   azucar_g:['azucar_g','azúcar_g','azucar','azúcar','azucares','azúcares','sugar','sugar_g','sugars'],sodio_mg:['sodio_mg','sodio','sodium','sodium_mg']};
-function nval(v){if(v==null||typeof v==='object')return null;if(typeof v==='number')return v;var x=String(v).replace(/\b(\d{1,3}),(\d{3})\b/g,'$1$2').replace(/(\d),(\d)/g,'$1.$2'),m=x.match(/(\d+(?:\.\d+)?)\s*(?:-|–|a|to)\s*(\d+(?:\.\d+)?)/);if(m)return(+m[1]+ +m[2])/2;m=x.match(/\d+(?:\.\d+)?/);return m?+m[0]:null;}
+function nval(v){if(v==null||typeof v==='object')return null;if(typeof v==='number')return v;var x=String(v).replace(/\b([1-9])[. ](\d{3})(?=(?:\s*(?:-|–|a|to)\s*\d[\d. ]*)?\s*k?cal)/gi,'$1$2').replace(/\b(\d{1,3}),(\d{3})\b/g,'$1$2').replace(/(\d),(\d)/g,'$1.$2'),m=x.match(/(\d+(?:\.\d+)?)\s*(?:-|–|a|to)\s*(\d+(?:\.\d+)?)/);if(m)return(+m[1]+ +m[2])/2;m=x.match(/\d+(?:\.\d+)?/);return m?+m[0]:null;}
 function pickK(o,keys){var lk={};Object.keys(o).forEach(function(k){lk[k.toLowerCase().trim()]=o[k];});for(var i=0;i<keys.length;i++){var v=nval(lk[keys[i]]);if(v!=null)return v;}return null;}
 function normMeal(o){
   o=o||{};var tot=o.total||o.totales||o.totals||o.resumen||o.nutrientes||o.nutrition||o;if(typeof tot!=='object')tot=o;
@@ -3064,7 +3136,7 @@ function vIA(){
   return '<div class="top"><div class="row">'+owl(46)+'<div><h1 style="font-size:24px">Moki</h1><div class="mu">Tu asistente con IA</div></div></div>'+(chat.length?'<button class="btn sec sm" data-act="clearchat">Nueva</button>':'')+'</div>'+
    (llm?'':'<div class="alert">'+T('La IA de Moki estará disponible muy pronto.')+'</div>')+
    (llm&&AIQ?'<div class="qbar"><span>'+(AIQ.premium?'⭐ '+T('Premium activo'):AIQ.ok===false?pwText('budget'):Tf(AIQ.sem?'Te quedan {0} de {1} consultas gratis esta semana':'Te quedan {0} de {1} consultas gratis hoy',[Math.max(0,AIQ.max-AIQ.usados),AIQ.max])+(AIQ.sem&&AIQ.hasta?' · '+Tf('hasta el {0}',[fDia(AIQ.hasta)]):'')+(AIQ.fotos&&AIQ.fotos.usados!=null?' · 📷 '+Math.max(0,AIQ.fotos.max-AIQ.fotos.usados)+'/'+AIQ.fotos.max+' '+T('fotos'):''))+'</span>'+(AIQ.premium?'':PBTN)+'</div>':'')+
-   '<div class="msgs" id="msgs">'+(chat.length?'':'<div class="msg a greet">¡Hola, '+esc(S.name)+'! Puedo ayudarte con comidas, proteína, síntomas, hidratación o cómo vas con tu plan. ¿Qué necesitas?</div><div class="chips" style="margin-top:6px">'+SUGG.map(function(q){return '<button class="chip" data-q="'+esc(T(q))+'">'+esc(q)+'</button>';}).join('')+(VENTA?PLANQ:[]).map(function(x){return '<button class="chip pchip" data-kind="plan" data-q="'+esc(T(x[1]))+'">'+esc(T(x[0]))+' ⭐</button>';}).join('')+'</div>')+
+   '<div class="msgs" id="msgs">'+(chat.length?'':'<div class="msg a greet">¡Hola'+(S.name?', '+esc(S.name):'')+'! Puedo ayudarte con comidas, proteína, síntomas, hidratación o cómo vas con tu plan. ¿Qué necesitas?</div><div class="chips" style="margin-top:6px">'+SUGG.map(function(q){return '<button class="chip" data-q="'+esc(T(q))+'">'+esc(q)+'</button>';}).join('')+(VENTA?PLANQ:[]).map(function(x){return '<button class="chip pchip" data-kind="plan" data-q="'+esc(T(x[1]))+'">'+esc(T(x[0]))+' ⭐</button>';}).join('')+'</div>')+
    chat.map(function(m,i){return '<div class="msg '+(m.role==='user'?'u':'a')+'"'+(i===chat.length-1&&m.role==='assistant'?' id="last"':'')+'>'+(m.role==='user'?esc(m.content):mdLite(m.content||'…')+(m.content?'<button class="rep" data-rep="'+i+'" aria-label="'+T('Reportar esta respuesta')+'">'+T('Reportar')+'</button>':''))+'</div>';}).join('')+
    '<p class="mu center" style="font-size:11px">Moki no reemplaza a tu médico.</p></div>'+
    '<div class="composer"><form class="in" id="chatf"><input id="q" placeholder="Escríbele a Moki…" autocomplete="off"'+(llm&&!busy?'':' disabled')+'>'+(llm&&!busy?MIC('q','chatf'):'')+'<button type="submit"'+(llm&&!busy?'':' disabled')+'>↑</button></form></div>';
@@ -3313,7 +3385,7 @@ document.addEventListener('click',function(e){
   if(a==='scdel'&&SC){(SC.quit=SC.quit||[]).push(SC.items[+d.i].n);SC.items.splice(+d.i,1);scPaint();return;}
   if(a==='scno'){SC=null;modal=null;render();return;}
   if(a==='scgo'&&SC){var tt=scTot(),nm=SC.plato||SC.items.map(function(x){return x.n;}).join(', ');pend={d:today(),t:nowT(),n:nm.slice(0,80),k:tt.k,p:tt.p,c:tt.c,f:tt.f,fi:tt.fi,it:SC.items.map(function(x){return{n:x.n,g:Math.round(+x.g||0)};})};pendQ=1;pendImg=SC.src;SC=null;modal='meal';render();window.scrollTo(0,0);return;}
-  if(a==='pendadd'){var q=pendQ,x=JSON.parse(JSON.stringify(pend));['k','p','c','f','fi','az','na'].forEach(function(k){if(x[k]!=null)x[k]=Math.round(x[k]*q);});if(q!==1){x.n+=' (×'+String(q).replace('.',',')+')';(x.it||[]).forEach(function(i){i.g=Math.round(i.g*q);});}pend=null;autoAdd(x);return;}
+  if(a==='pendadd'){var q=pendQ,x=JSON.parse(JSON.stringify(pend));['k','p','c','f','fi','az','na'].forEach(function(k){if(x[k]!=null)x[k]=Math.round(x[k]*q);});if(q!==1){x.n+=' (×'+dc(q)+')';(x.it||[]).forEach(function(i){i.g=Math.round(i.g*q);});}pend=null;autoAdd(x);return;}
   if(a==='pendno'){pend=null;render();return;}
   if(a==='pq'){pendQ=+d.pq;render();return;}
   if(a==='nodose'){tmp.mg='';obNav(1,true);return;}
@@ -3368,9 +3440,9 @@ document.addEventListener('click',function(e){
   if(a==='clearchat'){chat=[];try{localStorage.removeItem('mt-chat');}catch(e){}render();return;}
   var fut=['dose','weight','meas','bowel','bodysave','sleepsave'].indexOf(a)>=0&&($('f-d')||$('s-d'));
   if(fut){fut.setCustomValidity(fut.value>today()?T('Esa fecha todavía no llega.'):'');if(!fut.reportValidity()){fut.oninput=function(){fut.setCustomValidity('');};return;}}
-  if(a==='meal'){var pos=function(id){return Math.max(0,Math.round(ent(($(id)||{}).value,0)));},n=$('f-n').value.trim(),k=pos('f-k');if(!n)return;if(!k){b.disabled=true;quickAdd(n,$('ai-msg'),function(){modal=null;});return;}S.meals.push({d:today(),t:nowT(),n:n,k:k,p:pos('f-p'),c:pos('f-c'),f:pos('f-f'),fi:pos('f-fi')});}
+  if(a==='meal'){var pos=function(id){return Math.max(0,Math.round(ent(($(id)||{}).value,0)));},n=$('f-n').value.trim(),k=pos('f-k')||(!n||['f-p','f-c','f-f'].filter(pos).length>1?4*pos('f-p')+4*pos('f-c')+9*pos('f-f'):0);if(!n&&k)n=T('Comida');if(!n)return;if(!k){b.disabled=true;quickAdd(n,$('ai-msg'),function(){modal=null;});return;}S.meals.push({d:today(),t:nowT(),n:n,k:k,p:pos('f-p'),c:pos('f-c'),f:pos('f-f'),fi:pos('f-fi')});}
   else if(a==='dose'){var s=document.querySelector('[data-site].on');S.doses.push({d:$('f-d').value||today(),t:$('f-t').value||nowT(),site:s?s.dataset.site:'',med:S.tr.med,mg:S.tr.mg});S.doses.sort(function(x,y){return (x.d+x.t)<(y.d+y.t)?-1:1;});if(S.inv.n>0)S.inv.n--;if(S.tr.stage==='start')S.tr.stage='using';}
-  else if(a==='msave'){var me=miIdx()<0?null:S.meals[miIdx()],mn=$('f-n').value.trim();if(!me||!mn)return;var mx=document.querySelector('[data-mx].on');if(mx&&me.it)me.it.forEach(function(i){i.g=Math.round(i.g*mx.dataset.mx);});me.n=mn;me.k=Math.max(0,Math.round(ent($('f-k').value,0)));['p','c','f','fi'].forEach(function(k){me[k]=Math.max(0,Math.round(ent($('f-'+k).value,0)));});me.t=$('f-t').value||me.t;nextM='meals';}
+  else if(a==='msave'){var me=miIdx()<0?null:S.meals[miIdx()],mn=$('f-n').value.trim();if(!me||!mn)return;var mx=document.querySelector('[data-mx].on');if(mx){(me.it||[]).forEach(function(i){i.g=Math.round(i.g*mx.dataset.mx);});['az','na'].forEach(function(k){if(me[k]!=null)me[k]=Math.round(me[k]*mx.dataset.mx);});}me.n=mn;me.k=Math.max(0,Math.round(ent($('f-k').value,0)));['p','c','f','fi'].forEach(function(k){me[k]=Math.max(0,Math.round(ent($('f-'+k).value,0)));});me.t=$('f-t').value||me.t;nextM='meals';}
   else if(a==='mdel'){if(miIdx()>=0)S.meals.splice(miIdx(),1);nextM='meals';}
   else if(a==='weight'){var w=wVal();if(!w)return;var dd=$('f-d').value||today();S.weights=S.weights.filter(function(x){return x.d!==dd;});S.weights.push({d:dd,kg:w});}
   else if(a==='sym'){S.sym.push({d:today(),t:nowT(),s:(tmp.sym||[]).slice(),i:(tmp.sym||[]).length?+$('f-i').value:0,note:$('f-n').value.trim()});tmp.symShow=(tmp.sym||[]).filter(function(x){return SYMTIPS[x];});if(tmp.symShow.length)nextM='symtips';tmp.sym=[];}
@@ -3413,14 +3485,14 @@ function usarFoto(id,f){
    (con su caja en la foto y valores por 100 g). La app los va dibujando sobre la foto, calcula con los gramos
    (que el usuario corrige) y contrasta cada alimento con su propia tabla (FOODS, valores USDA). */
 var SC=null;
-var ALC=/cerveza|beer|cerveja|\bvinos?\b|wine|vinho|\b(ron|rum|gin|cava|pisco)\b|colada|coctel|cocktail|licor|liquor|whisk|vodka|tequila|mezcal|aguardiente|ginebra|cachaca|caipir|sangria|mojito|margarita|champa/;
+var ALCOH=/cerveza|beer|cerveja|\bvinos?\b|wine|vinho|\b(ron|rum|gin|cava|pisco)\b|colada|coctel|cocktail|licor|liquor|whisk|vodka|tequila|mezcal|aguardiente|ginebra|cachaca|caipir|sangria|mojito|margarita|champa/;
 function scFood(it){ // manda la IA (valores de tablas oficiales); la tabla propia solo la corrige si sus kcal no cuadran con sus propios macros
   var m=4*it.p+4*Math.max(0,it.c-it.fi)+2*it.fi+9*it.f; // kcal que suman los macros (Atwater)
   if(it.kcal>900||(m>25&&Math.abs(it.kcal/4.184-m)<=m*0.2))it.kcal=Math.round(it.kcal/4.184); // vino en kJ
   var n0=sinNeg(nrm(it.n)),F0=/^(un |una |taza de )?(cafe|tinto|te|coffee|black coffee|unsweetened|coca|cola|gaseosa|refresco|soda|pepsi|sprite|fanta|refrigerante|diet|zero)\b/.test(n0)&&/ zero |negro|black|preto|american/.test(' '+n0+' ')&&!/ con | with | com |,|moc|moka|chai|helad|iced cream|polvo|instant|late|torta|mousse|galleta/.test(n0)&&foodOf(n0);
   if(F0&&F0[1]<=5&&it.kcal>40){it.kcal=F0[1];it.p=F0[2];it.c=F0[3];it.f=F0[4];it.fi=F0[5];it.tb=1;return it;} // café, té o gaseosa zero no pueden traer azúcar
   if((it.kcal||m)&&it.kcal<=900&&Math.abs(it.kcal-m)<=Math.max(25,m*0.35))return it;
-  var n=nrm(it.n);if(it.kcal>m&&it.kcal<=350&&ALC.test(n))return it; // las kcal del alcohol no salen en los macros
+  var n=nrm(it.n);if(it.kcal>m&&it.kcal<=350&&ALCOH.test(n))return it; // las kcal del alcohol no salen en los macros
   var F=/ con | with | com |,/.test(' '+n+' ')?null:foodOf(n);
   if(F){if(Math.abs(it.kcal-F[1])>F[1]*0.35){it.kcal=F[1];it.p=F[2];it.c=F[3];it.f=F[4];it.fi=F[5];it.tb=1;}}
   else{var mn=4*it.p+9*it.f;if(it.kcal<mn*0.65||it.kcal>900)it.kcal=Math.min(900,Math.round(m));} // sin contar carbohidratos: polioles y fibra aportan menos (eritritol: 0)

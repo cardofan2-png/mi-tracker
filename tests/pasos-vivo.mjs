@@ -1,8 +1,10 @@
 // Prueba: «Pasos en vivo» suma el sensor sobre los pasos de Salud sin contar doble, sin nube y sin pedir permiso al abrir.
 // Uso: node tests/pasos-vivo.mjs   (requiere playwright con chromium)
 import { chromium } from 'playwright';
-import { pathToFileURL } from 'node:url';
-const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
+import { readFileSync } from 'node:fs';
+const APP = 'http://localhost/'; // no file://: ahí Chromium a veces pierde localStorage al recargar
+const HTML = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8');
+const servir = p => p.route('http://localhost/**', r => new URL(r.request().url()).pathname === '/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const STUB = a => {
@@ -29,7 +31,7 @@ async function nueva(a = {}) {
   const cx = await b.newContext({ viewport: { width: a.ancho || 390, height: 844 }, timezoneId: 'America/Bogota' }), p = await cx.newPage();
   p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); paginas.push(p);
   await p.clock.install({ time: new Date('2026-12-15T10:00:00-05:00') }); await p.addInitScript(STUB, a);
-  await p.goto(APP); await p.clock.runFor(2500); return p;
+  await servir(p); await p.goto(APP); await p.clock.runFor(2500); return p;
 }
 const num = p => p.evaluate(() => +document.querySelector('.vvn').textContent.replace(/\D/g, ''));
 const H = (p, o) => p.evaluate(o => Object.assign(H, o) && { ini: H.ini, parar: H.parar, patch: H.patch, act: H.act, pide: H.pide }, o || {});
