@@ -973,7 +973,7 @@ function hcSync(){
     // Agua de OTRAS apps (la que guardó MokiFit, en este equipo o por iCloud en otro, no se vuelve a sumar). Lo ya contado va en la cuenta (S.waterX).
     if(r[8]&&r[8].samples)hcAgua(Math.round(r[8].samples.reduce(function(a,x){return a+(/^com\.ricardo\.mitracker/.test(x.sourceId||'')?0:(x.value||0));},0)*1000));
     if(r[0]&&r[0].samples){var byDay={};r[0].samples.forEach(function(x){byDay[dstr(new Date(x.startDate))]=Math.round(x.value*10)/10;});
-      Object.keys(byDay).forEach(function(day){var ex=S.weights.filter(function(w){return w.d===day;})[0];if(!ex||(ex.src==='hc'&&ex.kg!==byDay[day])){S.weights=S.weights.filter(function(w){return w.d!==day;});S.weights.push({d:day,kg:byDay[day],src:'hc'});}});}
+      Object.keys(byDay).forEach(function(day){var ex=S.weights.filter(function(w){return w.d===day;})[0];if((!ex||(ex.src==='hc'&&ex.kg!==byDay[day]))&&!(S._del||{})['hc:'+day+':'+byDay[day]]/* lo borró la persona */){S.weights=S.weights.filter(function(w){return w.d!==day;});S.weights.push({d:day,kg:byDay[day],src:'hc'});}});}
     var sum=function(x){return x&&x.samples&&x.samples.length?Math.round(x.samples.reduce(function(a,y){return a+(y.value||0);},0)):null;};
     var wk=r[3]&&r[3].samples?r[3].samples.filter(function(y){return y.value>0;}):[];
     var raw=r[11]&&r[11].samples||[],sh=raw.filter(function(x){return x.sourceId==='com.sec.android.app.shealth';}),prev=S.hc.day&&S.hc.day.date===td?S.hc.day.steps:null,otro=S.hc.day&&S.hc.day.by!==DEV,st=sum(r[1]);
@@ -2118,12 +2118,12 @@ function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringi
   // Inventario que manda, visto antes de unir (r es a o b y cambia abajo): el último conteo a mano (k); si es el mismo conteo, el cambio más nuevo. «sabe» = dosis que ya había descontado
   var ka=syKt(a,'inv'),kb=syKt(b,'inv'),xa=(a.inv||{}).k,xb=(b.inv||{}).k,gW=xa&&xb&&xa!==xb?(xa>xb?a:b):ka>kb?a:kb>ka?b:r,gi=gW.inv,sabe={};(Array.isArray(gW.doses)?gW.doses:[]).forEach(function(x){if(x)sabe[x._id]=1;});
   [a._del||{},b._del||{}].forEach(function(d){for(var q in d)if(!(del[q]>=d[q]))del[q]=d[q];});
-  SY_ID.concat(SY_DIA).forEach(function(L){var m={},ord=[];
+  SY_ID.concat(SY_DIA).forEach(function(L){var m={},ord=[],rg=function(x){return x.src!=='hc'?0:L==='weights'&&del['hc:'+x.d+':'+x.kg]?2:1;}; // 0 a mano, 1 de Salud, 2 de Salud y ya borrado por la persona (_del «hc:día:kg»)
     [a[L],b[L]].forEach(function(lst){(Array.isArray(lst)?lst:[]).forEach(function(x){if(!x||typeof x!=='object')return;var k=syKey(L,x);if(k==null)return;
-      if(!(k in m)){m[k]=x;ord.push(k);return;}var y=m[k],hx=x.src==='hc',hy=y.src==='hc';
-      if(hx!==hy){var mn=hx?y:x,hc=hx?x:y;m[k]=mn;if((hc._m||0)>=(mn._m||0))mn._m=(hc._m||0)+1;} // peso o sueño escrito a mano gana al de Salud (y se marca más nuevo para que las versiones anteriores lo acepten)
+      if(!(k in m)){m[k]=x;ord.push(k);return;}var y=m[k],hx=rg(x),hy=rg(y);
+      if(hx!==hy){var mn=hx>hy?y:x,hc=hx>hy?x:y;m[k]=mn;if((hc._m||0)>=(mn._m||0))mn._m=(hc._m||0)+1;} // peso o sueño escrito a mano gana al de Salud (y se marca más nuevo para que las versiones anteriores lo acepten)
       else if((x._m||0)>(y._m||0))m[k]=x;});});
-    var out=ord.map(function(k){return m[k];}).filter(function(x){var t=del[L+':'+syKey(L,x)];return !(t&&t>=(x._m||0));});
+    var out=ord.map(function(k){return m[k];}).filter(function(x){var q=L+':'+syKey(L,x);if(rg(x)>1)del[q]=Math.max(del[q]||0,x._m||1);/* las versiones anteriores también lo aceptan */var t=del[q];return !(t&&t>=(x._m||0));});
     if(out.length&&out[0].d!=null)out.sort(function(x,y){var p=(x.d||'')+(x.t||''),q=(y.d||'')+(y.t||'');return p<q?-1:p>q?1:String(x._id)<String(y._id)?-1:1;});
     if(Array.isArray(a[L])||Array.isArray(b[L]))r[L]=out;});
   var w={},wt={};[o,r].forEach(function(x){var v=x.water||{},h=x.waterT||{};for(var d in v){var t=+h[d]||0,n=+v[d]||0;if(!(d in w)||t>wt[d]||(t===wt[d]&&n>w[d])){w[d]=n;wt[d]=t;}}});r.water=w; // el agua resta: gana el cambio más nuevo del día
@@ -3396,7 +3396,7 @@ document.addEventListener('click',function(e){
   if(d.q){ask(d.q,d.kind);return;}
   if(d.lv){lvlRange=+d.lv;render();return;}
   if(d.del==='weights'&&S.weights.length<2){toastNoUndo=true;toast=T('Es tu único peso: registra otro antes de borrarlo.');clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},5000);render();return;}
-  if(d.del){S[d.del].splice(+d.i,1);save();return;}
+  if(d.del){var dx=S[d.del].splice(+d.i,1)[0];if(dx&&d.del==='weights'&&dx.src==='hc')(S._del=S._del||{})['hc:'+dx.d+':'+dx.kg]=Date.now();/* ese valor no vuelve a entrar de Salud */save();return;}
   if(d.mi!=null){tmp.mid=(S.meals[+d.mi]||{})._id;tmp.mi=+d.mi;modal='medit';render();return;}
   if(d.mx){var q=+d.mx;['f-k','f-p','f-c','f-f','f-fi'].forEach(function(id){var e=$(id);if(!e)return;if(e.dataset.b==null)e.dataset.b=ent(e.value,0);e.value=Math.round(+e.dataset.b*q);});[].forEach.call(document.querySelectorAll('[data-mx]'),function(x){x.classList.toggle('on',x===b);});return;} // porción sobre la cantidad original: ×2 dos veces sigue siendo ×2
   if(d.water){var t=today();wAdd(t,+d.water);if(d.close)modal=null;save();return;}
@@ -3491,10 +3491,10 @@ document.addEventListener('click',function(e){
   else if(a==='mdel'){if(miIdx()>=0)S.meals.splice(miIdx(),1);nextM='meals';}
   else if(a==='weight'){var w=wVal();if(!w)return;var dd=$('f-d').value||today();S.weights=S.weights.filter(function(x){return x.d!==dd;});S.weights.push({d:dd,kg:w});}
   else if(a==='sym'){S.sym.push({d:today(),t:nowT(),s:(tmp.sym||[]).slice(),i:(tmp.sym||[]).length?+$('f-i').value:0,note:$('f-n').value.trim()});tmp.symShow=(tmp.sym||[]).filter(function(x){return SYMTIPS[x];});if(tmp.symShow.length)nextM='symtips';tmp.sym=[];}
-  else if(a==='meas'){var me={d:$('f-d').value||today()},any=false;MEAS.forEach(function(m){var v=num($('ms-'+m[0]).value,NaN);if(v>0){me[m[0]]=U()?Math.round(v*2.54*10)/10:v;any=true;}});if(!any)return;S.meas=S.meas.filter(function(x){return x.d!==me.d;});S.meas.push(me);}
+  else if(a==='meas'){var md=$('f-d').value||today(),me=S.meas.filter(function(x){return x.d===md;})[0]||{d:md},any=false;MEAS.forEach(function(m){var v=num($('ms-'+m[0]).value,NaN);if(v>0){me[m[0]]=U()?Math.round(v*2.54*10)/10:v;any=true;}});if(!any)return;S.meas=S.meas.filter(function(x){return x.d!==me.d;});S.meas.push(me);}
   else if(a==='bowel'){if(!tmp.bt)return;S.bowel.push({d:$('f-d').value||today(),t:$('f-t').value||nowT(),b:tmp.bt});tmp.bt=null;}
   else if(a==='suppadd'){var sn=$('sp-n').value.trim();if(!sn)return;S.supp.push({n:sn,t:$('sp-t').value||''});nextM='supp';}
-  else if(a==='bodysave'){var bd={d:$('f-d').value||today()},bw=num($('bd-w').value,NaN);BODYF.forEach(function(f){var v=num($('bd-'+f[0]).value,NaN);if(!isNaN(v))bd[f[0]]=f[2]==='kg'?toKg(v):v;});S.body=S.body.filter(function(x){return x.d!==bd.d;});S.body.push(bd);if(bw>0){S.weights=S.weights.filter(function(x){return x.d!==bd.d;});S.weights.push({d:bd.d,kg:toKg(bw)});}tmp.body=null;}
+  else if(a==='bodysave'){var bf=$('f-d').value||today(),bd=S.body.filter(function(x){return x.d===bf;})[0]||{d:bf},bw=num($('bd-w').value,NaN);BODYF.forEach(function(f){var v=num($('bd-'+f[0]).value,NaN);if(!isNaN(v))bd[f[0]]=f[2]==='kg'?toKg(v):v;});S.body=S.body.filter(function(x){return x.d!==bd.d;});S.body.push(bd);if(bw>0){S.weights=S.weights.filter(function(x){return x.d!==bd.d;});S.weights.push({d:bd.d,kg:toKg(bw)});}tmp.body=null;}
   else if(a==='sleepsave'){var e=sleepFromForm();if(!e)return;S.sleep=S.sleep.filter(function(x){return x.d!==e.d;});S.sleep.push(e);S.sleep.sort(function(x,y){return x.d<y.d?-1:1;});tmp.sq=null;tmp.sh=null;}
   else if(a==='sleepgoal'){S.sleepGoal={bed:$('g-bed').value||'22:30',wake:$('g-wake').value||'06:30'};}
   else if(a==='inv'){S.inv={n:Math.max(0,Math.round(num($('f-n').value,0))),exp:$('f-e').value,on:true,k:Math.max(Date.now(),(S.inv.k||0)+1)};}

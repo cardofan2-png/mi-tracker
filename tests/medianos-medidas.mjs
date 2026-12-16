@@ -1,0 +1,64 @@
+// Medidas del mismo día que se borraban entre sí, y pesos de Salud borrados que volvían solos (16-dic).
+// Uso: node tests/medianos-medidas.mjs   (requiere playwright con chromium)
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+const HTML = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8').replace('\nfunction goalCheck(){', '\nwindow.__ev=function(c){return eval(c);};\nfunction goalCheck(){');
+const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const D = '2026-12-10', J = JSON.stringify, dia = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
+const BASE = { uid: 'u1', onb: true, lang: 'es', units: 'met', name: 'M', legal: true, catLvl: 9, prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: .5, target: 60 }, weights: [{ d: '2026-10-01', kg: 75 }], tr: { stage: 'none' }, hc: { on: true } };
+let nube = null, v = 0, subidas = 0; // una cuenta, varios equipos
+const STUB = dia => { const r = x => Promise.resolve(x), g = ['weight', 'steps']; window.PESO = 72;
+  const Health = { isAvailable: () => r({ available: true }), requestAuthorization: () => r({ readAuthorized: g }), checkAuthorization: () => r({ readAuthorized: g }), saveSample: () => r({}), queryWorkouts: () => r({ workouts: [] }), queryAggregated: () => r({ samples: [] }),
+    readSamples: o => r({ samples: o.dataType === 'weight' && window.PESO ? [{ startDate: dia + 'T15:00:00Z', value: window.PESO }] : [] }) };
+  const pl = { Health, App: { addListener: () => r({ remove() {} }), getLaunchUrl: () => r({ url: '' }) } };
+  window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', registerPlugin: n => pl[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
+  Object.defineProperty(navigator, 'webdriver', { get: () => true }); };
+async function equipo(st = {}, cuenta = true) {
+  const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/Bogota' })).newPage(); p.errs = []; p.on('pageerror', e => { if (!/stub$/.test(e.message)) p.errs.push(e.message); });
+  await p.route('**/*', r => { const q = r.request(), h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, R = (o, s = 200) => r.fulfill({ status: s, headers: h, contentType: 'application/json', body: J(o) });
+    if (q.url() === 'http://localhost/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }); if (!/firestore/.test(q.url())) return r.abort(); if (q.method() === 'OPTIONS') return R({});
+    if (q.method() === 'PATCH') { nube = JSON.parse(q.postData()); v++; subidas++; return R({ updateTime: 'v' + v }); } return nube ? R({ ...nube, updateTime: 'v' + v }) : R({}, 404); });
+  await p.addInitScript(STUB, dia);
+  await p.addInitScript(([s, c]) => { if (localStorage.getItem('mt-state')) return; localStorage.setItem('mt-hk', '1'); localStorage.setItem('mt-hcg', '["weight","steps"]'); if (c) localStorage.setItem('mt-auth', JSON.stringify({ email: 'a@b.c', uid: 'u1', tok: 'x.e30.x', ref: 'r', exp: Date.now() + 9e8 })); localStorage.setItem('mt-state', JSON.stringify(s)); }, [{ _t: Date.now(), ...BASE, ...st }, cuenta]);
+  await p.goto('http://localhost/'); await p.waitForFunction(() => window.__ev); await p.waitForTimeout(700); return p;
+}
+const ev = (p, c) => p.evaluate(c => window.__ev(c), c), lee = p => ev(p, 'hcSync()').then(() => p.waitForTimeout(50)), baja = p => ev(p, 'fbPull()').then(() => p.waitForTimeout(250));
+const kg = (p, d = dia) => ev(p, `S.weights.filter(function(w){return w.d==='${d}';}).map(function(w){return w.kg;}).join()`);
+const borra = async (p, d = dia) => { await ev(p, `modal=null;tab='progreso';render()`); await p.evaluate(i => document.querySelector(`[data-del=weights][data-i="${i}"]`).click(), await ev(p, `S.weights.findIndex(function(w){return w.d==='${d}';})`)); };
+const llena = async (p, m, act, o) => { await ev(p, `modal='${m}';render()`); await p.evaluate(([a, o]) => { for (const k in o) document.getElementById(k).value = o[k]; document.querySelector(`[data-act=${a}]`).click(); }, [act, o]); await p.waitForTimeout(80); };
+
+/* 1) Medidas y báscula: lo nuevo pisa solo lo escrito, y cuenta como cambio para la nube */
+let p = await equipo({ hc: {} }, false);
+for (const [L, m, act, uno, dos, esp] of [['meas', 'meas', 'meas', { 'ms-cin': '80', 'ms-cad': '100' }, { 'ms-cad': '99', 'ms-pec': '90' }, { cin: 80, cad: 99, pec: 90 }],
+  ['body', 'bodyrev', 'bodysave', { 'bd-fat': '30', 'bd-mus': '40' }, { 'bd-mus': '41', 'bd-wat': '50' }, { fat: 30, mus: 41, wat: 50 }]]) {
+  await llena(p, m, act, { 'f-d': D, ...uno }); const viejo = await ev(p, 'JSON.stringify(S)'), m0 = await ev(p, `S.${L}[0]._m`);
+  await llena(p, m, act, { 'f-d': D, ...dos }); await llena(p, m, act, { 'f-d': '2026-12-11', ...uno }); const r = await ev(p, `S.${L}`), x = r.find(y => y.d === D);
+  ok(r.length === 2 && J(Object.keys(esp).map(k => x[k])) === J(Object.values(esp)), `${L}: perdió campos del mismo día: ${J(r)}`); ok(x._m > m0, L + ': editar no se marcó como cambio');
+  const u = await ev(p, `[syFusion(S,${viejo}),syFusion(${viejo},S)].map(function(s){return s.${L}.filter(function(y){return y.d==='${D}';})[0];})`); ok(u.every(y => J(Object.keys(esp).map(k => y[k])) === J(Object.values(esp))), L + ': la copia vieja de otro equipo ganó: ' + J(u)); }
+ok(!p.errs.length, 'Errores: ' + p.errs); await p.context().close();
+
+/* 2) Peso de Salud borrado: no vuelve aquí, ni al reabrir, ni desde otro equipo */
+const A = await equipo(); await lee(A); ok(await kg(A) === '72', 'preparación: no importó el peso'); await A.waitForTimeout(1800); await baja(A); const B = await equipo(); await baja(B); ok(await kg(B) === '72', 'preparación: B sin el peso');
+await borra(A); ok(await kg(A) === '', 'preparación: no se borró'); await lee(A); ok(await kg(A) === '', 'Salud: el peso borrado volvió en la siguiente lectura: ' + await kg(A));
+await A.waitForTimeout(1800); await lee(B); await baja(B); await lee(B); await baja(B); ok(await kg(B) === '', 'Salud: volvió en el otro equipo: ' + await kg(B));
+// C lo leyó de Salud DESPUÉS del borrado y sin haber visto la nube: tampoco lo revive
+const C = await equipo({ weights: [{ d: '2026-10-01', kg: 75 }, { d: dia, kg: 72, src: 'hc', _m: Date.now() + 5000 }] }); await baja(C); ok(await kg(C) === '', 'Salud: lo revivió un equipo que no sabía del borrado: ' + await kg(C));
+await A.waitForTimeout(1800); for (const q of [A, B, C]) await baja(q); // se ponen al día
+const huella = () => Promise.all([A, B, C].map(q => ev(q, 'JSON.stringify([S.weights,S._del])'))), h0 = J(await huella());
+for (const q of [A, B, C, A, B, C]) { await lee(q); await baja(q); } const h1 = J(await huella()); ok(h1 === h0, `Nube: pesos o marcas cambian en cada vuelta: ${h0} → ${h1}`); // la hora de lectura (hc.last) sí se sube
+for (const q of [A, B, C]) await baja(q); const s0 = subidas; for (const q of [A, B, C, A, B, C]) await baja(q); ok(subidas === s0, 'Nube: los equipos se suben en bucle: ' + (subidas - s0)); ok(await kg(A) + await kg(B) + await kg(C) === '', 'Salud: volvió tras varias vueltas');
+await A.reload(); await A.waitForFunction(() => window.__ev); await A.waitForTimeout(700); await lee(A); ok(await kg(A) === '', 'Salud: volvió al reabrir la app');
+// Un valor distinto en Salud sí entra y llega a todos; que Salud lo corrija no es un borrado
+for (const n of [73, 73.5]) { for (const q of [A, B, C]) await q.evaluate(n => { window.PESO = n; }, n); await lee(A); ok(await kg(A) === String(n), `Salud: no entró el valor distinto ${n}: ` + await kg(A)); await ev(A, 'save()'); await A.waitForTimeout(1800); await baja(B); ok(await kg(B) === String(n), `Nube: ${n} no llegó al otro equipo: ` + await kg(B)); }
+ok(await ev(A, `!S._del['hc:${dia}:73']`), 'Salud: corregir el valor se anotó como borrado');
+// Borrado y escrito a mano, con el mismo número: se queda
+await borra(A); await llena(A, 'weight', 'weight', { 'f-d': dia }); const mano = await kg(A); await lee(A); await A.waitForTimeout(1800); await baja(B); await lee(B); ok(mano && await kg(A) === mano && await kg(B) === mano, 'A mano: se perdió: ' + [mano, await kg(A), await kg(B)]);
+const w = (k, m, hc) => J({ _t: m, _del: {}, weights: [{ d: D, kg: k, _m: m, ...(hc ? { src: 'hc' } : {}) }] }), del = J({ _t: 5, _del: { ['weights:' + D]: 100, ['hc:' + D + ':72']: 100 }, weights: [] });
+const f = await ev(A, `(function(){var D=${del},une=function(a,b){return [syFusion(a,b),syFusion(b,a)].map(function(s){return s.weights.map(function(x){return x.kg;}).join();}).join('|');},con=function(x){x._del=D._del;return x;};
+  return [une(D,${w(72, 900, 1)}),une(D,${w(72, 900)}),une(D,${w(73, 900, 1)}),une(con(${w(73, 800, 1)}),${w(72, 900, 1)}),une(con(${w(70, 800)}),${w(72, 900, 1)})];})()`);
+ok(J(f) === J(['|', '72|72', '73|73', '73|73', '70|70']), 'Fusión: ' + J(f));
+for (const q of [A, B, C]) ok(!q.errs.length, 'Errores: ' + q.errs);
+await b.close();
+if (fallas.length) { console.error('✘ Medidas y Salud:\n' + fallas.map(x => '  - ' + x).join('\n')); process.exit(1); }
+console.log('✔ Medidas y Salud: todo bien.');
