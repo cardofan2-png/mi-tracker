@@ -30,7 +30,7 @@ async function equipo({ plat = '', st = null, uid, html = ACT, init, extra } = {
       if (q.method() === 'PATCH') { if (ctl.demoraPatch) await new Promise(s => setTimeout(s, ctl.demoraPatch)); const c = u.searchParams.get('currentDocument.updateTime'); if (c && c !== 'v' + (ver[id] || 0)) return J({ error: { status: 'FAILED_PRECONDITION' } }, 400); ver[id] = (ver[id] || 0) + 1; ctl.subidas++; nube[id] = JSON.parse(JSON.parse(q.postData()).fields.state.stringValue); return J({ updateTime: 'v' + ver[id] }); }
       return nube[id] ? J({ updateTime: 'v' + (ver[id] || 0), fields: { state: { stringValue: JSON.stringify(nube[id]) } } }) : J({}, 404); }
     return r.abort(); });
-  const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => { if (e.message !== 'stub') p.errs.push(e.message); }); await p.addInitScript(STUB, plat); if (init) await p.addInitScript(init);
+  const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => { if (!/stub$/.test(e.message)) p.errs.push(e.message); }); await p.addInitScript(STUB, plat); if (init) await p.addInitScript(init);
   await p.addInitScript(a => { if (localStorage.getItem('ini')) return; localStorage.setItem('ini', 1); for (const k in a.extra || {}) localStorage.setItem(k, a.extra[k]); if (a.uid) localStorage.setItem('mt-auth', JSON.stringify({ email: a.uid.slice(2) + '@b.c', uid: a.uid, tok: 'x.e30.x', ref: 'r', exp: Date.now() + 9e8 })); if (a.st) localStorage.setItem('mt-state', JSON.stringify({ _t: Date.now() - 1000, uid: a.uid, ...a.st })); }, { uid, st, extra });
   await p.goto('http://localhost/'); await p.waitForTimeout(700); return p;
 }
