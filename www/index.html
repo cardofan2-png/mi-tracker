@@ -3101,20 +3101,28 @@ var HINI=new RegExp('(^\\s*|[,;:.]\\s+|\\b(?:hoy|ayer|hoje|ontem|desayun[oe]|alm
 var HDIEZ=new RegExp('\\b(?:a las?|as)\\s+(?:diez|dez)\\s+(?:y|e)\\s+(?=(?:una?|uma?)\\s+[a-z]|'+sg(NN)+'\\s+(?!'+sg(NN)+'\\b)[a-z]{2,}s\\b)','g'),
  HCINCO=new RegExp('\\b(?:a las?|as)\\s+(?:\\d{1,2}|once|doce|onze|doze|diez|dez|'+sg(NN).slice(3)+'\\s+(?:y|e)\\s+cinco\\b(?!\\s+(?!'+sg(NN)+'\\b)[a-z]{2,}s\\b)','g');
 var HEN=new RegExp('\\bat\\s+(?:ten|eleven|twelve|'+sg(NN).slice(3)+'[ -](?:ten|twenty|thirty|forty|fifty)(?:[ -]five)?\\b(?!\\s*(?:g|gr|gram\\w*|ml|k?cal\\w*)\\b)','g'); // «at seven twenty»
+// Regla general, antes de sumar números: hora de 1 a 12 (o en cifra hasta 23) + minutos, con o sin «a las/às/at»: «siete y veinte», «dez e cinco», «one fifteen».
+// No si sigue una medida («two ten oz steaks»), ni «y cinco / y diez» ante un plural (son 5 o 10 cosas); en «cinco y veinte y tres arepas» el 3 es de las arepas
+var PLU='(?!\\s+(?!'+sg(NN)+'\\b)[a-z]{2,}s\\b)',
+ HMIN=new RegExp('\\b((?:a las?|as?|at)\\s+)?(\\d{1,2}|once|doce|onze|doze|eleven|twelve|diez|dez|ten|'+sg(NN).slice(3)+'(?:(?:\\s+(?:y|e)\\s+)(?:(?:cinco|diez|dez)\\b'+PLU+'|veinticinco\\b|(?:quince|quinze|veinte|vinte|treinta|trinta|cuarenta|quarenta|cincuenta|cinquenta)\\b(?:\\s+(?:y|e)\\s+'+sg(NN)+'\\b'+PLU+')?)|[\\s-]+(?:oh five|ten|fifteen|(?:quince|quinze|twenty|thirty|forty|fifty|treinta|trinta)\\b(?:[\\s-]+five\\b|(?:[\\s-]+|\\s+(?:y|e)\\s+)'+sg(NN)+'\\b'+PLU+')?))\\b(?!\\s*(?:hundred|g|gr|gram\\w*|ml|cc|oz|ounces?|onzas?|lbs?|k?cal\\w*)\\b)(?:\\s+(?:de la|da)\\s+(?:manana|manha|tarde|noche|noite)\\b|\\s*[ap]\\.?\\s?m\\b\\.?)?','g'),
+ CIEN=new RegExp('\\b(one|two|three|four|five|six|seven|eight|nine)[ -](ten|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[ -](one|two|three|four|five|six|seven|eight|nine))?(?=\\s+(?:g|grams|ml|milliliters|calories|kcal)\\b)','g'), // «one fifty grams» son 150
+ HUMA=/\ba uma e meia\b(?!\s+(?:xicaras?|copos?|colher|fatias?|de)\b)/g,
+ HNUM=new RegExp('\\b(?:a las?|as|at)\\s+(?:\\d{1,2}|once|doce|onze|doze|eleven|twelve|diez|dez|ten|'+sg(NN).slice(3)+'(?=\\s+(?:\\d+|'+sg(NN).slice(3)+'\\s+[a-z])','g'); // «às dez três bananas»
+function horaMin(a,p,n){var h=+n;if(h>23||h===0)return a;return horaSep.apply(null,arguments);}
 function horaIni(a,p,n,m,sig){var h=+n||({once:11,doce:12,onze:11,doze:12}[n])||NUMW[n];if(!h||h>12&&+n!==h||h>23)return a;
   if(/^(?:media|meia|cuarto)$/.test(m)&&(h<2||/^(?:tazas?|vasos?|xicaras?|copos?|cucharad|colher|libras?|kilos?|quilos?|litros?|porcion|porcoes|porcao|tajadas?|fatias?|latas?|botellas?|garrafas?|onzas?|oncas?|rebanadas?|unidad|porciones)/.test(sig)||h<4&&/[a-z]{2}s$/.test(sig)||h<6&&/[a-z]{2}as$/.test(sig)))return a;return p+(/[a-z]/.test(p)?', ':' ');}
 // Al quitar una hora en medio («huevos a las diez y dos arepas») queda una coma si hay un alimento a cada lado; si no, se juntarían
 function horaSep(a){var n=arguments.length,s=arguments[n-1],i=arguments[n-2];return comida2(s,i,a.length)?' , ':' ';}
-// «arroz con pollo siete y media»: de 4 a 12, tras un alimento y sin unidad ni plural después, es la hora
-function horaFin(q,s,i,l){var d=s.slice(i+l).match(/^\s*(?:de\s+)?([a-z]*)/)[1];return q>3&&q<13&&foodOf(s.slice(0,i).split(SEP).pop())&&!new RegExp('^(?:'+UNI+')$').test(d)&&!/[a-z]{2}s$/.test(d)?(comida2(s,i,l)?' , ':' '):'';}
+// «arroz con pollo siete y media»: de 4 a 12, tras un alimento y sin unidad ni plural después, es la hora. De 1 a 3 solo en palabras, al final y tras un plato o algo ya contado: «empanadas 3 y media» es cantidad
+function horaFin(q,s,i,l,w){var p=s.slice(0,i).split(/[,;+]/).pop(),d=s.slice(i+l).match(/^\s*(?:de\s+)?([a-z]*)/)[1];return (q>3||!d&&!+w&&(/ (?:con|com|with|y|e|and) /.test(p)||+p.trim().split(/\s+/)[0]||NUMW[p.trim().split(/\s+/)[0]]))&&q<13&&foodOf(s.slice(0,i).split(SEP).pop())&&!new RegExp('^(?:'+UNI+')$').test(d)&&!/[a-z]{2}s$/.test(d)?(comida2(s,i,l)?' , ':' '):'';}
 function comida2(s,i,l){return !!(foodOf(s.slice(0,i).split(SEP).pop())&&!/^\s*(?:con|com|with|sin|sem|without|de|of)\b/.test(s.slice(i+l))&&foodOf(s.slice(i+l).split(SEP)[0]));}
 function numW(w){if(!w)return 0;var h=w.match(/^(\w+) hundred$/);return h?NUMW[h[1]]*100:NUMW[w]||0;}
 function horaNum(t){
-  t=t.replace(HINI,horaIni).replace(HDIEZ,horaSep).replace(HCINCO,horaSep).replace(HEN,horaSep).replace(new RegExp('\\b(?:(?:a las?|as|at)\\s+)?'+sg(NN).replace('(?:','(?:diez|dez|ten|once|doce|onze|doze|eleven|twelve|\\d{1,2}|')+'\\s+(?:thirty|fifteen|forty[ -]five|treinta|quince|cuarenta y cinco)\\b(?:\\s*[ap]\\.?\\s?m\\b\\.?)?(?!\\s*(?:gr?|gram\\w*|ml|k?cal\\w*)\\b)','g'),horaSep)
+  t=t.replace(CIEN,function(a,c,d,u){return NUMW[c]*100+NUMW[d]+(NUMW[u]||0);}).replace(HMIN,horaMin).replace(HUMA,horaSep).replace(HNUM,horaSep).replace(HINI,horaIni).replace(HDIEZ,horaSep).replace(HCINCO,horaSep).replace(HEN,horaSep).replace(new RegExp('\\b(?:(?:a las?|as|at)\\s+)?'+sg(NN).replace('(?:','(?:diez|dez|ten|once|doce|onze|doze|eleven|twelve|\\d{1,2}|')+'\\s+(?:thirty|fifteen|forty[ -]five|treinta|quince|cuarenta y cinco)\\b(?:\\s*[ap]\\.?\\s?m\\b\\.?)?(?!\\s*(?:gr?|gram\\w*|ml|k?cal\\w*)\\b)','g'),horaSep)
     .replace(new RegExp('\\b(?:(?:(?:a las?|as)\\s+)?'+NH+MI+'?\\s+(?:de la|da)\\s+(?:manana|manha|tarde|noche|noite)|(?:ao\\s+)?meio[ -]dia'+MI+'?)\\b','g'),' ')
     .replace(/\b(?:cien|cem)\s+(?=de\b)/g,'100 ').replace(new RegExp('\\bhundred and (?='+sg(NN)+'\\s+(?:g|gr|gram\\w*|ml)\\b)','g'),'hundred ').replace(HORA[0],horaSep).replace(HORA[1],horaSep).replace(/\bveinti(un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)\b/g,function(_,w){return 20+NUMW[w];})
     .replace(NUMP,function(a,c,d,u,v,d2,u2){return c&&!numW(c)?a:numW(c)+numW(d)+numW(u)+numW(v)+numW(d2)+numW(u2);})
-    .replace(/\b(\w+) (?:and a quarter|y cuarto)\b/g,function(a,w,i,s){var q=+w||NUMW[w];return q?horaFin(q,s,i,a.length)||q+.25:a;})
+    .replace(/\b(\w+) (?:and a quarter|y cuarto)\b/g,function(a,w,i,s){var q=+w||NUMW[w];return q?horaFin(q,s,i,a.length,w)||q+.25:a;})
     .replace(/\b(?:(?:un|um|a|1)\s+)?(?:par\s+de|couple(?:\s+of)?)\b/g,'2').replace(/\bhalf a dozen\b/g,'6').replace(/\bhalf (?:of )?(?:(?:a|the) )?bottle\b/g,'0.5 bottle')
     .replace(/\b(?:tres cuartos|three[ -]quarters?)(?:\s+(?:de|of))?\s+(?:a\s+)?(?=(?:taza|cup|libra|kilo|litro))/g,'0.75 ')
     .replace(/\b(?:(?:un|a|one|1)\s+)?(?:cuarto|quarter)(?:\s+(?:de|of))?\s+(?:a\s+)?(?=(?:taza|cup|libra|kilo|litro|botella|bottle))/g,'0.25 ')
@@ -3122,7 +3130,7 @@ function horaNum(t){
     .replace(/\b(once|doce|quince)\s+(?=(?:gr?|ml)\b|(?!de |dias|veces|times)[a-z]{3,}s\b)/g,function(a,w){return S_ES()?{once:11,doce:12,quince:15}[w]+' ':a;});
   // «1 taza y media de arroz», «2 y media arepas»; «arroz 100 y medio aguacate» son gramos y otra cosa
   t=t.replace(/^\s*[:;,.]*\s*(?:(?:y|e|and)\s+)?/,''); // «a las diez y dos huevos»: al quitar la hora sobra la «y»
-  return t.replace(/\b(\w+)(\s+(?:tazas?|vasos?|cups?|xicaras?|copos?|cucharad(?:it)?as?|colher(?:es)?|libras?|kilos?|quilos?|litros?|porcion(?:es)?|tajadas?|slices?))?\s+(?:y|e|and)\s+(?:medi[oa]|mei[oa]|a half)\b(?=\s*(?:$|,|de\b|of\b|[a-z]))/g,function(a,w,u,i,s){var q=+w||NUMW[w],h=!u&&horaFin(q,s,i,a.length);return h?h:q&&q<30?(!u&&comida2(s,i,a.length)?', ':'')+(q+.5)+(u||''):a;});}
+  return t.replace(/\b(\w+)(\s+(?:tazas?|vasos?|cups?|xicaras?|copos?|cucharad(?:it)?as?|colher(?:es)?|libras?|kilos?|quilos?|litros?|porcion(?:es)?|tajadas?|slices?))?\s+(?:y|e|and)\s+(?:medi[oa]|mei[oa]|a half)\b(?=\s*(?:$|,|de\b|of\b|[a-z]))/g,function(a,w,u,i,s){var q=+w||NUMW[w],h=!u&&horaFin(q,s,i,a.length,w);return h?h:q&&q<30?(!u&&comida2(s,i,a.length)?', ':'')+(q+.5)+(u||''):a;});}
 function S_ES(){return typeof S==='undefined'||!S||!S.lang||S.lang==='es';}
 function nrm(t){return String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
 // Lo que el alimento NO lleva no cuenta: «café sin azúcar» es café (no azúcar) y «coca sin azúcar» es coca zero.
