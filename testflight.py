@@ -50,7 +50,11 @@ for loc, txt in QUE.items():
     if loc in locs: api('PATCH', f'/v1/betaBuildLocalizations/{locs[loc]}', {'data': {'type': 'betaBuildLocalizations', 'id': locs[loc], 'attributes': {'whatsNew': txt}}})
     else: api('POST', '/v1/betaBuildLocalizations', {'data': {'type': 'betaBuildLocalizations', 'attributes': {'locale': loc, 'whatsNew': txt}, 'relationships': {'build': {'data': {'type': 'builds', 'id': b['id']}}}}})
 g = [x for x in api('GET', f'/v1/apps/{aid}/betaGroups')['data'] if x['attributes']['name'] == 'Testers MokiFit'][0]
-api('POST', f'/v1/betaGroups/{g["id"]}/relationships/builds', {'data': [{'type': 'builds', 'id': b['id']}]})
+print('ANTES', api('GET', f'/v1/builds/{b["id"]}/buildBetaDetail')['data']['attributes'], b['attributes'].get('buildAudienceType'))
+for k in range(12):  # recién subida, Apple tarda en ofrecerla a los grupos
+    try: api('POST', f'/v1/betaGroups/{g["id"]}/relationships/builds', {'data': [{'type': 'builds', 'id': b['id']}]}); break
+    except Exception: print('reintento en 60 s', flush=True); time.sleep(60)
+else: raise SystemExit('Apple aún no ofrece la compilación al grupo')
 print('TESTFLIGHT: build', BUILD, 'en el grupo', g['attributes']['name'])
 try:
     api('POST', '/v1/betaAppReviewSubmissions', {'data': {'type': 'betaAppReviewSubmissions', 'relationships': {'build': {'data': {'type': 'builds', 'id': b['id']}}}}})
