@@ -115,6 +115,11 @@ ok(await bar({ 'energy-kcal_100g': 50, 'energy-kcal_serving': 0 }) === 50, 'Barr
 // Decimales por idioma y nombre del medicamento traducido
 ok(await ev(p, "(S.units='imp',S.lang='es',fR(.5))") === '1,1' && await ev(p, "(S.lang='en',fR(.5))") === '1.1' && /1,5<\/b><span[^>]*>\/ 2,8 L/.test(await ev(p, "(S.lang='es',goalsGrid({prot:1,kcal:1,carb:1,fat:1,fib:1,water:2.8},{p:0,k:0,c:0,f:0,fi:0,w:1.5}))")), 'Ritmo: separador decimal');
 ok(/tirzepatide/.test(await ev(p, "(S.lang='en',S.tr={stage:'using',med:'Mounjaro',freq:7},levelTile())")), 'Nivel: medicamento en español en inglés'); await ev(p, "(S.units='met',S.lang='es')");
+// Auditoría de la unión: hora al empezar sin «a las», total tras coma y dos kcal seguidas
+await kc16('es', [['siete y media arroz con huevo', 200, 330], ['ocho y cuarto: pan', 70, 90], ['7 y media arroz', 180, 260], ['siete y veinte arroz', 180, 260], ['ocho y treinta y cinco pan', 70, 90], ['hoy siete y media arroz', 180, 260], ['siete y media 2 huevos', 130, 160], ['cinco y media tostadas', 70, 170],
+  ['2 y media arepas', 400, 700], ['dos y media tazas de arroz', 700, 850], ['una y media arepa', 250, 420], ['tres y media tazas de leche', 480, 560], ['a las diez y dos huevos', 130, 160], ['a las diez y un huevo', 65, 80], ['a las ocho y cinco pan', 70, 90], ['a las diez y cinco tres arepas', 545, 560], ['a las ocho y media pan', 70, 90], ['huevos 140 kcal arepa 180 kcal', 319, 321], ['treinta y cinco gramos de queso', 100, 130], ['pollo con arroz, 500 kcal', 430, 505]]);
+await kc16('pt', [['oito e meia pão', 70, 90], ['sete e meia arroz', 180, 260], ['duas e meia xícaras de arroz', 700, 850]]);
+for (const t of ['pollo con arroz, 500 kcal', 'no tenía hambre, comí 1 pan']) { const r = await ev(p, `(S.lang='es',localEstimate(${JSON.stringify(t)}))`); ok(r && !r.ia && !(r.falta || []).length, `«${t}» gasta IA o avisa de más: ${JSON.stringify(r && r.falta)}`); }
 ok(!p.errs.length, 'Errores 16-dic: ' + p.errs.join(' | ')); await p.context().close();
 // Día de 25 horas (Nueva York, 1-nov-2026): la lectura de pasos llega hasta la medianoche
 {
