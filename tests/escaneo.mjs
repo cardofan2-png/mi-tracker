@@ -156,6 +156,11 @@ for (const [tz, d, t, freq, ahora, esp] of [
     { _t: 1, onb: true, lang: 'es', units: 'met', name: 'M', legal: true, notif: true, prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: .5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72 }], tr: { stage: 'using', med: 'Wegovy', mg: '1', freq }, doses: [{ d, t, med: 'Wegovy', mg: '1', site: 'Abdomen izq' }] });
   await q.goto('http://localhost/'); await q.waitForFunction(() => window.__ev); await q.evaluate(() => window.__ev('scheduleReminders()')); await q.clock.runFor(3000);
   const [vista, aviso] = await q.evaluate(() => { const f = x => x && (x = new Date(x), x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate() + ' ' + x.getHours() + ':' + x.getMinutes()); return [f(window.__ev('nextDoseAt()')), f(((window.PROG || []).find(n => n.id === 1) || { schedule: {} }).schedule.at)]; });
+  const dom = await q.evaluate(() => { const x = s => document.body.innerText.replace(/\s+/g, ' ').match(s) || [], ms = m => ((+(m[1] || 0) * 24 + +m[2]) * 60 + +(m[3] || 0)) * 6e4, f = (t, u) => { const d = new Date(Math.round(t / u) * u); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() + ' ' + d.getHours() + ':' + d.getMinutes(); };
+    window.__ev("modal=null;tab='inicio';render()"); const i = x(/Próxima dosis (?:(\d+)d )?(\d+)h(?: (\d+)m)?/i), falta = window.__ev('nextDoseAt()') - Date.now();
+    window.__ev("tab='plan';planSub='trat';render()"); const c = x(/(\d+)d (\d+)h (\d+)m (\d+)s/), h = x(/· (\d\d):(\d\d) · Sitio/);
+    return { cuenta: f(Date.now() + ms(c) + (+c[4] + 1) * 1e3, 6e4), hora: +h[1] + ':' + +h[2], tarjeta: falta - ms(i) >= 0 && falta - ms(i) < (i[3] ? 6e4 : 36e5) }; });
+  ok(dom.cuenta === esp && esp.endsWith(' ' + dom.hora) && dom.tarjeta, `Próxima dosis en pantalla (${tz}, ${d} ${t}): ${JSON.stringify(dom)}; esperado ${esp}`);
   ok(vista === esp && aviso === esp, `Próxima dosis (${tz}, ${d} ${t}, cada ${freq} días): pantalla ${vista}, aviso ${aviso}; esperado ${esp}`); await c.close();
 }
 await b.close();
