@@ -60,6 +60,13 @@ await ev(p, `(function(){var c=JSON.parse(JSON.stringify(S)),s=syMarca(c,null,Da
 await p.locator('.sheet li', { hasText: 'Magnesio' }).locator('[data-delsupp]').click();
 ok(await ev(p, `S.supp.map(function(s){return s.n;}).join()`) === 'Omega 3', 'Se borró el suplemento equivocado: queda ' + await ev(p, `S.supp.map(function(s){return s.n;}).join()`));
 ok(!p.errs.length, 'Excepciones: ' + p.errs);
+/* ---------- 4) El mismo suplemento dos veces al día: cada toma se marca aparte ---------- */
+p = await abrir({ supp: [{ n: 'Magnesio', t: '08:00' }] });
+for (const h of ['21:00', '23:00']) { await ev(p, `modal='supp';render()`); await p.fill('#sp-n', 'Magnesio'); await p.fill('#sp-t', h); await p.click('[data-act=suppadd]'); }
+ok(await ev(p, `S.supp.map(function(s){return s.n+s.t;}).join()`) === 'Magnesio08:00,Magnesio 221:00,Magnesio 323:00', 'Repetidos sin numerar: ' + await ev(p, `JSON.stringify(S.supp)`));
+await ev(p, `modal=null;render()`); await p.locator('[data-supp="Magnesio"]').click();
+ok(await ev(p, `[suppDone('Magnesio'),suppDone('Magnesio 2')].join()`) === 'true,false', 'Marcar la toma de la mañana marca la de la noche');
+ok(!p.errs.length, 'Excepciones: ' + p.errs);
 await b.close();
 if (fallas.length) { console.error('✘ Suplementos: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Suplementos: tarjeta en Hoy, gana el último cambio entre equipos y se borra el que se tocó.');
