@@ -45,6 +45,7 @@ await p.click('[data-mi]'); ok((await filas(p)).join() === f.join() && await kc(
 // 4) Porción: sobre la cantidad original
 await p.click('[data-mx="2"]'); await p.click('[data-mx="0.5"]'); await p.click('[data-mx="2"]');
 ok(Math.abs(await kc(p) - 2 * t3) <= 1, '4) ×2, ×½, ×2 no es ×2'); await p.click('[data-mx="1"]'); ok(await kc(p) === t3, '4) ×1 no vuelve');
+await p.click('[data-mx="2"]'); await p.fill('.sc-g[data-i="1"]', '120'); await p.click('[data-mx="1"]'); ok(/\|120\|/.test((await filas(p))[1]), '4) ×1 reduce lo corregido después de ×2'); await p.click('.mx'); await ev(p, () => { modal = 'meals'; render(); }); await p.click('[data-mi]');
 // 5) Agregar, quitar y cerrar sin guardar
 await p.fill('#sc-a', '1 arepa'); await p.click('#scadd button'); await p.waitForTimeout(80);
 ok((await filas(p)).length === 3 && /^Arepa\|/.test((await filas(p))[2]) && await kc(p) > t3, '5) no agrega el alimento: ' + await filas(p));
@@ -69,9 +70,29 @@ for (const x of [{ n: '', k: 0 }, { n: '2 huevos y 1 arepa', k: 0 }, { n: 'a', k
 // 8) Lo guardado por texto y por IA trae alimentos; una lista incompleta no se usa
 const s8 = await ev(p, () => ({ t: mealFrom(localEstimate('200 g de arroz con 2 huevos y café sin azúcar'), 'x'), i: mealFrom({ nombre: 'W', kcal: 500, alimentos: [{ nombre: 'Wafle', g: 150, kcal: 350, proteina_g: 12, carbohidratos_g: 45, grasas_g: 18, fibra_g: 1 }, { nombre: 'Huevos', g: 100, kcal: 150 }] }, 'x'), z: mealFrom({ nombre: 'W', kcal: 500, alimentos: [{ nombre: 'Wafle' }] }, 'x') }));
 ok(s8.t.it.map(x => x.n + x.g).join() === 'Arroz200,Huevos100,Café' + s8.t.it[2].g && s8.i.k === 500 && s8.i.it.length === 2 && s8.i.it[0].v[0] === 233.33 && !s8.z.it && s8.z.k === 500, '8) ' + JSON.stringify(s8));
-// 9) La nube: los valores se sueltan a los 14 días sin marcar la comida como editada
-const s9 = await ev(p, () => { const v = [{ n: 'A', g: 1, v: [1, 2, 3, 4, 5] }], x = sano({ meals: [{ d: '2020-01-01', it: JSON.parse(JSON.stringify(v)) }, { d: today(), it: v }] }); return [x.meals[0].it[0].v, x.meals[1].it[0].v.length]; });
-ok(s9[0] == null && s9[1] === 5, '9) ' + JSON.stringify(s9));
+// 9) La nube: la lista se suelta a los 14 días, y eso no cuenta como cambio (si no, se sube todo cada minuto)
+const s9 = await ev(p, () => { const v = [{ n: 'A', g: 1, v: [1, 2, 3, 4, 5] }], m = { _id: 'q', _m: 5, d: '2020-01-01', t: '08:00', n: 'A', k: 1, it: v }, x = sano({ meals: [JSON.parse(JSON.stringify(m)), { d: today(), it: v }, { d: '2020-01-01', it: [{ n: 'A', g: 1 }] }] });
+  const s = JSON.parse(JSON.stringify(S)); s.meals = [m]; s.waterT = {}; syMarca(s, null, Date.now()); const c = sano(JSON.parse(JSON.stringify(s))); syMarca(c, null, Date.now()); return [x.meals[0].it, x.meals[1].it[0].v.length, x.meals[2].it.length, syCan(syFusion(s, c)) === syCan(c)]; });
+ok(s9[0] == null && s9[1] === 5 && s9[2] === 1 && s9[3], '9) ' + JSON.stringify(s9));
+// 11) Abrir y guardar sin tocar conserva todo, en muchas combinaciones
+const s11 = await ev(p, () => { const A = ['queso', '1 banano', 'papa', '2 huevos', '1 arepa', '100 g de arroz', 'pollo 120 g', 'aguacate', 'zzqwk'], mal = []; let n = 0;
+  A.forEach(a => A.forEach(b => A.forEach(c => { const r = localEstimate([a, b, c].join(', ')); if (!r) return; const m = mealFrom(r, 'x'); [m, { ...m, it: undefined }, { ...m, k: m.k + 37, f: m.f + 3 }].forEach(m => { n++; SC = scDe(m); const t = scTot(); if (['k', 'p', 'c', 'f', 'fi'].some(k => t[k] !== m[k])) mal.push([m.n, m, t]); }); }))); SC = null; return [n, mal.length, mal[0]]; });
+ok(s11[0] > 2000 && !s11[1], '11) guardar sin tocar cambia valores: ' + JSON.stringify(s11));
+// 12) Nombres de la persona con números no se tocan; las listas con cantidades sí
+for (const [n, esp] of [['Combo 1: papas y gaseosa', 0], ['Pizza 4 quesos', 0], ['Mis 2 huevos y arepa ricos', 0], ['2 huevos y 1 arepa (sin contar: salsa rara)', 0], ['2 huevos y 1 arepa', 1], ['arroz 200 g, 2 huevos', 1]]) {
+  await pon(p, { n, k: 400, p: 20, c: 40, f: 15, fi: 2 }); await p.click('[data-mx="2"]'); ok((await p.inputValue('#sc-n') !== n) === !!esp, '12) nombre «' + n + '» → ' + await p.inputValue('#sc-n')); await p.click('.mx'); }
+const noms = await ev(p, () => ['desayuné 2 huevos con arepa', 'I had 2 eggs', 'half a cup of rice', 'jugo de 2 naranjas', 'comí una hamburguesa'].map(t => localEstimate(t).it.map(x => x.n).join('|')));
+ok(noms.join() === 'Huevos|Arepa,Eggs,Rice,Jugo de naranjas,Hamburguesa', '12) nombres de alimentos: ' + noms);
+// 13) Sin IA, lo conocido entra y lo desconocido queda para llenar; azúcar y sodio no crecen por lo agregado
+await pon(p, { n: 'Cena', k: 400, p: 20, c: 40, f: 15, fi: 2, az: 10, na: 900 }); await p.fill('#sc-a', '2 huevos y zzqwk'); await p.click('#scadd button'); f = await filas(p);
+ok(f.length === 3 && /^Huevos\|100\|143/.test(f[1]) && /^Zzqwk\|1\|0/.test(f[2]) && await p.$('.sce .alert'), '13) mezcla: ' + f); m = await guarda(p); ok(m.k === 543 && m.az === 10 && m.na === 900, '13) ' + JSON.stringify(m));
+// 14) Con la IA lenta: se sigue escribiendo, no se pierde el foco ni se puede guardar a medias
+await ev(p, () => { S.iaOk2 = 1; llm = { json: () => new Promise(r => { window.__ia = r; }) }; }); await pon(p, W); await p.fill('#sc-a', 'zzqwk'); await p.click('#scadd button');
+ok(await p.isDisabled('[data-act=msave]') && await p.isDisabled('#scadd button'), '14) deja guardar mientras calcula');
+await p.click('[data-act=scopen][data-i="0"]'); await p.fill('[data-k=n]', ''); await p.focus('[data-k=n]'); await p.keyboard.type('Waf'); await p.evaluate(() => window.__ia({ nombre: 'Z', kcal: 200, alimentos: [{ nombre: 'Caldo', g: 250, kcal: 200, proteina_g: 10 }] })); await p.waitForTimeout(80); await p.keyboard.type('le');
+f = await filas(p); ok(/^Wafle\|/.test(f[0]) && f[2] === 'Caldo|250|200' && !await p.isDisabled('[data-act=msave]'), '14) la respuesta interrumpe lo escrito: ' + f);
+// 15) Borrada en otro equipo: avisa y no revive
+await ev(p, () => { S.meals = []; }); await p.click('[data-act=msave]'); ok(await ev(p, () => S.meals.length === 0 && /otro equipo/.test(document.body.innerText)), '15) no avisa que la comida ya no existe');
 ok(!p.errs.length, 'errores: ' + p.errs);
 // 10) Idiomas, oscuro y pantallas angostas
 for (const [lang, w, th] of [['en', 320, 'dark'], ['pt', 360, 'light'], ['es', 320, 'light'], ['es', 412, 'dark']]) {
@@ -79,6 +100,7 @@ for (const [lang, w, th] of [['en', 320, 'dark'], ['pt', 360, 'light'], ['es', 3
   const o = await p.evaluate(() => { const s = document.querySelector('.sheet'); return { x: s.scrollWidth - s.clientWidth, chicos: [...s.querySelectorAll('.scr button,.scr input,#scadd button')].filter(e => e.getBoundingClientRect().height < 43.5).length, t: s.innerText }; });
   ok(o.x <= 0 && !o.chicos, '10) ' + lang + ' ' + w + ': se sale o botones pequeños ' + JSON.stringify([o.x, o.chicos]));
   if (lang !== 'es') ok(!/Editar comida|Otro \(|Separé|Guardar|Calorías/.test(o.t) && !/Otro \(/.test(await p.getAttribute('#sc-a', 'placeholder')), '10) sin traducir en ' + lang + ': ' + o.t);
+  if (lang !== 'es') { await pon(p, { n: 'Ensalada, Agua', k: 50 }); ok(await p.inputValue('#sc-n') === 'Ensalada, Agua', '10) traduce el nombre de la persona'); }
   await foto(p, '4-' + lang + w + th); ok(!p.errs.length, '10) errores: ' + p.errs);
 }
 await b.close();
