@@ -91,6 +91,14 @@ await ev(p, () => { S.iaOk2 = 1; llm = { json: () => new Promise(r => { window._
 ok(await p.isDisabled('[data-act=msave]') && await p.isDisabled('#scadd button'), '14) deja guardar mientras calcula');
 await p.click('[data-act=scopen][data-i="0"]'); await p.fill('[data-k=n]', ''); await p.focus('[data-k=n]'); await p.keyboard.type('Waf'); await p.evaluate(() => window.__ia({ nombre: 'Z', kcal: 200, alimentos: [{ nombre: 'Caldo', g: 250, kcal: 200, proteina_g: 10 }] })); await p.waitForTimeout(80); await p.keyboard.type('le');
 f = await filas(p); ok(/^Wafle\|/.test(f[0]) && f[2] === 'Caldo|250|200' && !await p.isDisabled('[data-act=msave]'), '14) la respuesta interrumpe lo escrito: ' + f);
+// 16) Teclado: tras «Agregar» el foco no cae en ×½; si la IA falla mientras se escribe en otro alimento, nada se mueve; sin cambios, el sodio no baja
+await pon(p, W); await p.fill('#sc-a', '1 arepa'); await p.focus('#sc-add'); await p.keyboard.press('Enter'); await p.waitForTimeout(80); ok(await p.evaluate(() => document.activeElement.id) === 'sc-add', '16) el foco salta tras Agregar'); const k16 = await kc(p); await p.keyboard.press('Enter'); ok(await kc(p) === k16, '16) otro Enter cambia la porción');
+await ev(p, () => { llm = { json: () => new Promise((_, n) => { window.__no = n; }) }; }); await p.fill('#sc-a', 'zzqwk'); await p.click('#sc-add'); await p.click('[data-act=scopen][data-i="0"]'); await p.fill('[data-k=n]', ''); await p.focus('[data-k=n]'); await p.keyboard.type('Waf');
+const y0 = await p.evaluate(() => document.querySelector('.sheet').scrollTop); await p.evaluate(() => window.__no({})); await p.waitForTimeout(80); await p.keyboard.type('le'); f = await filas(p);
+ok(/^Wafle\|/.test(f[0]) && /^zzqwk\|1\|0/.test(f[3]) && await p.evaluate(() => document.querySelector('.sheet').scrollTop) === y0 && !await p.isDisabled('[data-act=msave]'), '16) la IA caída interrumpe: ' + f);
+await p.focus('.sc-g[data-i="0"]'); await p.evaluate(() => document.querySelector('[data-mx="2"]').click()); ok(/\|300\|/.test((await filas(p))[0]), '16) ×2 con el foco en los gramos muestra el valor viejo');
+await p.focus('.sc-g[data-i="0"]'); await p.evaluate(() => document.querySelector('[data-act=scdel][data-i="0"]').click()); ok(/^Huevos\|200\|/.test((await filas(p))[0]), '16) al quitar, otro alimento muestra gramos ajenos: ' + await filas(p));
+await pon(p, { n: 'x', it: undefined, ...await ev(p, () => mealFrom(localEstimate('queso y 1 banano'), 'x')), na: 900 }); for (let i = 0; i < 3; i++) { m = await guarda(p); await p.click('[data-mi]'); } ok(m.na === 900, '16) el sodio baja solo: ' + m.na);
 // 15) Borrada en otro equipo: avisa y no revive
 await ev(p, () => { S.meals = []; }); await p.click('[data-act=msave]'); ok(await ev(p, () => S.meals.length === 0 && /otro equipo/.test(document.body.innerText)), '15) no avisa que la comida ya no existe');
 ok(!p.errs.length, 'errores: ' + p.errs);
