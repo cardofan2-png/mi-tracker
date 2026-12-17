@@ -20,6 +20,7 @@ for i in range(60):
     print('esperando compilación', BUILD, bs['data'][0]['attributes']['processingState'] if bs['data'] else 'aún no llega'); time.sleep(60)
 else: raise SystemExit('La compilación no terminó de procesarse')
 b = bs['data'][0]; ver = bs['included'][0]['attributes']['version']
+if ver != os.environ['VER_ESPERADA']: raise SystemExit(f'Versión {ver}, se esperaba ' + os.environ['VER_ESPERADA'])
 print('BUILD', BUILD, 'versión', ver, 'cifrado', b['attributes'].get('usesNonExemptEncryption'))
 # 1b) si hay un envío esperando revisión, se retira (autorizado por Ricardo el 4-dic-2026 para reemplazarlo por 1.94)
 if os.environ.get('ENVIAR') == 'si':
@@ -47,8 +48,44 @@ if v['attributes']['versionString'] != ver:
     api('PATCH', f'/v1/appStoreVersions/{vid}', {'data': {'type': 'appStoreVersions', 'id': vid, 'attributes': {'versionString': ver}}})
 api('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': b['id']}})
 # 2b) novedades de la versión (obligatorias en actualizaciones)
-NOV = {'es': 'Nuevo escáner de comida con IA: toma una foto y MokiFit nombra cada alimento en vivo, con gramos y calorías que puedes ajustar. Ahora también en iPad. Además: pasos de Apple Salud en iPhone y iPad, botón para ver la contraseña, calorías del plan iguales en todas las pantallas, dictado por voz y fotos más confiables, lector de códigos de barras en iPhone y tus registros sincronizados entre todos tus equipos.',
-       'en': 'New AI food scanner: take a photo and MokiFit names each food live, with grams and calories you can adjust. Now on iPad too. Also: Apple Health steps on iPhone and iPad, show-password button, plan calories consistent across screens, more reliable voice dictation and photos, barcode scanner on iPhone, and your logs synced across all your devices.'}
+NOV = {'es': '''Moki ahora te avisa a tiempo:
+• Calorías: aviso en rojo al llegar al 90 % de tu meta y otro si la pasas.
+• Agua: con la app abierta, el recordatorio ahora se ve en azul, con un botón para registrar tu vaso.
+• Movimiento: actívalo en Perfil › Ajustes y te avisa tras 75 minutos o más sin pasos, fuera de tu horario de sueño. Puedes pausarlo 2 horas.
+
+Muévete con Moki:
+• 5 sentadillas guiadas: el iPhone las cuenta mientras lo sostienes contra el pecho.
+• Pasos en vivo: con la app abierta, tus pasos suben al instante.
+
+Corregimos:
+• Agua: lo que restas ya no vuelve a aparecer.
+• Calorías y porciones: al cambiar los gramos se actualizan las calorías, y las bebidas sin azúcar ya no suman el azúcar.
+• Suplementos: márcalos desde Hoy. Medidas: registrar dos veces el mismo día ya no borra lo anterior.
+• Comida escrita: entiende mejor las horas, las cantidades en palabras y las calorías que escribes.
+• Números con coma decimal, sincronización entre equipos y cambio de cuenta en un mismo teléfono.
+
+Además, desde esta versión la app te avisa cuando haya una nueva.
+
+MokiFit es una guía de bienestar y no reemplaza a tu médico.''',
+       'en': '''Moki now gives you a timely nudge:
+• Calories: a red alert when you reach 90% of your goal, and another if you go over.
+• Water: with the app open, your reminder now shows in blue, with a button to log your glass.
+• Movement: turn it on in Profile › Settings and get an alert after 75 minutes or more without steps, outside your sleep hours. You can pause it for 2 hours.
+
+Move with Moki:
+• 5 guided squats: your iPhone counts them while you hold it against your chest.
+• Live steps: with the app open, your steps go up right away.
+
+Fixes:
+• Water: what you subtract no longer comes back.
+• Calories and portions: changing the grams now updates the calories, and sugar-free drinks no longer count sugar.
+• Supplements: check them off from Today. Measurements: logging twice on the same day no longer erases the first one.
+• Typed meals: better at understanding times, amounts in words and the calories you write.
+• Decimal commas, sync across devices, and switching accounts on the same phone.
+
+Also, starting with this version, the app tells you when a new one is available.
+
+MokiFit is a wellness guide and does not replace your doctor.'''}
 for loc in api('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']:
     try:
         api('PATCH', f'/v1/appStoreVersionLocalizations/{loc["id"]}', {'data': {'type': 'appStoreVersionLocalizations', 'id': loc['id'],
@@ -68,13 +105,29 @@ for l in api('GET', f'/v1/appInfos/{ai}/appInfoLocalizations')['data']:
 print('PRIVACIDAD', priv, urllib.request.urlopen(priv).status)
 rd = api('GET', f'/v1/appStoreVersions/{vid}/appStoreReviewDetail')['data']
 a = rd['attributes']; print('CUENTA DEMO', 'sí' if a.get('demoAccountName') else 'NO', '· requerida:', a.get('demoAccountRequired'))
-nota = ("Thank you for approving version 1.112. What is new in this update:\n"
- "- iPad support (universal app). The layout adapts to the larger screen.\n"
- "- AI food scanner: after the user takes or picks a meal photo, the AI assistant lists each food with estimated grams and calories as it identifies them. "
- "The photo is only sent after the same explicit in-app consent reviewed before (Settings lets the user withdraw it). Results are labeled as AI estimates and are fully editable.\n"
- "- Apple Health: steps are read only after the user taps 'Connect Apple Health here' on each device (no permission prompt at launch). Health data is not used for advertising.\n"
- "- Fixes: status-bar safe areas on iPhone, show-password button, consistent calorie plan, more reliable dictation, photos and barcode scanning, and sync of logs across the user's devices.\n"
- "Unchanged from the approved version: no dose or vial calculator, the estimated medication level is labeled as an approximation with its source, privacy policy in Settings (" + priv + "), account deletion in Profile, and no in-app purchases in this version.")[:3900]
+nota = '''Thank you for reviewing this update to version 1.136. No account is needed: complete the short onboarding. Language: button at the top of Today (EN).
+
+WHAT IS NEW AND HOW TO TEST IT
+1) Calorie alert (on by default). Tap the + (Log) button > Meal > "I\'d rather enter the numbers myself". Enter a meal of at least 90% of the daily goal. A red banner appears; a second one appears when the goal is passed. It is not shown to users whose goal is to gain weight. Switch: Profile > Settings > Calorie alert.
+2) Water reminder. Profile > Settings > Reminders (on by default). Scheduled at 9, 11, 13, 15, 17 and 19 h until the water goal is met, for 3 days, then once daily at 11 until the app is reopened. If the app is open, a blue banner offers "Log water".
+3) Movement alert (off by default). Profile > Settings > Movement alert > Turn on. iOS asks for notifications and for Apple Health steps. It is a local notification sent after 75 minutes or more without steps, outside the user\'s sleep hours. It needs recorded steps in Apple Health, so it cannot be triggered immediately. "Pause 2 h" and the switch stop it.
+4) 5 squats. Profile > Settings > Movement alert > "Do 5 squats" > "Let\'s go". Hold the iPhone against the chest; the motion sensor counts each repetition. "I\'d rather walk" skips it. The screen says the phone cannot see posture and suggests walking in case of pain, dizziness or pregnancy.
+5) Live steps (iPhone with step sensor; hidden on iPad). Today > Activity > Connect (Apple Health), then "Live steps". Steps update while the app is open.
+6) New version banner on Today. It appears only when the App Store has a newer version, so it will not show during review.
+7) Supplements tile on Today (only if the user added any in Plan) and permission texts now also in English and Portuguese.
+8) Fixes: water subtraction, calories when grams change, sync and account switching.
+
+WHY WE ASK FOR THESE PERMISSIONS
+- Motion: to show live steps while the app is open. Requested only after tapping "Live steps". The squat counter also uses the motion sensor, only while that screen is open.
+- Apple Health: to show the user\'s progress and adjust daily goals. Steps are also used for the movement alert. Background delivery is used only to postpone that alert when new steps arrive. The app writes only the water the user logs.
+Notifications are requested at first launch; all other permissions after a tap. The app works without them.
+
+WHERE DATA GOES
+- Live step sensor readings, squat motion data and the movement alert calculation stay on the device. They are not sent to us or to third parties.
+- Separately, if the user creates the optional account, their logs and the Apple Health data shown in the app, including the daily step total, are backed up to that account (Google Firebase). Health data is not used for advertising.
+
+Unchanged: no dose or vial calculator; estimates are labeled as such; AI features ask for consent first; privacy policy in Profile > Settings; data deletion at the bottom of Profile; no in-app purchases. MokiFit is not a medical device.
+Privacy policy: https://mokifit.com/privacidad.html'''
 api('PATCH', f'/v1/appStoreReviewDetails/{rd["id"]}', {'data': {'type': 'appStoreReviewDetails', 'id': rd['id'], 'attributes': {'notes': nota}}})
 print('NOTA PARA EL REVISOR:\n' + nota)
 if os.environ.get('ENVIAR') != 'si': raise SystemExit(0)  # solo preparar: se envía cuando Ricardo dé el visto bueno
@@ -146,8 +199,28 @@ for s in api('GET', f'/v1/reviewSubmissions?filter[app]={aid}&limit=3')['data']:
 print('ESTADO', api('GET', f'/v1/appStoreVersions/{vid}')['data']['attributes']['appStoreState'])
 
 # 5) TestFlight: la misma compilación al grupo externo (con notas de qué probar) y a revisión beta
-QUE = {'es-MX': 'Escáner de comida con IA en vivo: toma una foto y mira cómo nombra cada alimento con una flecha. Ahora también en iPad. Prueba los pasos de Apple Salud, el dictado por voz, el lector de códigos de barras y que tus registros aparezcan en todos tus equipos; cuéntanos cualquier error.',
-       'en-US': 'Live AI food scanner: take a photo and watch it name each food with an arrow. Now on iPad too. Try Apple Health steps, voice dictation, the barcode scanner and that your logs show up on all your devices; tell us about any bug.'}
+QUE = {'es-MX': '''Qué probar:
+1. Calorías: registra comida hasta pasar el 90 % de tu meta. Debe salir el aviso rojo, y otro al pasarla.
+2. Movimiento: Perfil › Ajustes › Alerta de movimiento › Activar. Da los permisos, no cierres la app a la fuerza y quédate 75 minutos o más sin caminar. Dinos a qué hora llegó. Camina y confirma que se aplaza.
+3. Haz las 5 sentadillas: ¿contó las que hiciste?
+4. Pasos en vivo: Hoy › Actividad. Camina con la app abierta y compara con Salud.
+5. Agua: suma y resta, cierra y vuelve a abrir. El valor no debe cambiar.
+6. Escáner: cambia los gramos y revisa que cambien las calorías.
+7. Cierra sesión y entra con otra cuenta: no deben mezclarse los registros.
+8. Escribe una comida con la hora, por ejemplo «siete y media arroz con huevo»: las calorías deben ser de una porción normal.
+9. Si tomas suplementos, márcalos desde Hoy.
+Cuéntanos tu modelo de iPhone y la versión de iOS.''',
+       'en-US': """What to test:
+1. Calories: log food until you pass 90% of your goal. You should see the red alert, and another when you go over.
+2. Movement: Profile › Settings › Movement alert › Turn on. Allow the permissions, don't force-quit the app, and stay 75 minutes or more without walking. Tell us when it arrived. Then walk and check that it is postponed.
+3. Do the 5 squats: did it count the ones you did?
+4. Live steps: Today › Activity. Walk with the app open and compare with Health.
+5. Water: add and subtract, close and reopen. The value should not change.
+6. Scanner: change the grams and check that the calories change.
+7. Log out and sign in with another account: entries should not mix.
+8. Type a meal with the time, for example "seven thirty eggs and toast": the calories should be for a normal portion.
+9. If you take supplements, check them off from Today.
+Tell us your iPhone model and iOS version."""}
 locs = {x['attributes']['locale']: x['id'] for x in api('GET', f'/v1/builds/{b["id"]}/betaBuildLocalizations')['data']}
 for loc, txt in QUE.items():
     if loc in locs: api('PATCH', f'/v1/betaBuildLocalizations/{locs[loc]}', {'data': {'type': 'betaBuildLocalizations', 'id': locs[loc], 'attributes': {'whatsNew': txt}}})
