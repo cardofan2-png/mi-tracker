@@ -2142,6 +2142,7 @@ function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringi
   [a._del||{},b._del||{}].forEach(function(d){for(var q in d)if(!(del[q]>=d[q]))del[q]=d[q];});
   SY_ID.concat(SY_DIA).forEach(function(L){var m={},ord=[],rg=function(x){return x.src!=='hc'?0:L==='weights'&&del['hc:'+x.d+':'+x.kg]?2:1;}; // 0 a mano, 1 de Salud, 2 de Salud y ya borrado por la persona (_del «hc:día:kg»)
     [a[L],b[L]].forEach(function(lst){(Array.isArray(lst)?lst:[]).forEach(function(x){if(!x||typeof x!=='object')return;var k=syKey(L,x);if(k==null)return;
+      var bo=del[L+':'+k]||0;if(!rg(x)&&(bo%1?del['mano:'+k]||0:bo)>=(x._m||0)&&bo)return; // lo escrito a mano que la persona ya borró no compite: antes le ganaba al de Salud y volvía
       if(!(k in m)){m[k]=x;ord.push(k);return;}var y=m[k],hx=rg(x),hy=rg(y);
       if(hx!==hy){var mn=hx>hy?y:x,hc=hx>hy?x:y;m[k]=mn;if((hc._m||0)>=(mn._m||0))mn._m=(hc._m||0)+1;} // peso o sueño escrito a mano gana al de Salud (y se marca más nuevo para que las versiones anteriores lo acepten)
       else if((L==='meas'||L==='body')&&syJ(x)!==syJ(y)){var xm=x._m||0,ym=y._m||0,g=xm>ym||(xm===ym&&syJ(x)>syJ(y))?x:y,v=g===x?y:x,j=(del[L+':'+k]||0)>=(v._m||0)?g:Object.assign({},v,g); // medidas del mismo día en dos equipos: se unen los campos y gana el más nuevo
@@ -3519,7 +3520,7 @@ document.addEventListener('click',function(e){
   if(d.q){ask(d.q,d.kind);return;}
   if(d.lv){lvlRange=+d.lv;render();return;}
   if(d.del==='weights'&&S.weights.length<2){toastNoUndo=true;toast=T('Es tu único peso: registra otro antes de borrarlo.');clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},5000);render();return;}
-  if(d.del){var dl=S[d.del],dx=dl.filter(function(x){return String(syKey(d.del,x))===d.i;})[0];if(!dx)return;dl.splice(dl.indexOf(dx),1);/* por su clave: la posición cambia al sincronizar */if(d.del==='weights'&&dx.src==='hc')(S._del=S._del||{})['hc:'+dx.d+':'+dx.kg]=Date.now();/* ese valor no vuelve a entrar de Salud */save();return;}
+  if(d.del){var dl=S[d.del],dx=dl.filter(function(x){return String(syKey(d.del,x))===d.i;})[0];if(!dx)return;dl.splice(dl.indexOf(dx),1);/* por su clave: la posición cambia al sincronizar */if(d.del==='weights')(S._del=S._del||{})['hc:'+dx.d+':'+Math.round(dx.kg*10)/10]=Date.now();/* ese valor, escrito o leído, no vuelve a entrar de Salud (que se lee con un decimal) */save();return;}
   if(d.mi!=null){SC=null;tmp.mid=(S.meals[+d.mi]||{})._id;tmp.mi=+d.mi;modal='medit';render();return;}
   if(d.mx&&SC){var q=+d.mx;if(q===SC.q)return;SC.items.forEach(function(x){x.g*=q/SC.q;});SC.q=q;scNom();scPaint(1);return;} // sobre la cantidad original: ×2 dos veces sigue siendo ×2
   if(d.water){var t=today();wAdd(t,+d.water);if(d.close)modal=null;save();return;}
