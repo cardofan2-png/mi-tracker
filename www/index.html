@@ -2205,7 +2205,7 @@ function auErr(e){var k=String(e).split(' ')[0];return T(AUERR[k]||(/WEAK_PASSWO
 
 /* ---------- Dosis ---------- */
 function lastDose(){return S.doses[S.doses.length-1];}
-function nextDoseAt(){var l=lastDose();if(!l)return null;var d=new Date(l.d+'T'+(l.t||'08:00')+':00');d.setTime(d.getTime()+(+S.tr.freq||7)*864e5);return d;}
+function nextDoseAt(){var l=lastDose();if(!l)return null;var d=new Date(l.d+'T'+(l.t||'08:00')+':00');d.setDate(d.getDate()+(+S.tr.freq||7));return d;} // días de calendario, no de 24 h: con cambio de horario la dosis se corría una hora
 function nextSite(){var l=lastDose();if(!l||SITES.indexOf(l.site)<0)return SITES[0];return SITES[(SITES.indexOf(l.site)+1)%SITES.length];}
 function countdown(){var n=nextDoseAt();if(!n)return'';var ms=n-new Date();if(ms<=0)return'¡Hoy toca!';var d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);return d+'d '+h+'h '+m+'m '+pad(s)+'s';}
 // Nivel estimado en el cuerpo: suma de dosis con decaimiento exponencial según vida media del principio activo

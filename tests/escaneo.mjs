@@ -143,6 +143,21 @@ ok(!p.errs.length, 'Errores 16-dic: ' + p.errs.join(' | ')); await p.context().c
   ok(x.w >= 44 && x.h >= 44, '✕ de borrar peso: ' + x.w + '×' + x.h); ok(/32\.6%/.test(x.t), 'Grasa corporal con coma en inglés'); ok(!/báscula/.test(x.t), 'Historial de peso en español');
   ok(!p.errs.length, 'Errores pantallas 16-dic: ' + p.errs.join(' | ')); await p.context().close();
 }
+// Cambio de horario: la próxima dosis conserva la hora elegida (antes 23:30 pasaba a las 00:30 del día siguiente, y 00:30 a las 23:30 del día anterior)
+for (const [tz, d, t, freq, ahora, esp] of [
+  ['America/New_York', '2027-03-10', '08:00', 7, '2027-03-11T15:00:00Z', '2027-3-17 8:0'], ['America/New_York', '2027-03-10', '23:30', 7, '2027-03-11T15:00:00Z', '2027-3-17 23:30'],
+  ['America/New_York', '2026-10-28', '00:30', 7, '2026-10-29T15:00:00Z', '2026-11-4 0:30'], ['Europe/Madrid', '2027-03-25', '08:00', 14, '2027-03-26T15:00:00Z', '2027-4-8 8:0'],
+  ['America/New_York', '2027-03-13', '20:00', 1, '2027-03-14T02:00:00Z', '2027-3-14 20:0'], ['America/Bogota', '2027-01-31', '08:00', 30, '2027-02-01T15:00:00Z', '2027-3-2 8:0']]) {
+  const c = await b.newContext({ timezoneId: tz }), q = await c.newPage(); await q.clock.install({ time: new Date(ahora) });
+  await q.route('**/*', r => r.request().url() === 'http://localhost/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.abort());
+  await q.addInitScript(s => { Object.defineProperty(navigator, 'webdriver', { get: () => true }); localStorage.setItem('mt-state', JSON.stringify(s)); // y el aviso que se programa en el teléfono
+    const pl = { LocalNotifications: { checkPermissions: () => Promise.resolve({ display: 'granted' }), requestPermissions: () => Promise.resolve({ display: 'granted' }), getPending: () => Promise.resolve({ notifications: [] }), cancel: () => Promise.resolve(), createChannel: () => Promise.resolve(), schedule: o => { window.PROG = o.notifications; return Promise.resolve(); }, addListener: () => Promise.resolve({ remove() {} }) } };
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', registerPlugin: n => pl[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) }; },
+    { _t: 1, onb: true, lang: 'es', units: 'met', name: 'M', legal: true, notif: true, prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: .5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72 }], tr: { stage: 'using', med: 'Wegovy', mg: '1', freq }, doses: [{ d, t, med: 'Wegovy', mg: '1', site: 'Abdomen izq' }] });
+  await q.goto('http://localhost/'); await q.waitForFunction(() => window.__ev); await q.evaluate(() => window.__ev('scheduleReminders()')); await q.clock.runFor(3000);
+  const [vista, aviso] = await q.evaluate(() => { const f = x => x && (x = new Date(x), x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate() + ' ' + x.getHours() + ':' + x.getMinutes()); return [f(window.__ev('nextDoseAt()')), f(((window.PROG || []).find(n => n.id === 1) || { schedule: {} }).schedule.at)]; });
+  ok(vista === esp && aviso === esp, `Próxima dosis (${tz}, ${d} ${t}, cada ${freq} días): pantalla ${vista}, aviso ${aviso}; esperado ${esp}`); await c.close();
+}
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
