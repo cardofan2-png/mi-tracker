@@ -1010,7 +1010,7 @@ function scheduleReminders(){
     // 3 días completos; del 4.º al 14.º, si no vuelve a abrir la app, solo un aviso de agua, uno de comida y los suplementos
     for(var d=0;d<14;d++){var lej=d>2;
       (S.supp||[]).slice(0,9).forEach(function(sp,i){if(!sp.t)return;var at=new Date();at.setDate(at.getDate()+d);var hh=sp.t.split(':');at.setHours(+hh[0],+hh[1]||0,0,0);if(at<=now||(d===0&&suppDone(sp.n)))return;
-        list.push({id:(lej?1040:300)+d*10+i,title:T('Hora de tus suplementos 💊'),body:T(sp.n),schedule:{at:at,allowWhileIdle:true}});});
+        list.push({id:(lej?1040:300)+d*10+i,title:T('Hora de tus suplementos 💊'),body:TS(sp.n),schedule:{at:at,allowWhileIdle:true}});});
       WATERH.forEach(function(h,i){var at=new Date();at.setDate(at.getDate()+d);at.setHours(h,0,0,0);if(at<=now||(d===0&&wl>=P.water)||(lej&&i!==1))return;
         list.push({id:lej?1000+d:100+d*10+i,title:T('Moki tiene sed 💧'),body:T('Toma un vaso de agua y regístralo en MokiFit.'),largeIcon:'mochi_sed',channelId:'moki-agua',sound:IOSN?'default':undefined,schedule:{at:at,allowWhileIdle:true}});});
       mealSched().forEach(function(m,i,ms){var at=new Date();at.setDate(at.getDate()+d);at.setHours(m[0],m[1]+20,0,0);if(at<=now||(d===0&&mealsAfter(t,m[0]-2))||(lej&&i!==Math.min(1,ms.length-1)))return;
@@ -2324,7 +2324,7 @@ function horarios(src){
   if(w){L.push([w[0]%1440,'🍽️',Tf('Abre tu ventana de comida (hasta las {0})',[hhmm(w[1])])]);L.push([w[1]%1440,'⏳',Tf('Empieza tu ayuno de {0} h',[src.fp.h])]);}
   mealSched(src.fp).forEach(function(m){L.push([m[0]*60+m[1],'🍲',T(m[2].charAt(0).toUpperCase()+m[2].slice(1))]);});
   WATERH.forEach(function(h){L.push([h*60,'💧',T('Un vaso de agua')]);});
-  (src.supp||[]).forEach(function(sp){if(sp.t)L.push([tmin(sp.t),'💊',T(sp.n)]);});
+  (src.supp||[]).forEach(function(sp){if(sp.t)L.push([tmin(sp.t),'💊',TS(sp.n)]);});
   if(src.stage!=='none'&&src.med){var n=src.next;L.push([n?n.getHours()*60+n.getMinutes():480,'💉',src.med+' · '+(n?(dstr(n)===today()?T('hoy'):T(DAYN[n.getDay()])):T('el día de tu aplicación'))]);}
   L.push([tmin(sg.bed)-30,'📵',T('Apaga pantallas')]);L.push([tmin(sg.bed),'🌙',T('A dormir')]);
   return L.map(function(x){return [((x[0]%1440)+1440)%1440,x[1],x[2]];}).sort(function(a,b){return a[0]-b[0];});
@@ -2825,14 +2825,15 @@ function bowelModal(){
 function bowelGap(){var l=(S.bowel||[]).slice().sort(byD);if(!l.length)return 0;return Math.round((new Date(today()+'T12:00:00')-new Date(l[l.length-1].d+'T12:00:00'))/864e5);}
 // Suplementos y vitaminas
 var SUPPQ=['Multivitamínico','Vitamina D','Vitamina B12','Proteína en polvo','Electrolitos','Magnesio','Omega 3','Fibra'];
+function TS(n){var m=/^(.*) (\(\d+\))$/.exec(n);return m?T(m[1])+' '+m[2]:T(n);} // «Magnesio (2)» también se traduce
 function suppDone(n){return ((S.suppLog||{})[today()]||[]).indexOf(n)>=0;}
 function suppCard(){
   var L=S.supp||[];if(!L.length)return'';var done=L.filter(function(s){return suppDone(s.n);}).length;
   return '<div class="card"><div class="row" style="margin-bottom:10px">'+ict('Suplementos',0,18)+'<b class="f">'+T('Suplementos de hoy')+' <span class="mu">'+done+'/'+L.length+'</span></b><button class="x" data-m="supp" style="font-size:15px;min-height:44px">'+T('Editar')+'</button></div><div class="chips">'+
-   L.map(function(s){var si=suppDone(s.n);return '<button class="chip'+(si?' on':'')+'" data-supp="'+esc(s.n)+'" aria-pressed="'+si+'" style="min-height:44px;max-width:100%;overflow-wrap:anywhere">'+(si?'<span aria-hidden="true">✓ </span>':'')+esc(T(s.n))+(s.t?' · '+s.t:'')+'</button>';}).join('')+'</div></div>';
+   L.map(function(s){var si=suppDone(s.n);return '<button class="chip'+(si?' on':'')+'" data-supp="'+esc(s.n)+'" aria-pressed="'+si+'" style="min-height:44px;max-width:100%;overflow-wrap:anywhere">'+(si?'<span aria-hidden="true">✓ </span>':'')+esc(TS(s.n))+(s.t?' · '+s.t:'')+'</button>';}).join('')+'</div></div>';
 }
 function suppModal(){
-  return '<h3 style="margin-bottom:12px">'+T('Suplementos y vitaminas')+'</h3>'+((S.supp||[]).length?'<ul>'+S.supp.map(function(s){return '<li class="it"><div><b>'+esc(T(s.n))+'</b><div class="mu">'+(s.t?'🔔 '+s.t:T('Sin recordatorio'))+'</div></div><button class="x" data-delsupp="'+esc(s._id)+'" aria-label="'+T('Borrar')+' '+esc(T(s.n))+'" style="min-width:44px;min-height:44px">✕</button></li>';}).join('')+'</ul>':'<div class="mu" style="margin-bottom:10px">'+T('Agrega lo que tomas con tu tratamiento y te recordamos a la hora que elijas.')+'</div>')+
+  return '<h3 style="margin-bottom:12px">'+T('Suplementos y vitaminas')+'</h3>'+((S.supp||[]).length?'<ul>'+S.supp.map(function(s){return '<li class="it"><div><b>'+esc(TS(s.n))+'</b><div class="mu">'+(s.t?'🔔 '+s.t:T('Sin recordatorio'))+'</div></div><button class="x" data-delsupp="'+esc(s._id)+'" aria-label="'+T('Borrar')+' '+esc(TS(s.n))+'" style="min-width:44px;min-height:44px">✕</button></li>';}).join('')+'</ul>':'<div class="mu" style="margin-bottom:10px">'+T('Agrega lo que tomas con tu tratamiento y te recordamos a la hora que elijas.')+'</div>')+
    '<div class="chips" style="margin:10px 0">'+SUPPQ.filter(function(q){return !(S.supp||[]).some(function(s){return s.n===q;});}).map(function(q){return '<button class="chip" data-suppq="'+q+'">+ '+T(q)+'</button>';}).join('')+'</div>'+
    '<div class="grid2">'+field(T('Nombre'),'<input id="sp-n" placeholder="'+T('Ej: Hierro')+'">')+field(T('Hora del recordatorio'),'<input id="sp-t" type="time" value="08:00">')+'</div><button class="btn" data-act="suppadd">'+T('Agregar')+'</button>';
 }
@@ -2928,7 +2929,7 @@ function reportPDF(){
   var ml=measSorted();if(ml.length){var f=ml[0],l=ml[ml.length-1];D.h2(T('Medidas corporales'));D.row(['',fmtY(f.d),fmtY(l.d),T('Cambio')],true);MEAS.forEach(function(m){if(l[m[0]]==null)return;var a=f[m[0]];D.row([T(m[1]),a!=null?fL(a):'-',fL(l[m[0]]),a!=null?(l[m[0]]-a>0?'+':'-')+fL(Math.abs(l[m[0]]-a)):'-']);});}
   var bl=(S.body||[]).slice().sort(byD),b=bl[bl.length-1];if(b){D.h2(T('Composición corporal'));D.ln(10,Tf('Lectura del {0}',[fmtY(b.d)]));BODYF.forEach(function(x){if(b[x[0]]!=null)D.row([T(x[1]),fBody(x[0],b[x[0]]),'','']);});}
   var sa=sleepAvg();if(sa)D.h2(T('Sueño')),D.ln(10,Tf('Promedio últimos 7 días: {0}',[hm(sa)]));
-  if((S.supp||[]).length){D.h2(T('Suplementos y vitaminas'));D.ln(10,S.supp.map(function(s){return T(s.n);}).join(', '));}
+  if((S.supp||[]).length){D.h2(T('Suplementos y vitaminas'));D.ln(10,S.supp.map(function(s){return TS(s.n)+(s.t?' · '+s.t:'');}).join(', '));}
   D.need(20);D.ln(8,T('Datos registrados por el paciente en MokiFit. No es un documento médico ni reemplaza la valoración profesional.'));
   return pdfBytes(D.end());
 }
@@ -3599,7 +3600,7 @@ document.addEventListener('click',function(e){
   else if(a==='sym'){S.sym.push({d:today(),t:nowT(),s:(tmp.sym||[]).slice(),i:(tmp.sym||[]).length?+$('f-i').value:0,note:$('f-n').value.trim()});tmp.symShow=(tmp.sym||[]).filter(function(x){return SYMTIPS[x];});if(tmp.symShow.length)nextM='symtips';tmp.sym=[];}
   else if(a==='meas'){var md=$('f-d').value||today(),me=S.meas.filter(function(x){return x.d===md;})[0]||{d:md},any=false;MEAS.forEach(function(m){var v=num($('ms-'+m[0]).value,NaN);if(v>0){me[m[0]]=U()?Math.round(v*2.54*10)/10:v;any=true;}});if(!any)return;S.meas=S.meas.filter(function(x){return x.d!==me.d;});S.meas.push(me);}
   else if(a==='bowel'){if(!tmp.bt)return;S.bowel.push({d:$('f-d').value||today(),t:$('f-t').value||nowT(),b:tmp.bt});tmp.bt=null;}
-  else if(a==='suppadd'){var sn=$('sp-n').value.trim();if(!sn)return;for(var s0=sn,sk=2;S.supp.some(function(x){return x.n===sn;});sk++)sn=s0+' '+sk; /* se marcan por nombre: el repetido se numera («Magnesio 2») o un toque marcaría los dos */S.supp.push({n:sn,t:$('sp-t').value||''});nextM='supp';}
+  else if(a==='suppadd'){var sn=$('sp-n').value.trim();if(!sn)return;for(var s0=sn,sk=2;S.supp.some(function(x){return TS(x.n)===TS(sn);});sk++)sn=s0+' ('+sk+')'; /* se marcan por nombre: el repetido se numera o un toque marcaría los dos. Entre paréntesis: «Omega 3» es otro suplemento */S.supp.push({n:sn,t:$('sp-t').value||''});nextM='supp';}
   else if(a==='bodysave'){var bf=$('f-d').value||today(),bd=S.body.filter(function(x){return x.d===bf;})[0]||{d:bf},bw=num($('bd-w').value,NaN);BODYF.forEach(function(f){var v=num($('bd-'+f[0]).value,NaN);if(!isNaN(v))bd[f[0]]=f[2]==='kg'?toKg(v):v;});S.body=S.body.filter(function(x){return x.d!==bd.d;});S.body.push(bd);if(bw>0){S.weights=S.weights.filter(function(x){return x.d!==bd.d;});S.weights.push({d:bd.d,kg:toKg(bw)});}tmp.body=null;}
   else if(a==='sleepsave'){var e=sleepFromForm();if(!e)return;S.sleep=S.sleep.filter(function(x){return x.d!==e.d;});S.sleep.push(e);S.sleep.sort(function(x,y){return x.d<y.d?-1:1;});tmp.sq=null;tmp.sh=null;}
   else if(a==='sleepgoal'){S.sleepGoal={bed:$('g-bed').value||'22:30',wake:$('g-wake').value||'06:30'};}
