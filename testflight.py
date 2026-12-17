@@ -31,6 +31,8 @@ QUE = {'es-MX': '''Qué probar:
 5. Agua: suma y resta, cierra y vuelve a abrir. El valor no debe cambiar.
 6. Escáner: cambia los gramos y revisa que cambien las calorías.
 7. Cierra sesión y entra con otra cuenta: no deben mezclarse los registros.
+8. Escribe una comida con la hora, por ejemplo «siete y media arroz con huevo»: las calorías deben ser de una porción normal.
+9. Si tomas suplementos, márcalos desde Hoy.
 Cuéntanos tu modelo de iPhone y la versión de iOS.''',
        'en-US': """What to test:
 1. Calories: log food until you pass 90% of your goal. You should see the red alert, and another when you go over.
@@ -40,6 +42,8 @@ Cuéntanos tu modelo de iPhone y la versión de iOS.''',
 5. Water: add and subtract, close and reopen. The value should not change.
 6. Scanner: change the grams and check that the calories change.
 7. Log out and sign in with another account: entries should not mix.
+8. Type a meal with the time, for example "seven thirty eggs and toast": the calories should be for a normal portion.
+9. If you take supplements, check them off from Today.
 Tell us your iPhone model and iOS version."""}
 locs = {x['attributes']['locale']: x['id'] for x in api('GET', f'/v1/builds/{b["id"]}/betaBuildLocalizations')['data']}
 for loc, txt in QUE.items():

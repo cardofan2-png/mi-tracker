@@ -5,11 +5,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q pyjwt cryptography && python3 enviar.py
+      - run: pip install -q pyjwt cryptography && python3 testflight.py
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           BUILD_NUM: '102'
           VER_ESPERADA: '1.218'
-          ENVIAR: 'si'
