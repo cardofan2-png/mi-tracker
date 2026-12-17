@@ -2126,7 +2126,7 @@ function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;
   var ks=snap._k={},kt=x._kt&&typeof x._kt==='object'?x._kt:null;if(!kt&&prev)kt=x._kt={}; // sin _kt = estado escrito por una versión anterior
   SY_AJ.forEach(function(k){var h=ks[k]=syHv(x[k]);if(prev&&prev._k&&prev._k[k]!==h)kt[k]={t:Math.max(now,((kt[k]||{}).t||0)+1),h:h};}); // cada ajuste lleva su hora y la huella de su valor
   for(var q in del)if(!(del[q]>now-SY_VIDA))delete del[q]; // marcas viejas se olvidan
-  sySupp(x,new Date(now-120*864e5).toISOString().slice(0,10));
+  sySupp(x,new Date(now-800*864e5).toISOString().slice(0,10));
   return snap;}
 // Une dos estados ya marcados. a = este equipo, b = la nube. Pura: no toca a ni b.
 function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringify(b));
@@ -3100,15 +3100,21 @@ var HINI=new RegExp('(^\\s*|[,;:.]\\s+|\\b(?:hoy|ayer|hoje|ontem|desayun[oe]|alm
 // «a las diez y dos huevos» son las 10 y 2 huevos, no las 12; «a las ocho y cinco pan» son las 8:05
 var HDIEZ=new RegExp('\\b(?:a las?|as)\\s+(?:diez|dez)\\s+(?:y|e)\\s+(?=(?:una?|uma?)\\s+[a-z]|'+sg(NN)+'\\s+(?!'+sg(NN)+'\\b)[a-z]{2,}s\\b)','g'),
  HCINCO=new RegExp('\\b(?:a las?|as)\\s+(?:\\d{1,2}|once|doce|onze|doze|diez|dez|'+sg(NN).slice(3)+'\\s+(?:y|e)\\s+cinco\\b(?!\\s+(?!'+sg(NN)+'\\b)[a-z]{2,}s\\b)','g');
+var HEN=new RegExp('\\bat\\s+(?:ten|eleven|twelve|'+sg(NN).slice(3)+'[ -](?:ten|twenty|thirty|forty|fifty)(?:[ -]five)?\\b(?!\\s*(?:g|gr|gram\\w*|ml|k?cal\\w*)\\b)','g'); // «at seven twenty»
 function horaIni(a,p,n,m,sig){var h=+n||({once:11,doce:12,onze:11,doze:12}[n])||NUMW[n];if(!h||h>12&&+n!==h||h>23)return a;
-  if(/^(?:media|meia|cuarto)$/.test(m)&&(h<2||/^(?:tazas?|vasos?|xicaras?|copos?|cucharad|colher|libras?|kilos?|quilos?|litros?|porcion|porcoes|porcao|tajadas?|fatias?)/.test(sig)||h<4&&/[a-z]{2}s$/.test(sig)))return a;return p+' ';}
+  if(/^(?:media|meia|cuarto)$/.test(m)&&(h<2||/^(?:tazas?|vasos?|xicaras?|copos?|cucharad|colher|libras?|kilos?|quilos?|litros?|porcion|porcoes|porcao|tajadas?|fatias?|latas?|botellas?|garrafas?|onzas?|oncas?|rebanadas?|unidad|porciones)/.test(sig)||h<4&&/[a-z]{2}s$/.test(sig)||h<6&&/[a-z]{2}as$/.test(sig)))return a;return p+(/[a-z]/.test(p)?', ':' ');}
+// Al quitar una hora en medio («huevos a las diez y dos arepas») queda una coma si hay un alimento a cada lado; si no, se juntarían
+function horaSep(a){var n=arguments.length,s=arguments[n-1],i=arguments[n-2];return comida2(s,i,a.length)?' , ':' ';}
+// «arroz con pollo siete y media»: de 4 a 12, tras un alimento y sin unidad ni plural después, es la hora
+function horaFin(q,s,i,l){var d=s.slice(i+l).match(/^\s*(?:de\s+)?([a-z]*)/)[1];return q>3&&q<13&&foodOf(s.slice(0,i).split(SEP).pop())&&!new RegExp('^(?:'+UNI+')$').test(d)&&!/[a-z]{2}s$/.test(d)?(comida2(s,i,l)?' , ':' '):'';}
+function comida2(s,i,l){return !!(foodOf(s.slice(0,i).split(SEP).pop())&&!/^\s*(?:con|com|with|sin|sem|without|de|of)\b/.test(s.slice(i+l))&&foodOf(s.slice(i+l).split(SEP)[0]));}
 function numW(w){if(!w)return 0;var h=w.match(/^(\w+) hundred$/);return h?NUMW[h[1]]*100:NUMW[w]||0;}
 function horaNum(t){
-  t=t.replace(HINI,horaIni).replace(HDIEZ,' ').replace(HCINCO,' ').replace(new RegExp('\\b(?:(?:a las?|as|at)\\s+)?'+sg(NN).replace('(?:','(?:diez|dez|ten|once|doce|onze|doze|eleven|twelve|\\d{1,2}|')+'\\s+(?:thirty|fifteen|forty[ -]five|treinta|quince|cuarenta y cinco)\\b(?:\\s*[ap]\\.?\\s?m\\b\\.?)?(?!\\s*(?:gr?|gram\\w*|ml|k?cal\\w*)\\b)','g'),' ')
+  t=t.replace(HINI,horaIni).replace(HDIEZ,horaSep).replace(HCINCO,horaSep).replace(HEN,horaSep).replace(new RegExp('\\b(?:(?:a las?|as|at)\\s+)?'+sg(NN).replace('(?:','(?:diez|dez|ten|once|doce|onze|doze|eleven|twelve|\\d{1,2}|')+'\\s+(?:thirty|fifteen|forty[ -]five|treinta|quince|cuarenta y cinco)\\b(?:\\s*[ap]\\.?\\s?m\\b\\.?)?(?!\\s*(?:gr?|gram\\w*|ml|k?cal\\w*)\\b)','g'),horaSep)
     .replace(new RegExp('\\b(?:(?:(?:a las?|as)\\s+)?'+NH+MI+'?\\s+(?:de la|da)\\s+(?:manana|manha|tarde|noche|noite)|(?:ao\\s+)?meio[ -]dia'+MI+'?)\\b','g'),' ')
-    .replace(/\b(?:cien|cem)\s+(?=de\b)/g,'100 ').replace(new RegExp('\\bhundred and (?='+sg(NN)+'\\s+(?:g|gr|gram\\w*|ml)\\b)','g'),'hundred ').replace(HORA[0],' ').replace(HORA[1],' ').replace(/\bveinti(un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)\b/g,function(_,w){return 20+NUMW[w];})
+    .replace(/\b(?:cien|cem)\s+(?=de\b)/g,'100 ').replace(new RegExp('\\bhundred and (?='+sg(NN)+'\\s+(?:g|gr|gram\\w*|ml)\\b)','g'),'hundred ').replace(HORA[0],horaSep).replace(HORA[1],horaSep).replace(/\bveinti(un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)\b/g,function(_,w){return 20+NUMW[w];})
     .replace(NUMP,function(a,c,d,u,v,d2,u2){return c&&!numW(c)?a:numW(c)+numW(d)+numW(u)+numW(v)+numW(d2)+numW(u2);})
-    .replace(/\b(\w+) (?:and a quarter|y cuarto)\b/g,function(a,w){var q=+w||NUMW[w];return q?q+.25:a;})
+    .replace(/\b(\w+) (?:and a quarter|y cuarto)\b/g,function(a,w,i,s){var q=+w||NUMW[w];return q?horaFin(q,s,i,a.length)||q+.25:a;})
     .replace(/\b(?:(?:un|um|a|1)\s+)?(?:par\s+de|couple(?:\s+of)?)\b/g,'2').replace(/\bhalf a dozen\b/g,'6').replace(/\bhalf (?:of )?(?:(?:a|the) )?bottle\b/g,'0.5 bottle')
     .replace(/\b(?:tres cuartos|three[ -]quarters?)(?:\s+(?:de|of))?\s+(?:a\s+)?(?=(?:taza|cup|libra|kilo|litro))/g,'0.75 ')
     .replace(/\b(?:(?:un|a|one|1)\s+)?(?:cuarto|quarter)(?:\s+(?:de|of))?\s+(?:a\s+)?(?=(?:taza|cup|libra|kilo|litro|botella|bottle))/g,'0.25 ')
@@ -3116,7 +3122,7 @@ function horaNum(t){
     .replace(/\b(once|doce|quince)\s+(?=(?:gr?|ml)\b|(?!de |dias|veces|times)[a-z]{3,}s\b)/g,function(a,w){return S_ES()?{once:11,doce:12,quince:15}[w]+' ':a;});
   // «1 taza y media de arroz», «2 y media arepas»; «arroz 100 y medio aguacate» son gramos y otra cosa
   t=t.replace(/^\s*[:;,.]*\s*(?:(?:y|e|and)\s+)?/,''); // «a las diez y dos huevos»: al quitar la hora sobra la «y»
-  return t.replace(/\b(\w+)(\s+(?:tazas?|vasos?|cups?|xicaras?|copos?|cucharad(?:it)?as?|colher(?:es)?|libras?|kilos?|quilos?|litros?|porcion(?:es)?|tajadas?|slices?))?\s+(?:y|e|and)\s+(?:medi[oa]|mei[oa]|a half)\b(?=\s*(?:$|,|de\b|of\b|[a-z]))/g,function(a,w,u){var q=+w||NUMW[w];return q&&q<30?(q+.5)+(u||''):a;});}
+  return t.replace(/\b(\w+)(\s+(?:tazas?|vasos?|cups?|xicaras?|copos?|cucharad(?:it)?as?|colher(?:es)?|libras?|kilos?|quilos?|litros?|porcion(?:es)?|tajadas?|slices?))?\s+(?:y|e|and)\s+(?:medi[oa]|mei[oa]|a half)\b(?=\s*(?:$|,|de\b|of\b|[a-z]))/g,function(a,w,u,i,s){var q=+w||NUMW[w],h=!u&&horaFin(q,s,i,a.length);return h?h:q&&q<30?(!u&&comida2(s,i,a.length)?', ':'')+(q+.5)+(u||''):a;});}
 function S_ES(){return typeof S==='undefined'||!S||!S.lang||S.lang==='es';}
 function nrm(t){return String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
 // Lo que el alimento NO lleva no cuenta: «café sin azúcar» es café (no azúcar) y «coca sin azúcar» es coca zero.

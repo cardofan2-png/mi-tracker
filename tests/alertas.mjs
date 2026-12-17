@@ -95,7 +95,7 @@ ok(sim.gira.si < 3, 'sentadillas: girar el celular cuenta ' + JSON.stringify(sim
 
 // 5) Flujo completo con eventos del teléfono (signo de Android y de iPhone)
 for (const pl of ['android', 'ios']) {
-  pg = await abrir(pl); await pg.evaluate(() => { movS({ on: true }); modal = 'squat'; render(); }); await pg.click('[data-act=alsq]'); await pg.waitForTimeout(100);
+  pg = await abrir(pl); await pg.evaluate(() => { movS({ on: true }); modal = 'squat'; render(); }); await pg.click('[data-act=alsq]'); await pg.waitForFunction(() => SQ); await pg.waitForTimeout(100);
   const n = await pg.evaluate(s => { const h = 1 / 60, per = 2.6, y = t => { t -= 1; if (t < 0 || t > 5 * 3.4) return 0; const f = t % 3.4; return f > per ? 0 : -.2 * (1 - Math.cos(2 * Math.PI * f / per)); };
     let i = 0; for (let t = 0; t < 19; t += h) { const a = (y(t + h) - 2 * y(t) + y(t - h)) / h / h, e = new Event('devicemotion'); Object.defineProperties(e, { timeStamp: { value: 1000 + (++i) * h * 1000 }, acceleration: { value: { x: 0, y: a * s, z: 0 } }, accelerationIncludingGravity: { value: { x: 0, y: (a + 9.8) * s, z: 0 } } }); window.dispatchEvent(e); }
     return { n: SQ.n, on: document.querySelectorAll('.sqd i.on').length, txt: document.querySelector('.sheet').innerText, vib: __N.vib.length, pausa: movG().pausa }; }, pl === 'ios' ? -1 : 1);
@@ -120,7 +120,7 @@ for (const [w, h] of [[320, 568], [360, 800], [393, 852], [412, 915], [440, 956]
 // 8) Sensores distintos: de 15 a 200 lecturas por segundo, celular vertical, inclinado u horizontal, y equipos que solo entregan la aceleración con gravedad
 for (const pl of ['android', 'ios']) for (const hz of [15, 50, 100, 200]) for (const [nom, u] of [['vertical', [0, 1, 0]], ['inclinado', [0, .77, .64]], ['horizontal', [1, 0, 0]]]) for (const solo of [false, true]) {
   if (solo && hz !== 50) continue;
-  pg = await abrir(pl); await pg.evaluate(() => { modal = 'squat'; render(); }); await pg.click('[data-act=alsq]'); await pg.waitForTimeout(100);
+  pg = await abrir(pl); await pg.evaluate(() => { modal = 'squat'; render(); }); await pg.click('[data-act=alsq]'); await pg.waitForFunction(() => SQ); await pg.waitForTimeout(100);
   const n = await pg.evaluate(({ s, hz, u, solo }) => { const h = 1 / hz, y = t => { t -= 2; if (t < 0 || t > 6 * 3.4) return 0; const f = t % 3.4; return f > 2.6 ? 0 : -.2 * (1 - Math.cos(2 * Math.PI * f / 2.6)); }, o = k => ({ x: u[0] * k * s, y: u[1] * k * s, z: u[2] * k * s });
     let i = 0; for (let t = 0; t < 19.2; t += h) { const a = (y(t + .01) - 2 * y(t) + y(t - .01)) / 1e-4, e = new Event('devicemotion'); Object.defineProperties(e, { timeStamp: { value: 1000 + (++i) * h * 1000 }, acceleration: { value: solo ? null : o(a) }, accelerationIncludingGravity: { value: o(a + 9.8) } }); window.dispatchEvent(e); } return SQ.n; }, { s: pl === 'ios' ? -1 : 1, hz, u, solo });
   ok(solo ? n >= 4 : n === 5, `${pl} ${hz} Hz ${nom}${solo ? ' sin aceleración lineal' : ''}: contó ${n}`); await pg.context().close();

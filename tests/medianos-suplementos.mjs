@@ -51,7 +51,7 @@ ok(J(r.desmarca) === '["",""]', 'Lo desmarcado vuelve desde otro equipo: ' + J(r
 ok(J(r.remarca) === '["X","X"]', 'Volver a marcar después debe ganar: ' + J(r.remarca));
 ok(J(r.ambos) === '["X,Y","X,Y"]', 'Dos equipos marcan distinto: deben quedar ambos: ' + J(r.ambos));
 for (const x of r.vieja) { ok(x.ult <= 2 && x.sub <= 3, 'Bucle de subidas con una versión anterior: ' + J(x)); ok(x.N === x.V && (!x.q[2] || x.N === 'X,Z'), 'Con una versión anterior se pierde una marca o no convergen: ' + J(x)); }
-ok(J(r.viejos) === '[{},{}]', 'Quedan datos de más de 120 días: ' + J(r.viejos)); ok(r.estable, 'Unir dos veces lo mismo cambia algo');
+ok(J(r.viejos) === '[{},{}]', 'Quedan datos de más de 800 días: ' + J(r.viejos)); ok(r.estable, 'Unir dos veces lo mismo cambia algo');
 
 /* ---------- 3) Borrar con la lista abierta mientras llega la nube ---------- */
 p = await abrir({ supp: [{ n: 'Fibra', t: '08:00' }, { n: 'Magnesio', t: '08:00' }, { n: 'Omega 3', t: '08:00' }] });
