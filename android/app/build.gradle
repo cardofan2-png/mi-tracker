@@ -54,7 +54,7 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
-    implementation "com.google.android.gms:play-services-wearable:19.0.0" // puente con la app del reloj
+    implementation "com.google.android.gms:play-services-wearable:20.0.1" // puente con la app del reloj
     implementation "com.google.android.gms:play-services-fitness:21.2.0" // Recording API: pasos en el teléfono con la app cerrada (no es Google Fit)
     implementation "com.google.android.gms:play-services-location:21.3.0" // quieto / en vehículo y sueño (siestas)
     testImplementation "junit:junit:$junitVersion"
