@@ -129,7 +129,7 @@ for (const [lang, q, foto, sup] of [['es', '¿Borrar este registro?', /Foto · 8
   await p.fill('#sp-n', 'Calcio'); await ev(p, "S.supp=S.supp.filter(function(x){return x._id!=='s3';});0"); const n2 = await L(); await toca(p, '.sheet [data-i=s3]'); ok(await L() === n2 && await ev(p, 'modal') === 'supp' && await p.inputValue('#sp-n') === 'Calcio', '9b) ya borrado en otro equipo: cierra la lista o pierde lo escrito');
   // el aspa de la foto se ve, y la foto queda fijada aunque la lista cambie de orden
   await ev(p, "modal=null;tab='progreso';render()"); ok(await p.evaluate(() => { const g = document.querySelector('.ph .x svg'), r = g.getBoundingClientRect(), b = g.closest('button').getBoundingClientRect(); return r.width >= 12 && Math.abs(r.x + r.width / 2 - b.x - b.width / 2) < 2 && Math.abs(r.y + r.height / 2 - b.y - b.height / 2) < 2 && getComputedStyle(g).stroke === 'rgb(255, 255, 255)'; }), '9b) el aspa de la foto no se ve');
-  await toca(p, '.ph .x >> nth=1'); await ev(p, "PH.unshift({d:'2026-11-01',img:'" + IMG + "0'});0"); await toca(p, '[data-act=delok]'); ok(await fotos() === '01', '9b) borró otra foto: ' + await fotos());
+  await toca(p, '.ph .x >> nth=1'); await ev(p, "PH.unshift({d:'2026-11-01',img:'" + IMG + "0'});savePH()"); await toca(p, '[data-act=delok]'); ok(await fotos() === '01', '9b) borró otra foto: ' + await fotos());
   await cierra(p, '9b)'); }
 
 // 10) Editar solo la hora (o el nombre) con la hoja abierta no deshace lo que corrigió otro equipo

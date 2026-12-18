@@ -2067,7 +2067,7 @@ new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterD
 var langOpen=false,FLAGS={es:['🇪🇸','ES'],en:['🇺🇸','EN'],pt:['🇧🇷','PT']};
 function langPill(){var c=FLAGS[S.lang]||FLAGS.es;return '<div class="lang"><button class="lp" data-act="langmenu">'+c[0]+' '+c[1]+' ▾</button>'+(langOpen?'<div class="lm">'+Object.keys(FLAGS).map(function(k){return '<button data-lang="'+k+'" class="'+(k===S.lang?'on':'')+'">'+FLAGS[k][0]+' '+FLAGS[k][1]+'</button>';}).join('')+'</div>':'')+'</div>';}
 /* ---------- Fotos de progreso (solo en el teléfono, aparte del estado) ---------- */
-var PH=[];try{PH=sanoFotos(JSON.parse(localStorage.getItem('mt-photos')||'[]'));}catch(e){}
+var PH=[];function leePH(){try{PH=sanoFotos(JSON.parse(localStorage.getItem('mt-photos')||'[]'));}catch(e){}}leePH(); // se relee antes de cada cambio: otra pestaña pudo agregar o borrar
 function savePH(){try{localStorage.setItem('mt-photos',JSON.stringify(PH));return true;}catch(e){payToast(T('No se pudo guardar en este equipo: falta espacio o el navegador lo bloquea.'));return false;}}
 function shrink(file,max,q){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',q));};im.onerror=rej;im.src=u;});}
 /* ---------- Código de barras: lector del teléfono + Open Food Facts ---------- */
@@ -2771,7 +2771,7 @@ function connCard(){
 function eyeSvg(on){return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(on?'':'<path d="M4 4l16 16"/>')+'</svg>';}
 function EYE(){return '<button type="button" class="eye" data-act="eye" aria-pressed="false" aria-label="'+T('Mostrar contraseña')+'">'+eyeSvg(0)+'</button>';}
 // Borrar un registro: qué es, en palabras, y si la dosis salió del conteo actual del inventario
-function delReg(D){if(D.L==='fotos'){D.x=D.x||PH[D.i];return PH.indexOf(D.x)<0?null:D.x;}/* la foto misma: no tiene _id */return (S[D.L]||[]).filter(function(x){return String(syKey(D.L,x))===D.i;})[0];}
+function delReg(D){if(D.L==='fotos'){D.x=D.x||PH[D.i];return PH.filter(function(x){return D.x&&x.d===D.x.d&&x.img===D.x.img;})[0];}/* la foto misma: no tiene _id */return (S[D.L]||[]).filter(function(x){return String(syKey(D.L,x))===D.i;})[0];}
 function trasDel(){return modal==='borrar'&&tmp.del&&tmp.del.L==='supp'?'supp':null;} // los suplementos se borran desde su lista: al terminar o cancelar se vuelve a ella
 function dosisInv(x){return x.iv!=null&&x.iv===(S.inv.k||1);}
 function delTxt(L,x){return L==='supp'?TS(x.n)+(x.t?' · '+x.t:''):(L==='fotos'?T('Foto'):L==='weights'?fW(x.kg):L==='doses'?T('Aplicación')+(x.med?' · '+T(x.med):'')+(x.mg?' '+dc(x.mg)+' mg':''):L==='sym'?(x.s.length?x.s.map(function(q){return T(q);}).join(', '):T('Sin síntomas')):T('Deposición')+' · '+T('Tipo')+' '+x.b)+' · '+fmtY(x.d)+(x.t?' · '+x.t:'');}
@@ -3739,7 +3739,7 @@ document.addEventListener('click',function(e){
   if(d.m){if(d.rid)tmp.rid=d.rid;modal=d.m;tmp.sym=[];tmp.symShow=null;tmp.bt=null;if(d.m==='sleep'){tmp.sq=null;tmp.sh=[];tmp.sd=null;}tmp.mw=tmp.md=null;tmp.am=d.am||'in';if(d.cam){render();pick('ai-file');return;}if(d.voz){render();var mb=document.querySelector('.sheet .mic');if(mb)voz(mb);return;}render();return;}
   if(d.q){ask(d.q,d.kind);return;}
   if(d.lv){lvlRange=+d.lv;render();return;}
-  if(d.del||d.act==='delok'){var ok9=d.act==='delok',D9=ok9?tmp.del:{L:d.del,i:d.i,p:[].indexOf.call(document.querySelectorAll('[data-del='+d.del+']'),b),v:d.del==='supp'&&[$('sp-n').value,$('sp-t').value,b.closest('.sheet').scrollTop]},dx=D9&&delReg(D9);if(!D9)return;if(!dx){modal=D9.L==='supp'?'supp':null;tmp.del=D9;render();return;}/* ya lo borró otro equipo */
+  if(d.del||d.act==='delok'){if(d.act==='delok'&&tmp.del&&tmp.del.L==='fotos')leePH();var ok9=d.act==='delok',D9=ok9?tmp.del:{L:d.del,i:d.i,p:[].indexOf.call(document.querySelectorAll('[data-del='+d.del+']'),b),v:d.del==='supp'&&[$('sp-n').value,$('sp-t').value,b.closest('.sheet').scrollTop]},dx=D9&&delReg(D9);if(!D9)return;if(!dx){modal=D9.L==='supp'?'supp':null;tmp.del=D9;render();return;}/* ya lo borró otro equipo */
     if(D9.L==='weights'&&S.weights.length<2){modal=null;payToast(T('Es tu único peso: registra otro antes de borrarlo.'));render();return;}
     if(!ok9||delTxt(D9.L,dx)!==D9.t){D9.t=delTxt(D9.L,dx);tmp.del=D9;modal='borrar';borT=performance.now();render();return;} // pregunta antes; si otro equipo lo cambió mientras tanto, vuelve a preguntar con el dato nuevo
     var l9=D9.L==='fotos'?PH:S[D9.L];l9.splice(l9.indexOf(dx),1);/* por su clave: la posición cambia al sincronizar */if(D9.L==='weights')(S._del=S._del||{})['hc:'+dx.d+':'+Math.round(dx.kg*10)/10]=Date.now();/* ese valor, escrito o leído, no vuelve a entrar de Salud (que se lee con un decimal) */
@@ -3796,7 +3796,7 @@ document.addEventListener('click',function(e){
   if(VENTA&&/^pay/.test(a||'')&&payClick(a,d))return;
   if(a==='buy'){var pm=$('pw-msg');if(pm)pm.textContent=T('Muy pronto podrás suscribirte desde aquí. Te avisaremos cuando esté disponible.');return;}
   if(a==='iaok'){permiso('iaOk2',Date.now());save();modal=null;render();var pq=tmp.iaQ;tmp.iaQ=null;if(pq)ask(pq[0],pq[1]);var pf=tmp.iaF;tmp.iaF=null;if(pf)usarFoto(pf[0],pf[1]);return;}
-  if(a==='delacc'){var dm=$('del-msg'),wipe=function(){try{movOff();}catch(e){}try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0&&k.indexOf('@')<0;}).forEach(function(k){localStorage.removeItem(k);});}catch(e){}prBorra(1);hcNo(1);/* la Salud de este equipo se vuelve a leer solo si tocan «Conectar» */location.reload();};
+  if(a==='delacc'){var dm=$('del-msg'),wipe=function(){savePH=function(){return true;};/* una foto tardía no las revive */try{movOff();}catch(e){}try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0&&k.indexOf('@')<0;}).forEach(function(k){localStorage.removeItem(k);});}catch(e){}prBorra(1);hcNo(1);/* la Salud de este equipo se vuelve a leer solo si tocan «Conectar» */location.reload();};
     if(!AU){if(AN&&MS_AI){var bd=document.querySelector('[data-act=delacc]');if(bd)bd.disabled=true;aiTok(false).then(function(t){return Promise.all([fetch(MS_AI,{method:'DELETE',headers:{authorization:'Bearer '+t}}),fbPost('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:t})]);}).catch(function(){}).then(wipe);return;}wipe();return;}
     var pw=($('del-p')||{}).value||'';if(!pw){dm.textContent=T('Escribe tu contraseña para confirmar.');return;}
     b.disabled=true;dm.textContent=T('Eliminando…');
@@ -3855,7 +3855,7 @@ document.addEventListener('click',function(e){
 document.addEventListener('submit',function(e){if(e.target.id==='scfx'){e.preventDefault();var h=$('sc-h').value.trim();if(h&&SC&&SC.file)scAnalizar(SC.file,h);return;}if(e.target.id==='scadd'){e.preventDefault();var ad=$('sc-a').value.trim();if(ad&&SC&&SC.ed&&!SC.esp)scAgrega(ad);return;}if(e.target.id==='bcf'){e.preventDefault();var c=$('bc-code').value.trim();if(c)offLookup(c);return;}if(e.target.id==='qf'){e.preventDefault();var v=$('qm').value.trim();if(v){$('qm').disabled=true;quickAdd(v,$('qmsg'));setTimeout(function(){var q=$('qm');if(q)q.disabled=false;},15000);}return;}if(e.target.id!=='chatf')return;e.preventDefault();var q=$('q').value.trim();if(q)ask(q);});
 // Foto lista (de la cámara nativa o del <input>): progreso → galería local; comida → IA. Mismo camino en iPhone, iPad y Android.
 function usarFoto(id,f){
-  if(id==='ph-file'){shrink(f,900,0.72).then(function(img){var a=PH;PH=a.concat({d:today(),img:img}).sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:0;});if(!savePH())PH=a;/* sin espacio: queda la lista que ya estaba */render();},function(e){fotoFallo(id,e);});return;}
+  if(id==='ph-file'){shrink(f,900,0.72).then(function(img){leePH();var a=PH;PH=a.concat({d:today(),img:img}).sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:0;});if(!savePH())PH=a;/* sin espacio: queda la lista que ya estaba */render();},function(e){fotoFallo(id,e);});return;}
   if(id!=='ai-file'&&id!=='ai-gal')return;
   // El estado de la foto vive en phSt: si la pantalla se vuelve a dibujar (p. ej. al volver de la cámara y sincronizar
   // Health Connect), la foto, el "Analizando…" y los errores siguen visibles.
