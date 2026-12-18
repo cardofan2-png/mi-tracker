@@ -217,7 +217,7 @@ marcas.push(
   ['iPhone/Android: CORS abierto para capacitor://, ionic:// y https://localhost', wk, "'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization'"],
   ['iPhone/Android: preflight guardado un día', wk, "'access-control-max-age': '86400'"],
   ['IA: error inesperado del servidor responde JSON con CORS', wk, "return out(500, { error: { message: 'SERVIDOR' } })"],
-  ['IA: tiempo límite propio (CapacitorHttp no corta solo)', app, 'Promise.race([lento,aiTok()'],
+  ['IA: tiempo límite propio (CapacitorHttp no corta solo)', app, 'Promise.race([lento,con401('],
   ['IA: red caída = mensaje claro y detalle en Probar IA', app, "throw{code:'net',message:T('No pude conectar con Moki. Intenta de nuevo.'),det:"],
   ['IA: el chat muestra los mensajes de red y de tiempo', app, "e.code==='net'||e.code==='timeout'||isPW(e)"],
   ['IA: cupo sin caché (proxy de CapacitorHttp en GET)', app, "headers:{authorization:'Bearer '+t},cache:'no-store'"],
