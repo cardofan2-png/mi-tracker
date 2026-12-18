@@ -1,0 +1,135 @@
+// Candados de la noche del 17-dic-2026: meta por cuenta con varios equipos, cambio de horario, agua de otras apps, sueño, plan sin déficit, medicamento e IMC.
+// Uso: node tests/noche-salud.mjs   (requiere playwright con chromium; HTML=ruta prueba otra versión)
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
+const abre = s => s.replace('\nfunction goalCheck(){', '\nwindow.__ev=function(c){return eval(c);};\nfunction goalCheck(){');
+const ACT = abre(readFileSync(process.env.HTML || new URL('../www/index.html', import.meta.url), 'utf8'));
+let PUB = null; try { PUB = abre(execSync('git show 0b3e42e:www/index.html', { cwd: new URL('..', import.meta.url), maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'ignore'] }).toString()); } catch { console.warn('⚠ sin el historial de git: no se prueba contra la versión publicada'); }
+const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const BASE = { onb: true, lang: 'es', units: 'met', name: 'Ana', legal: true, catLvl: 9, prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: .5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72 }], tr: { stage: 'none' } };
+// Health se comporta como el complemento: en Android corta por las muestras más viejas y los «días» agregados son tramos de 24 h
+const STUB = plat => {
+  const H = window.H = { d: {}, req: [], L: {}, perm: ['steps', 'calories', 'weight', 'dietaryWater'] }, r = v => new Promise(s => setTimeout(() => s(v), 5)), T = x => +new Date(x);
+  const en = o => (H.d[o.dataType] || []).filter(x => T(x.startDate) >= T(o.startDate) && T(x.startDate) < T(o.endDate)).sort((x, y) => T(x.startDate) - T(y.startDate));
+  const Health = { isAvailable: () => r({ available: true }), requestAuthorization: () => r({ readAuthorized: H.perm }), checkAuthorization: () => r({ readAuthorized: H.perm }), saveSample: () => r({}),
+    readSamples: async o => { H.req.push(o); const s = en(o).slice(0, o.limit || 100); if (H.lento && o.dataType === 'dietaryWater') await new Promise(x => { H.sigue = x; }); return { samples: o.ascending ? s : s.reverse() }; }, queryWorkouts: () => r({ workouts: [] }),
+    queryAggregated: o => { H.req.push(o); const out = []; for (let t = T(o.startDate); t < T(o.endDate); t += 864e5) { const z = Math.min(t + 864e5, T(o.endDate)), v = en({ ...o, startDate: t, endDate: z }).reduce((a, x) => a + x.value, 0); if (v) out.push({ startDate: new Date(t).toISOString(), endDate: new Date(z).toISOString(), value: v }); } return r({ samples: out }); } };
+  const lis = (e, f) => { (H.L[e] = H.L[e] || []).push(f); return Promise.resolve({ remove() {} }); };
+  const pl = { Health, App: { addListener: lis, getLaunchUrl: () => Promise.resolve({ url: '' }) } };
+  if (plat) window.Capacitor = { isNativePlatform: () => true, getPlatform: () => plat, registerPlugin: n => pl[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
+  Object.defineProperty(navigator, 'webdriver', { get: () => true });
+};
+const nube = {}, ver = {}, ctl = { subidas: 0, cae: false }, cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+async function equipo({ plat = 'android', st = BASE, uid, html = ACT, ahora = '2026-12-16T15:00:00-05:00', tz = 'America/Bogota', con = true, d = {}, extra = {} } = {}) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-CO', timezoneId: tz });
+  await ctx.route('**/*', r => { const q = r.request(), u = new URL(q.url()), J = (o, s = 200) => r.fulfill({ status: s, contentType: 'application/json', headers: cors, body: JSON.stringify(o) });
+    if (u.href === 'http://localhost/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    if (!/firestore/.test(u.host) || ctl.cae) return r.abort(); const id = u.pathname.match(/users\/(\w+)/)[1];
+    if (q.method() === 'PATCH') { const c = u.searchParams.get('currentDocument.updateTime'); if (c && c !== 'v' + (ver[id] || 0)) return J({ error: { status: 'FAILED_PRECONDITION' } }, 400); ver[id] = (ver[id] || 0) + 1; ctl.subidas++; nube[id] = JSON.parse(JSON.parse(q.postData()).fields.state.stringValue); return J({ updateTime: 'v' + ver[id] }); }
+    return nube[id] ? J({ updateTime: 'v' + (ver[id] || 0), fields: { state: { stringValue: JSON.stringify(nube[id]) } } }) : J({}, 404); });
+  const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => { if (!/stub$/.test(e.message)) p.errs.push(e.message); }); await p.clock.install({ time: new Date(ahora) });
+  await p.addInitScript(STUB, plat); await p.addInitScript(d => { Object.assign(H.d, d); }, d);
+  await p.addInitScript(a => { if (localStorage.getItem('ini')) return; localStorage.setItem('ini', 1); if (a.con) { localStorage.setItem('mt-hk', '1'); localStorage.setItem('mt-hcg', '["steps","calories"]'); } for (const k in a.extra) localStorage.setItem(k, a.extra[k]);
+    if (a.uid) localStorage.setItem('mt-auth', JSON.stringify({ email: 'a@b.c', uid: a.uid, tok: 'x.e30.x', ref: 'r', exp: Date.now() + 9e10 })); localStorage.setItem('mt-state', JSON.stringify({ _t: Date.now() - 1000, uid: a.uid, hc: { on: a.con }, ...a.st })); }, { uid, st, con: con && !!plat, extra });
+  await p.goto('http://localhost/'); await p.waitForFunction(() => window.__ev); await p.waitForTimeout(400); return p;
+}
+const ev = (p, c) => p.evaluate(c => window.__ev(c), c);
+const lee = async p => { await ev(p, 'hcBusy?0:hcSync()'); await p.waitForTimeout(60); }, baja = async p => { await ev(p, 'fbPull()'); await p.waitForTimeout(60); };
+const toca = (p, ds) => p.evaluate(ds => { const x = document.createElement('button'); Object.assign(x.dataset, ds); document.body.appendChild(x); x.click(); x.remove(); }, ds).then(() => p.waitForTimeout(80));
+const cierra = async (...P) => { for (const p of P) { ok(!p.errs.length, 'Excepciones: ' + p.errs); await p.context().close(); } };
+// Quietos 10 ciclos: ninguna subida (con sube apagado no hay pendientes ajenos a la prueba)
+const quietos = async (m, ...P) => { for (let i = 0; i < 3; i++) for (const p of P) await baja(p); const s = ctl.subidas; for (let i = 0; i < 10; i++) for (const p of P) await baja(p); ok(ctl.subidas === s, `${m}: ${ctl.subidas - s} subidas en 10 ciclos quietos`); };
+const dia = (a, n) => { const d = new Date(a + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }, HOY = '2026-12-16', AYER = dia(HOY, -1);
+const semana = (v, n = 7) => Array.from({ length: n }, (_, i) => ({ startDate: dia(HOY, -1 - i) + 'T17:00:00Z', value: v }));
+const agua = (d, h, l, id = 'com.otra.app') => ({ startDate: new Date(`${d}T${h}:00-05:00`).toISOString(), value: l, sourceId: id });
+
+/* 1 y 2) La meta es de la cuenta */
+for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) continue;
+  const uid = 'u_meta' + n, A = await equipo({ uid, d: { calories: semana(900) } }); await lee(A); await baja(A); const meta = await ev(A, 'plan().kcal'); ok(await ev(A, 'plan().hc'), 'preparación: el teléfono no usa su reloj');
+  const B = await equipo({ uid, html }); await baja(B); await lee(B); await baja(B); await baja(A);
+  if (html === ACT) ok(await ev(A, 'plan().kcal') === meta && await ev(B, 'plan().kcal') === meta, `1) una tableta sin datos baja la meta: ${meta} → ${await ev(A, 'plan().kcal')}`);
+  await lee(A); await baja(A); await baja(B); ok(await ev(A, 'plan().kcal') === meta && await ev(B, 'plan().kcal') === meta, `1) ${n}: tras leer, los dos no muestran la misma meta`);
+  await quietos('1) ' + n, A, B);
+  await toca(B, { act: 'hcoff' }); await baja(B); await baja(A); if (html === PUB) await lee(A); ok(await ev(A, 'plan().kcal') === meta, `2) ${n}: «Desconectar» en la tableta baja la meta del teléfono: ${await ev(A, 'plan().kcal')}`); ok(!(await ev(B, 'hcOn()')), '2) la tableta sigue leyendo Salud');
+  await baja(A); await baja(B); ok(await ev(B, 'plan().kcal') === meta, `2) ${n}: la tableta muestra otra meta`); await quietos('2) ' + n, A, B);
+  // El que mide se desconecta, o deja de usar el reloj: la meta sí baja
+  await toca(A, { act: 'hcoff' }); await baja(A); await baja(B); ok(!(await ev(A, 'plan().hc')) && !(await ev(B, 'plan().hc')), `2) ${n}: se desconectó el que mide y el plan sigue con su dato viejo`); await cierra(A, B); }
+{ const p = await equipo({ d: { calories: semana(900) } }); await lee(p); await ev(p, 'H.d.calories=[];0'); await lee(p); ok(!(await ev(p, 'plan().hc')), '1) quien deja el reloj conserva la meta alta'); await cierra(p);
+  const st = x => ({ ...BASE, hc: { on: true, avgActive: 900, avgBy: 'otro', avgD: dia(HOY, x) } }), q = await equipo({ st: st(-9) }), z = await equipo({ st: st(-3) }); await lee(q); await lee(z); ok(!(await ev(q, 'plan().hc')), '1) un teléfono que ya no existe deja la meta alta para siempre'); ok(await ev(z, 'plan().hc'), '1) tres días sin abrir el teléfono bajan la meta'); await cierra(q, z);
+  const v = await equipo({ st: { ...BASE, hc: { on: true, avgActive: 900 } }, d: { calories: semana(500) } }); await lee(v); ok(await ev(v, 'S.hc.avgActive') === 500, '1) al actualizar, un solo equipo no corrige su promedio'); await cierra(v); }
+
+/* 3) Cambio de horario */
+for (const [ahora, t7, t14, n] of [['2026-11-04T17:00:00Z', '2026-10-28', '2026-10-21', 'noviembre'], ['2027-03-17T17:00:00Z', '2027-03-10', '2027-03-03', 'marzo']]) {
+  const act = []; for (let i = 1; i <= 7; i++) for (const h of ['12:00', '23:30']) act.push({ startDate: dia(ahora.slice(0, 10), -i) + 'T' + h, value: 400 }); // hora local de Nueva York
+  const p = await equipo({ ahora, tz: 'America/New_York' }); await ev(p, `H.d.calories=${JSON.stringify(act)};H.req=[];0`); await lee(p); await ev(p, 'hcImport()'); await p.waitForTimeout(300);
+  const loc = await ev(p, "H.req.filter(function(o){return o.bucket;}).map(function(o){var d=new Date(o.startDate);return o.dataType+' '+dstr(d)+' '+d.getHours();})");
+  ok(loc.includes('calories ' + t7 + ' 0'), `3) ${n}: las calorías activas no empiezan a medianoche: ` + loc.filter(x => /^cal/.test(x))); ok(loc.includes('steps ' + t14 + ' 0'), `3) ${n}: los pasos no empiezan a medianoche: ` + loc.filter(x => /^steps/.test(x)));
+  ok(await ev(p, 'S.hc.avgActive') === 800, `3) ${n}: promedio de 800 kcal/día quedó en ` + await ev(p, 'S.hc.avgActive')); await cierra(p); }
+
+/* 4) Agua de otras apps */
+const W = (p, d = HOY) => ev(p, `S.water['${d}']||0`), vaso = (p, ml = 250) => toca(p, { water: String(ml) });
+{ // a) primero un vaso aquí y luego la primera lectura
+  const p = await equipo(); await ev(p, 'S.water={};S.waterX={};0'); await vaso(p); await ev(p, `H.d.dietaryWater=${JSON.stringify([agua(HOY, '09:00', .5)])};0`); await lee(p); ok(await W(p) === 750, '4a) se pierde el agua de otra app si ya había un vaso: ' + await W(p)); await lee(p); ok(await W(p) === 750, '4a) duplicada: ' + await W(p));
+  await vaso(p, -250); await lee(p); ok(await W(p) === 500, '4a) deshace el «−»: ' + await W(p)); await cierra(p);
+  // agua que no se sabe si ya se contó (versión anterior): se omite, no se duplica
+  const q = await equipo({ st: { ...BASE, water: { [HOY]: 1000 } }, d: { dietaryWater: [agua(HOY, '09:00', 1)] } }); await vaso(q); await lee(q); ok(await W(q) === 1250, '4a) duplica el agua que contó otra versión: ' + await W(q)); await cierra(q); }
+{ // b) lo registrado después de la última lectura entra a su día, una vez, y sin deshacer el «−»
+  const p = await equipo({ ahora: AYER + 'T18:00:00-05:00', d: { dietaryWater: [agua(AYER, '09:00', .5), agua(AYER, '22:00', .25), agua(HOY, '07:00', .3), agua(dia(AYER, -1), '10:00', 2)] } }); await lee(p); ok(await W(p, AYER) === 500, 'preparación 4b: ' + await W(p, AYER));
+  await vaso(p, -250); await p.clock.setFixedTime(new Date(HOY + 'T08:00:00-05:00')); await lee(p); await lee(p); ok(await W(p, AYER) === 500 && await W(p) === 300, '4b) el agua de anoche no entra a ayer: ' + [await W(p, AYER), await W(p)]);
+  ok(await W(p, dia(AYER, -1)) === 0, '4b) trae historia de antes de conectar'); await cierra(p); }
+{ // c) la lectura cruza la medianoche
+  const p = await equipo({ ahora: AYER + 'T23:59:50-05:00' }); await lee(p); await ev(p, `H.d.dietaryWater=${JSON.stringify([agua(AYER, '20:00', .5)])};H.lento=1;void hcSync()`); await p.waitForTimeout(80); await p.clock.setFixedTime(new Date(HOY + 'T00:00:05-05:00')); await ev(p, 'H.lento=0;H.sigue();0'); await p.waitForTimeout(150);
+  ok(await W(p, AYER) === 500 && await W(p) === 0, '4c) el agua de ayer entra hoy: ' + [await W(p, AYER), await W(p)]); await lee(p); ok(await W(p, AYER) === 500 && await W(p) === 0, '4c) duplicada: ' + [await W(p, AYER), await W(p)]); await cierra(p); }
+{ // d) varios días sin red: entra cada uno
+  const uid = 'u_red', p = await equipo({ uid, ahora: AYER + 'T18:00:00-05:00' }); await baja(p); ctl.cae = true; await ev(p, `syUnida=null;H.d.dietaryWater=${JSON.stringify([agua(AYER, '09:00', .5), agua(HOY, '07:00', .3)])};0`); await lee(p); await p.clock.setFixedTime(new Date(HOY + 'T08:00:00-05:00')); await lee(p); ok(await W(p, AYER) === 0, '4d) no esperó a la nube');
+  ctl.cae = false; await baja(p); ok(await W(p, AYER) === 500 && await W(p) === 300, '4d) sin red se pierde un día: ' + [await W(p, AYER), await W(p)]); await cierra(p); }
+{ // e) viaje: las tomas de la noche cambian de día y no se cuentan otra vez en días pasados
+  const d = { dietaryWater: [agua(dia(HOY, -3), '09:00', .5), agua(dia(HOY, -2), '20:00', 1), agua(AYER, '10:00', .25)] }, w = { [dia(HOY, -2)]: 1000, [dia(HOY, -3)]: 500, [AYER]: 250 }, g = { 'mt-agz': JSON.stringify({ z: 'America/Bogota', d: '2026-12-01' }) };
+  const p = await equipo({ tz: 'Europe/Madrid', st: { ...BASE, water: w, waterX: { ...w } }, d, extra: g }); await lee(p); ok(await W(p, AYER) === 250, '4e) al viajar se duplica agua de otro día: ' + await W(p, AYER)); await cierra(p); }
+for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) continue; // f) dos equipos con la misma agua de otra app y vasos propios
+  const uid = 'u_agua' + n, d = { dietaryWater: [agua(HOY, '09:00', .5)] }, A = await equipo({ uid, st: { ...BASE, hc: { on: true, last: Date.now() * 2 } } }), B = await equipo({ uid, html, st: { ...BASE, hc: { on: true, last: Date.now() * 2 } } }); await baja(A); await baja(B);
+  await vaso(A); await baja(A); await baja(B); for (const p of [A, B]) await ev(p, `H.d=${JSON.stringify(d)};0`); await lee(A); await lee(B); await baja(A); await baja(B); await baja(A); ok(await W(A) === 750 && await W(B) === 750, `4f) ${n}: ` + [await W(A), await W(B)]);
+  await vaso(B, -250); await baja(B); await baja(A); await lee(A); await baja(A); await baja(B); ok(await W(A) === 500 && await W(B) === 500, `4f) ${n}: el «−» del otro equipo se deshace: ` + [await W(A), await W(B)]);
+  // sin red los dos: gana el cambio más nuevo, nunca la suma doble
+  ctl.cae = true; for (const p of [A, B]) await ev(p, `H.d=${JSON.stringify({ dietaryWater: [agua(HOY, '09:00', .5), agua(HOY, '14:00', .4)] })};0`); await vaso(A); await lee(B); await lee(A); ctl.cae = false; for (let i = 0; i < 2; i++) { await baja(B); await baja(A); } ok(await W(A) === await W(B) && await W(A) <= 1150, `4f) ${n}: sin red se duplica: ` + [await W(A), await W(B)]);
+  await quietos('4f) ' + n, A, B); await cierra(A, B); }
+{ // g) unión con un equipo cuya versión no dice si contó Salud: no se suma otra vez
+  const p = await equipo({ st: BASE }), w = { [HOY]: 500 }, m = await ev(p, `(function(){var t={'${HOY}':200},v={'${HOY}':100},x={_t:1,water:{'${HOY}':250},waterT:v,waterX:{'${HOY}':0}},y={_t:2,water:${JSON.stringify(w)},waterT:t},z={_t:1,water:{'${HOY}':0},waterT:v,waterX:{'${HOY}':500}};return [syFusion(x,y).waterX,syFusion(y,x).waterX,syFusion(z,y).waterX,syFusion(y,z).waterX].map(function(q){return q['${HOY}'];});})()`);
+  ok(m[0] == null && m[1] == null && m[2] === 500 && m[3] === 500, '4g) cuentas de Salud al unir: ' + JSON.stringify(m)); await cierra(p); }
+
+/* 5) Sueño */
+{ const st = { ...BASE, sleep: [{ d: dia(HOY, -2), bed: '01:00', wake: '06:00', min: 300, q: 2, h: ['caf'] }, { d: AYER, bed: '02:00', wake: '06:00', min: 240, h: [] }] }, p = await equipo({ plat: '', st });
+  ok(!(await ev(p, 'lastSleep()')) && !/Anoche/.test(await ev(p, 'sleepTile()')), '5) «Anoche» muestra la noche anterior'); ok(!(await ev(p, 'shortSleep()')), '5) Moki regaña hoy por la noche de ayer');
+  await toca(p, { m: 'sleep' }); await p.fill('#s-bed', '23:15'); await p.fill('#s-aw', '20'); await p.click('[data-sh=pant]'); await p.fill('#s-d', dia(HOY, -2)); await p.waitForTimeout(100);
+  ok(await p.inputValue('#s-bed') === '23:15' && await p.inputValue('#s-aw') === '20', '5) al elegir una fecha registrada se pierde lo escrito: ' + await p.inputValue('#s-bed')); ok(await p.inputValue('#s-wake') === '06:00' && await ev(p, 'tmp.sq') === 2, '5) lo que no tocó no sale del registro'); ok(/ya tenía registro/.test(await p.innerText('.sheet')), '5) no avisa que esa noche ya existe');
+  await p.fill('#s-d', AYER); await p.waitForTimeout(100); ok(await p.inputValue('#s-bed') === '23:15' && await ev(p, 'tmp.sh.join()') === 'pant', '5) se pierde al cambiar dos veces de fecha'); await toca(p, { act: 'sleepsave' }); const s = await ev(p, 'S.sleep'); ok(s.length === 2 && s.some(x => x.d === AYER && x.bed === '23:15' && x.min === 385 && x.aw === 20), '5) guardado: ' + JSON.stringify(s));
+  await ev(p, `S.sleep.push({d:today(),bed:'23:00',wake:'06:00',min:420,h:[]});0`); ok(/Anoche/.test(await ev(p, 'sleepTile()')), '5) no muestra la noche de hoy'); await cierra(p); }
+
+/* 6) Sin déficit al llegar a la meta o con bajo peso */
+{ const p = await equipo({ plat: '', st: { ...BASE, weights: [{ d: HOY, kg: 50 }] } }), P = (w, x = {}) => ev(p, `plan(${JSON.stringify({ ...BASE.prof, ...x })},${w})`);
+  for (const [w, x, stop] of [[50, {}, 'bajo'], [60, {}, 'meta'], [58, {}, 'meta'], [52, { target: 48 }, 'bajo'], [60.1, {}, ''], [72, {}, '']]) { const r = await P(w, x); ok(stop ? r.kcal === r.tdee && r.stop === stop : r.kcal < r.tdee && !r.stop, `6) ${w} kg, meta ${x.target || 60}: ${r.kcal} de ${r.tdee} kcal`); }
+  ok((await P(50, { goal: 'gain' })).kcal > (await P(50)).tdee && (await P(50, { goal: 'keep' })).kcal === (await P(50)).tdee, '6) cambió a quien gana o mantiene');
+  const malo = /llegarías|hacia el|Ritmo objetivo|perder|por semana|bajes|reach|Target pace|lose \d|chegaria|perder/; for (const L of ['es', 'en', 'pt']) { await ev(p, `S.lang='${L}';0`); const t = await ev(p, "(function(){var d=document.createElement('div');d.innerHTML=vPerfil()+progHero(plan(),startW(),curW())+planSummary({name:'A',sex:'F',age:35,h:168,act:1.375,target:60,rate:.5,goal:'lose',w:50,stage:'none'});trDom(d);return d.textContent;})()");
+    ok(!malo.test(t), `6) ${L}: promete bajar: ` + (t.match(new RegExp('.{40}(' + malo.source + ').{40}')) || [])[0]); ok({ es: /no busca bajar más/, en: /doesn’t aim to lose more/, pt: /não busca emagrecer mais/ }[L].test(t), `6) ${L}: no explica por qué no hay déficit`); if (L !== 'es') ok(!/Sin déficit|Gastas unas|tu plan/.test(t), `6) sin traducir en ${L}`); }
+  await cierra(p); }
+
+/* 7) Más de 1.000 pesos en 180 días */
+{ const N = 1300, t0 = Date.parse(HOY + 'T12:00:00-05:00'), weight = Array.from({ length: N }, (_, i) => ({ startDate: new Date(t0 - i * 178 * 864e5 / N).toISOString(), value: i ? 80 : 69.4 })), p = await equipo({ d: { weight } }); await lee(p); ok(await ev(p, 'curW()') === 69.4, '7) con 1.300 pesos se pierde el de hoy: ' + await ev(p, 'curW()'));
+  await ev(p, 'hcImport()'); await p.waitForTimeout(300); ok(await ev(p, 'S.hc.imp.w') === 69.4, '7) al conectar trae un peso viejo: ' + await ev(p, 'S.hc.imp.w')); await cierra(p); }
+
+/* 8) Cambio de medicamento */
+{ const dosis = [{ d: dia(HOY, -7), t: '15:00', med: 'Ozempic', mg: '1', site: '' }, { d: HOY, t: '15:00', med: 'Mounjaro', mg: '2.5', site: '' }], p = await equipo({ plat: '', st: { ...BASE, tr: { stage: 'using', med: 'Mounjaro', mg: '2.5', freq: 7 }, doses: dosis } }), nv = m => ev(p, `(S.tr.med='${m}',Math.round(level(new Date('${HOY}T15:00:00'))*100)/100)`);
+  ok(await nv('Mounjaro') === 2.5, '8) suma la dosis del medicamento anterior: ' + await nv('Mounjaro')); ok(await nv('Ozempic') === .5, '8) Ozempic: ' + await nv('Ozempic')); ok(await nv('Wegovy') === .5, '8) mismo principio activo: ' + await nv('Wegovy'));
+  await ev(p, 'delete S.doses[0].med;0'); ok(await nv('Ozempic') === .5, '8) no cuenta las dosis antiguas sin medicamento'); ok(/Registra aplicaciones/.test(await ev(p, "(S.doses=S.doses.slice(1),S.tr.med='Ozempic',levelTile())")), '8) curva vacía sin explicación');
+  await ev(p, `S.doses=${JSON.stringify(dosis)};0`); const pdf = await ev(p, 'reportPDF()'); ok(/Ozempic 1 mg/.test(pdf) && /Mounjaro 2\.5 mg/.test(pdf), '8) el informe no dice de qué medicamento era cada dosis'); await cierra(p); }
+
+/* 9) IMC: número y categoría coinciden */
+{ const h2 = 1.68 * 1.68, p = await equipo({ plat: '' }); for (const [v, n, c] of [[24.96, '24.9', 'Normal'], [25, '25.0', 'Sobrepeso'], [18.46, '18.4', 'Bajo peso'], [29.97, '29.9', 'Sobrepeso'], [23.27, '23.3', 'Normal']]) { const t = await ev(p, `bmiBar(${v},22)`); ok(t.includes('>' + n + '<') && t.includes(c.toUpperCase()), `9) IMC ${v}: ` + t.match(/28px">([\d.]+)/)[1]); }
+  await ev(p, `S.weights=[{d:today(),kg:${24.96 * h2}}];0`); const t = await ev(p, 'progTiles(plan())'); ok(/24,9/.test(t) && !/25,0/.test(t), '9) Progreso muestra 25,0 Normal'); await cierra(p); }
+
+await b.close();
+if (fallas.length) { console.error('✘ Noche salud: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
+console.log('✔ Salud: meta por cuenta, cambio de horario, agua de otras apps, sueño, plan sin déficit, medicamento e IMC' + (PUB ? ', también con la versión publicada.' : '.'));
