@@ -245,6 +245,7 @@ for (const lang of ['en', 'pt']) {
   const t7 = await q7.innerText('.sheet');
   ok(lang === 'en' ? /What I have on hand/.test(t7) && /We assume you have salt/.test(t7) : /O que tenho em mãos/.test(t7) && /Consideramos que você tem sal/.test(t7), '7) sin traducir (' + lang + ')');
   ok(!/Lo que tengo a la mano|Ideas rápidas|Del recetario|Puedes hacerla ya|Te faltan 1 o 2/i.test(t7), '7) quedan textos en español (' + lang + ')');
+  await q7.click('[data-dty="*"]'); await q7.waitForTimeout(100); // todas las comidas: de 16 a 19 h la app elige merienda y no hay con estos ingredientes
   ok(await q7.$$eval('.dres .mopen', x => x.length) > 0, '7) no encuentra recetas con ingredientes en ' + lang);
   ok(!q7.errs.length, '7) errores ' + lang + ': ' + q7.errs); await q7.context().close();
 }
