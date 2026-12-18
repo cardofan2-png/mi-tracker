@@ -95,7 +95,7 @@ nav button.on{background:var(--pl);color:var(--p)}
 .ph div,.ph button{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:#f1eff6}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .ph span{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:700;padding:3px 7px;border-radius:8px}
-.ph .x{position:absolute;right:4px;top:4px;background:rgba(0,0,0,.45);color:#fff;width:26px;height:26px;border-radius:50%;font-size:13px;padding:0}
+.ph .x{position:absolute;right:0;top:0;background:rgba(0,0,0,.45);background-clip:padding-box;border:9px solid transparent;color:#fff;width:44px;height:44px;border-radius:50%;font-size:13px;padding:0}
 .ph button.add{border:2px dashed #cfcbe0;color:var(--p);font-weight:700;font-size:14px}
 .ld{width:150px;height:150px;margin:20px auto;border-radius:50%;background:conic-gradient(var(--p) 0,var(--p) var(--pc,0%),#e6e3ee 0);display:flex;align-items:center;justify-content:center;transition:--pc .1s}
 .ld>div{width:126px;height:126px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center}
@@ -2716,7 +2716,7 @@ function vProg(){
   var P=plan(),st=startW(),cw=curW(),ws=sortedW();
   return '<div class="top"><h1>Progreso</h1><button class="btn sm" data-m="weight">+ '+T('Peso')+'</button></div>'+
    progHero(P,st,cw)+plateauCard()+progTiles(P)+
-   '<div class="card pcard"><div class="tlh">'+pti('Foto',T('Progreso en fotos'))+'</div><div class="ph">'+PH.map(function(x,i){return '<div><img src="'+x.img+'" alt=""><span>'+(i===0&&PH.length>1?T('Inicio')+' · ':'')+fmt(x.d)+'</span><button class="x" data-delph="'+i+'">✕</button></div>';}).join('')+
+   '<div class="card pcard"><div class="tlh">'+pti('Foto',T('Progreso en fotos'))+'</div><div class="ph">'+PH.map(function(x,i){return '<div><img src="'+x.img+'" alt=""><span>'+(i===0&&PH.length>1?T('Inicio')+' · ':'')+fmt(x.d)+'</span><button class="x" data-del="fotos" data-i="'+i+'" aria-label="'+T('Borrar')+' '+T('Foto')+' · '+fmtY(x.d)+'">✕</button></div>';}).join('')+
     '<button class="add" data-act="addphoto">+ '+T('Agregar foto')+'</button></div><input type="file" id="ph-file" accept="image/*" style="display:none"><div class="mu" style="font-size:12px;margin-top:10px">Las fotos se guardan solo en este teléfono.</div></div>'+
    sleepSection()+measCard()+bodyCard()+
    '<div class="card pcard"><div class="tlh">'+pti('Calendario',T('Historial de peso'))+'</div><ul>'+ws.slice().reverse().map(function(w,i,a){var prev=a[i+1],d=prev?w.kg-prev.kg:0;return '<li class="it"><div><b>'+fW(w.kg)+'</b><div class="mu">'+fmtY(w.d)+(w.src==='hc'?' · ⚖️ '+T('báscula/Health Connect'):'')+'</div></div><div class="row">'+(prev?'<span style="color:'+(d<=0?'var(--ok)':'var(--bad)')+';font-weight:700;white-space:nowrap">'+(d>0?'+':'')+nf(rW(d),1)+'</span>':'')+'<button class="x" data-del="weights" data-i="'+w.d+'" aria-label="'+T('Borrar')+'">✕</button></div></li>';}).join('')+'</ul></div>';
@@ -2762,9 +2762,10 @@ function connCard(){
 function eyeSvg(on){return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(on?'':'<path d="M4 4l16 16"/>')+'</svg>';}
 function EYE(){return '<button type="button" class="eye" data-act="eye" aria-pressed="false" aria-label="'+T('Mostrar contraseña')+'">'+eyeSvg(0)+'</button>';}
 // Borrar un registro: qué es, en palabras, y si la dosis salió del conteo actual del inventario
-function delReg(D){return (S[D.L]||[]).filter(function(x){return String(syKey(D.L,x))===D.i;})[0];}
+function delReg(D){if(D.L==='fotos'){D.x=D.x||PH[D.i];return PH.indexOf(D.x)<0?null:D.x;}/* la foto misma: no tiene _id */return (S[D.L]||[]).filter(function(x){return String(syKey(D.L,x))===D.i;})[0];}
+function trasDel(){return modal==='borrar'&&tmp.del&&tmp.del.L==='supp'?'supp':null;} // los suplementos se borran desde su lista: al terminar o cancelar se vuelve a ella
 function dosisInv(x){return x.iv!=null&&x.iv===(S.inv.k||1);}
-function delTxt(L,x){return (L==='weights'?fW(x.kg):L==='doses'?T('Aplicación')+(x.med?' · '+T(x.med):'')+(x.mg?' '+dc(x.mg)+' mg':''):L==='sym'?(x.s.length?x.s.map(function(q){return T(q);}).join(', '):T('Sin síntomas')):T('Deposición')+' · '+T('Tipo')+' '+x.b)+' · '+fmtY(x.d)+(x.t?' · '+x.t:'');}
+function delTxt(L,x){return L==='supp'?TS(x.n)+(x.t?' · '+x.t:''):(L==='fotos'?T('Foto'):L==='weights'?fW(x.kg):L==='doses'?T('Aplicación')+(x.med?' · '+T(x.med):'')+(x.mg?' '+dc(x.mg)+' mg':''):L==='sym'?(x.s.length?x.s.map(function(q){return T(q);}).join(', '):T('Sin síntomas')):T('Deposición')+' · '+T('Tipo')+' '+x.b)+' · '+fmtY(x.d)+(x.t?' · '+x.t:'');}
 function field(lbl,inp){return '<div style="margin-bottom:12px"><label class="l">'+lbl+'</label>'+inp+'</div>';}
 // Ícono de Medidas: silueta con cinta métrica en la cintura
 // Ícono de Peso: báscula de baño con pantalla
@@ -2773,7 +2774,7 @@ function vModal(){
   if(m==='menu') h='<h3 style="margin-bottom:14px">¿Qué quieres registrar?</h3><div class="grid3">'+[['meal','Comida','Comida'],['dose','Dosis','Aplicación'],['weight','Peso','Peso'],['sym','Síntomas','Síntoma'],['water','Agua','Agua'],['sleep','Sueño','Sueño'],['inv','Inventario','Inventario'],['meas','Medidas','Medidas'],['bowel','Digestión','Deposición'],['supp','Suplementos','Suplementos'],['fast','Ayuno','Ayuno']].map(function(x){return '<button class="act" data-m="'+x[0]+'">'+ict(x[1],1,26)+x[2]+'</button>';}).join('')+'</div>';
   if(m==='rep') h='<h3 style="margin:0 0 6px">'+T('Reportar respuesta de la IA')+'</h3><p class="mu" style="margin:0 0 12px">'+T('¿Qué problema tiene? Lo revisaremos para mejorar a Moki.')+'</p>'+[['incorrecta','Información incorrecta'],['peligrosa','Peligrosa o consejo médico inadecuado'],['ofensiva','Ofensiva o inapropiada'],['otra','Otro problema']].map(function(x){return '<button class="opt" data-repm="'+x[0]+'">'+T(x[1])+'</button>';}).join('')+'<button class="link2" data-close="1">'+T('Cancelar')+'</button>';
   if(m==='iaok') h='<div class="center">'+mface(64)+'<h3 style="font-size:20px;margin:8px 0 6px">'+T('Antes de hablar con Moki')+'</h3></div><p>'+T('Para responderte, MokiFit envía a Anthropic (la empresa que creó la IA Claude) lo que escribes o la foto que tomas, junto con datos de tu perfil para personalizar la respuesta: sexo, edad, estatura, peso y meta, tu plan diario, tu tratamiento y últimas dosis, sueño, síntomas recientes y comidas de hoy. Solo se envía cuando tú haces una consulta y no se usa para publicidad.')+'</p><p class="mu" style="font-size:13px">'+T('Puedes leer los detalles en la política de privacidad.')+' <a href="https://mokifit.com/privacidad.html" target="_blank" rel="noopener">'+T('Política de privacidad')+'</a></p><button class="btn" data-act="iaok">'+T('Acepto, usar la IA')+'</button><button class="link2" data-close="1">'+T('Ahora no')+'</button>';
-  if(m==='borrar'){var dr=delReg(tmp.del);h='<h3 id="del-h" style="margin:0 44px 10px 0">'+T('¿Borrar este registro?')+'</h3><p class="notr" id="del-q" style="margin:0 0 6px"><b>'+esc(tmp.del.t)+'</b></p><p class="mu" style="margin:0 0 14px">'+(tmp.del.L==='doses'&&dr&&dosisInv(dr)?T('La dosis vuelve al inventario.')+' ':'')+T('No se puede deshacer.')+'</p><button class="btn" data-act="delok" style="background:#c62f3b!important">'+T('Borrar')+'</button><button class="link2" data-close="1" style="min-height:44px;min-width:44px">'+T('Cancelar')+'</button>';}
+  if(m==='borrar'){var dr=delReg(tmp.del);h='<h3 id="del-h" style="margin:0 44px 10px 0">'+T('¿Borrar este registro?')+'</h3><p class="notr" id="del-q" style="margin:0 0 6px"><b>'+esc(tmp.del.t)+'</b></p>'+(tmp.del.L==='fotos'&&dr?'<img src="'+dr.img+'" alt="" style="display:block;max-width:100%;height:160px;object-fit:contain;border-radius:12px;margin:0 0 10px">':'')+'<p class="mu" style="margin:0 0 14px">'+(tmp.del.L==='doses'&&dr&&dosisInv(dr)?T('La dosis vuelve al inventario.')+' ':'')+T('No se puede deshacer.')+'</p><button class="btn" data-act="delok" style="background:#c62f3b!important">'+T('Borrar')+'</button><button class="link2" data-close="1" style="min-height:44px;min-width:44px">'+T('Cancelar')+'</button>';}
   if(m==='lvl'){var L=lvl();h='<div class="center fade">'+cat(170,4)+'<h3 style="font-size:24px;margin:6px 0">'+T('¡Moki subió al nivel')+' '+(L+1)+'!</h3><p class="mu" style="font-size:16px">'+T((kM()?LVLK:gM()?LVLG:LVLTXT)[L])+'</p>'+firma()+'<button class="btn" data-close="1">'+T('¡Vamos!')+'</button></div>';}
   if(m==='delacc'){h='<h3 style="margin-bottom:10px">'+T(AU?'Eliminar mi cuenta':'Borrar mis datos')+'</h3>'+
     '<p style="margin:0 0 10px">'+T(AU?'Se borran para siempre tu cuenta, tus datos guardados en la nube y todo lo que hay en este teléfono: perfil, pesos, comidas, dosis, medidas, ayunos y chats con Moki. No se puede deshacer.':'Se borra para siempre todo lo que la app guardó en este teléfono: perfil, pesos, comidas, dosis, medidas, ayunos y chats con Moki. No se puede deshacer.')+'</p>'+
@@ -2888,7 +2889,7 @@ function suppCard(){
    L.map(function(s){var si=suppDone(s.n);return '<button class="chip'+(si?' on':'')+'" data-supp="'+esc(s.n)+'" aria-pressed="'+si+'" style="min-height:44px;max-width:100%;overflow-wrap:anywhere">'+(si?'<span aria-hidden="true">✓ </span>':'')+esc(TS(s.n))+(s.t?' · '+s.t:'')+'</button>';}).join('')+'</div></div>';
 }
 function suppModal(){
-  return '<h3 style="margin-bottom:12px">'+T('Suplementos y vitaminas')+'</h3>'+((S.supp||[]).length?'<ul>'+S.supp.map(function(s){return '<li class="it"><div><b>'+esc(TS(s.n))+'</b><div class="mu">'+(s.t?'🔔 '+s.t:T('Sin recordatorio'))+'</div></div><button class="x" data-delsupp="'+esc(s._id)+'" aria-label="'+T('Borrar')+' '+esc(TS(s.n))+'" style="min-width:44px;min-height:44px">✕</button></li>';}).join('')+'</ul>':'<div class="mu" style="margin-bottom:10px">'+T('Agrega lo que tomas con tu tratamiento y te recordamos a la hora que elijas.')+'</div>')+
+  return '<h3 style="margin-bottom:12px">'+T('Suplementos y vitaminas')+'</h3>'+((S.supp||[]).length?'<ul>'+S.supp.map(function(s){return '<li class="it"><div><b>'+esc(TS(s.n))+'</b><div class="mu">'+(s.t?'🔔 '+s.t:T('Sin recordatorio'))+'</div></div><button class="x" data-del="supp" data-i="'+esc(s._id)+'" aria-label="'+T('Borrar')+' '+esc(TS(s.n))+'" style="min-width:44px;min-height:44px">✕</button></li>';}).join('')+'</ul>':'<div class="mu" style="margin-bottom:10px">'+T('Agrega lo que tomas con tu tratamiento y te recordamos a la hora que elijas.')+'</div>')+
    '<div class="chips" style="margin:10px 0">'+SUPPQ.filter(function(q){return !(S.supp||[]).some(function(s){return s.n===q;});}).map(function(q){return '<button class="chip" data-suppq="'+q+'">+ '+T(q)+'</button>';}).join('')+'</div>'+
    '<div class="grid2">'+field(T('Nombre'),'<input id="sp-n" placeholder="'+T('Ej: Hierro')+'">')+field(T('Hora del recordatorio'),'<input id="sp-t" type="time" value="08:00">')+'</div><button class="btn" data-act="suppadd">'+T('Agregar')+'</button>';
 }
@@ -3640,7 +3641,7 @@ function render(){
    '<button class="mokib" data-tab="ia" aria-label="'+T('Hablar con')+' Moki"><img src="'+(isFem()?MOCHI.faceF:MOCHI.face)+'" alt=""></button>'+(modal?vModal():'')+(toast?'<div class="toast" id="toast" role="status"><span>'+toast+'</span>'+(toastNoUndo?'':'<button data-act="undo">'+T('Deshacer')+'</button>')+'</div>':'')+alHtml());
   [].forEach.call(document.querySelectorAll('nav,.mokib'),function(x){x.style.display=(modal||(tab==='ia'&&x.classList.contains('mokib')))?'none':'';});
   focoPon(era,fo);
-  if(!modal&&tmp.del){var dq=tmp.del,ds=[].slice.call(document.querySelectorAll('[data-del]')),df=ds.filter(function(x){return x.dataset.del===dq.L&&x.dataset.i===dq.i;})[0]||ds[Math.min(dq.p,ds.length-1)]||document.querySelector('nav [aria-current]');tmp.del=null;if(df)df.focus({preventScroll:true});} // al cerrar, el foco vuelve a su ✕ (o a la siguiente)
+  if(modal!=='borrar'&&tmp.del){var dq=tmp.del,ds=[].slice.call((document.querySelector('.sheet')||document).querySelectorAll('[data-del]')),df=ds.filter(function(x){return x.dataset.del===dq.L&&x.dataset.i===dq.i;})[0]||ds[Math.min(dq.p,ds.length-1)]||document.querySelector(modal?'.sheet .mx':'nav [aria-current]');tmp.del=null;if(df)df.focus({preventScroll:true});} // al cerrar, el foco vuelve a su ✕ (o a la siguiente)
   if(!$('rl'))RC=null;rInit();if($('cd')||$('fastc')) tick=setInterval(function(){var c=$('cd');if(c)c.textContent=countdown();var f=$('fastc');if(f&&S.fast)f.textContent=fastTxt();diaNuevo();},1000);
 }
 function startOnbSilent(){var p=S.prof;tmp={name:S.name,sex:p.sex,stage:S.tr.stage||'start',med:S.tr.med,mg:S.tr.mg,freq:+S.tr.freq||7,age:p.age,h:p.h,w:curW(),target:p.target,rate:p.rate,goal:p.goal||'lose',act:p.act,worries:(S.worries||[]).slice(),why:(S.why||[]).slice(),focus:(S.focus||[]).slice(),legal:!!S.legal,diet:(S.diet||[]).slice(),dother:S.dietOther||'',bed:(S.sleepGoal||{}).bed||'22:30',wake:(S.sleepGoal||{}).wake||'06:30',dev:!!S.devOk,fastH:S.fastPlan?S.fastPlan.h:(S.legal?0:null),eat:(S.fastPlan||{}).eat||'12:00'};}
@@ -3671,7 +3672,7 @@ function falta(b,t){b.insertAdjacentHTML('beforebegin','<div class="alert" id="f
 function faltaX(){var f=$('falta');if(f)f.remove();}
 document.addEventListener('input',faltaX);
 document.addEventListener('click',function(e){
-  faltaX();if(e.target.classList&&e.target.classList.contains('ov')){modal=null;pend=null;phSt=null;tmp.sym=[];render();return;}
+  faltaX();if(e.target.classList&&e.target.classList.contains('ov')){modal=trasDel();pend=null;phSt=null;tmp.sym=[];render();return;}
   var b=e.target.closest('button,[data-tab],[data-m]');if(!b)return;focoB=b;setTimeout(function(){focoB=null;},0); // iPhone no da el foco al botón que se toca
   var d=b.dataset;
   if(d.act==='eye'){var pi=b.previousElementSibling,sh=pi.type==='password';pi.type=sh?'text':'password';b.setAttribute('aria-pressed',sh);b.innerHTML=eyeSvg(sh);pi.focus({preventScroll:true});return;}
@@ -3701,11 +3702,11 @@ document.addEventListener('click',function(e){
   if(d.m){if(d.rid)tmp.rid=d.rid;modal=d.m;tmp.sym=[];tmp.symShow=null;tmp.bt=null;if(d.m==='sleep'){tmp.sq=null;tmp.sh=[];tmp.sd=null;}tmp.mw=tmp.md=null;tmp.am=d.am||'in';if(d.cam){render();pick('ai-file');return;}if(d.voz){render();var mb=document.querySelector('.sheet .mic');if(mb)voz(mb);return;}render();return;}
   if(d.q){ask(d.q,d.kind);return;}
   if(d.lv){lvlRange=+d.lv;render();return;}
-  if(d.del||d.act==='delok'){var ok9=d.act==='delok',D9=ok9?tmp.del:{L:d.del,i:d.i,p:[].indexOf.call(document.querySelectorAll('[data-del]'),b)},dx=D9&&delReg(D9);if(!D9)return;if(!dx){modal=null;render();return;}
+  if(d.del||d.act==='delok'){var ok9=d.act==='delok',D9=ok9?tmp.del:{L:d.del,i:d.i,p:[].indexOf.call((b.closest('.sheet')||document).querySelectorAll('[data-del]'),b)},dx=D9&&delReg(D9);if(!D9)return;if(!dx){modal=trasDel();render();return;}
     if(D9.L==='weights'&&S.weights.length<2){modal=null;payToast(T('Es tu único peso: registra otro antes de borrarlo.'));render();return;}
     if(!ok9||delTxt(D9.L,dx)!==D9.t){D9.t=delTxt(D9.L,dx);tmp.del=D9;modal='borrar';render();return;} // pregunta antes; si otro equipo lo cambió mientras tanto, vuelve a preguntar con el dato nuevo
-    S[D9.L].splice(S[D9.L].indexOf(dx),1);/* por su clave: la posición cambia al sincronizar */if(D9.L==='weights')(S._del=S._del||{})['hc:'+dx.d+':'+Math.round(dx.kg*10)/10]=Date.now();/* ese valor, escrito o leído, no vuelve a entrar de Salud (que se lee con un decimal) */
-    if(D9.L==='doses'&&dosisInv(dx)){if(S.inv.z>0)S.inv.z--;else S.inv.n++;}modal=null;save();return;}
+    var l9=D9.L==='fotos'?PH:S[D9.L];l9.splice(l9.indexOf(dx),1);/* por su clave: la posición cambia al sincronizar */if(D9.L==='weights')(S._del=S._del||{})['hc:'+dx.d+':'+Math.round(dx.kg*10)/10]=Date.now();/* ese valor, escrito o leído, no vuelve a entrar de Salud (que se lee con un decimal) */
+    if(D9.L==='doses'&&dosisInv(dx)){if(S.inv.z>0)S.inv.z--;else S.inv.n++;}modal=trasDel();if(D9.L==='fotos'){savePH();render();}else save();return;}
   if(d.mi!=null){SC=null;tmp.mid=d.id||(S.meals[+d.mi]||{})._id;if(miIdx()<0&&d.id){render();return;}/* por su _id: la posición cambia al sincronizar */tmp.mi=+d.mi;modal='medit';render();return;}
   if(d.mx&&SC){var q=+d.mx;if(q===SC.q)return;SC.items.forEach(function(x){x.g*=q/SC.q;});SC.q=q;scNom();scPaint(1);return;} // sobre la cantidad original: ×2 dos veces sigue siendo ×2
   if(d.water){var t=today();wAdd(t,+d.water);if(d.close)modal=null;save();return;}
@@ -3716,12 +3717,10 @@ document.addEventListener('click',function(e){
   if(d.bt){tmp.bt=+d.bt;[].forEach.call(document.querySelectorAll('[data-bt]'),function(x){x.classList.toggle('on',x===b);});return;}
   if(d.supp){var sl=S.suppLog=S.suppLog||{},td=today(),li=sl[td]=sl[td]||[],si=li.indexOf(d.supp);si>=0?li.splice(si,1):li.push(d.supp);save();return;}
   if(d.suppq){suppNueva(d.suppq);S.supp.push({n:d.suppq,t:'08:00'});save();return;}
-  if(d.delsupp!=null){S.supp=S.supp.filter(function(s){return s._id!==d.delsupp;});save();return;}
   if(d.fp!=null){S.fastPlan=+d.fp?{h:+d.fp,eat:(S.fastPlan&&S.fastPlan.eat)||'12:00'}:null;save();return;}
   if(d.fh){S.fast={st:Date.now(),h:+d.fh};modal=null;save();return;}
   if(d.site){[].forEach.call(document.querySelectorAll('[data-site]'),function(x){x.classList.remove('on');});b.classList.add('on');return;}
-  if(d.close&&!d.water){modal=null;phSt=null;render();return;}
-  if(d.delph!=null){PH.splice(+d.delph,1);savePH();render();return;}
+  if(d.close&&!d.water){modal=trasDel();phSt=null;render();return;}
   var a=d.act,ok=true,nextM=null;
   if(a==='aicam'||a==='aigal'){pick(a==='aicam'?'ai-file':'ai-gal');return;}
   if(a==='fotoinp'){var fi=$(d.inp);if(fi)fi.click();return;}
@@ -4335,7 +4334,7 @@ if(NATIVE){
   // Gesto lateral / botón Atrás de Android: cierra la ventana abierta; si no hay, vuelve a Hoy; en Hoy sale de la app
   AppP.addListener('backButton',function(){
     if(!S.onb&&!modal&&step>0){obNav(-1,true);return;}
-    if(modal){modal=null;pend=null;phSt=null;tmp.sym=[];render();return;}
+    if(modal){modal=trasDel();pend=null;phSt=null;tmp.sym=[];render();return;}
     if(tab!=='inicio'){goTab('inicio');history.replaceState(null,'','#inicio');render();window.scrollTo(0,0);return;}
     AppP.exitApp();
   });

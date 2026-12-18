@@ -68,7 +68,7 @@ for (const [lang, v, c] of [['es', /Tu pluma venció el 1 de dic.*Venció el 1 d
 
 // 7) Suplemento marcado, borrado y vuelto a agregar el mismo día: sin marcar (aquí y en la nube); el historial de otros días queda
 for (const modo of ['lista', 'escrito']) { const p = await abrir({ st: { supp: [{ n: 'Magnesio', t: '08:00', _id: 'm' }], suppLog: { '2026-12-01': ['Magnesio'] } } }); await ve(p, 'inicio'); await p.click('[data-supp="Magnesio"]'); const antes = await ev(p, 'JSON.stringify(S)');
-  await ev(p, `modal='supp';render()`); await p.click('[data-delsupp]'); if (modo === 'lista') await p.click('[data-suppq="Magnesio"]'); else { await p.fill('#sp-n', 'Magnesio'); await p.click('[data-act=suppadd]'); }
+  await ev(p, `modal='supp';render()`); await p.click('[data-del=supp]'); await p.click('[data-act=delok]'); if (modo === 'lista') await p.click('[data-suppq="Magnesio"]'); else { await p.fill('#sp-n', 'Magnesio'); await p.click('[data-act=suppadd]'); }
   ok(!await ev(p, `suppDone('Magnesio')`), `7) ${modo}: sale como ya tomado`); ok(!await ev(p, `(S.suppLog['2026-12-01']||[]).length!==1||[syFusion(S,${antes}),syFusion(${antes},S)].some(function(x){return ((x.suppLog||{})[today()]||[]).length;})`), `7) ${modo}: vuelve desde la nube o perdió otro día`); await cierra(p, '7)'); }
 
 // 8) Borrar una dosis la devuelve al inventario una sola vez
@@ -103,6 +103,22 @@ for (const orden of [0, 1]) { const [a, z] = await dos(); await pon(a, '08:00');
       await p.click(sel); if (L === 'weights') await ev(p, `S.weights[1].kg=69;0`), await p.click('[data-act=delok]'), ok(await n() === n0 && /69/.test(await p.innerText('.sheet')), '9) borró un dato distinto del que mostró');
       await p.evaluate(() => { const x = document.querySelector('[data-act=delok]'); x.click(); x.click(); document.body.appendChild(x); x.click(); x.remove(); }); ok(await n() === n0 - 1 && !await ev(p, `S.${L}.some(function(x){return syKey('${L}',x)==='${i}';})`), `9) ${L}: no borró solo ese`); ok(await p.evaluate(() => document.activeElement !== document.body), `9) ${L}: foco perdido tras borrar`); }
     ok(await ev(p, 'S.weights.length') === 1, '9) pesos'); await cierra(p, '9)'); } }
+
+// 9b) Fotos de progreso (viven solo en el teléfono) y suplementos: la ✕ también pregunta antes
+for (const [lang, q, foto, sup] of [['es', '¿Borrar este registro?', /Foto · 8 de dic.* 2026/, /Magnesio \(2\) · 21:00/], ['en', 'Delete this entry?', /Photo · Dec 8/, /Magnesium \(2\) · 21:00/], ['pt', 'Apagar este registro?', /Foto · 8 de dez/, /Magnésio \(2\) · 21:00/]]) {
+  const p = await abrir({ st: { lang, supp: [{ _id: 'm1', n: 'Magnesio', t: '08:00' }, { _id: 'm2', n: 'Magnesio (2)', t: '21:00' }], suppLog: { '2026-12-01': ['Magnesio (2)'] } } });
+  const hoja = () => p.evaluate(() => (document.querySelector('.sheet') || {}).innerText || ''), fotos = () => p.evaluate(() => JSON.parse(localStorage.getItem('mt-photos')).map(x => x.img.slice(-1)).join('')), IMG = 'data:image/gif;base64,R0lGODlhAQABAAAAACw', X = '.ph .x >> nth=1';
+  await ev(p, `PH=['1','2','3'].map(function(c,i){return {d:['2026-12-01','2026-12-08','2026-12-08'][i],img:'${IMG}'+c};});savePH()`); await ve(p, 'progreso');
+  const r = await p.evaluate(() => { const r = document.querySelector('.ph .x').getBoundingClientRect(); return Math.min(r.width, r.height); }); ok(r >= 44, `9b) ✕ de la foto de ${r} px`); ok(await p.evaluate(() => [...document.querySelectorAll('.ph .x')].every(x => /\d/.test(x.getAttribute('aria-label')))), '9b) ✕ de la foto sin nombre');
+  await p.click(X); let h = await hoja(); ok(await fotos() === '123' && h.includes(q) && foto.test(h) && await p.evaluate(u => [...document.querySelectorAll('.sheet img')].some(x => x.src === u), IMG + '2'), `9b) ${lang} foto: borra sin preguntar o no la muestra: ` + h);
+  if (h) { await p.click('.sheet .link2'); ok(await fotos() === '123' && await p.evaluate(() => document.activeElement.dataset.i === '1'), '9b) foto: Cancelar'); await p.click(X); await p.keyboard.press('Escape'); ok(await fotos() === '123' && !await hoja(), '9b) foto: Escape');
+    await p.click(X); await p.evaluate(() => { const x = document.querySelector('[data-act=delok]'); x.click(); document.body.appendChild(x); x.click(); x.remove(); }); ok(await fotos() === '13' && !await hoja(), '9b) foto: no borró solo la que mostró: ' + await fotos()); }
+  const L = () => ev(p, "S.supp.map(function(x){return x._id;}).join()"), abre = () => ev(p, "modal='supp';render()"), S2 = '.sheet li button.x >> nth=1', foco = () => p.evaluate(() => { const a = document.activeElement; return a.closest('.sheet') ? a.dataset.i || a.className : 'fuera'; });
+  await abre(); await p.click(S2); h = await hoja(); ok(await L() === 'm1,m2' && h.includes(q) && sup.test(h), `9b) ${lang} suplemento: borra sin preguntar: ` + h);
+  if (h.includes(q)) { for (const no of [() => p.click('.sheet .link2'), () => p.keyboard.press('Escape'), () => p.evaluate(() => document.querySelector('.ov').click())]) { await no(); ok(await L() === 'm1,m2' && await ev(p, 'modal') === 'supp' && await foco() === 'm2', '9b) suplemento: al cancelar no vuelve a la lista: ' + await foco()); await p.click(S2); }
+    await p.click('[data-act=delok]'); ok(await L() === 'm1' && await ev(p, 'modal') === 'supp' && await foco() === 'm1' && await ev(p, "S.suppLog['2026-12-01'].join()") === 'Magnesio (2)', '9b) suplemento: no borró solo ese, perdió el historial o el foco: ' + await L() + ' ' + await foco());
+    await p.click('.sheet li button.x'); await p.click('[data-act=delok]'); ok(await L() === '' && await foco() === 'mx', '9b) último suplemento: foco ' + await foco()); await p.keyboard.press('Escape'); ok(!await hoja(), '9b) la lista no se cierra'); }
+  await cierra(p, '9b)'); }
 
 // 10) Editar solo la hora (o el nombre) con la hoja abierta no deshace lo que corrigió otro equipo
 for (const [que, hace, esp] of [['hora', p => p.fill('#sc-t', '07:30'), m => m.t === '07:30' && m.k === 900 && m.n === 'Arroz corregido' && m.p === 33], ['nombre', p => p.fill('#sc-n', 'Mi arroz'), m => m.n === 'Mi arroz' && m.k === 900 && m.t === '10:10'], ['gramos', p => p.fill('.sc-g', '100'), m => m.k === 130 && m.t === '10:10'], ['nada', () => {}, m => m.k === 900 && m.n === 'Arroz corregido' && m.t === '10:10']]) {
