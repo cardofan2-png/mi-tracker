@@ -8,4 +8,8 @@
     <string name="pasos_ajustes">Para ver seus passos, ative a permissão do MokiFit nos Ajustes do relógio</string>
     <string name="abrir">Abra o MokiFit no celular para começar</string>
     <string name="solo_reloj">Este é o app do MokiFit para o relógio. No celular, instale o arquivo Mokifit-v… (não o do Relógio): ele substitui este e mantém seus dados.</string>
+    <string name="pasos_aviso">O MokiFit lê seus passos do dia, mesmo com o app fechado, e os envia ao seu telefone para mostrá-los nos dois. Eles não vão para nossos servidores.</string>
+    <string name="aceptar">Aceitar</string>
+    <string name="ahora_no">Agora não</string>
+    <string name="pasos_mal">Não foi possível ler os passos deste relógio</string>
 </resources>

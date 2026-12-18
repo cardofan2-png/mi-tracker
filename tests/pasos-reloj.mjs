@@ -16,7 +16,7 @@ const STUB = a => {
   const en = D => (e, f) => { (D[e] = D[e] || []).push(f); return Promise.resolve({ remove() {} }); };
   const MokiPasos = { addListener: en(H.V), disponible: () => r({ hay: true }), parar: () => r({}), iniciar: () => r({}) };
   const MokiWidgets = { addListener: en(H.W), update: o => { H.upd.push(JSON.parse(o.data)); return Promise.resolve(); }, takeWater: () => Promise.resolve({ items: '[]' }) };
-  if (!a.viejo) MokiWidgets.pasosReloj = o => { if (o.borrar) { H.borra++; H.reloj = {}; sessionStorage.setItem('borra', 1); } if (o.pedir) H.pide++; return r(H.reloj); };
+  if (!a.viejo) MokiWidgets.pasosReloj = o => { if (o.borrar) { H.borra++; H.no = !!o.no; sessionStorage.setItem('no', o.no ? 1 : 0); H.reloj = {}; sessionStorage.setItem('borra', 1); } if (o.pedir) H.pide++; return r(H.reloj); };
   const pl = { Health, MokiPasos, App: { addListener: en(H.L), getLaunchUrl: () => Promise.resolve({ url: '' }) }, MokiWidgets };
   if (!a.web) window.Capacitor = { isNativePlatform: () => true, getPlatform: () => a.plat || 'android', registerPlugin: n => pl[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
   Object.defineProperty(navigator, 'webdriver', { get: () => true });
@@ -46,7 +46,7 @@ const es = async (p, n, m) => { const v = await num(p); ok(v === n, m + ': ' + v
 let p = await nueva(); await es(p, 7724, '1 pasos de Salud'); await p.clock.runFor(20e3);
 const st0 = await ls(p, 'mt-state'), hp0 = await ls(p, 'mt-hcp'), n0 = (await H(p)).patch.length, u0 = (await H(p)).upd.length;
 await reloj(p, 7856); await es(p, 7856, '1 no muestra los del reloj');
-ok(/Contados por tu reloj · hace 1 min/.test(await tarj(p)), '1 sin la hora del reloj: ' + await tarj(p));
+ok(/Reloj · hace 1 min/.test(await tarj(p)), '1 sin la hora del reloj: ' + await tarj(p));
 await p.clock.runFor(5 * 6e4); await es(p, 7856, '1 no se mantiene'); let h = await H(p);
 ok(await ls(p, 'mt-state') === st0 && await ls(p, 'mt-hcp') === hp0 && !/7856|mt-pr/.test(h.patch.slice(n0).join('')), '1 escribió en mt-state, mt-hcp o la nube');
 ok(h.upd.length === u0, '1 le reenvió datos al reloj al recibir pasos (bucle): ' + (h.upd.length - u0));
@@ -73,17 +73,23 @@ await H(p, { steps: null }); await p.clock.setSystemTime(new Date('2026-12-16T00
 p = await nueva({ reloj: { d: '2026-12-14', n: 12000, ts: TS } }); await es(p, 7724, '6 cuenta los de ayer');
 // 7: sin permiso de pasos, o sin conectar Salud, se ven los del reloj y se dice de dónde salen
 for (const [a, n] of [[{ G: ['calories'], steps: null }, 'sin permiso'], [{ sinSalud: true }, 'sin Salud'], [{ sinSalud: true, ancho: 320 }, '320 px']]) {
-  p = await nueva(a); await es(p, 0, '7 ' + n); await reloj(p, 7856); await es(p, 7856, '7 no se ven ' + n); const t = await tarj(p); ok(/Contados por tu reloj/.test(t) && !/Permitir pasos/.test(t), '7 letrero ' + n + ': ' + t);
+  p = await nueva(a); await es(p, 0, '7 ' + n); await reloj(p, 7856); await es(p, 7856, '7 no se ven ' + n); const t = await tarj(p); ok(/Reloj/.test(t) && !/Permitir pasos/.test(t), '7 letrero ' + n + ': ' + t);
   ok(await p.evaluate(() => { const t = document.querySelector('.vvn').closest('.tile'); return t.scrollWidth <= t.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }), '7 se desborda ' + n);
   if (process.env.CAPTURA) await (await p.$('.tile:has(.vvn)')).screenshot({ path: process.env.CAPTURA + n.replace(/\W/g, '') + '.png' });
 }
-for (const [l, t] of [['en', 'Counted by your watch · 1 min ago'], ['pt', 'Contados pelo seu relógio · há 1 min']]) { p = await nueva({ sinSalud: true, lang: l }); await reloj(p, 10); ok((await tarj(p)).includes(t), '7 sin traducir en ' + l); }
+for (const [l, t] of [['en', 'Watch · 1 min ago'], ['pt', 'Relógio · há 1 min']]) { p = await nueva({ sinSalud: true, lang: l }); await reloj(p, 10); ok((await tarj(p)).includes(t), '7 sin traducir en ' + l); }
 // 8: desconectar Salud los borra, aquí y en Android; si en el reloj siguen activos, el próximo dato entra (es otro permiso)
-p = await nueva({ reloj: { d: HOY, n: 7856, ts: TS } }); await toca(p, 'hcoff'); h = await H(p); ok(await ls(p, 'mt-pr') === null && h.borra === 1, '8 desconectar no los borra'); await es(p, 0, '8 siguen a la vista'); await reloj(p, 8000, TS + 1); await es(p, 8000, '8 el reloj sigue activo y no se ve su dato nuevo'); ok(/Contados por tu reloj/.test(await tarj(p)), '8 sin letrero');
+p = await nueva({ reloj: { d: HOY, n: 7856, ts: TS } }); await toca(p, 'hcoff'); h = await H(p); ok(await ls(p, 'mt-pr') === '{}' && h.borra === 1, '8 desconectar no los borra'); await es(p, 0, '8 siguen a la vista'); await reloj(p, 8000, TS + 1); await es(p, 8000, '8 el reloj sigue activo y no se ve su dato nuevo'); ok(/Reloj/.test(await tarj(p)), '8 sin letrero');
 // 8b: borrar los datos del teléfono también, y no se vuelven a leer hasta tocar «Conectar»
 p = await nueva({ sinCuenta: true, sinSalud: true }); await reloj(p, 7856); ok(/7856/.test(await ls(p, 'mt-pr')), '8b no se guardó'); await toca(p, 'delacc'); await p.waitForLoadState(); await p.clock.runFor(1500); await reloj(p, 9000, TS + 9); ok(await ls(p, 'mt-pr') === '{"no":1}' && await p.evaluate(() => sessionStorage.getItem('borra')) === '1', '8b borrar los datos no los borra');
 // 8c: si entra otra cuenta, los pasos quedan guardados con su dueño
 p = await nueva({ ls: { 'mt-pr': JSON.stringify({ date: HOY, steps: 7856, ts: TS }) } }); await es(p, 7856, '8c'); await p.evaluate(() => { const a = JSON.parse(localStorage.getItem('mt-auth')); a.uid = 'otro'; localStorage.setItem('mt-auth', JSON.stringify(a)); }); await p.reload(); await p.clock.runFor(2500); await reloj(p, 9000, TS + 9); ok(await ls(p, 'mt-pr') === '{"no":1}' && (await H(p)).pide === 0 && /7856/.test(await ls(p, 'mt-pr@u') || ''), '8c la otra cuenta ve los pasos del dueño');
+ok(await (async () => { const q = await nueva({ sinCuenta: true, sinSalud: true }); await reloj(q, 7856); await toca(q, 'delacc'); await q.waitForLoadState(); await q.clock.runFor(1500); return q.evaluate(() => sessionStorage.getItem('no')); })() === '1', '8d al borrar todo, Android seguiría guardando los pasos');
+// 8e: al actualizar en un teléfono con dos cuentas, la que no es dueña de la Salud no ve los pasos del reloj; quien nunca conectó Salud en su propio teléfono sí
+p = await nueva({ sinSalud: true, reloj: { d: HOY, n: 7856, ts: TS }, ls: { 'mt-hcno': '1', 'mt-state@duena': '{}' } }); await es(p, 0, '8e la otra cuenta ve los pasos de la dueña');
+p = await nueva({ sinSalud: true, reloj: { d: HOY, n: 7856, ts: TS }, ls: { 'mt-hcno': '1' } }); await es(p, 7856, '8e se ocultaron a su propia dueña');
+// 8f: el reloj estaba adelantado y se corrigió: el dato nuevo entra aunque su hora sea menor
+p = await nueva({ steps: 0 }); await reloj(p, 100, TS + 6 * 36e5); await reloj(p, 150, TS + 2); await es(p, 150, '8f quedó congelado por la hora futura');
 // 9: sin el método nativo (versión anterior), en iPhone y en la web no hay errores ni se pide
 for (const a of [{ viejo: true }, { plat: 'ios' }, { web: true }]) { p = await nueva(a); await p.clock.runFor(62e3); ok((await H(p)).pide === 0, '9 pide con ' + JSON.stringify(a)); if (!a.web) await es(p, 7724, '9 ' + JSON.stringify(a)); }
 // 10: lado Android: el manifiesto entrega /pasos y el dato no se borra como un vaso

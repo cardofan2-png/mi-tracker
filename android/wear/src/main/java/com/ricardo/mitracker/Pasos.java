@@ -16,6 +16,7 @@ import androidx.health.services.client.data.DataPointContainer;
 import androidx.health.services.client.data.DataType;
 import androidx.health.services.client.data.IntervalDataPoint;
 import androidx.health.services.client.data.PassiveListenerConfig;
+import androidx.wear.tiles.TileService;
 
 import com.google.android.gms.wearable.PutDataMapRequest;
 import com.google.android.gms.wearable.Wearable;
@@ -49,8 +50,25 @@ public class Pasos extends PassiveListenerService {
     /** Registra la escucha de fondo (repetirlo solo reemplaza la anterior) y pide lo acumulado. */
     static ListenableFuture<Void> registrar(Context c) {
         ListenableFuture<Void> f = cliente(c).setPassiveListenerServiceAsync(Pasos.class, config());
-        f.addListener(() -> cliente(c).flushAsync(), Runnable::run);
+        Estado.prefs(c).edit().putLong("pasosReg", System.currentTimeMillis()).apply();
+        f.addListener(() -> {
+            boolean mal = false;
+            try { f.get(); } catch (Exception e) { mal = true; } // reloj sin Health Services, o que no acepta el registro
+            Estado.prefs(c).edit().putBoolean("pasosMal", mal).apply();
+            if (!mal) soltar(c);
+        }, Runnable::run);
         return f;
+    }
+
+    /** Pide a Health Services que entregue ya lo acumulado (Google pide usarlo con moderación). */
+    static void soltar(Context c) {
+        Estado.prefs(c).edit().putLong("pasosFlush", System.currentTimeMillis()).apply();
+        cliente(c).flushAsync();
+    }
+
+    static boolean hace(Context c, String k, long ms) {
+        long t = System.currentTimeMillis() - Estado.prefs(c).getLong(k, 0);
+        return t > ms || t < 0; // <0: el reloj atrasó la hora
     }
 
     /** Con la app a la vista los pasos llegan al momento. Es un canal aparte: el servicio de fondo sigue registrado. */
@@ -80,8 +98,9 @@ public class Pasos extends PassiveListenerService {
         boolean cambio = n != hoy(c);
         s.edit().putString("pasosDia", Estado.dia(ts)).putInt("pasosN", n).putLong("pasosTs", ts).apply();
         if (!cambio) return;
-        enviar(c);
-        Estado.refrescar(c, true);
+        // urgente solo si el teléfono los acaba de pedir: con su app cerrada nadie los está mirando
+        enviar(c, SystemClock.elapsedRealtime() - pedido < 30_000);
+        try { TileService.getUpdater(c).requestUpdate(Tile.class); } catch (Exception ignored) {}
     }
 
     /** Pasos de hoy medidos por el reloj; -1 si hoy aún no hay medición. */
@@ -91,7 +110,7 @@ public class Pasos extends PassiveListenerService {
     }
 
     /** Un solo dato que se sobrescribe: si el teléfono no está a mano, el sistema le entrega el último al volver. */
-    static synchronized void enviar(Context c) {
+    static synchronized void enviar(Context c, boolean urgente) {
         SharedPreferences s = Estado.prefs(c);
         if (!s.contains("pasosDia")) return;
         PutDataMapRequest r = PutDataMapRequest.create("/pasos");
@@ -99,22 +118,25 @@ public class Pasos extends PassiveListenerService {
         r.getDataMap().putInt("n", s.getInt("pasosN", 0));
         r.getDataMap().putLong("ts", s.getLong("pasosTs", 0));
         r.getDataMap().putLong("e", System.currentTimeMillis()); // hora de envío: un dato repetido no avisa al teléfono
-        try { Wearable.getDataClient(c.getApplicationContext()).putDataItem(r.asPutDataRequest().setUrgent()); } catch (Exception ignored) {}
+        try { Wearable.getDataClient(c.getApplicationContext()).putDataItem(urgente ? r.asPutDataRequest().setUrgent() : r.asPutDataRequest()); } catch (Exception ignored) {}
     }
 
     /** El teléfono pide los pasos: sale ya el último dato y, si al soltar lo acumulado hay uno nuevo, sale después. */
-    static void pedir(Context c) {
+    static void pedir(Context c, boolean ya) {
         if (!permiso(c)) return;
-        enviar(c);
-        // una hora sin mediciones: puede que el registro se haya perdido (reinicio, permiso quitado y vuelto a dar)
-        if (System.currentTimeMillis() - Estado.prefs(c).getLong("pasosTs", 0) > 3600_000) registrar(c);
-        else cliente(c).flushAsync();
+        pedido = SystemClock.elapsedRealtime();
+        enviar(c, true);
+        // una hora sin mediciones: puede que el registro se haya perdido (reinicio, permiso quitado y vuelto a dar). Se repite una vez por hora como máximo
+        if (hace(c, "pasosTs", 3600_000) && hace(c, "pasosReg", 3600_000)) registrar(c);
+        else if (ya || hace(c, "pasosFlush", 5 * 60_000)) soltar(c); // ya: abrió la app o tocó ↻; la petición de cada minuto, cada 5 min
     }
+    private static volatile long pedido = -60_000;
 
     /** «Pasos  7.856»: el mayor entre el reloj y el teléfono. null si no hay dato ni permiso para medirlo. */
     static String linea(Context c, JSONObject d) {
         int n = Math.max(hoy(c), Estado.esHoy(d) ? d.optInt("steps", -1) : -1);
         if (n < 0 && !permiso(c)) return null;
+        if (n < 0 && Estado.prefs(c).getBoolean("pasosMal", false)) return c.getString(R.string.pasos_mal);
         String t = Estado.t(c, d, "pasos", R.string.pasos); // el teléfono lo manda en minúscula
         return t.substring(0, 1).toUpperCase() + t.substring(1) + "  " + (n < 0 ? "—" : Estado.num(n, d));
     }

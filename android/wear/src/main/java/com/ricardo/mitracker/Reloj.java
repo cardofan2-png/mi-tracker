@@ -1,6 +1,7 @@
 package com.ricardo.mitracker;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -53,7 +54,10 @@ public class Reloj extends Activity implements SharedPreferences.OnSharedPrefere
         vaso.setOnClickListener(v -> Estado.sumarAgua(this, false));
         verPasos = boton(col);
         verPasos.setText(R.string.ver_pasos);
-        verPasos.setOnClickListener(v -> requestPermissions(new String[]{Pasos.PERMISO}, 1));
+        // Google Play exige decir, justo antes del permiso, que se leen con la app cerrada y a dónde van
+        verPasos.setOnClickListener(v -> new AlertDialog.Builder(this).setMessage(R.string.pasos_aviso)
+                .setPositiveButton(R.string.aceptar, (x, q) -> requestPermissions(new String[]{Pasos.PERMISO}, 1))
+                .setNegativeButton(R.string.ahora_no, null).show());
         ajustes = texto(13, LILA, false);
         ajustes.setText(R.string.pasos_ajustes);
         col.addView(ajustes);
@@ -87,7 +91,7 @@ public class Reloj extends Activity implements SharedPreferences.OnSharedPrefere
     }
 
     @Override public void onSharedPreferenceChanged(SharedPreferences p, String k) {
-        if (!"pasosTs".equals(k)) runOnUiThread(this::pintar); // la hora de la medición no se ve
+        if (!"pasosTs".equals(k) && !"pasosReg".equals(k) && !"pasosFlush".equals(k)) runOnUiThread(this::pintar); // las horas internas no se ven
     }
 
     void pintar() {

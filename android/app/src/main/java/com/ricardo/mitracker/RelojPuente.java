@@ -43,14 +43,14 @@ public class RelojPuente extends WearableListenerService {
         int n = m.getInt("n", -1);
         long ts = m.getLong("ts", 0);
         if (!d.matches("\\d{4}-\\d{2}-\\d{2}") || n < 0 || n > 200000 || ts <= 0 || ts > System.currentTimeMillis() + 86400000L) return; // una hora muy adelantada bloquearía los datos siguientes
-        Widgets.pasosReloj(c, d, n, ts);
+        Widgets.pasosReloj(c, d, n, ts, String.valueOf(it.getUri().getHost()));
     }
 
-    /** Pide al reloj el dato fresco; llega como /pasos. */
-    static void pedirPasos(Context c) {
+    /** Pide al reloj el dato fresco; llega como /pasos. ya: la persona abrió la app o tocó ↻. */
+    static void pedirPasos(Context c, boolean ya) {
         try {
             Wearable.getNodeClient(c).getConnectedNodes().addOnSuccessListener(nodos -> {
-                for (Node n : nodos) Wearable.getMessageClient(c).sendMessage(n.getId(), "/pasos/pedir", new byte[0]);
+                for (Node n : nodos) Wearable.getMessageClient(c).sendMessage(n.getId(), "/pasos/pedir", ya ? new byte[] { 1 } : new byte[0]);
             });
         } catch (Exception ignored) {} // sin reloj o sin servicios de Google: nada que hacer
     }

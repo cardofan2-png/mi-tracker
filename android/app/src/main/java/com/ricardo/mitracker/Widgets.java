@@ -72,11 +72,14 @@ public class Widgets {
             call.resolve(r);
         }
 
-        /** Últimos pasos que mandó el reloj: {d, n, ts}, o {} si no hay. pedir: pide el dato fresco (llega con el evento «pasos»). borrar: los olvida. */
+        /** Últimos pasos que mandó el reloj: {d, n, ts}, o {} si no hay. pedir: pide el dato fresco (llega con el evento «pasos»). borrar: los olvida; con «no» tampoco guarda los que sigan llegando, hasta el próximo pedir. */
         @PluginMethod public void pasosReloj(PluginCall call) {
             Context c = getContext().getApplicationContext();
-            if (Boolean.TRUE.equals(call.getBoolean("borrar", false))) { prefs(c).edit().remove("pasos").apply(); RelojPuente.borrarPasos(c); call.resolve(); return; }
-            if (Boolean.TRUE.equals(call.getBoolean("pedir", false))) RelojPuente.pedirPasos(c);
+            if (Boolean.TRUE.equals(call.getBoolean("borrar", false))) {
+                synchronized (Widgets.class) { prefs(c).edit().remove("pasos").putBoolean("pasosNo", Boolean.TRUE.equals(call.getBoolean("no", false))).commit(); }
+                RelojPuente.borrarPasos(c); call.resolve(); return;
+            }
+            if (Boolean.TRUE.equals(call.getBoolean("pedir", false))) { prefs(c).edit().remove("pasosNo").apply(); RelojPuente.pedirPasos(c, Boolean.TRUE.equals(call.getBoolean("ya", false))); }
             call.resolve(pasosGuardados(c));
         }
 
@@ -293,13 +296,17 @@ public class Widgets {
     }
 
     /** Guarda el dato si es más nuevo que el que hay y avisa a la app abierta. No llama a refreshAll: volvería a escribirle al reloj. */
-    static void pasosReloj(Context c, String d, int n, long ts) {
+    static void pasosReloj(Context c, String d, int n, long ts, String reloj) {
         JSObject r = new JSObject();
         r.put("d", d);
         r.put("n", n);
         r.put("ts", ts);
+        r.put("h", reloj);
         synchronized (Widgets.class) {
-            if (ts <= pasosGuardados(c).optLong("ts", 0)) return;
+            JSObject g = pasosGuardados(c);
+            if (d.equals(g.optString("d")) && !reloj.equals(g.optString("h")) && n < g.optInt("n")) return; // dos relojes: cuenta el que más lleva hoy
+            long antes = g.optLong("ts", 0);
+            if (prefs(c).getBoolean("pasosNo", false) || (ts <= antes && antes <= System.currentTimeMillis() + 300_000)) return; // borró sus datos, o dato viejo (un «antes» futuro es un reloj que estaba adelantado)
             prefs(c).edit().putString("pasos", r.toString()).commit();
         }
         Bridge br = puente.get();

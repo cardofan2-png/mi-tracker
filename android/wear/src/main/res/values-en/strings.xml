@@ -8,4 +8,8 @@
     <string name="pasos_ajustes">To see your steps, allow MokiFit in your watch Settings</string>
     <string name="abrir">Open MokiFit on your phone to get started</string>
     <string name="solo_reloj">This is the MokiFit watch app. On your phone, install the Mokifit-v… file (not the Watch one): it replaces this one and keeps your data.</string>
+    <string name="pasos_aviso">MokiFit reads your steps for the day, even when the app is closed, and sends them to your phone to show them on both. They don’t go to our servers.</string>
+    <string name="aceptar">Accept</string>
+    <string name="ahora_no">Not now</string>
+    <string name="pasos_mal">Couldn’t read steps on this watch</string>
 </resources>

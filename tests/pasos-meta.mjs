@@ -14,7 +14,7 @@ const STUB = a => {
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', registerPlugin: n => pl[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
   Object.defineProperty(navigator, 'webdriver', { get: () => true }); window.fetch = () => Promise.reject(new Error('off'));
   if (localStorage.getItem('mt-ini')) return; localStorage.setItem('mt-ini', 1);
-  localStorage.setItem('mt-state', JSON.stringify({ _t: Date.now(), onb: true, lang: a.lang || 'es', theme: a.theme || 'dark', units: 'met', name: 'M', legal: true, prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: .5, target: 60, ...(a.pasos !== undefined ? { pasos: a.pasos } : {}) }, weights: [{ d: '2026-10-01', kg: 72 }], hc: { on: true }, tr: { stage: 'none' } }));
+  localStorage.setItem('mt-state', JSON.stringify({ _t: Date.now(), onb: true, lang: a.lang || 'es', theme: a.theme || 'dark', units: 'met', name: 'M', legal: true, prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: .5, target: 60, }, ...(a.pasos !== undefined ? { metaPasos: a.pasos } : {}), weights: [{ d: '2026-10-01', kg: 72 }], hc: { on: true }, tr: { stage: 'none' } }));
 };
 const paginas = [];
 async function nueva(a = {}) {
@@ -26,7 +26,7 @@ async function nueva(a = {}) {
   await p.goto(APP); await p.clock.runFor(2500); return p;
 }
 const tarj = p => p.evaluate(() => { const t = document.querySelector('.vvn').closest('.tile'); return { txt: t.innerText, meta: t.dataset.meta || '', lleno: t.style.getPropertyValue('--f'), cabe: t.scrollWidth <= t.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth && [...t.querySelectorAll('*')].every(e => e.getBoundingClientRect().right <= t.getBoundingClientRect().right + 1), aro: (c => +(1 - c.getAttribute('stroke-dashoffset') / c.getAttribute('stroke-dasharray')).toFixed(2))(t.querySelectorAll('circle')[1]) }; });
-const prof = p => p.evaluate(() => JSON.parse(localStorage.getItem('mt-state')).prof.pasos);
+const prof = p => p.evaluate(() => JSON.parse(localStorage.getItem('mt-state')).metaPasos);
 const kcal = p => p.evaluate(() => H.upd.at(-1).kcalGoal);
 const pon = async (p, v) => { if (!await p.$('#f-mp')) await p.evaluate(() => document.querySelector('[data-m=mpasos]').click()); await p.fill('#f-mp', v); await p.evaluate(() => document.querySelector('[data-act=mpasos]').click()); await p.clock.runFor(1200); };
 
@@ -34,6 +34,8 @@ const pon = async (p, v) => { if (!await p.$('#f-mp')) await p.evaluate(() => do
 let p = await nueva(), t = await tarj(p); ok(/de 8\.000/.test(t.txt) && /Meta ✓/.test(t.meta) && t.aro === 1 && await prof(p) === undefined, '1 por defecto no es 8.000: ' + JSON.stringify(t));
 const k0 = await kcal(p); await pon(p, '10.000'); t = await tarj(p);
 ok(await prof(p) === 10000 && /de 10\.000/.test(t.txt) && !t.meta && t.lleno === '90%' && t.aro === .9, '1 la meta nueva no se aplica: ' + JSON.stringify(t)); ok(!await p.$('.sheet'), '1 la ventana no cierra');
+for (const v of ['1000.5', '3000,5', '-5000', '1e4', '', '0', '50001']) { await pon(p, v); ok(await prof(p) === 10000, '1 aceptó «' + v + '»: ' + await prof(p)); } await p.evaluate(() => document.querySelector('.ov .x, [data-act=close], [data-act=x]')?.click());
+for (const [v, n] of [['12.000', 12000], ['9,500', 9500], ['10 000', 10000]]) { await pon(p, v); ok(await prof(p) === n, '1 no aceptó «' + v + '»'); }
 ok(k0 > 1000 && await kcal(p) === k0, '1 cambió el plan de calorías'); await p.reload(); await p.clock.runFor(2500); ok(/de 10\.000/.test((await tarj(p)).txt), '1 se pierde al recargar');
 for (const v of ['', '999', '50001', 'abc']) { await pon(p, v); ok(await prof(p) === 10000 && await p.$('#f-mp'), '1 aceptó «' + v + '»'); }
 // 2: un valor dañado (guardado o de la nube) vuelve a 8.000; los decimales se redondean
