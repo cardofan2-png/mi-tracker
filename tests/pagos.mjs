@@ -84,7 +84,7 @@ async function telefono({ pagina = 'venta.html', plat = 'ios', plugin = true, es
 }
 const texto = pg => pg.evaluate(() => document.body.innerText);
 const llamadas = pg => pg.evaluate(() => (window.__rc || { calls: [] }).calls);
-const tab = (pg, t) => pg.evaluate(t => document.querySelector(`[data-tab=${t}]`)?.click(), t).then(() => pg.waitForTimeout(250));
+const tab = (pg, t) => pg.evaluate(t => { document.querySelector(`[data-tab=${t}]`)?.click(); document.querySelector('[data-act=ajustes][aria-expanded=false]')?.click(); }, t).then(() => pg.waitForTimeout(250));
 const abrirPremium = async pg => { await tab(pg, 'perfil'); await pg.evaluate(() => document.querySelector('.paycard [data-m=premium]')?.click()); await pg.waitForSelector('.paysh .payo', { timeout: 4000 }).catch(() => {}); await pg.waitForTimeout(150); };
 const hay = (pg, sel) => pg.$(sel).then(Boolean);
 const estado = pg => pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('mt-state') || '{}'); } catch (e) { return {}; } });

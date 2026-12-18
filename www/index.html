@@ -379,6 +379,7 @@ button.card{display:flex;width:100%;text-align:left;border:0;font:inherit;color:
 .pfpr{display:flex;align-items:center;gap:12px;border-radius:24px;padding:16px}
 .pfpr>.f,.pfh>.f{flex:1;min-width:0}.pfpr b{font-size:17px}.pfpr .mu{font-size:13.5px}
 .slist .tlh{justify-content:flex-start;margin-bottom:6px}
+.ajb{width:100%;background:none;border:0;padding:4px 0;color:inherit;font:inherit;font-weight:700;cursor:pointer;min-height:44px}.ajb .ajc{margin-left:auto;font-size:18px;color:var(--mu)}
 .srow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--ln)}
 .srow>.f{min-width:0}.srow b{display:block;font-size:15.5px}.srow .mu{font-size:13px}
 .srow .btn{flex:none;white-space:nowrap;width:auto}
@@ -2692,13 +2693,13 @@ function vPerfil(){
    ])+
    '<h2>Metas diarias</h2>'+goalsGrid(P)+
    '<div class="card" style="margin-top:12px"><div class="mu">'+(P.hc?'⌚ '+Tf('Calculado con tu reloj: reposo + la mitad de tus {0} kcal activas promedio de los últimos 7 días.',[S.hc.avgActive])+' ':'')+Tf('Gastas unas <b>{0} kcal</b> al día. Con este plan llegarías a {1} hacia el <b>{2}</b>.',[P.tdee,fW(p.target),fmtY(P.eta)])+'</div></div>'+
-   '<div class="card slist"><div class="tlh">'+pti('Ajustes',T('Ajustes'))+'</div>'+
-    syFila()+
-    connCard()+aiCard()+themeCard()+legalCard()+privCard()+'</div>'+
-   '<button class="btn" data-act="reonb" style="margin-top:8px">Rehacer mi plan</button><button class="link2" data-m="delacc" style="display:block;margin:14px auto 0;color:var(--bad)">'+T(AU?'Eliminar mi cuenta y mis datos':'Borrar mis datos de este teléfono')+'</button><p class="mu center" style="font-size:12px;margin:10px 0 0"><span>Versión</span> __VERSION__</p>'+
+   '<div class="card slist"><button class="tlh ajb" data-act="ajustes" aria-expanded="'+ajOpen+'">'+pti('Ajustes',T('Configuraciones'))+'<span class="ajc" aria-hidden="true">'+(ajOpen?'▴':'▾')+'</span></button>'+
+    (ajOpen?syFila()+connCard()+aiCard()+themeCard()+legalCard()+privCard():'')+'</div>'+
+   (ajOpen?'<button class="btn" data-act="reonb" style="margin-top:8px">Rehacer mi plan</button><button class="link2" data-m="delacc" style="display:block;margin:14px auto 0;color:var(--bad)">'+T(AU?'Eliminar mi cuenta y mis datos':'Borrar mis datos de este teléfono')+'</button>':'')+'<p class="mu center" style="font-size:12px;margin:10px 0 0"><span>Versión</span> __VERSION__</p>'+
    '<p class="mu center" style="margin:16px 10px">Estimaciones con la fórmula Mifflin-St Jeor. La dosis y el ritmo de tu tratamiento los define tu médico.</p>';
 }
 
+var ajOpen=false; // ponytail: plegado en memoria; vuelve cerrado al reabrir la app
 function aiCard(){
   return srow(mface(28),'IA de Moki',(!MS_AI?T('La IA de Moki estará disponible muy pronto.'):'✓ '+(AIQ&&AIQ.premium?'⭐ '+T('Premium activo'):(AIQ&&AIQ.sem?Tf('Prueba extendida hasta el {0}: {1} consultas de chat y {2} foto de comida por semana.',[fDia(AIQ.hasta),AIQ.max,AIQ.fotos?AIQ.fotos.max:1]):Tf('Plan gratis: {0} consultas de chat y {1} fotos de comida al día.',[AIQ?AIQ.max:8,AIQ&&AIQ.fotos?AIQ.fotos.max:2])))+(AIQ&&AIQ.premium?'':PBTN)),'',
    MS_AI?'<div class="row" style="gap:8px"><button class="btn sec sm f" type="button" data-act="aitest">'+T('Probar')+'</button>'+(S.iaOk2?'<button class="btn sec sm f" type="button" data-act="aino">'+T('Retirar permiso de la IA')+'</button>':'')+'</div><div class="mu" id="ai-st" style="margin-top:8px;min-height:18px"></div>':'');
@@ -3600,6 +3601,7 @@ document.addEventListener('click',function(e){
     if(navigator.onLine===false){fin();return;}
     saliendo=true;Promise.race([syYa().then(function(){return S.onb&&syDebe()?syYa():0;/* sin plan terminado no se insiste: pisaría la nube */}),new Promise(function(r){setTimeout(r,5000);})]).then(fin,fin);return;} // antes de salir se sube lo pendiente
   if(a==='obcancel'){S.onb=true;delete S.obd;tab='inicio';save();return;}
+  if(a==='ajustes'){ajOpen=!ajOpen;render();return;}
   if(a==='reonb'){startOnb();return;}
   if(a==='hc'){hcConnect();return;}
   if(a==='setgoal'){tmp.goal=d.g;tmp.target=+d.kg;tmp.rate=d.g==='gain'?0.25:0.5;obNav(1,true);return;}
@@ -3941,7 +3943,7 @@ Object.assign(I18N,{
 'Alerta de calorías':['Calorie alert','Alerta de calorias'],'Vibra y destella en rojo al llegar al 90 % de tu meta y al pasarla.':['Vibrates and flashes red when you reach 90% of your goal and when you pass it.','Vibra e pisca em vermelho ao chegar a 90% da sua meta e ao passar dela.'],
 'Alerta de movimiento':['Movement alert','Alerta de movimento'],'Vibra si pasas este tiempo despierto y sin moverte. No avisa en tu horario de sueño.':['Vibrates if you spend this long awake without moving. It stays quiet during your sleep hours.','Vibra se você passar esse tempo acordado sem se mexer. Não avisa no seu horário de sono.'],
 'MokiFit usa los datos de actividad física de tu teléfono (pasos, si caminas, corres, vas en bicicleta o en un vehículo, y si duermes), también con la app cerrada, solo para saber cuándo avisarte. No salen de tu teléfono.':['MokiFit uses your phone’s physical activity data (steps, whether you’re walking, running, cycling or in a vehicle, and whether you’re asleep), even when the app is closed, only to know when to alert you. It never leaves your phone.','O MokiFit usa os dados de atividade física do seu telefone (passos, se você está caminhando, correndo, de bicicleta ou em um veículo, e se está dormindo), mesmo com o app fechado, só para saber quando avisar. Eles não saem do seu telefone.'],
-'En iPhone se usan tus pasos de Apple Salud (da el permiso de Pasos y no cierres la app a la fuerza), que llegan cada hora: el aviso sale tras 75 minutos o más sin pasos. El iPhone no deja detectar siestas: toca «Pausar 2 h» antes de dormir.':['On iPhone we use your Apple Health steps (allow Steps and don’t force-quit the app), which arrive hourly: the alert comes after 75 minutes or more without steps. iPhone doesn’t allow nap detection: tap “Pause 2 h” before you sleep.','No iPhone usamos seus passos do Apple Saúde (permita Passos e não force o fechamento do app), que chegam a cada hora: o aviso sai após 75 minutos ou mais sem passos. O iPhone não permite detectar cochilos: toque em “Pausar 2 h” antes de dormir.'],
+'En iPhone se usan tus pasos de Apple Salud (da el permiso de Pasos y no cierres la app a la fuerza), que pueden llegar hasta una hora tarde: por eso el tiempo mínimo es de 45 minutos. El iPhone no deja detectar siestas: toca «Pausar 2 h» antes de dormir.':['On iPhone we use your Apple Health steps (allow Steps and don’t force-quit the app), which can arrive up to an hour late: that’s why the shortest time is 45 minutes. iPhone doesn’t allow nap detection: tap “Pause 2 h” before you sleep.','No iPhone usamos seus passos do Apple Saúde (permita Passos e não force o fechamento do app), que podem chegar até uma hora depois: por isso o tempo mínimo é de 45 minutos. O iPhone não permite detectar cochilos: toque em “Pausar 2 h” antes de dormir.'],'Configuraciones':['Settings','Configurações'],
 'Aceptar y activar':['Accept and turn on','Aceitar e ativar'],'Pausar 2 h':['Pause 2 h','Pausar 2 h'],'En pausa hasta las {0}':['Paused until {0}','Em pausa até {0}'],'Reanudar':['Resume','Retomar'],'Activada':['On','Ativado'],
 'Para avisarte, permite las notificaciones y la actividad física de MokiFit en los ajustes del teléfono.':['To alert you, allow MokiFit’s notifications and physical activity in your phone settings.','Para avisar, permita as notificações e a atividade física do MokiFit nos ajustes do telefone.'],
 '5 sentadillas':['5 squats','5 agachamentos'],'Sostén el celular con las dos manos contra el pecho, con la pantalla hacia ti. Baja como si te fueras a sentar y, sin quedarte abajo, sube por completo.':['Hold your phone with both hands against your chest, screen facing you. Lower as if sitting down and, without staying down, stand all the way up.','Segure o celular com as duas mãos contra o peito, com a tela virada para você. Desça como se fosse sentar e, sem ficar embaixo, suba por completo.'],
@@ -3978,7 +3980,7 @@ var movK='';
 function movG(){try{return JSON.parse(localStorage.getItem('mt-mov')||'{}')||{};}catch(e){return{};}}
 function movS(o){var m=Object.assign(movG(),o);try{localStorage.setItem('mt-mov',JSON.stringify(m));}catch(e){}return m;}
 function movCfg(m){var g=S.sleepGoal,a=g?tmin(g.wake)+60:480,b=g?tmin(g.bed)-60:1260;
-  return{on:!!m.on,min:m.min||45,desde:(a+1440)%1440,hasta:(b+1440)%1440,pausa:m.pausa||0,titulo:T('Hora de moverte'),cuerpo:T('Llevas un buen rato sin moverte. Levántate, camina un poco y haz mínimo 5 sentadillas: es por tu salud y bienestar.')};}
+  return{on:!!m.on,min:m.min||(IOSN?75:45),desde:(a+1440)%1440,hasta:(b+1440)%1440,pausa:m.pausa||0,titulo:T('Hora de moverte'),cuerpo:T('Llevas un buen rato sin moverte. Levántate, camina un poco y haz mínimo 5 sentadillas: es por tu salud y bienestar.')};}
 function movSync(){if(!WG)return;var m=movG(),c=movCfg(m),k=JSON.stringify(c);if(k===movK||(!m.on&&!movK))return;movK=k;
   WG.mover(c).then(function(r){if(m.on&&r&&r.ok===false){movS({on:false});movK='';if(!syEscribe())render();}}).catch(function(){movK='';});}
 function movOff(){movS({on:false,pausa:0});movK='';if(WG)WG.mover({on:false}).catch(function(){});}
@@ -3987,11 +3989,11 @@ function movOn(){return LN.requestPermissions().then(function(p){if(p.display!==
 function alBt(on,a){return '<button class="btn '+(on?'':'sec ')+'sm" data-act="'+a+'" aria-pressed="'+!!on+'">'+T(on?'Activada':'Activar')+'</button>';}
 function alKal(){return srow('Calorías',T('Alerta de calorías'),T('Vibra y destella en rojo al llegar al 90 % de tu meta y al pasarla.'),alBt(!S.noKal,'alkal'));}
 function alCard(){
-  var m=movG(),ps=(m.pausa||0)>Date.now(),mi=m.min||45;
+  var m=movG(),ps=(m.pausa||0)>Date.now(),op=IOSN?[45,60,75]:[30,45,60],mi=op.indexOf(m.min)<0?op[IOSN?2:1]:m.min;
   return alKal()+
    srow('Actividad',T('Alerta de movimiento'),T('Vibra si pasas este tiempo despierto y sin moverte. No avisa en tu horario de sueño.'),alBt(m.on,'almov'),
-    '<div class="mu" style="font-size:12px">'+T(IOSN?'En iPhone se usan tus pasos de Apple Salud (da el permiso de Pasos y no cierres la app a la fuerza), que llegan cada hora: el aviso sale tras 75 minutos o más sin pasos. El iPhone no deja detectar siestas: toca «Pausar 2 h» antes de dormir.':'MokiFit usa los datos de actividad física de tu teléfono (pasos, si caminas, corres, vas en bicicleta o en un vehículo, y si duermes), también con la app cerrada, solo para saber cuándo avisarte. No salen de tu teléfono.')+'</div>'+
-    (m.on&&!IOSN?'<div class="seg seg3" role="radiogroup" aria-label="'+T('Alerta de movimiento')+'">'+[30,45,60].map(function(x){return '<button data-act="almin" data-min="'+x+'" role="radio" aria-checked="'+(x===mi)+'" class="'+(x===mi?'on':'')+'">'+x+' min</button>';}).join('')+'</div>':'')+
+    '<div class="mu" style="font-size:12px">'+T(IOSN?'En iPhone se usan tus pasos de Apple Salud (da el permiso de Pasos y no cierres la app a la fuerza), que pueden llegar hasta una hora tarde: por eso el tiempo mínimo es de 45 minutos. El iPhone no deja detectar siestas: toca «Pausar 2 h» antes de dormir.':'MokiFit usa los datos de actividad física de tu teléfono (pasos, si caminas, corres, vas en bicicleta o en un vehículo, y si duermes), también con la app cerrada, solo para saber cuándo avisarte. No salen de tu teléfono.')+'</div>'+
+    (m.on?'<div class="seg seg3" role="radiogroup" aria-label="'+T('Alerta de movimiento')+'">'+op.map(function(x){return '<button data-act="almin" data-min="'+x+'" role="radio" aria-checked="'+(x===mi)+'" class="'+(x===mi?'on':'')+'">'+x+' min</button>';}).join('')+'</div>':'')+
     (ps?'<div class="mu" style="margin-top:8px">'+Tf('En pausa hasta las {0}',[new Date(m.pausa).toLocaleTimeString(LOC(),{hour:'numeric',minute:'2-digit'})])+'</div>':'')+
     '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sec sm f" data-m="squat">'+T('Hacer 5 sentadillas')+'</button>'+(m.on?'<button class="btn sec sm f" data-act="alpausa" data-p="'+(ps?1:0)+'">'+T(ps?'Reanudar':'Pausar 2 h')+'</button>':'')+'</div>');
 }

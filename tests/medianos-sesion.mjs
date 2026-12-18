@@ -20,7 +20,7 @@ async function abrir(ctl, st = {}, sesion = true) {
       return ctl.nube ? J({ updateTime: 'v' + v, fields: { state: { stringValue: JSON.stringify(ctl.nube) } } }) : J({}, 404); }
     return r.abort(); });
   await p.addInitScript(([st, s]) => { Object.defineProperty(navigator, 'webdriver', { get: () => true }); if (localStorage.getItem('mt-state')) return; localStorage.setItem('mt-state', JSON.stringify(st)); if (s) localStorage.setItem('mt-auth', JSON.stringify({ email: 'ana@b.c', uid: 'u_ana', tok: 'x.e30.x', ref: 'r', exp: 1 })); }, [{ ...BASE, ...st }, sesion]);
-  await p.goto('http://localhost/'); await p.waitForFunction(() => window.__ev && document.querySelector('nav')); await p.evaluate(() => document.querySelector('nav [data-tab=perfil]').click()); return p;
+  await p.goto('http://localhost/'); await p.waitForFunction(() => window.__ev && document.querySelector('nav')); await p.evaluate(() => { document.querySelector('nav [data-tab=perfil]').click(); document.querySelector('[data-act=ajustes][aria-expanded=false]')?.click(); }); return p;
 }
 const ev = (p, c) => p.evaluate(c => window.__ev(c), c);
 const fila = p => p.evaluate(() => [...document.querySelectorAll('.srow')].find(x => /Cuenta y respaldo|Account|Conta/.test(x.innerText)).innerText);
