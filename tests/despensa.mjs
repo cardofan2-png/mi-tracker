@@ -65,7 +65,7 @@ const casos = [['pollo', 'pechuga de pollo (cruda)', true], ['pollo', 'muslo de 
   ['pollo', 'pechuga de pavo (cruda)', false], ['gallina', 'pechuga de pavo (cruda)', false], ['pechuga', 'pechuga de pollo (cruda)', true], ['papa', 'batata/camote (crudo)', false], ['potato', 'batata/camote (crudo)', false],
   ['camote', 'papa (cruda)', false], ['camote', 'batata/camote (crudo)', true], ['frijol', 'habichuela/judía verde', false], ['bean', 'habichuela/judía verde', false], ['habichuela', 'habichuela/judía verde', true],
   ['pimienta', 'pimentón', false], ['pimiento', 'pimentón', true], ['crema', 'queso crema light', false], ['queso crema', 'queso crema light', true], ['arroz', 'galletas de arroz', false], ['rice', 'galletas de arroz', false],
-  ['maíz', 'tortilla de maíz', false], ['corn', 'tortilla de maíz', false], ['medio kilo de carne molida', 'carne molida de res 90/10 (cruda)', true], ['una libra de papa', 'papa (cruda)', true]];
+  ['maíz', 'tortilla de maíz', false], ['corn', 'tortilla de maíz', false], ['medio kilo de carne molida', 'carne molida de res 90/10 (cruda)', true], ['una libra de papa', 'papa (cruda)', true], ['una docena de huevos', 'huevo', true], ['un manojo de cilantro', 'cilantro', true]];
 const r1 = await ev(p, C => C.map(([u, g, e]) => { const L = REC.r.flatMap(r => r.in).find(i => i[0] === g); S.despensa = []; dAdd(u); return [u, g, e, !!L && dHas(L, S.despensa.map(dT))]; }), casos);
 r1.forEach(([u, g, e, v]) => ok(v === e, `1) «${u}» ${e ? 'debe' : 'NO debe'} casar con «${g}»`));
 // básicos y lo de ≤5 g no son faltantes
@@ -76,7 +76,10 @@ ok(!r1b.some(n => /sal y especias|aceite/.test(n)) && r1b.includes('huevo'), '1)
 const cant = [['1 lechuga', ['lechuga']], ['3 limones', ['limones']], ['500 gr de pollo', ['pollo']], ['200 gramos de queso', ['queso']], ['2 lb de carne', ['carne']], ['1/2 libra', []], ['2 latas de atún', ['atún']],
   ['3 galletas', ['galletas']], ['2 litros de leche', ['leche']], ['medio kilo de carne molida', ['carne molida']], ['una libra de papa', ['papa']], ['2 dientes de ajo', ['ajo']], ['unos tomates', ['tomates']], ['🍗, 🥚', []],
   ['pollo arroz tomate cebolla', ['pollo', 'arroz', 'tomate', 'cebolla']], ['cebolla larga tomate pechuga de pollo arroz blanco', ['cebolla larga', 'tomate', 'pechuga de pollo', 'arroz blanco']],
-  ['salsa de tomate', ['salsa de tomate']], ['carne molida', ['carne molida']], ['2 tomates 1 cebolla', ['tomates', 'cebolla']], ['🍗 pollo', ['🍗 pollo']]];
+  ['salsa de tomate', ['salsa de tomate']], ['carne molida', ['carne molida']], ['2 tomates 1 cebolla', ['tomates', 'cebolla']], ['🍗 pollo', ['🍗 pollo']],
+  ['una libra de papa y 3 zanahorias', ['papa', 'zanahorias']], ['2 lechugas y 3 tomates', ['lechugas', 'tomates']], ['3x pollo', ['pollo']], ['2 x huevos', ['huevos']], ['a', []], ['pollo, x', ['pollo']],
+  ['una docena de huevos', ['huevos']], ['un manojo de cilantro', ['cilantro']], ['un puñado de espinaca', ['espinaca']], ['2 cucharadas de mantequilla de maní', ['mantequilla de maní']],
+  ['zanahoria apio', ['zanahoria', 'apio']], ['queso crema', ['queso crema']], ['carne molida apio', ['carne molida', 'apio']], ['salsa inglesa pollo', ['salsa inglesa', 'pollo']], ['medio kilo de carne molida', ['carne molida']]];
 const r1c = await ev(p, C => C.map(([x]) => { S.despensa = []; dAdd(x); return S.despensa; }), cant);
 cant.forEach(([x, e], i) => ok(JSON.stringify(r1c[i]) === JSON.stringify(e), `1c) «${x}» → ${JSON.stringify(r1c[i])}, se esperaba ${JSON.stringify(e)}`));
 // 1d) Ideas rápidas con nombre corto: casan con el original y no chocan entre sí
@@ -92,6 +95,21 @@ const r1e = await ev(p, () => {
   return [a && [a.k, a.p, a.min, a.ing.map(i => i[1]).join()], b, c && c.k, d, dParse('Aquí tienes: [' + J + ',' + J.replace('Uno', 'Dos') + ']').length, dParse('{"recetas":[' + J + ',' + J.replace('Uno', 'Dos') + ',{"n":"Tres","ing":[["a"').map(x => x.n),
     dParse('Uno: ' + J + ' y otra: ' + J.replace('Uno', 'Dos')).length, dParse('```json\n{"recetas":[' + J + ']}\n```').length]; });
 ok(JSON.stringify(r1e) === JSON.stringify([[450, 30, 0, '0,80'], null, 290, null, 2, ['Uno', 'Dos'], 2, 1]), '1e) números o respuestas raras de la IA: ' + JSON.stringify(r1e));
+// 1h) Alergias y dieta por regla: la excepción de una regla no tapa otra (candados de los auditores)
+const nox = [[['nuts'], ['mantequilla de maní', 'peanut butter', 'leche de almendras', 'almond milk', 'harina de almendras', 'pasta de amendoim', 'crema de cacahuate', 'almond butter', 'mantequilla de almendras', 'maní', 'amendoim', 'castanha de caju'], 'nuts'],
+  [['lact'], ['leche de almendras', 'almond milk', 'almond butter', 'mantequilla de almendras', 'mantequilla de maní', 'leite de coco', 'oat milk'], ''], [['lact'], ['leche', 'queso crema', 'butter', 'leite'], 'lact'],
+  [['gluten'], ['avena', 'leite de aveia', 'oat milk', 'harina de trigo', 'pan', 'leche de avena'], 'gluten'], [['gluten'], ['harina de almendras', 'harina de maíz', 'pasta de tomate', 'arroz'], ''],
+  [['sea', 'lact'], ['leche de coco con camarones', 'camarão'], 'sea'], [['pork', 'lact'], ['leche de almendras y tocino'], 'pork'],
+  [['veg'], ['cordero', 'lamb', 'meat', 'carne', 'camarão', 'bacalao', 'bacalhau', 'anchoas', 'trucha', 'trout', 'cordeiro', 'jamón', 'pescado'], 'veg'], [['veg'], ['carne de soya', 'carne de soja', 'tofu', 'huevo'], ''],
+  [['vegan'], ['carne de soya', 'leche de almendras', 'tofu'], ''], [['vegan'], ['huevo', 'miel', 'leche', 'cordero'], 'vegan'],
+  [['sugar'], ['azúcar', 'sugar', 'açúcar', 'panela', 'miel', 'honey', 'mel', 'jarabe de arce', 'maple syrup'], 'sugar'], [['sugar'], ['cacao sin azúcar', 'sugar-free gelatin', 'coco ralado sem açúcar', 'gelatina sin azúcar añadida', 'melón'], '']];
+const r1h = await ev(p, N => N.map(([d, L, e]) => { S.diet = d; const o = L.map(x => [x, dNo(x).join()]).filter(([, v]) => v !== e); S.diet = ['none']; return o; }), nox);
+r1h.forEach((o, i) => o.forEach(([x, v]) => ok(false, `1h) dieta ${nox[i][0]}: «${x}» → «${v}», se esperaba «${nox[i][2]}»`)));
+// la IA no recibe ni devuelve frutos secos aunque vengan como «mantequilla de maní» o «almond milk»
+const r1i = await ev(p, () => { S.diet = ['nuts']; const R = { n: 'Batido', ing: [['almond milk', 200], ['banano', 100]], kcal: 250, p: 5, c: 40, g: 8, fib: 3 }, x = [dIAok(R), dIAok({ ...R, ing: [['mantequilla de maní', 30], ['pan', 60]] }), !!dIAok({ ...R, ing: [['banano', 100], ['leche', 200]] })];
+  S.diet = ['sugar']; x.push(dIAok({ ...R, ing: [['banano', 100], ['miel', 20]] }), !!dIAok({ ...R, ing: [['banano', 100], ['cacao sin azúcar', 10]] })); S.diet = ['none']; return x; });
+ok(JSON.stringify(r1i) === '[null,null,true,null,true]', '1i) recetas de la IA con frutos secos o azúcar: ' + JSON.stringify(r1i));
+
 // 1f) sano() recorta textos largos de la despensa
 const r1f = await ev(p, () => sano({ despensa: ['a'.repeat(90), 3, '', 'pollo'] }).despensa.map(x => x.length));
 ok(JSON.stringify(r1f) === '[40,5]', '1f) sano: ' + r1f);
@@ -199,6 +217,10 @@ ok(!/camar/i.test(qa.split('También')[0]) && /SOLO estos ingredientes: arroz, t
 ok(/No incluimos camarón por tus alergias o tu dieta/.test(ta), '2) no avisa qué se dejó por fuera');
 ok(await p.$$eval('.dia', x => x.length) === 1 && !/Arroz con camarones/.test(ta), '2) se muestra una receta de la IA con camarón');
 ok(!/pizca de azúcar/.test(qa) && /No uses azúcar/.test(qa), '2) con diabetes se ofrece azúcar a la IA');
+await ev(p, () => { S.diet = ['nuts']; S.despensa = ['mantequilla de maní', 'almond milk', 'banano', 'avena']; tmp.dIA = null; save(); });
+await p.click('[data-act=dspia]'); await p.waitForSelector('.dia');
+const qn = IA.pedidos.at(-1).messages[0].content.split('También')[0];
+ok(/SOLO estos ingredientes: banano, avena\./.test(qn) && /No incluimos mantequilla de maní, almond milk/.test(await p.innerText('.sheet')), '2) frutos secos disfrazados llegan a la IA: ' + qn);
 // plural de faltantes
 await ev(p, () => { S.diet = ['none']; S.despensa = ['pollo', 'tomate', 'arroz', 'cebolla', 'huevo']; tmp.dIA = null; tmp.dty = '*'; save(); });
 const tf = await ev(p, () => { const r = RECI.D01, M = dMain(r), c = n => dCard({ r, M, h: M.slice(n), f: n, u: 2, mm: 0 }); const o = [c(1), c(2)]; S.lang = 'en'; o.push(c(2)); S.lang = 'pt'; o.push(c(2), c(1)); S.lang = 'es'; return o; });
