@@ -143,6 +143,76 @@ ok(!p.errs.length, 'Errores 16-dic: ' + p.errs.join(' | ')); await p.context().c
   ok(x.w >= 44 && x.h >= 44, '✕ de borrar peso: ' + x.w + '×' + x.h); ok(/32\.6%/.test(x.t), 'Grasa corporal con coma en inglés'); ok(!/báscula/.test(x.t), 'Historial de peso en español');
   ok(!p.errs.length, 'Errores pantallas 16-dic: ' + p.errs.join(' | ')); await p.context().close();
 }
+// Cambio de horario: la próxima dosis conserva la hora elegida (antes 23:30 pasaba a las 00:30 del día siguiente, y 00:30 a las 23:30 del día anterior)
+for (const [tz, d, t, freq, ahora, esp] of [
+  ['America/New_York', '2027-03-10', '08:00', 7, '2027-03-11T15:00:00Z', '2027-3-17 8:0'], ['America/New_York', '2027-03-10', '23:30', 7, '2027-03-11T15:00:00Z', '2027-3-17 23:30'],
+  ['America/New_York', '2026-10-28', '00:30', 7, '2026-10-29T15:00:00Z', '2026-11-4 0:30'], ['Europe/Madrid', '2027-03-25', '08:00', 14, '2027-03-26T15:00:00Z', '2027-4-8 8:0'],
+  ['America/New_York', '2027-03-13', '20:00', 1, '2027-03-14T02:00:00Z', '2027-3-14 20:0'], ['America/Bogota', '2027-01-31', '08:00', 30, '2027-02-01T15:00:00Z', '2027-3-2 8:0']]) {
+  const c = await b.newContext({ timezoneId: tz }), q = await c.newPage(); await q.clock.install({ time: new Date(ahora) });
+  await q.route('**/*', r => r.request().url() === 'http://localhost/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.abort());
+  await q.addInitScript(s => { Object.defineProperty(navigator, 'webdriver', { get: () => true }); localStorage.setItem('mt-state', JSON.stringify(s)); // y el aviso que se programa en el teléfono
+    const pl = { LocalNotifications: { checkPermissions: () => Promise.resolve({ display: 'granted' }), requestPermissions: () => Promise.resolve({ display: 'granted' }), getPending: () => Promise.resolve({ notifications: [] }), cancel: () => Promise.resolve(), createChannel: () => Promise.resolve(), schedule: o => { window.PROG = o.notifications; return Promise.resolve(); }, addListener: () => Promise.resolve({ remove() {} }) } };
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', registerPlugin: n => pl[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) }; },
+    { _t: 1, onb: true, lang: 'es', units: 'met', name: 'M', legal: true, notif: true, prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: .5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72 }], tr: { stage: 'using', med: 'Wegovy', mg: '1', freq }, doses: [{ d, t, med: 'Wegovy', mg: '1', site: 'Abdomen izq' }] });
+  await q.goto('http://localhost/'); await q.waitForFunction(() => window.__ev); await q.evaluate(() => window.__ev('scheduleReminders()')); await q.clock.runFor(3000);
+  const [vista, aviso] = await q.evaluate(() => { const f = x => x && (x = new Date(x), x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate() + ' ' + x.getHours() + ':' + x.getMinutes()); return [f(window.__ev('nextDoseAt()')), f(((window.PROG || []).find(n => n.id === 1) || { schedule: {} }).schedule.at)]; });
+  const dom = await q.evaluate(() => { const x = s => document.body.innerText.replace(/\s+/g, ' ').match(s) || [], ms = m => ((+(m[1] || 0) * 24 + +m[2]) * 60 + +(m[3] || 0)) * 6e4, f = (t, u) => { const d = new Date(Math.round(t / u) * u); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() + ' ' + d.getHours() + ':' + d.getMinutes(); };
+    window.__ev("modal=null;tab='inicio';render()"); const i = x(/Próxima dosis (?:(\d+)d )?(\d+)h(?: (\d+)m)?/i), falta = window.__ev('nextDoseAt()') - Date.now();
+    window.__ev("tab='plan';planSub='trat';render()"); const c = x(/(\d+)d (\d+)h (\d+)m (\d+)s/), h = x(/· (\d\d):(\d\d) · Sitio/);
+    return { cuenta: f(Date.now() + ms(c) + (+c[4] + 1) * 1e3, 6e4), hora: +h[1] + ':' + +h[2], tarjeta: falta - ms(i) >= 0 && falta - ms(i) < (i[3] ? 6e4 : 36e5) }; });
+  ok(dom.cuenta === esp && esp.endsWith(' ' + dom.hora) && dom.tarjeta, `Próxima dosis en pantalla (${tz}, ${d} ${t}): ${JSON.stringify(dom)}; esperado ${esp}`);
+  ok(vista === esp && aviso === esp, `Próxima dosis (${tz}, ${d} ${t}, cada ${freq} días): pantalla ${vista}, aviso ${aviso}; esperado ${esp}`); await c.close();
+}
+/* ---------- 17-dic-2026 ---------- */
+for (const [lang, casos] of Object.entries({
+  es: [['Café negro sin azúcar 250 g', 3], ['1 gaseosa de 1.5 litros', 630], ['1 coca cola 600 ml', 252], ['1 arepa 120 g', 276], ['2 cervezas 330 ml', 284], ['1 yogur 20 g de proteína', 92], ['3 cdas de lentejas', 49], ['1 cdta. de aceite', 44],
+    ['1/4 de libra de carne', 284], ['1/2 de kilo de pollo', 825], ['1/2 libra de carne', 568], ['ensalada de frutas', 120], ['5 huevos de codorniz', 71], ['1 vaso de vino', 128], ['1 vaso de leche', 146], ['pan con mantequilla', 180],
+    ['1 scoop de proteína 300 ml de agua', 120], ['1 taza de avena 250 ml de agua fría', 311], ['1 arepa 1 litro de agua', 184], ['arepa 500 ml de agua', 184], ['1 hamburguesa 1 agua 500 ml', 559], ['1 hamburguesa 1 agua de 600 ml', 559], ['1 huevo 1 g de sal', 72], ['1 pollo 10 g de ajo y 1 arepa', 432],
+    ['avena 60 g canela', 233], ['arroz 100 g pollo 150 g limón', 378], ['arroz 100 g pollo 150 g agua 500 ml', 378], ['avena 40 g leche 200 ml canela', 278], ['whey 60 g agua 300 ml', 240], ['arroz 80 g agua 500 ml', 104], ['pollo 250 g ajo y limón', 413], ['cerveza 500 ml limón', 215], ['200 ml de agua 2 huevos', 143],
+    ['1 yogur proteína 20 g', 92], ['1 yogur P 20 g C 10 g', 92], ['1 arepa carbohidratos 30 g', 184], ['atún en agua 80 g', 93], ['1 vaso de coca cola de 2 litros', 101], ['1 vaso de leche 300 ml', 183]],
+  en: [['1 cup of buttermilk', 96], ['butter chicken 300 g', 561], ['1 tbsp of butter', 100], ['coffee cake', 238], ['1/4 of a pound of beef', 284], ['1 scoop whey 8 oz water', 120], ['1 burger 16 oz water', 559], ['1 yogurt protein 20 g', 92], ['tuna in water 100 g', 116], ['chicken 8 oz garlic', 374], ['rice 100 g chicken 150 g lemon', 378], ['100 g garlic bread', 265], ['1 coke 20 oz', 238], ['2 glasses of red wine', 255]],
+  pt: [['3 pães de queijo', 436], ['iogurte grego 170 g', 165], ['1 scoop de whey 300 ml de água', 120], ['1 pão 500 ml de água', 80], ['1 iogurte proteína 20 g', 92], ['frango 200 g limão', 330], ['arroz 100 g frango 150 g limão', 378], ['1 garrafa de refrigerante de 2 litros', 840], ['2 col. de sopa de aveia', 109]] })) {
+  p = await abrir({ lang }); for (const [t, k] of casos) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 1, `«${t}» (${lang}): ${r} kcal; esperado ${k}`); }
+  for (const t of { es: ['2 cafés con leche, 1 arepa', 'Cafés con leche'], en: ['1 coffee with milk, 1 egg', 'Coffee with milk'], pt: ['1 café com leite, 1 ovo', 'Café com leite'] }[lang].slice(1)) { const n = await ev(p, `localEstimate(${JSON.stringify({ es: '2 cafés con leche, 1 arepa', en: '1 coffee with milk, 1 egg', pt: '1 café com leite, 1 ovo' }[lang])}).it[0].n`); ok(n === t, `Nombre cambiado (${lang}): ${n}`); }
+  await p.context().close();
+}
+p = await abrir({ suppLog: {}, supp: 'Magnesio,Hierro,Zinc,Calcio,Omega 3,Fibra,Vitamina D,Vitamina C,Potasio'.split(',').map((n, i) => ({ n, t: '0' + (i + 1) + ':30', _id: 's' + i })),
+  sym: [{ d: new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10), t: '08:00', s: ['Náuseas'], i: 7, note: 'Empezó después del almuerzo y no pude retener agua durante varias horas seguidas; a la noche tuve fiebre de 39 y dolor que pasa a la espalda ULTIMA' }],
+  meas: [{ d: '2026-11-17', cin: 90, cad: 105 }, { d: '2026-12-15', cin: 88 }] });
+for (const n of ['Negroni', 'Espresso martini', 'Daiquirí de fresa', 'Long Island']) ok(await ev(p, `scFood({n:${JSON.stringify(n)},kcal:180,p:0,c:12,f:0,fi:0}).kcal`) === 180, 'Cóctel dividido entre 4: ' + n);
+{ // PDF: nada se corta ni se sale del margen derecho (ancho real de Helvetica/Arial)
+  const pdf = await ev(p, 'reportPDF()'), tx = [...pdf.matchAll(/BT \/(F\d) ([\d.]+) Tf .*? rg ([\d.]+) [\d.]+ Td \((.*)\) Tj ET/g)].map(m => [m[4].replace(/\\(.)/g, '$1'), +m[2], +m[3], m[1]]);
+  ok(/ULTIMA/.test(pdf) && /Potasio/.test(pdf), 'PDF: falta texto');
+  const largos = await p.evaluate(t => { const c = document.createElement('canvas').getContext('2d'); return t.filter(x => { c.font = (x[3] === 'F2' ? 'bold ' : '') + x[1] + 'px Helvetica, Arial, "Liberation Sans"'; return x[2] + c.measureText(x[0]).width > 595 - 20; }).map(x => x[0]); }, tx);
+  ok(!largos.length, 'PDF: renglón cortado: ' + largos.join(' / ')); ok(/\(105 cm \(17 de nov\)\)|105 cm \\\(/.test(pdf) && !/\(-0 cm\)/.test(pdf), 'PDF: una medición parcial oculta las demás medidas');
+  const mc = await ev(p, 'measCard()'); ok(/105 cm/.test(mc) && /88 cm/.test(mc), 'Progreso: una medición parcial oculta las demás');
+}
+{ // Peso estable: ni con +3 kg ni con la meta de mantener
+  const est = (kg, goal) => ev(p, `(function(){var w=S.weights,g=S.prof.goal;S.prof.goal='${goal}';S.weights=${JSON.stringify(kg)}.map(function(k,i,a){return {d:addDays(today(),-(a.length-1-i)*7),kg:k};});var r=plateau();S.weights=w;S.prof.goal=g;return !!r;})()`);
+  ok(await est([75, 76, 77, 78], 'lose') === false, '«Peso estable» tras subir 3 kg'); ok(await est([75, 75, 75.1, 75], 'lose') === true, 'Estancamiento real sin aviso'); ok(await est([75, 75, 75.1, 75], 'keep') === false, '«Peso estable» con meta de mantener');
+}
+// Código de barras: «Editar comida» usa los gramos del producto
+await p.evaluate(() => { window.fetch = () => Promise.resolve(new Response(JSON.stringify({ product: { product_name: 'Pepsi', serving_size: '33 cl', serving_quantity: 330, nutriments: { 'energy-kcal_100g': 42, carbohydrates_100g: 10.6 } } }))); });
+await ev(p, "S.meals=[];modal='meal';render();offLookup('1').then(function(){})"); await p.waitForTimeout(200);
+{ const r = await ev(p, '(function(){var m=S.meals[0],x=scDe(m);return [m.k,x.items.length,x.items[0].g];})()'); ok(r.join() === '139,1,330', 'Código de barras → editar: ' + r); }
+// Editar comida: gramos vacíos no borran el alimento; ×2 también duplica el sodio si la comida tiene 0 kcal
+const editar = async m => { await ev(p, `S.meals=[${JSON.stringify(m)}];S.meals[0].d=today();SC=null;tmp.mid='z';modal='medit';render()`); await p.waitForTimeout(50); };
+await editar({ _id: 'z', t: '09:00', n: 'Arroz 200 g', k: 260, p: 5, c: 56, f: 1, fi: 1 }); await p.fill('.sc-g', ''); await p.click('[data-act=msave]');
+ok(await ev(p, 'S.meals[0].k') === 260 && await p.locator('#toast').count() === 1 && await ev(p, 'modal') === 'medit', 'Gramos vacíos: se guardó 0 kcal o no avisó');
+await editar({ _id: 'z', t: '09:00', n: 'Gaseosa zero', k: 0, p: 0, c: 0, f: 0, fi: 0, na: 40 }); await p.click('[data-mx="2"]'); await p.click('[data-act=msave]'); ok(await ev(p, 'S.meals[0].na') === 80, '×2 con 0 kcal: sodio ' + await ev(p, 'S.meals[0].na'));
+// La lista de comidas abre la que se tocó aunque la sincronización la haya movido
+await ev(p, "S.meals=[{_id:'a',d:today(),t:'13:00',n:'Almuerzo',k:500,p:1,c:1,f:1,fi:1}];SC=null;modal='meals';render();S.meals.unshift({_id:'b',d:today(),t:'08:00',n:'Desayuno',k:300,p:1,c:1,f:1,fi:1});0");
+await p.click('[data-mi]'); ok(await ev(p, 'S.meals[miIdx()].n') === 'Almuerzo', 'La lista abrió otra comida: ' + await ev(p, 'S.meals[miIdx()].n'));
+// Lo que se escribe a Moki no se borra al guardar en segundo plano ni al redibujar
+await ev(p, "SC=null;modal=null;S.iaOk2=S.iaOk2||1;busy=false;if(!llm)llm=function(){return new Promise(function(){});};tab='ia';render()"); await p.fill('#q', 'hola "Moki"'); await ev(p, 'persist()'); ok(await p.evaluate(() => document.activeElement.id) === 'q', 'Chat: se pierde el foco');
+await p.evaluate(() => document.activeElement.blur()); await ev(p, 'render()'); ok(await p.inputValue('#q') === 'hola "Moki"', 'Chat: se borra lo escrito');
+await p.focus('#q'); await p.keyboard.press('Enter'); await p.waitForTimeout(100); ok(await p.inputValue('#q') === '', 'Chat: el mensaje enviado sigue en el campo');
+// El agua que llega de Salud o del widget recalcula los avisos de sed (antes seguían con la meta cumplida)
+await ev(p, "window.AV=0;scheduleReminders=function(){window.AV++;};window.AG=3.5;hcOn=hkAqui=function(){return true;};hcNo=function(){return false;};Health=new Proxy({},{get:function(_,k){return function(o){return Promise.resolve({samples:o&&/water/i.test(o.dataType||'')?[{value:window.AG,startDate:new Date().toISOString(),sourceId:'otra'}]:[]});};}});S.water={};S.waterX={};hcBusy=false;tab='inicio';render();hcSync();0");
+await p.waitForTimeout(400); ok(await ev(p, 'S.water[today()]') === 3500 && await p.evaluate(() => window.AV) === 1, 'Avisos de agua tras leer Salud: ' + await p.evaluate(() => window.AV));
+await ev(p, 'hcSync();0'); await p.waitForTimeout(400); ok(await p.evaluate(() => window.AV) === 1, 'Avisos recalculados sin agua nueva');
+await ev(p, "modal='meals';render();WG={takeWater:function(){return Promise.resolve({items:JSON.stringify([{d:today(),ml:250}])});},update:function(){return Promise.resolve();}};wgWater();0"); await p.waitForTimeout(200); ok(await p.evaluate(() => window.AV) === 2, 'Avisos de agua tras sumar en el widget con una ventana abierta'); await ev(p, 'WG=null;0');
+ok(!p.errs.length, 'Errores 17-dic: ' + p.errs.join(' | ')); await p.context().close();
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');

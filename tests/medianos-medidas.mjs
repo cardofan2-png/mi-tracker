@@ -76,6 +76,18 @@ ok(J(g4) === J([0, 0, true]), 'Borrado de la persona o empate de hora con la nub
 for (const L of ['meas', 'body']) { const g3 = await ev(A, `(function(){var x=function(t,o,del){var s={_t:t,_del:del||{}};s.${L}=o?[Object.assign({d:'${D}',_m:t},o)]:[];return s;},c=function(s){return s.${L}.map(function(r){return [r.a,r.b,r.c].join('/');}).join();},
   a=x(100,{a:1,b:2}),b=x(200,{b:3,c:4}),r=syFusion(a,b),q=syFusion(b,a),del={};del['${L}:${D}']=150;return [c(r),c(q),syCan(syFusion(r,q))===syCan(r)&&syFusion(r,q).${L}[0]._m===r.${L}[0]._m,c(syFusion(a,x(200,{b:3},del))),c(syFusion(x(100,{a:1}),x(100,{a:2})))===c(syFusion(x(100,{a:2}),x(100,{a:1})))];})()`);
   ok(J(g3) === J(['1/3/4', '1/3/4', true, '/3/', true]), L + ' entre equipos: ' + J(g3)); }
+/* 3) Peso A MANO borrado con otro peso en Salud ese día: no vuelve el de la mano (pasaba con un solo teléfono, al leer Salud antes de subir el borrado) */
+for (const [mano, salud, esp] of [[71, 72, '72'], [72, 72, ''], [71.985 /* 158,7 lb */, 72, '']]) { nube = null; const E = await equipo({ weights: [{ d: '2026-10-01', kg: 75 }, { d: dia, kg: mano }] }), t = `A mano ${mano} y Salud ${salud}: `; await E.evaluate(n => { window.PESO = n; }, salud);
+  await lee(E); await ev(E, 'save()'); await E.waitForTimeout(1800); ok(await kg(E) === String(mano) && J(nube).includes(String(mano)), t + 'preparación: no subió'); await borra(E); await lee(E); await baja(E); ok(await kg(E) === esp, t + 'tras borrarlo quedó ' + await kg(E));
+  await E.waitForTimeout(1800); await lee(E); await baja(E); await E.reload(); await E.waitForFunction(() => window.__ev); await E.waitForTimeout(700); await lee(E); await baja(E); ok(await kg(E) === esp, t + 'volvió al reabrir: ' + await kg(E));
+  const n0 = subidas; for (let i = 0; i < 5; i++) await baja(E); ok(subidas === n0, t + 'sube en bucle'); if (mano === 71) { await llena(E, 'weight', 'weight', { 'f-d': dia }); const m = await kg(E); await lee(E); await baja(E); ok(m && await ev(E, `!S.weights.filter(function(w){return w.d==='${dia}';})[0].src`) && await kg(E) === m, t + 'escrito otra vez, no se quedó'); }
+  ok(!E.errs.length, 'Errores: ' + E.errs); await E.context().close(); }
+const g5 = await ev(A, `(function(){return ['weights','sleep'].map(function(L){var e=function(t,del,r){var s={_t:t,_del:del};s[L]=r;return s;},k={},c=function(a,b){return [syFusion(a,b),syFusion(b,a)].map(function(s){return s[L].map(function(x){return x.kg+(x.src||'');}).join();}).join('|');};k[L+':${D}']=200;
+  var M=function(m){return {d:'${D}',kg:71,_m:m};},H=function(m){return {d:'${D}',kg:72,src:'hc',_m:m};};return [c(e(201,k,[H(201)]),e(100,{},[M(100)])),c(e(201,k,[H(201)]),e(300,{},[M(300)])),c(e(201,{},[H(201)]),e(100,{},[M(100)])),c(e(201,k,[H(150)]),e(100,{},[M(100)]))];});})()`);
+ok(J(g5) === J(Array(2).fill(['72hc|72hc', '71|71', '71|71', '|'])), 'A mano borrado contra Salud: ' + J(g5));
+// Con la marca automática (,5) encima, el borrado de la persona queda en «mano:» y también cuenta
+const g6 = await ev(A, `(function(){var D='${D}',del={};del['weights:'+D]=250.5;del['mano:'+D]=200;del['hc:'+D+':72']=250;var f=function(m){var a={_t:300,_del:del,weights:[{d:D,kg:73,src:'hc',_m:300}]},b={_t:100,_del:{},weights:[{d:D,kg:71,_m:m}]};return [syFusion(a,b),syFusion(b,a)].map(function(s){return s.weights.map(function(x){return x.kg;}).join();}).join('|');};return [f(150),f(220)];})()`);
+ok(J(g6) === J(['73|73', '71|71']), 'A mano borrado, con marca automática: ' + J(g6));
 for (const q of [A, B, C]) ok(!q.errs.length, 'Errores: ' + q.errs);
 await b.close();
 if (fallas.length) { console.error('✘ Medidas y Salud:\n' + fallas.map(x => '  - ' + x).join('\n')); process.exit(1); }
