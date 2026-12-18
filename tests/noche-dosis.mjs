@@ -43,7 +43,7 @@ for (const [lang, uno, tres, hoy, med] of [['es', 'Atrasada 1 día', 'Atrasada 3
     if (lang !== 'es') ok(!/[Aa]trasada \d|días|dudas/.test(i + x), `1) ${lang}: sin traducir: ` + x.slice(0, 260));
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '1) desborda'); await cierra(p, '1)'); }
 
-{ const p = await abrir(); await ev(p, `S.tr.stage='none';S.doses=[{_id:'z',d:addDays(today(),-130),t:'08:00',mg:1}];0`); ok(!/atrasada/i.test(await ev(p, `alerts().join('|')`)), '1) quien dejó el tratamiento ve «atrasada»');
+{ const p = await abrir(); await ev(p, `S.tr.stage='none';S.doses=[{_id:'z',d:addDays(today(),-130),t:'08:00',mg:1}];0`); ok(!/atrasada/i.test(await ev(p, `String(alerts())`)), '1) quien dejó el tratamiento ve «atrasada»');
   ok(!/undefined|null/.test(await ev(p, `delTxt('doses',S.doses[0])`)), '9) dosis antigua sin medicamento: «undefined»'); await cierra(p, '1)'); }
 // 2) Frecuencia «Otro»: 1 a 365; un número enorme ya guardado no muestra NaN
 { const p = await abrir({ st: { tr: { ...BASE.tr, freq: 1e9 }, doses: [dosis('2026-12-10')] } }); ok(!/NaN/.test(await ve(p, 'trat') + await ve(p, 'inicio')), '2) NaN en la cuenta regresiva'); await cierra(p, '2)'); }
