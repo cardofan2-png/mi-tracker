@@ -3714,17 +3714,20 @@ var DNOX={sea:/camaron|langost|marisco|cangrejo|calamar|pulpo|mejillon|almeja|os
  nuts:/\bmani\b|almendra|\bnuez\b|nueces|avellana|pistach|maranon|anacardo|cacahua|castana|pecan|macadamia|walnut|almond|hazelnut|cashew|peanut|amendo|\bnoz\b|nozes|avela|castanha/,
  pork:/cerdo|tocin|jamon(?! de pa)|chorizo|chicharron|panceta|lechon|longaniza|cecina|prosciutto|pork|bacon|\bham\b|porco|toucinho|linguica|presunto(?! de peru)/,
  gluten:/trigo|harina|\bpan\b|pasta|fideo|galleta|avena|cebada|centeno|wheat|bread|flour|noodle|cracker|barley|\brye\b|\boats?\b|farinha|\bpao\b|macarr|cuscus|couscous|biscoito|aveia/,
- lact:/leche|milk|leite|queso|cheese|queijo|yogur|iogurte|mantequilla|butter|manteiga|crema|cream|nata\b|whey|suero|ghee|kefir/,
- sugar:/azucar|sugar|acucar|panela|piloncillo|rapadura|\bmiel\b|honey|\bmel\b|jarabe|syrup|xarope|melaza|molasses|caramelo/};
-DNOX.veg=new RegExp('pollo|gallina|carne|\\bres\\b|cerdo|puerco|pescado|atun|salmon|tilapia|merluza|sardina|bacalao|bacalhau|anchoa|anchova|anchovy|trucha|trout|\\bcod\\b|mojarra|bagre|robalo|corvina|jamon|pavo|chorizo|tocin|salchicha|lomo|cordero|borrego|carnero|cabrito|chivo|conejo|venado|pato|codorniz|ternera|higado|'+
- 'chicken|beef|\\bmeat|lamb|mutton|veal|goat|rabbit|duck|venison|fish|tuna|turkey|\\bham\\b|bacon|sausage|anchovies|frango|peixe|atum|presunto|\\bperu\\b|bife|linguica|cordeiro|carneiro|cabrito|coelho|\\bpato\\b|sardinha|truta|figado|'+DNOX.sea.source+'|'+DNOX.pork.source);
+ lact:/leche|milk|leite|queso|cheese|queijo|yogur|iogurte|mantequilla|\bbutter(milk)?\b|manteiga|crema|cream|nata\b|whey|suero|ghee|kefir/,
+ sugar:/azucar|sugar|acucar|panela|piloncillo|rapadura|\bmiel\b|honey|\bmel\b|jarabe|syrup|xarope|melaza|molasses|caramelo|mermelada|\bjam\b|jelly|geleia|(leche|leite) condensad|condensed milk|arequipe|dulce de leche|doce de leite|cajeta|chocolate|nutella|helado|ice cream|sorvete|refresco|gaseosa|\bsoda\b|bocadillo|goiabada/};
+// carnes y pescados con límite de palabra: «repollo» no es pollo, «zapato» no es pato
+DNOX.veg=new RegExp('\\b(pollos?|gallinas?|carnes?|res|cerdos?|puercos?|pescados?|atun|salmon|tilapia|merluza|sardinas?|bacalao|bacalhau|anchoas?|anchovas?|anchov(y|ies)|truchas?|trout|cod|mojarras?|bagre|robalo|corvina|jamon|pavos?|chorizos?|tocino|tocineta|salchichas?|salchichon|lomo|cordero|borrego|carnero|cabrito|chivo|conejo|venado|patos?|codorniz|ternera|higado|'+
+ 'chicken|beef|meats?|lamb|mutton|veal|goat|rabbit|duck|venison|fish|tuna|turkey|ham|bacon|sausages?|anchovies|frango|peixes?|atum|presunto|peru|bife|linguica|cordeiro|carneiro|coelho|sardinhas?|truta|figado)\\b|'+DNOX.sea.source+'|'+DNOX.pork.source);
 DNOX.vegan=new RegExp(DNOX.veg.source+'|huevo|\\begg|\\bovos?\\b|'+DNOX.lact.source+'|\\bmiel\\b|honey|\\bmel\\b');
 // Cada excepción vale solo para su regla: «leche de almendras» no es lácteo pero SÍ es fruto seco; «carne de soya» es vegetariana; «sin azúcar» no es azúcar
-var DLAC=/(peanut|almond|cashew) butter|(mantequilla|crema) de (mani|cacahuate|almendras?|maranon)|(pasta|manteiga) de (amendoim|amendoas?|castanha)|(leche|leite) de (coco|almendras?|amendoas?|soya|soja|avena|aveia|arroz)|(coconut|almond|soy|oat|rice) milk|crema de coco|coconut cream/g;
+var DLAC=/(peanut|almond|cashew) butter|(mantequilla|crema) de (mani|cacahuate|almendras?|maranon)|(pasta|manteiga) de (amendoim|amendoas?|castanha)|(leche|leite) de (coco|almendras?|amendoas?|soya|soja|avena|aveia|arroz)|(coconut|almond|soy|oat|rice) milk|crema de coco|coconut cream/g,
+ DVEG=/carne de (soya|soja)|carne vegetal|soy meat|meatless|meat free|plant based meat|lamb( s)? lettuce/g;
 var DOKR={lact:DLAC,gluten:/harina de (maiz|arroz|almendras?|coco|garbanzo)|farinha de (milho|arroz|amendoas?)|pasta de (tomate|amendoim|mani)|(almond|corn|rice|coconut) flour/g,
- veg:/carne de (soya|soja)|carne vegetal|soy meat/g,sugar:/(sin|sem|zero|no|bajo en|bajo de) (azucar|acucar|sugar)( anadid[ao]| adicionad[ao])?|sugar free|unsweetened|sin endulzar/g};
-DOKR.vegan=new RegExp(DLAC.source+'|'+DOKR.veg.source,'g');
-function dNo(s){var d=S.diet||[],t=' '+nrm(s).replace(/[-_]/g,' ')+' ';
+ nuts:/nuez moscada|nutmeg|noz moscada/g,veg:new RegExp(DVEG.source+'|goat cheese|huevos? de codorniz|ovos? de codorna|quail eggs?','g'),
+ sugar:/\S+ (sin|sem|zero|no|bajo en|bajo de) (azucar|acucar|sugar)( anadid[ao]s?| adicionad[ao]s?)?|(sin|sem|zero|no) (azucar|acucar|sugar)|(sugar free|sugarless|unsweetened|no sugar added) \S+|sugar free|unsweetened|sin endulzar|sugar snap( peas?)?|bicarbonato de soda|baking soda|club soda|soda water/g};
+DOKR.vegan=new RegExp(DLAC.source+'|'+DVEG.source,'g');
+function dNo(s){var d=S.diet||[],t=' '+nrm(s).replace(/[^a-z0-9%]+/g,' ')+' ';
   return Object.keys(DNOX).filter(function(k){return d.indexOf(k)>=0&&DNOX[k].test(DOKR[k]?t.replace(DOKR[k],' '):t);});}
 function dTile(){var L=S.despensa||[],n=L.length;
   return '<div class="tile wide mcard mdsp"><div class="tlh"><span class="mty">'+ict('Guiso',0,20)+T('¿Qué tienes en tu cocina?')+'</span></div><p class="mu" style="margin:0">'+T('Dime qué ingredientes tienes y te muestro qué preparar, con sus calorías y macros.')+'</p>'+
@@ -3753,7 +3756,8 @@ function dParse(t){t=String(t||'');var o=[],st=[],ins=false,es=false;
     if(ins){if(es)es=false;else if(ch==='\\')es=true;else if(ch==='"')ins=false;continue;}
     if(ch==='"'&&st.length)ins=true;else if(ch==='{')st.push(i);else if(ch==='}'&&st.length){var s=st.pop(),x=null;try{x=JSON.parse(t.slice(s,i+1));}catch(e){}if(x&&x.n!=null&&x.ing)o.push(x);}}
   return o.map(dIAok).filter(Boolean).slice(0,3);}
-function dIApide(){var D=S.despensa||[],ok=D.filter(function(x){return !dNo(x).length;}),no=D.filter(function(x){return dNo(x).length;}),av=no.length?Tf('No incluimos {0} por tus alergias o tu dieta.',[no.join(', ')]):'';
+function dLista(L){try{return new Intl.ListFormat(LOC(),{type:'conjunction'}).format(L);}catch(e){return L.join(', ');}} // «miel y mantequilla de maní»
+function dIApide(){var D=S.despensa||[],ok=D.filter(function(x){return !dNo(x).length;}),no=D.filter(function(x){return dNo(x).length;}),av=no.length?Tf('No incluimos {0} por tus alergias o tu dieta.',[dLista(no)]):'';
   if(tmp.dIA&&tmp.dIA.st==='load'||!D.length)return;
   if(!ok.length){tmp.dIA={st:'err',msg:av};render();return;}
   tmp.dIA={st:'load',av:av};render();

@@ -102,7 +102,14 @@ const nox = [[['nuts'], ['mantequilla de maní', 'peanut butter', 'leche de alme
   [['sea', 'lact'], ['leche de coco con camarones', 'camarão'], 'sea'], [['pork', 'lact'], ['leche de almendras y tocino'], 'pork'],
   [['veg'], ['cordero', 'lamb', 'meat', 'carne', 'camarão', 'bacalao', 'bacalhau', 'anchoas', 'trucha', 'trout', 'cordeiro', 'jamón', 'pescado'], 'veg'], [['veg'], ['carne de soya', 'carne de soja', 'tofu', 'huevo'], ''],
   [['vegan'], ['carne de soya', 'leche de almendras', 'tofu'], ''], [['vegan'], ['huevo', 'miel', 'leche', 'cordero'], 'vegan'],
-  [['sugar'], ['azúcar', 'sugar', 'açúcar', 'panela', 'miel', 'honey', 'mel', 'jarabe de arce', 'maple syrup'], 'sugar'], [['sugar'], ['cacao sin azúcar', 'sugar-free gelatin', 'coco ralado sem açúcar', 'gelatina sin azúcar añadida', 'melón'], '']];
+  [['sugar'], ['azúcar', 'sugar', 'açúcar', 'panela', 'miel', 'honey', 'mel', 'jarabe de arce', 'maple syrup'], 'sugar'], [['sugar'], ['cacao sin azúcar', 'sugar-free gelatin', 'coco ralado sem açúcar', 'gelatina sin azúcar añadida', 'melón'], ''],
+  // ronda final: «repollo» no es pollo; postres y bebidas azucaradas; falsos positivos de lácteos, carne, azúcar y nuez moscada
+  [['veg'], ['repollo', 'repollo morado', 'zapato', 'goat cheese', 'huevos de codorniz', 'meatless burger', "lamb's lettuce", 'lamb lettuce', 'carne de soya', 'tortuga'], ''], [['veg'], ['pollo', 'pato', 'lomo de cerdo', 'atún', 'pavo'], 'veg'],
+  [['vegan'], ['huevos de codorniz', 'goat cheese'], 'vegan'], [['vegan'], ['repollo', 'meatless burger'], ''],
+  [['sugar'], ['mermelada', 'jam', 'jelly', 'leche condensada', 'condensed milk', 'leite condensado', 'arequipe', 'dulce de leche', 'doce de leite', 'cajeta', 'chocolate', 'chocolate amargo 70%', 'nutella', 'helado', 'ice cream', 'sorvete', 'refresco', 'gaseosa', 'soda', 'bocadillo de guayaba', 'goiabada'], 'sugar'],
+  [['sugar'], ['mermelada sin azúcar', 'chocolate sin azúcar', 'melón', 'stevia', 'endulzante', 'sugar snap peas', 'cacao', 'sugar-free jam', 'bicarbonato de soda'], ''],
+  [['lact'], ['butternut squash', 'calabaza butternut'], ''], [['lact'], ['buttermilk', 'butter'], 'lact'],
+  [['nuts'], ['nuez moscada', 'nutmeg', 'noz-moscada'], ''], [['nuts'], ['nuez', 'nueces'], 'nuts']];
 const r1h = await ev(p, N => N.map(([d, L, e]) => { S.diet = d; const o = L.map(x => [x, dNo(x).join()]).filter(([, v]) => v !== e); S.diet = ['none']; return o; }), nox);
 r1h.forEach((o, i) => o.forEach(([x, v]) => ok(false, `1h) dieta ${nox[i][0]}: «${x}» → «${v}», se esperaba «${nox[i][2]}»`)));
 // la IA no recibe ni devuelve frutos secos aunque vengan como «mantequilla de maní» o «almond milk»
@@ -220,7 +227,9 @@ ok(!/pizca de azúcar/.test(qa) && /No uses azúcar/.test(qa), '2) con diabetes 
 await ev(p, () => { S.diet = ['nuts']; S.despensa = ['mantequilla de maní', 'almond milk', 'banano', 'avena']; tmp.dIA = null; save(); });
 await p.click('[data-act=dspia]'); await p.waitForSelector('.dia');
 const qn = IA.pedidos.at(-1).messages[0].content.split('También')[0];
-ok(/SOLO estos ingredientes: banano, avena\./.test(qn) && /No incluimos mantequilla de maní, almond milk/.test(await p.innerText('.sheet')), '2) frutos secos disfrazados llegan a la IA: ' + qn);
+ok(/SOLO estos ingredientes: banano, avena\./.test(qn) && /No incluimos mantequilla de maní y almond milk por/.test(await p.innerText('.sheet')), '2) frutos secos disfrazados llegan a la IA, o el aviso no une con «y»: ' + qn);
+const r2y = await ev(p, () => { const o = []; S.lang = 'en'; o.push(dLista(['honey', 'peanut butter'])); S.lang = 'pt'; o.push(dLista(['mel', 'amendoim', 'nozes'])); S.lang = 'es'; o.push(dLista(['miel'])); return o; });
+ok(JSON.stringify(r2y) === '["honey and peanut butter","mel, amendoim e nozes","miel"]', '4) el aviso no une con «and»/«e»: ' + JSON.stringify(r2y));
 // plural de faltantes
 await ev(p, () => { S.diet = ['none']; S.despensa = ['pollo', 'tomate', 'arroz', 'cebolla', 'huevo']; tmp.dIA = null; tmp.dty = '*'; save(); });
 const tf = await ev(p, () => { const r = RECI.D01, M = dMain(r), c = n => dCard({ r, M, h: M.slice(n), f: n, u: 2, mm: 0 }); const o = [c(1), c(2)]; S.lang = 'en'; o.push(c(2)); S.lang = 'pt'; o.push(c(2), c(1)); S.lang = 'es'; return o; });
