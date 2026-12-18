@@ -32,7 +32,8 @@ casos.forEach((c, i) => ok(got[i] >= c[1] && got[i] <= c[2], `Texto «${c[0]}»:
 // 2) La fecha de la meta sale del déficit real (piso de 1.200 kcal o tope del 25 %), no del ritmo elegido
 const pl = await ev(p, `(function(){var d=function(o,w){var P=plan(o,w),t=Math.round((new Date(P.eta+'T12:00')-new Date(today()+'T12:00'))/864e5);return [t,P.tdee-P.kcal];};
   return [d({sex:'F',age:60,h:155,act:1.2,goal:'lose',rate:1,target:50},60),d({sex:'F',age:35,h:168,act:1.55,goal:'lose',rate:.25,target:65},72),d({sex:'F',age:80,h:145,act:1.2,goal:'lose',rate:.5,target:42},45)];})()`);
-ok(Math.abs(pl[0][0] - 10 * 7700 / pl[0][1]) < 8, 'Meta: fecha inalcanzable con el plan, ' + pl[0]); ok(pl[1][0] === 196, 'Meta: cambió la fecha de un ritmo que sí se cumple: ' + pl[1]); ok(pl[2][0] > 0 && pl[2][0] < 1000, 'Meta: sin déficit la fecha no es un número: ' + pl[2]);
+const cola = r => (1 + Math.log(r / .05)) / r * 7; // días del último kilo: el déficit se reduce hasta 0 en la meta
+ok(Math.abs(pl[0][0] - 9 * 7700 / pl[0][1] - cola(pl[0][1] / 1100)) < 8, 'Meta: fecha inalcanzable con el plan, ' + pl[0]); ok(pl[1][0] === Math.round(6 / .25 * 7 + cola(.25)), 'Meta: cambió la fecha de un ritmo que sí se cumple: ' + pl[1]); ok(pl[2][0] > 0 && pl[2][0] < 1000, 'Meta: sin déficit la fecha no es un número: ' + pl[2]);
 // 3) Nube: con los mismos pasos, los dos equipos eligen al mismo dueño (si no, se suben sin parar)
 const em = await ev(p, `(function(){var m=function(by){var s=JSON.parse(JSON.stringify(S));s.hc={on:true,day:{date:today(),steps:4000,by:by}};return s;};return [syFusion(m('a'),m('b')).hc.day.by,syFusion(m('b'),m('a')).hc.day.by];})()`);
 ok(em[0] === em[1], 'Nube: empate de pasos, cada equipo se elige a sí mismo: ' + em);
