@@ -2108,7 +2108,7 @@ function cambiaDueno(de,a){var L=localStorage,v='@'+de,n='@'+a,x={},lg=S.lang,un
     S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;S._t=1;chat=[];PH=[];tmp={};step=0;phase='ans';
     if(!hay){hcNo(1);/* antes que nada: si falta espacio, que falle lo demás */L.setItem('mt-pr','{"no":1}');L.setItem('mt-state',JSON.stringify(S));}
   }catch(e){S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;chat=[];PH=[];return false;} // sin almacenamiento: al menos en memoria
-  guarda=function(){};location.reload();return true;}
+  guarda=function(){};savePH=function(){return true;};/* lo que termine tarde no pisa a la otra cuenta */location.reload();return true;}
 function fbPost(url,body,form){return fT(url,{method:'POST',headers:{'content-type':form?'application/x-www-form-urlencoded':'application/json'},body:form?body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw (j.error&&j.error.message)||'ERR';return j;});});}
 // La IA da el cupo completo solo a correos verificados (frena cuentas falsas en masa)
 function sinVerif(){try{return !!AU&&!JSON.parse(atob(AU.tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email_verified;}catch(e){return false;}}

@@ -124,7 +124,8 @@ for (const plat of ['android', 'ios']) {
   // 8b) Sin espacio en el equipo: avisa, no quita otra foto (la última de la lista no siempre es la nueva: aquí hay una de otra fecha) y al liberar espacio se guarda la siguiente
   const enPantalla = () => pg.evaluate(() => [...document.querySelectorAll('.ph img')].map(x => x.src.slice(-6)).join());
   const aviso = () => pg.evaluate(() => (document.getElementById('toast') || {}).innerText || '');
-  const agrega = async () => { await pg.$eval('button[data-act="addphoto"]', e => e.click()); await pg.waitForTimeout(600); };
+  const agrega = async () => { const n = (await enPantalla()).split(',').length; await pg.evaluate(() => { const t = document.getElementById('toast'); if (t) t.remove(); }); await pg.$eval('button[data-act="addphoto"]', e => e.click());
+    await pg.waitForFunction(n => document.getElementById('toast') || document.querySelectorAll('.ph img').length > n, n, { timeout: 8000 }).catch(() => {}); };
   await pg.evaluate(() => { const L = localStorage, f = JSON.parse(L.getItem('mt-photos')); f.push({ d: '2099-01-01', img: 'data:image/gif;base64,R0lGODlhAQABAAAAACwFUT' }); L.setItem('mt-photos', JSON.stringify(f)); });
   await pg.reload(); await pg.waitForTimeout(1000);
   await pg.evaluate(p => { window.__gal = { type: 0, webPath: window.__host + '/_capacitor_file_/falta.jpg', thumbnail: p }; }, PNG);
@@ -139,7 +140,7 @@ for (const plat of ['android', 'ios']) {
   ok(await fotos() === n0 + 3 && (await enPantalla()).endsWith('CwFUT'), plat + ': tras liberar espacio se perdió una foto ya guardada: quedan ' + await fotos());
   // 8c) Archivo de progreso que no es una imagen legible (<input>): avisa
   await pg.evaluate(() => { const t = document.getElementById('toast'); if (t) t.remove(); });
-  await pg.setInputFiles('#ph-file', { name: 'rota.heic', mimeType: 'image/heic', buffer: Buffer.from('no es una imagen') }); await pg.waitForTimeout(500);
+  await pg.setInputFiles('#ph-file', { name: 'rota.heic', mimeType: 'image/heic', buffer: Buffer.from('no es una imagen') }); await pg.waitForFunction(() => document.getElementById('toast'), null, { timeout: 8000 }).catch(() => {});
   ok(/No pude abrir tus fotos/.test(await aviso()) && await fotos() === n0 + 3, plat + ': una foto de progreso ilegible no avisó');
   // 9) Código de barras: en iOS no existe el chequeo del módulo de Google; debe escanear igual
   await abrirComida(pg);
