@@ -16,6 +16,7 @@ const b = await chromium.launch(process.env.CHROME ? { executablePath: process.e
 // ---------- Firebase y worker simulados: nada sale a la red real ----------
 const n = { signUp: 0, refresh: 0, chat: 0 }, tokens = []; let modo = 'ok';
 async function red(ctx) {
+  await ctx.route('**/firestore.googleapis.com/**', r => r.abort()); // nunca la nube real: con un token falso responde 401 y la app, con razón, renueva la sesión
   await ctx.route('**/identitytoolkit.googleapis.com/**', r => {
     if (/accounts:signUp/.test(r.request().url())) n.signUp++;
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ localId: 'anon1', idToken: 't1', refreshToken: 'r1', expiresIn: '3600' }) });
