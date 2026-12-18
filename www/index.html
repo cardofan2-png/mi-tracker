@@ -358,6 +358,8 @@ button.card{display:flex;width:100%;text-align:left;border:0;font:inherit;color:
 .tool span:last-child{white-space:nowrap;font-size:11px}
 .fbars{display:flex;gap:8px;align-items:flex-end;height:110px;margin-top:14px}.fbars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%}.fbars i{width:100%;border-radius:10px;display:block}.fbars span{font-size:11px;opacity:.6;text-transform:uppercase}
 .fhero{text-align:center;color:#fff}.fmeta{justify-content:space-around;margin:6px 0 4px;font-size:13px}.fmeta span{display:block;opacity:.7}.fmeta b{font-size:16px}
+html[lang=pt] .tven{font-size:clamp(15.5px,calc(7.4vw - 8.9px),24px)!important} /* «alimentação» entera en un renglón, también con la letra del sistema al 115 % */
+@media(max-width:340px){.tb.tlow[style]{font-size:19px!important}}
 .fbtn{width:100%;margin-top:14px;background:#fff;color:#1c1650;border-radius:999px;padding:14px;font-weight:800;font-size:16px}
 .dbar i{background:linear-gradient(90deg,#ff8a5b,#ffb26b)!important;opacity:1}.dbar{background:var(--trk)}
 /* Parte 3: Progreso y Perfil */
@@ -470,6 +472,8 @@ body{background:var(--bg)!important}
 .tn svg.ico{stroke:var(--tk)!important}.tn svg.ico g{fill:var(--tk)!important}
 .tn svg circle[style]{stroke:var(--trk)!important}
 .tn .tpw,.tn .tact button,.tn .tpill,.tn .pgm{background:color-mix(in srgb,var(--tk) 13%,transparent)!important;color:var(--tx)!important;border:0!important;box-shadow:none!important}
+.tn .tact .tp{border:solid transparent!important;border-width:6px 3px!important;background-clip:padding-box!important;min-width:44px;min-height:44px;margin:-6px -3px} /* 44 px para el dedo; el borde transparente deja la píldora del mismo tamaño */
+@media(max-width:360px){.tact .tp{padding:8px 6px}}
 .tn .wave{background:linear-gradient(color-mix(in srgb,var(--tk) 8%,transparent),color-mix(in srgb,var(--tk) 20%,transparent))!important}
 .tn .bar{background:var(--trk)!important}.tn .bar>i{background:var(--tk)!important}
 .tn svg:not(.ico) text{fill:var(--mu)!important}.tn svg:not(.ico) line{stroke:var(--ln)!important}
@@ -489,10 +493,13 @@ body{background:var(--bg)!important}
 .tile.tfl[style*="--f:0%"]::before{border-top:0}
 .tile.tok::before{background:color-mix(in srgb,var(--fc) 22%,transparent)}
 .tile.tover::before{height:100%;background:color-mix(in srgb,var(--bad) 16%,transparent);border-top:0;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--bad) 55%,transparent)}
-.tile.tok::after,.tile.tover::after{content:attr(data-meta);position:absolute;right:10px;top:10px;font:600 12px/1 Inter,sans-serif;padding:6px 9px;border-radius:999px;background:var(--card);color:var(--tx);border:1px solid var(--ln);font-variant-numeric:tabular-nums}
-.tile.tover::after{background:var(--bad);color:#fff;border:0}
+.tile.tover .tlh{flex-wrap:wrap;gap:14px 0}.tover .tov{margin:-8px -8px -8px 0;align-self:flex-start;white-space:nowrap} /* el exceso va en el renglón del título y, si no cabe, baja debajo: nunca lo tapa */
+.tile.tok::after{content:attr(data-meta);position:absolute;right:10px;top:10px}
+.tile.tok::after,.tov{font:600 12px/1 Inter,sans-serif;padding:6px 9px;border-radius:999px;background:var(--card);color:var(--tx);border:1px solid var(--ln);font-variant-numeric:tabular-nums}
+.tov{background:var(--bad);color:#fff;border:0}
 /* «Meta ✓» con el color de su métrica (más visible); recién cumplida, la insignia late y destella 3 veces para dar la noticia */
 .tile.tok::after{background:color-mix(in srgb,var(--fc) 58%,#1f1b2e);color:#cf0;border-color:transparent} /* verde limón eléctrico: contraste ≥5,2:1 en las 6 métricas */
+@media(max-width:340px){.tile.tok::after{right:4px;top:4px;padding:4px 6px;font-size:11px}} /* a 320 px tapaba «Proteína» */
 .tile.tok.tnew::after{animation:metaya .6s ease-in-out 3}
 @keyframes metaya{0%,100%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--fc) 50%,transparent)}50%{transform:scale(1.18);box-shadow:0 0 0 8px color-mix(in srgb,var(--fc) 0%,transparent)}}
 @media (prefers-reduced-motion:reduce){.tile.tok.tnew::after{animation:metayaq 1.8s ease-in-out 1}@keyframes metayaq{0%,100%{opacity:1}50%{opacity:.55}}}
@@ -550,7 +557,7 @@ nav.nav5 button{color:#a7a3bf}nav.nav5 button.on{color:#fff}nav.nav5 button.on .
 .dl{border-color:var(--ln)}.okc{background:rgba(47,211,154,.2);color:#5eead4}
 .nowc .nk{color:#8fb3ff}
 .hero{background:var(--card)!important;color:var(--tx)!important;border:1px solid var(--ln)!important}
-.mguide{background:var(--c2);box-shadow:none}
+.mguide{background:var(--c2);box-shadow:none}.mtip b{color:#b7a8ff}
 
 .tile.tfl::before{background:color-mix(in srgb,var(--fc) 26%,transparent)}.tile.tok::before{background:color-mix(in srgb,var(--fc) 34%,transparent)}.tile.tover::before{background:color-mix(in srgb,var(--bad) 26%,transparent)}
 /* premium · oscuro */
@@ -1101,7 +1108,7 @@ function rScroll(){var r=$('rl');if(!r||!RC)return;if(!RC.touched&&Math.abs(r.sc
 function rGo(v,smooth){var r=$('rl');if(r)r.scrollTo({left:Math.round((v-RC.min)/RC.step)*TW,behavior:smooth?'smooth':'auto'});}
 function rInit(){if(!$('rl'))return;var c=RC,fix=function(){if(RC!==c||c.touched)return;rGo(c.cur);rShow();};fix();requestAnimationFrame(fix);setTimeout(fix,120);setTimeout(fix,450);}
 function rShow(){var i=$('rv');if(!i||document.activeElement===i)return;var t=RC.show(rVal());i.value=t;i.style.width=(t.length+0.4)+'ch';}
-function d1(v){return (Math.round(v*10)/10).toFixed(1);}
+function d1(v){return dc((Math.round(v*10)/10).toFixed(1));}
 function wRuler(kg){return ruler(U()?{min:66,max:550,step:0.1,val:Math.round(kg*LB*10)/10,major:10,mid:5,unit:'lb',show:d1,label:function(v){return Math.round(v);},seg:1}:{min:30,max:250,step:0.1,val:Math.round(kg*10)/10,major:10,mid:5,unit:'kg',show:d1,label:function(v){return Math.round(v);},seg:1});}
 function wVal(){return toKg(rVal());}
 function ftin(v){return Math.floor(v/12)+'′ '+(v%12)+'″';}
@@ -1166,8 +1173,8 @@ function plan(pr,w,hc){
   var stop=gain||keep?'':w/Math.pow(pr.h/100,2)<18.5?'bajo':w<=pr.target?'meta':''; // bajar, pero ya está en su meta o en bajo peso: sin déficit
   var kcal=keep||stop?Math.round(tdee):gain?Math.round(tdee+Math.min(pr.rate*1100,500)):Math.round(Math.min(tdee,Math.max(tdee-pr.rate*1100,tdee*0.75,pr.sex==='F'?1200:1500))); // piso sin supervisión médica: 1200 mujeres / 1500 hombres (Harvard Health)
   var prot=Math.round(keep?1.4*w:gain?1.6*Math.max(w,pr.target):1.5*pr.target), fat=Math.round(kcal*0.30/9), carb=Math.max(0,Math.round((kcal-prot*4-fat*9)/4));
-  var h2=Math.pow(pr.h/100,2), weeks=keep||stop?0:Math.max(0,(gain?pr.target-w:w-pr.target)/Math.max(0.05,Math.min(pr.rate,Math.abs(tdee-kcal)/1100))); // ritmo real: el piso de kcal o el tope del 25 % pueden frenar el elegido. ponytail: mínimo 0,05 kg/sem para no dar fecha infinita
-  return {tdee:Math.round(tdee),kcal:kcal,prot:prot,fat:fat,carb:carb,fib:pr.sex==='F'?25:30,water:Math.round(w*35/100)/10,bmi:w/h2,bmiT:pr.target/h2,eta:addDays(today(),Math.round(weeks*7)),lose:Math.max(0,w-pr.target),gain:Math.max(0,pr.target-w),hc:useHC,stop:stop};
+  var h2=Math.pow(pr.h/100,2), real=Math.max(0.05,Math.min(pr.rate,Math.abs(tdee-kcal)/1100)), weeks=keep||stop?0:Math.max(0,(gain?pr.target-w:w-pr.target)/real); // ritmo real: el piso de kcal o el tope del 25 % pueden frenar el elegido. ponytail: mínimo 0,05 kg/sem para no dar fecha infinita
+  return {tdee:Math.round(tdee),kcal:kcal,prot:prot,fat:fat,carb:carb,fib:pr.sex==='F'?25:30,water:Math.round(w*35/100)/10,bmi:w/h2,bmiT:pr.target/h2,eta:addDays(today(),Math.round(weeks*7)),lose:Math.max(0,w-pr.target),gain:Math.max(0,pr.target-w),hc:useHC,rate:real,stop:stop};
 }
 function planStop(P){return T(P.stop==='bajo'?'Tu peso está por debajo del rango sano para tu estatura: este plan no busca bajar más. Consulta a tu médico.':'Ya estás en tu meta o por debajo: este plan es para mantener tu peso, sin déficit.');}
 function bmiCat(b){return b<18.5?'Bajo peso':b<25?'Normal':b<30?'Sobrepeso':b<35?'Obesidad I':b<40?'Obesidad II':'Obesidad III';}
@@ -1207,7 +1214,7 @@ function uW(){return U()?'lb':'kg';}
 function rW(kg){return Math.round((U()?kg*LB:kg)*10)/10;}               // kg → número en la unidad del usuario
 function toKg(v){return Math.round((U()?v/LB:v)*1000)/1000;}            // número del usuario → kg
 function fW(kg){return nf(rW(kg),1)+' '+uW();}
-function fR(r){return dc(U()?Math.round(r*LB*10)/10:r);}
+function fR(r){return dc(U()?Math.round(r*LB*10)/10:Math.round(r*100)/100);}
 function fH(cm){if(!U())return cm+' cm';var i=Math.round(cm/2.54);return Math.floor(i/12)+'′ '+(i%12)+'″';}
 var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Buena":["Good", "Boa"],"Sin medidas":["None yet", "Sem medidas"],"promedio semanal":["weekly average", "média semanal"],"Informe":["Report", "Relatório"],"PDF para tu médico con peso, dosis y síntomas.":["PDF for your doctor with weight, doses and symptoms.", "PDF para o seu médico com peso, doses e sintomas."],"Crear":["Create", "Criar"],"Tu plan diario":["Your daily plan", "Seu plano diário"],"{0} g proteína":["{0} g protein", "{0} g proteína"],"por semana":["per week", "por semana"],"Nivel {0}/5":["Level {0}/5", "Nível {0}/5"],"Ver":["View", "Ver"],"Más fotos y más chat con Moki":["More photos and more chat with Moki", "Mais fotos e mais chat com o Moki"],"Cuenta y respaldo":["Account and backup", "Conta e backup"],"Cintura desde el inicio":["Waist since the start", "Cintura desde o início"],"Grasa corporal (báscula)":["Body fat (scale)", "Gordura corporal (balança)"],"Guía":["Guide", "Guia"],"Viales":["Vials", "Frascos"],"Digestión":["Digestion", "Digestão"],"Suplem.":["Supps", "Suplem."],"Intensidad: {0}/10":["Intensity: {0}/10", "Intensidade: {0}/10"],"Sin medicamento registrado":["No medication logged", "Sem medicamento registrado"],"Si usas un GLP-1, regístralo para llevar tus dosis, el nivel estimado y el inventario.":["If you use a GLP-1, add it to track your doses, estimated level and supply.", "Se você usa um GLP-1, registre-o para acompanhar doses, nível estimado e estoque."],"estimado":["estimated", "estimado"],"Moki se prepara para dormir 🌙":["Moki is getting ready for bed 🌙", "O Moki está se preparando para dormir 🌙"],"En 30 minutos es tu hora de dormir: apaga las pantallas y baja las luces.":["Bedtime in 30 minutes: turn off screens and dim the lights.", "Em 30 minutos é sua hora de dormir: desligue as telas e diminua as luzes."],"Vida media según la ficha técnica aprobada (FDA y EMA). No es un dispositivo médico: no lo uses para decidir dosis ni horarios.":["Half-life from the approved prescribing information (FDA and EMA). Not a medical device: do not use it to decide doses or timing.", "Meia-vida segundo a bula aprovada (FDA e EMA). Não é um dispositivo médico: não use para decidir doses nem horários."],"Elige tu medicamento para ver la curva estimada.":["Choose your medication to see the estimated curve.", "Escolha seu medicamento para ver a curva estimada."],"Cálculo aproximado según la vida media del principio activo ({0}). Solo como referencia.":["Approximate calculation based on the active ingredient’s half-life ({0}). For reference only.", "Cálculo aproximado pela meia-vida do princípio ativo ({0}). Apenas como referência."],"dosis restante":["dose left", "dose restante"],"Caduca el {0}":["Expires {0}", "Vence em {0}"],"Sin registros":["No entries", "Sem registros"],"¿Cómo te sientes hoy?":["How do you feel today?", "Como você se sente hoje?"],"Leves":["Mild", "Leves"],"Moderados":["Moderate", "Moderados"],"Fuertes":["Strong", "Fortes"],"Síntomas":["Symptoms", "Sintomas"],"Tu ventana de hoy":["Your window today", "Sua janela de hoje"],"Racha":["Streak", "Sequência"],"ayuno completo seguido":["full fast in a row", "jejum completo seguido"],"ayunos completos seguidos":["full fasts in a row", "jejuns completos seguidos"],"últimos 7 ayunos":["last 7 fasts", "últimos 7 jejuns"],"de {0} h":["of {0} h", "de {0} h"],"Empezó":["Started", "Começou"],"Comes a las":["You eat at", "Você come às"],"Terminar ayuno":["End fast", "Terminar jejum"],"Sin ayuno":["Not fasting", "Sem jejum"],"Elige un plan abajo o empieza ahora":["Pick a plan below or start now", "Escolha um plano abaixo ou comece agora"],"de {0}":["of {0}", "de {0}"],"faltan {0}":["{0} left", "faltam {0}"],"¡Meta cumplida!":["Goal reached!", "Meta cumprida!"],"Sin plan de ayuno":["No fasting plan", "Sem plano de jejum"],"Toca para elegir uno":["Tap to choose one", "Toque para escolher"],"Referencia":["Reference", "Referência"],"Igual que al inicio":["Same as at the start", "Igual ao início"],"{0} desde el inicio":["{0} since the start", "{0} desde o início"],"Se llena con tu reloj en la app del teléfono.":["Fills in from your watch in the phone app.", "Preenche com seu relógio no app do celular."],"Ajustes":["Settings", "Ajustes"],"Sistema":["System", "Sistema"],"«Sistema» sigue el modo claro u oscuro de tu teléfono.":["“System” follows your phone’s light or dark mode.", "“Sistema” segue o modo claro ou escuro do seu telefone."],"Apariencia":["Appearance", "Aparência"],"Oscuro":["Dark", "Escuro"],"Claro":["Light", "Claro"],"Como el sistema":["System", "Como o sistema"],"Te quedan {0}":["{0} left", "Restam {0}"],"Te pasaste {0}":["{0} over", "Passou {0}"],"de {0} g":["of {0} g", "de {0} g"],"de {0} L":["of {0} L", "de {0} L"],"Anoche · {0}% de tu meta":["Last night · {0}% of your goal", "Ontem à noite · {0}% da sua meta"],"Toca para registrar":["Tap to log", "Toque para registrar"],"Primera aplicación":["First dose", "Primeira aplicação"],"Regístrala":["Log it", "Registre"],"pasos":["steps", "passos"],"Actividad":["Activity", "Atividade"],"Hola, {0}":["Hi, {0}", "Olá, {0}"],"{0} días":["{0} days", "{0} dias"],"de {0} kcal":["of {0} kcal", "de {0} kcal"],"de {0} g proteína":["of {0} g protein", "de {0} g proteína"],"de {0} L agua":["of {0} L water", "de {0} L água"],"Moki dice":["Moki says", "Moki diz"],"Dormiste poco. Hoy toma agua, muévete un poco y acuéstate más temprano.":["You slept little. Today drink water, move a bit and go to bed earlier.", "Você dormiu pouco. Hoje beba água, mexa-se um pouco e deite mais cedo."],"Hoy te pasaste {0} kcal. Mañana es otro día: no te castigues.":["You went {0} kcal over today. Tomorrow is another day: don’t be hard on yourself.", "Hoje você passou {0} kcal. Amanhã é outro dia: não se castigue."],"¡Buen día! Anota tu primera comida y arrancamos.":["Good morning! Log your first meal and let’s get going.", "Bom dia! Anote sua primeira refeição e vamos lá."],"Aún no anotas comidas hoy. Cuéntame qué comiste.":["You haven’t logged any meals today. Tell me what you ate.", "Você ainda não anotou refeições hoje. Me conte o que comeu."],"¡Vas muy bien! Te faltan {0} g de proteína.":["You’re doing great! {0} g of protein to go.", "Você está indo muito bem! Faltam {0} g de proteína."],"¡Vas muy bien! Te quedan {0} kcal hoy.":["You’re doing great! {0} kcal left today.", "Você está indo muito bem! Restam {0} kcal hoje."],"Rango de mantenimiento":["Maintenance range", "Faixa de manutenção"],"Estás {0} por encima":["You are {0} above", "Você está {0} acima"],"Estás {0} por debajo":["You are {0} below", "Você está {0} abaixo"],"{0}% del camino a {1}":["{0}% of the way to {1}", "{0}% do caminho até {1}"],"Ventana de comida abierta":["Eating window open", "Janela de alimentação aberta"],"Cierra en {0}":["Closes in {0}", "Fecha em {0}"],"A las {0}":["At {0}", "Às {0}"],"Ahora":["Now", "Agora"],"Anotar":["Log", "Anotar"],"Tomado":["Taken", "Tomado"],"Tu día":["Your day", "Seu dia"],"Borrar":["Delete", "Apagar"],"Ver menos":["Show less", "Ver menos"],"Plan":["Plan","Plano"],"Registrar":["Log","Registrar"],"Navegación":["Navigation","Navegação"],"Hablar con":["Talk to","Falar com"],
 "Eliminar mi cuenta y mis datos":["Delete my account and data", "Excluir minha conta e meus dados"],
@@ -1928,7 +1935,13 @@ Object.assign(I18N,{'Separé los alimentos de esta comida: revisa los gramos, so
 'Otro (ej: 1 arepa)':['Other (e.g. 2 eggs)','Outro (ex.: 2 ovos)'],'No reconocí ese alimento. Escribe sus valores.':['I didn’t recognize that food. Enter its values.','Não reconheci esse alimento. Escreva os valores.'],
 'Porciones de':['Servings of','Porções de'],'porc.':['serv.','porç.'],'Agrega un alimento para guardar, o borra la comida.':['Add a food to save, or delete the meal.','Adicione um alimento para salvar ou apague a refeição.'],'Esta comida se borró en otro equipo. No se guardó el cambio.':['This meal was deleted on another device. Your change wasn’t saved.','Esta refeição foi apagada em outro aparelho. A mudança não foi salva.'],'Alimento':['Food','Alimento']});
 function T(s){return li()<0?s:(look(s)||s);}
-function Tf(s,a){return T(s).replace(/\{(\d)\}/g,function(m,i){return a[i];});}
+// Con 1 en {0}, la frase en singular
+var UNO={'{0} días seguidos registrando':'{0} día seguido registrando','{0} registros':'{0} registro','{0} aplicaciones registradas':'{0} aplicación registrada','{0} alimentos encontrados':'{0} alimento encontrado',
+'Te quedan {0} de {1} fotos gratis hoy':'Te queda {0} foto gratis de {1} hoy','Te quedan {0} de {1} fotos gratis esta semana':'Te queda {0} foto gratis de {1} esta semana','Te quedan {0} de {1} consultas gratis hoy':'Te queda {0} consulta gratis de {1} hoy','Te quedan {0} de {1} consultas gratis esta semana':'Te queda {0} consulta gratis de {1} esta semana'};
+Object.assign(I18N,{'{0} día seguido registrando':['{0}-day logging streak','{0} dia seguido registrando'],'{0} registro':['{0} entry','{0} registro'],'{0} aplicación registrada':['{0} injection logged','{0} aplicação registrada'],'{0} alimento encontrado':['{0} food found','{0} alimento encontrado'],
+'Te queda {0} foto gratis de {1} hoy':['{0} of {1} free photos left today','Resta {0} foto grátis de {1} hoje'],'Te queda {0} foto gratis de {1} esta semana':['{0} of {1} free photos left this week','Resta {0} foto grátis de {1} nesta semana'],'Te queda {0} consulta gratis de {1} hoy':['{0} of {1} free questions left today','Resta {0} consulta grátis de {1} hoje'],'Te queda {0} consulta gratis de {1} esta semana':['{0} of {1} free questions left this week','Resta {0} consulta grátis de {1} nesta semana'],
+'Escribe el nombre del suplemento.':['Enter the supplement’s name.','Escreva o nome do suplemento.'],'Elige un tipo de la escala para guardar.':['Choose a type on the scale to save.','Escolha um tipo da escala para salvar.'],'Escribe al menos una medida para guardar.':['Enter at least one measurement to save.','Escreva pelo menos uma medida para salvar.']});
+function Tf(s,a){return T(+a[0]===1&&UNO[s]||s).replace(/\{(\d)\}/g,function(m,i){return a[i];});}
 // Reglas para frases con datos dentro: [regex, inglés(m), portugués(m)]
 var RULES=[
  [/^Cada (\d+) días$/,function(m){return 'Every '+m[1]+' days';},function(m){return 'A cada '+m[1]+' dias';}],
@@ -2439,7 +2452,7 @@ var STEPS=[
   {intro:true,body:function(){return '<div class="center fade" style="margin-top:8vh">'+owl(170)+'<div class="bub np" style="display:inline-block;font-size:22px;padding:20px 24px;margin-top:26px;line-height:1.3">🩺 '+T('Si ya consultaste a tu médico y tienes tu protocolo, te ayudo a llevar tu registro con tus datos.')+'</div></div>';},ok:function(){return true;}},
   optStep('¿Dónde estás en tu tratamiento?','stage',[['using','Ya estoy usando GLP-1','✨'],['start','Quiero comenzar con GLP-1','▶️'],['none','No uso medicamento','🥗']]),
   {skip:function(){return tmp.stage==='none';},q:'¿Qué medicamento usas o vas a usar?',body:function(){return MEDS.map(function(m){return '<button class="opt'+(tmp.med===m[0]?' on':'')+'" data-o="'+m[0]+'"><span>'+m[0]+(m[1]?'<br><span class="mu" style="font-weight:500">'+m[1]+'</span>':'')+'</span><span class="ck">✓</span></button>';}).join('');},key:'med',ok:function(){return !!tmp.med;}},
-  {skip:function(){return tmp.stage==='none';},q:'¿Con qué dosis?',body:function(){var m=Math.round(num(tmp.mg,0)*100);return ruler({min:0,max:20,step:0.05,val:Math.round(m/5)*0.05,major:20,mid:10,unit:'mg',show:function(v){return String(+v.toFixed(2));},label:function(v){return Math.round(v);}})+'<p class="mu center" style="margin-top:14px">Usa la dosis que te indicó tu médico.</p><button class="link2" data-act="nodose">Aún no estoy seguro</button>';},read:function(){var v=rVal();tmp.mg=v>0?String(v):'';},ok:function(){return true;}},
+  {skip:function(){return tmp.stage==='none';},q:'¿Con qué dosis?',body:function(){var m=Math.round(num(tmp.mg,0)*100);return ruler({min:0,max:20,step:0.05,val:Math.round(m/5)*0.05,major:20,mid:10,unit:'mg',show:function(v){return dc(+v.toFixed(2));},label:function(v){return Math.round(v);}})+'<p class="mu center" style="margin-top:14px">Usa la dosis que te indicó tu médico.</p><button class="link2" data-act="nodose">Aún no estoy seguro</button>';},read:function(){var v=rVal();tmp.mg=v>0?String(v):'';},ok:function(){return true;}},
   {skip:function(){return tmp.stage==='none';},q:'¿Con qué frecuencia lo aplicas?',body:function(){var std=[1,7,14,30],oth=tmp.freq!=null&&std.indexOf(tmp.freq)<0;
     return [[1,'Diariamente'],[7,'Semanalmente'],[14,'Cada dos semanas'],[30,'Mensualmente'],[0,'Otro']].map(function(o){var on=o[0]?tmp.freq===o[0]:oth;return '<button class="opt'+(on?' on':'')+'" data-o="'+o[0]+'"><span>'+o[1]+'</span><span class="ck">✓</span></button>';}).join('')+
     (oth?'<label class="l" style="margin-top:6px">¿Cada cuántos días?</label><input id="ob-fq" type="text" autocomplete="off" inputmode="numeric" placeholder="Ej: 10" value="'+(tmp.freq||'')+'">':'');},
@@ -2527,7 +2540,7 @@ function planSummary(t){
    '<div class="row" style="gap:8px;margin-bottom:6px"><span class="pill">🛡️ Basado en tu perfil</span><span class="pill">📐 Fórmula Mifflin-St Jeor</span></div>'+
    '<h2>Tu recorrido</h2><div class="card"><div class="row" style="justify-content:space-between"><div><div class="mu">Peso actual</div><b style="font-size:24px">'+fW(t.w)+'</b></div><div style="text-align:right"><div class="mu">Meta</div><b style="font-size:24px">'+fW(t.target)+'</b>'+(P.stop?'':'<div class="mu">'+fmtY(P.eta)+'</div>')+'</div></div>'+(P.stop?'':projChart(t.w,t.target,P.eta))+
    '<div class="mu" style="margin-top:6px">'+(t.goal==='keep'?'Rango de mantenimiento: '+fW(t.w-KEEPB)+' – '+fW(t.w+KEEPB):P.stop?planStop(P):'Ritmo objetivo: '+fR(t.rate)+' '+uW()+'/semana')+'</div></div>'+
-   (m?'<h2>Tu tratamiento</h2><div class="card row"><div class="f"><div class="mu">Aplicación</div><h3>'+esc(t.med)+'</h3><div class="mu">'+freqTxt(t.freq)+(t.mg?' · '+esc(t.mg)+' mg':'')+'</div></div>'+owl(64)+'</div>':'')+
+   (m?'<h2>Tu tratamiento</h2><div class="card row"><div class="f"><div class="mu">Aplicación</div><h3>'+esc(t.med)+'</h3><div class="mu">'+freqTxt(t.freq)+(t.mg?' · '+dc(esc(t.mg))+' mg':'')+'</div></div>'+owl(64)+'</div>':'')+
    '<div class="card row" style="justify-content:space-around;text-align:center"><div>'+cat(90,2)+'<div class="mu">Hoy</div></div><div style="font-size:26px;color:var(--p)">→</div><div>'+cat(90,4)+'<div class="mu">Tu meta</div></div></div><p class="mu center" style="margin:-4px 10px 10px">'+(P.stop?'':t.goal==='keep'?'Moki te acompaña a mantenerte: si te sales del rango de ±2 kg, te avisa.':t.goal==='gain'?'Moki cambia contigo: cada kilo sano que ganes lo verás en él.':'Moki cambia contigo: cada kilo que bajes lo verás en él.')+'</p>'+
    '<h2>Tus metas diarias</h2>'+goalsGrid(P)+(P.hc?'<p class="mu" style="margin:8px 4px 0;font-size:13px">⌚ '+Tf('Calculado con tu reloj: reposo + la mitad de tus {0} kcal activas promedio de los últimos 7 días.',[S.hc.avgActive])+'</p>':'')+
    '<h2>Composición corporal</h2><div class="card">'+bmiBar(P.bmi,P.bmiT)+'</div>'+
@@ -2539,7 +2552,7 @@ function planSummary(t){
 function goalsGrid(P,cur){
   cur=cur||{};
   var g=[['Proteína','preserva músculo',cur.p,P.prot,'g','#f59e0b'],['Calorías','calculadas para ti',cur.k,P.kcal,'kcal','#e5484d'],['Carbohidratos','energía para tu día',cur.c,P.carb,'g','#22a861'],['Agua','hidratación',cur.w,P.water,'L','#3b82f6'],['Fibra','saciedad y digestión',cur.fi,P.fib,'g','#22a861'],['Grasas','equilibrio hormonal',cur.f,P.fat,'g','#f5c518']];
-  return '<div class="grid2">'+g.map(function(x){var v=x[2]==null?x[3]:x[2];return '<div class="card" style="margin:0;padding:14px"><b>'+x[0]+'</b><div class="mu" style="font-size:12px;margin-bottom:8px">'+x[1]+'</div>'+ring(x[2]==null?x[3]*0.7:v,x[3],84,9,x[5],'<b style="font-size:18px">'+(x[2]==null?dc(x[3]):nf(v,1))+'</b><span class="mu" style="font-size:11px">'+(x[2]==null?x[4]:'/ '+dc(x[3])+' '+x[4])+'</span>')+'</div>';}).join('')+'</div>';
+  return '<div class="grid2">'+g.map(function(x){var v=x[2]==null?x[3]:x[2];return '<div class="card" style="margin:0;padding:14px"><b>'+x[0]+'</b><div class="mu" style="font-size:12px;margin-bottom:8px">'+x[1]+'</div>'+ring(x[2]==null?x[3]*0.7:v,x[3],84,9,x[5],'<b style="font-size:18px">'+(x[2]==null?nf(x[3],1):nf(v,1))+'</b><span class="mu" style="font-size:11px">'+(x[2]==null?x[4]:'/ '+nf(x[3],1)+' '+x[4])+'</span>')+'</div>';}).join('')+'</div>';
 }
 function projChart(w,tg,eta){
   var W=320,H=120,up=tg>w,C=Math.abs(tg-w)<0.05?'M14 60 C 110 56, 200 64, 306 60':up?'M14 100 C 110 48, 200 20, 306 18':'M14 18 C 110 70, 200 98, 306 100';return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="margin-top:10px"><defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#22a861" stop-opacity=".35"/><stop offset="1" stop-color="#22a861" stop-opacity="0"/></linearGradient></defs>'+
@@ -2577,10 +2590,10 @@ function mokiCard(k,pr,P,cw,pct,lazy,sed,expW){
   if(lazy){msg=T('Moki se quedó sin energía')+'. '+T('Registra tu '+lazy+' para recargarlo.');act='<button class="btn sm wb" data-m="meal" data-cam="1"><span>📷</span>'+T('Foto')+'</button><button class="btn sm wb" data-m="meal"><span>✏️</span>'+T('Escribir')+'</button><button class="btn sm wb" data-m="meal" data-voz="1"><span>🎤</span>'+T('Hablar')+'</button>';}
   else if(sed){msg=T('Moki tiene sed')+'. '+Tf('A esta hora deberías llevar {0} L. ¡Un vaso y lo alivias!',[dc(expW.toFixed(1))]);act='<button class="btn sm wb" data-water="250">💧 +250 ml</button>';}
   else if(shortSleep())msg=T('Dormiste poco. Hoy toma agua, muévete un poco y acuéstate más temprano.');
-  else if(k>P.kcal)msg=Tf('Hoy te pasaste {0} kcal. Mañana es otro día: no te castigues.',[k-P.kcal]);
+  else if(k>P.kcal)msg=Tf('Hoy te pasaste {0} kcal. Mañana es otro día: no te castigues.',[kf(k-P.kcal)]);
   else if(!k)msg=T(hh<11?'¡Buen día! Anota tu primera comida y arrancamos.':'Aún no anotas comidas hoy. Cuéntame qué comiste.');
   else if(P.prot-pr>10&&hh>=11)msg=Tf('¡Vas muy bien! Te faltan {0} g de proteína.',[P.prot-pr]);
-  else msg=Tf('¡Vas muy bien! Te quedan {0} kcal hoy.',[P.kcal-k]);
+  else msg=Tf('¡Vas muy bien! Te quedan {0} kcal hoy.',[kf(P.kcal-k)]);
   var line=kM()?T('Rango de mantenimiento')+': '+fW(S.prof.target-KEEPB)+' – '+fW(S.prof.target+KEEPB):fW(cw)+' · '+Tf('{0}% del camino a {1}',[Math.round(pct),fW(S.prof.target)]);
   return '<div class="moki"><span class="mk-c">'+cat(150,animo(),mood)+'</span><div class="mk-l">'+T('Moki dice')+'</div><div class="mk-t">'+msg+'</div>'+(act?'<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">'+act+'</div>':'')+
    '<div class="bar" style="background:rgba(255,255,255,.25);height:8px;margin-top:14px"><i style="width:'+pct+'%;background:#fff"></i></div><div class="mk-s">'+line+'</div>'+
@@ -2598,21 +2611,21 @@ function tile(title,body,bg,attr,cls,m){var tc=bg&&String(bg).match(/#[0-9a-f]{6
   if(ok&&metaNueva(m.c))cls=(cls?cls+' ':'')+'tnew';
   if(tc)st.push('--tc:'+tc[0]);else if(bg)st.push('background:'+bg);if(m)st.push('--f:'+Math.round(Math.min(1,f)*100)+'%','--fc:'+m.c);
   return '<div class="tile'+(cls?' '+cls:'')+(tc?' tn':'')+(m?' tfl'+(ov?' tover':ok?' tok':''):'')+'"'+(attr?' '+attr+' role="button" tabindex="0"':'')+(st.length?' style="'+st.join(';')+'"':'')+
-    (ov?' data-meta="'+esc(m.t||'')+'"':ok?' data-meta="'+esc(T('Meta')+' ✓')+'"':'')+'><div class="tlh">'+title+'</div>'+body+'</div>';}
+    (ok?' data-meta="'+esc(T('Meta')+' ✓')+'"':'')+'><div class="tlh">'+title+(ov?'<span class="tov">'+esc(m.t||'')+'</span>':'')+'</div>'+body+'</div>';}
 function tiles(L){L=L.filter(Boolean);if(L.length%2)L[L.length-1]=L[L.length-1].replace('class="tile','class="tile wide');return '<div class="tiles">'+L.join('')+'</div>';}
 function hLeft(min){return min>=60?Math.round(min/60)+' h':Math.max(1,Math.round(min))+' min';}
 function hShort(ms){var d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return d?d+'d '+h+'h':h+'h '+m+'m';}
 function fastTile(){var p=S.fastPlan||{h:0},g,el,left,lbl;
   if(S.fast){g=S.fast.h;el=fastEl();left=Math.max(0,g-el);lbl=left>0?Tf('faltan {0}',[hLeft(left*60)]):T('¡Meta cumplida!');}
   else{var st=fastStatus();if(!st)return tile(T('Ayuno'),'<div class="tb" style="font-size:22px;margin-top:40px">'+T('Sin plan de ayuno')+'</div><div class="tm">'+T('Toca para elegir uno')+'</div>','linear-gradient(160deg,#2a1f6b,#14123a)','data-tab="ayuno"');
-    g=p.h;if(st.eat)return tile(Tf('Ayuno {0}:{1}',[g,24-g]),'<div class="tb" style="font-size:24px;margin-top:40px">'+T('Ventana de comida abierta')+'</div><div class="tm">'+Tf('Cierra en {0}',[hm(st.left)])+'</div>','linear-gradient(160deg,#2a1f6b,#14123a)','data-tab="ayuno"');
+    g=p.h;if(st.eat)return tile(Tf('Ayuno {0}:{1}',[g,24-g]),'<div class="tb tven" style="font-size:24px;margin-top:40px">'+T('Ventana de comida abierta')+'</div><div class="tm">'+Tf('Cierra en {0}',[hm(st.left)])+'</div>','linear-gradient(160deg,#2a1f6b,#14123a)','data-tab="ayuno"');
     left=st.left/60;el=Math.max(0,g-left);lbl=Tf('faltan {0}',[hLeft(st.left)]);}
   var H=Math.floor(el),M=Math.floor((el-H)*60);
   return tile(Tf('Ayuno {0}:{1}',[g,24-g]),ring(el,g,112,12,'#7dd3fc','<b class="rb">'+H+':'+pad(M)+'</b><span class="rs">'+lbl+'</span>'),'linear-gradient(160deg,#2a1f6b,#14123a)','data-tab="ayuno"','',{f:el/g,c:'#0ea5a4'});}
 function sleepTile(){var l=lastSleep(),g=Math.max(420,goalMin());
   return tile(T('Sueño'),'<span class="tdeco" style="background:rgba(165,151,255,.25)">'+ico('Sueño',52,'#fde68a','solid')+'</span>'+(l?'<div class="tb tlow">'+hm(l.min)+'</div><div class="tm">'+Tf('Anoche · {0}% de tu meta',[Math.round(l.min/g*100)])+'</div>':'<div class="tb tlow" style="font-size:22px">'+T('¿Cómo dormiste?')+'</div><div class="tm">'+T('Toca para registrar')+'</div>'),'linear-gradient(160deg,#2c2386,#18144a)','data-m="sleep"','',l?{f:l.min/g,c:'#6366f1'}:null);}
 function doseTile(){var n=nextDoseAt();if(S.tr.stage==='none'||!S.tr.med)return'';var ms=n?n-new Date():0;
-  return tile(T(n?'Próxima dosis':'Primera aplicación'),'<span class="tdeco" style="background:rgba(255,255,255,.14)"><span class="tdc">'+ico('Dosis',30,'#fff')+'</span></span><div class="tb tlow"'+(n&&(ms>0||!doseLate(n))?'':' style="font-size:22px"')+'>'+(n?(ms>0?hShort(ms):dueTxt(n)):T('Toca para registrar'))+'</div><div class="tm">'+esc(S.tr.med)+(S.tr.mg?' '+esc(S.tr.mg)+' mg':'')+'</div>','linear-gradient(160deg,#c45bb5,#8c3fa8)',n&&ms>0?'data-tab="tratamiento"':'data-m="dose"');}
+  return tile(T(n?'Próxima dosis':'Primera aplicación'),'<span class="tdeco" style="background:rgba(255,255,255,.14)"><span class="tdc">'+ico('Dosis',30,'#fff')+'</span></span><div class="tb tlow"'+(n&&(ms>0||!doseLate(n))?'':' style="font-size:22px"')+'>'+(n?(ms>0?hShort(ms):dueTxt(n)):T('Toca para registrar'))+'</div><div class="tm">'+esc(S.tr.med)+(S.tr.mg?' '+dc(esc(S.tr.mg))+' mg':'')+'</div>','linear-gradient(160deg,#c45bb5,#8c3fa8)',n&&ms>0?'data-tab="tratamiento"':'data-m="dose"');}
 function weightTile(cw){var ws=sortedW().slice(-8),st=startW(),d=cw-st,sp='';
   if(ws.length>1){var v=ws.map(function(w){return w.kg;}),mn=Math.min.apply(0,v),mx=Math.max.apply(0,v),r=mx-mn||1,L=ws.length-1;
     var pts=v.map(function(x,i){return [Math.round(i/L*330+5),Math.round(8+(mx-x)/r*44)];});
@@ -2622,20 +2635,8 @@ function metaP(){return S.metaPasos||8000;} // meta de pasos de la persona; no e
 function actTile(){var g=hcG(),d=hcOn()&&S.hc.day&&S.hc.day.date===today()?S.hc.day:{},sv=pasosSalud(),st=vvSuma(sv),on=NATIVE&&hcOn(),mt=metaP(),hr=actHora();
   return tile(T('Actividad'),'<div class="row" style="gap:10px;margin-top:14px;flex-wrap:wrap">'+ring(Math.min(st,mt),mt,64,8,'#a3e635',ico('Actividad',22,'#5b9bff'))+'<div style="min-width:0"><b class="vvn" style="font-size:20px;white-space:nowrap">'+kf(st)+'</b><div class="tm" style="margin:0;white-space:nowrap">'+T('pasos')+'</div></div></div><button class="tm" data-m="mpasos" aria-label="'+T('Cambiar la meta de pasos')+': '+kf(mt)+'" style="display:block;min-height:44px;margin:0;padding:0;white-space:nowrap;background:none;color:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px">'+Tf('de {0}',[kf(mt)])+'</button>'+(hr?'<div class="tm vvt" style="margin:0;font-size:12px;padding-right:40px">'+hr+'</div>':'')+
    (NATIVE&&!on?'<button class="tp" data-act="hc" style="margin-top:12px;background:var(--p)">'+T('Conectar')+'</button>'+hcHelp():on&&!hkAqui()?'<button class="tp" data-act="hc" style="margin-top:10px;background:var(--p);white-space:normal;min-height:44px;width:100%">'+T('Conectar Apple Salud aquí')+'</button>':on?'<button class="x" data-act="hcsync" aria-label="'+T('Sincronizar')+'" style="position:absolute;right:6px;bottom:6px;width:44px;height:44px">↻</button>'+(hcVac?'<div class="tm" role="alert" style="margin-top:8px;font-size:13px;padding-right:40px">'+T('Salud no envía pasos · revisa el permiso de Pasos')+'</div>':'')+vvBtn()+(d.date&&sv==null?(g&&g.indexOf('steps')<0?'<button class="tp" data-act="hcpasos" style="margin-top:10px;background:var(--p);white-space:normal;min-height:44px;width:100%">'+T('Permitir pasos')+'</button>'+(hcErr?'<div class="tm" role="alert" style="margin-top:6px;font-size:12px">'+esc(hcErr)+'</div>':''):'<div class="tm" style="margin-top:8px;font-size:13px;padding-right:40px">'+T(/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)?'Sin pasos · activa Salud en iCloud':/SM-|Samsung/i.test(navigator.userAgent)?'Sin pasos hoy · Samsung Health › Ajustes › Health Connect':'Sin pasos hoy · revisa Health Connect')+'</div>'):''):'<div class="tm" style="margin-top:10px;font-size:12px">'+T('Se llena con tu reloj en la app del teléfono.')+'</div>'),'','','',{f:st/mt,c:'#1e9e5a'});}
-function actCard(){
-  if(!NATIVE)return'';
-  if(!hcOn())return '<div class="card row"><span style="font-size:30px">⌚</span><div class="f"><b>Conecta tu reloj y tu báscula</b><div class="mu">Peso, pasos y calorías se llenan solos desde Health Connect.</div><div class="mu" style="font-size:12px">'+T('Solo los usamos para tu plan; no se venden ni se usan para publicidad.')+'</div></div><button class="btn sm" data-act="hc">Conectar</button></div>';
-  var d=S.hc.day&&S.hc.day.date===today()?S.hc.day:{};
-  return '<div class="card"><div class="row" style="margin-bottom:12px"><b class="f">⌚ Actividad de hoy</b><span class="mu" style="font-size:12px">'+(hcBusy?'Sincronizando…':ago(S.hc.last))+'</span><button class="x" data-act="hcsync" style="font-size:18px">↻</button></div>'+
-   '<div class="grid3" style="grid-template-columns:repeat(3,1fr)">'+
-   '<div>'+ring(d.steps||0,8000,74,8,'#14b8a6','<b style="font-size:14px">'+((d.steps||0)>=1000?((d.steps/1000).toFixed(1).replace('.',',')+'k'):(d.steps||0))+'</b>')+'<div style="font-weight:700;font-size:13px;margin-top:6px">Pasos</div><div class="mu" style="font-size:11px">meta 8.000</div></div>'+
-   '<div><div class="big" style="font-size:26px;margin-top:14px;color:var(--org)">'+(d.active||0)+'</div><div style="font-weight:700;font-size:13px;margin-top:10px">kcal activas</div><div class="mu" style="font-size:11px">según el reloj</div></div>'+
-   '<div><div class="big" style="font-size:26px;margin-top:14px;color:var(--bad)">'+(d.rhr||d.hr||'–')+'</div><div style="font-weight:700;font-size:13px;margin-top:10px">❤️ '+(d.rhr?'FC reposo':'FC')+'</div><div class="mu" style="font-size:11px">lpm</div></div></div>'+
-   ((d.workouts||[]).length?'<div class="mu" style="margin-top:12px">🏋️ '+d.workouts.map(function(w){return w.t+' '+w.min+' min'+(w.kcal?' · '+w.kcal+' kcal':'');}).join(' · ')+'</div>':'')+
-   (hcErr?'<div class="alert" style="margin:10px 0 0">'+esc(hcErr)+'</div>':'')+'</div>';
-}
 function vTrat(){
-  var tl=S.doses.map(function(x){return{d:x.d,t:x.t||'',ic:'Dosis',h:T('Aplicación')+' · '+esc(x.med)+(x.mg?' '+esc(x.mg)+' mg':''),s:esc(x.site||''),k:'doses',i:S.doses.indexOf(x)};})
+  var tl=S.doses.map(function(x){return{d:x.d,t:x.t||'',ic:'Dosis',h:T('Aplicación')+' · '+esc(x.med)+(x.mg?' '+dc(esc(x.mg))+' mg':''),s:esc(x.site||''),k:'doses',i:S.doses.indexOf(x)};})
    .concat(S.sym.map(function(x){return{d:x.d,t:x.t||'',ic:'Síntomas',h:x.s.length?esc(x.s.map(function(q){return T(q);}).join(', ')):T('Sin síntomas'),s:(x.i?Tf('Intensidad: {0}/10',[x.i]):'')+(x.note?' · '+esc(x.note):''),k:'sym',i:S.sym.indexOf(x)};}))
    .concat((S.bowel||[]).map(function(x){return{d:x.d,t:x.t||'',ic:'Digestión',h:T('Deposición')+' · '+T('Tipo')+' '+x.b,s:T(BRISTOL[x.b-1][0]),k:'bowel',i:S.bowel.indexOf(x)};}))
    .sort(function(a,b){return (a.d+a.t)<(b.d+b.t)?1:-1;});
@@ -2648,7 +2649,7 @@ function vTrat(){
 function doseHero(){var n=nextDoseAt(),l=lastDose(),ms=n?n-new Date():0;
   var body=n?'<div class="tb" style="font-size:34px" id="cd">'+countdown()+'</div><div class="tm">'+(ms>0?n.toLocaleDateString(LOC(),{weekday:'long',day:'numeric'})+' · '+pad(n.getHours())+':'+pad(n.getMinutes())+' · ':'')+T('Sitio sugerido')+': '+T(nextSite())+'</div>':'<div class="tb" style="font-size:24px">'+T('Registra tu primera aplicación')+'</div><div class="tm">'+T('Activamos la cuenta regresiva para la siguiente.')+'</div>';
   return tile('<span class="row" style="gap:8px"><span class="ict onc">'+ico('Dosis',18,'#fff')+'</span>'+T(n?'Próxima aplicación':'Primera aplicación')+'</span>',body+
-   '<div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap"><span class="tpill">'+esc(S.tr.med)+(S.tr.mg?' '+esc(S.tr.mg)+' mg':'')+'</span>'+(S.tr.freq?'<span class="tpill">'+T(freqTxt(S.tr.freq))+'</span>':'')+'<button class="tp tpa" data-m="dose">+ '+T('Aplicación')+'</button></div>'+
+   '<div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap"><span class="tpill">'+esc(S.tr.med)+(S.tr.mg?' '+dc(esc(S.tr.mg))+' mg':'')+'</span>'+(S.tr.freq?'<span class="tpill">'+T(freqTxt(S.tr.freq))+'</span>':'')+'<button class="tp tpa" data-m="dose">+ '+T('Aplicación')+'</button></div>'+
    (n&&l?'<div class="tm" style="margin-top:10px">'+T('Última dosis')+': '+fmt(l.d)+(l.t?', '+l.t:'')+'</div>':''),'linear-gradient(135deg,#c45bb5,#6d2fa0)','','wide wsolo');}
 function levelTile(){var lv=level(new Date());
   return tile('<span class="row" style="gap:8px">'+ict('Progreso',0,18)+T('Nivel de medicación')+' <span class="mu" style="font-weight:600">('+T('estimado')+')</span></span>',
@@ -2724,7 +2725,7 @@ function vProg(){
 function srow(n,t,sub,right,extra,attr){return '<div class="srow"'+(attr?' '+attr:'')+'>'+ict(n,0,20)+'<div class="f"><b>'+t+'</b>'+(sub?'<div class="mu">'+sub+'</div>':'')+'</div>'+(right||'')+'</div>'+(extra?'<div class="sx">'+extra+'</div>':'');}
 function vPerfil(){
   var P=plan(),p=S.prof,a=ACT.filter(function(x){return x[0]===p.act;})[0]||ACT[0],prem=!!(AIQ&&AIQ.premium);
-  var rate=kM()?T('Mantener mi peso'):P.stop?T('Sin déficit'):(gM()?'+':'−')+fR(p.rate)+' '+uW()+' '+T('por semana');
+  var rate=kM()?T('Mantener mi peso'):P.stop?T('Sin déficit'):(gM()?'+':'−')+fR(P.rate)+' '+uW()+' '+T('por semana'); // el ritmo real del plan, el mismo de la fecha de la meta
   return '<div class="top"><h1>Perfil</h1></div>'+
    '<div class="card ctile pfh" style="background:var(--grad)"><span class="pfa">'+mface(66)+'</span><div class="f"><h3>'+esc(S.name)+'</h3><div class="mu">'+T(p.sex==='F'?'Mujer':'Hombre')+' · '+Tf('{0} años',[p.age])+' · '+fH(p.h)+'</div><div class="mu">'+T(a[1])+'</div>'+
     '<div class="pfp"><span class="tpill">'+Tf('Nivel {0}/5',[lvl()+1])+'</span>'+(VENTA?'<span class="tpill">'+payTag()+'</span>':prem?'<span class="tpill">Premium</span>':'')+'</div></div></div>'+
@@ -2735,7 +2736,7 @@ function vPerfil(){
     tile(pti('Calorías',T('Tu plan diario')),'<div class="tb">'+kf(P.kcal)+'</div><div class="tm">kcal · '+Tf('{0} g proteína',[P.prot])+'</div>','','','pt tsh')
    ])+
    '<h2>Metas diarias</h2>'+goalsGrid(P)+
-   '<div class="card" style="margin-top:12px"><div class="mu">'+(P.hc?'⌚ '+Tf('Calculado con tu reloj: reposo + la mitad de tus {0} kcal activas promedio de los últimos 7 días.',[S.hc.avgActive])+' ':'')+(P.stop?Tf('Gastas unas <b>{0} kcal</b> al día.',[P.tdee])+' '+planStop(P):Tf('Gastas unas <b>{0} kcal</b> al día. Con este plan llegarías a {1} hacia el <b>{2}</b>.',[P.tdee,fW(p.target),fmtY(P.eta)]))+'</div></div>'+
+   '<div class="card" style="margin-top:12px"><div class="mu">'+(P.hc?'⌚ '+Tf('Calculado con tu reloj: reposo + la mitad de tus {0} kcal activas promedio de los últimos 7 días.',[S.hc.avgActive])+' ':'')+(P.stop?Tf('Gastas unas <b>{0} kcal</b> al día.',[kf(P.tdee)])+' '+planStop(P):Tf('Gastas unas <b>{0} kcal</b> al día. Con este plan llegarías a {1} hacia el <b>{2}</b>.',[kf(P.tdee),fW(p.target),fmtY(P.eta)]))+'</div></div>'+
    '<div class="card slist"><button class="tlh ajb" data-act="ajustes" aria-expanded="'+ajOpen+'">'+pti('Ajustes',T('Configuraciones'))+'<span class="ajc" aria-hidden="true">'+(ajOpen?'▴':'▾')+'</span></button>'+
     (ajOpen?syFila()+connCard()+aiCard()+themeCard()+legalCard()+privCard():'')+'</div>'+
    (ajOpen?'<button class="btn" data-act="reonb" style="margin-top:8px">Rehacer mi plan</button><button class="link2" data-m="delacc" style="display:block;margin:14px auto 0;color:var(--bad)">'+T(AU?'Eliminar mi cuenta y mis datos':'Borrar mis datos de este teléfono')+'</button>':'')+'<p class="mu center" style="font-size:12px;margin:10px 0 0"><span>Versión</span> __VERSION__</p>'+
@@ -2763,7 +2764,7 @@ function EYE(){return '<button type="button" class="eye" data-act="eye" aria-pre
 // Borrar un registro: qué es, en palabras, y si la dosis salió del conteo actual del inventario
 function delReg(D){return (S[D.L]||[]).filter(function(x){return String(syKey(D.L,x))===D.i;})[0];}
 function dosisInv(x){return x.iv!=null&&x.iv===(S.inv.k||1);}
-function delTxt(L,x){return (L==='weights'?fW(x.kg):L==='doses'?T('Aplicación')+' · '+x.med+(x.mg?' '+x.mg+' mg':''):L==='sym'?(x.s.length?x.s.map(function(q){return T(q);}).join(', '):T('Sin síntomas')):T('Deposición')+' · '+T('Tipo')+' '+x.b)+' · '+fmtY(x.d)+(x.t?' · '+x.t:'');}
+function delTxt(L,x){return (L==='weights'?fW(x.kg):L==='doses'?T('Aplicación')+' · '+x.med+(x.mg?' '+dc(x.mg)+' mg':''):L==='sym'?(x.s.length?x.s.map(function(q){return T(q);}).join(', '):T('Sin síntomas')):T('Deposición')+' · '+T('Tipo')+' '+x.b)+' · '+fmtY(x.d)+(x.t?' · '+x.t:'');}
 function field(lbl,inp){return '<div style="margin-bottom:12px"><label class="l">'+lbl+'</label>'+inp+'</div>';}
 // Ícono de Medidas: silueta con cinta métrica en la cintura
 // Ícono de Peso: báscula de baño con pantalla
@@ -2792,7 +2793,7 @@ function vModal(){
     (mt.length?mt.map(function(z){var x=z[0];return '<button class="mrow" data-mi="'+z[1]+'" data-id="'+esc(x._id||'')+'"><span class="f"><b class="notr">'+esc(x.n)+'</b><span class="mu">'+(x.t||'')+' · P '+(x.p||0)+' g · C '+(x.c||0)+' g · G '+(x.f||0)+' g</span></span><b class="mk">'+kf(x.k||0)+' kcal</b></button>';}).join(''):'<div class="mu" style="margin:6px 0 14px">'+T('Sin registros aún.')+'</div>')+
     '<button class="btn" data-m="meal" style="margin-top:12px">+ '+T('Agregar comida')+'</button>';}
   if(m==='medit'){if(!SC||!SC.ed)SC=scDe(S.meals[miIdx()]||{});h='<div id="sc-body">'+scHTML()+'</div>';} // la misma tarjeta del escáner, sin foto
-  if(m==='dose') h='<h3 style="margin-bottom:4px">Registrar aplicación</h3><div class="mu" style="margin-bottom:14px">'+(S.tr.med?esc(S.tr.med)+' '+esc(S.tr.mg)+(S.tr.mg?' mg':''):'Primero configura tu medicamento')+'</div>'+
+  if(m==='dose') h='<h3 style="margin-bottom:4px">Registrar aplicación</h3><div class="mu" style="margin-bottom:14px">'+(S.tr.med?esc(S.tr.med)+' '+dc(esc(S.tr.mg))+(S.tr.mg?' mg':''):'Primero configura tu medicamento')+'</div>'+
     (S.tr.med?'<div class="grid2">'+field('Fecha','<input id="f-d" type="date" value="'+t+'">')+field('Hora','<input id="f-t" type="time" value="'+nowT()+'">')+'</div>'+field('Sitio · sugerido: '+nextSite(),'<div class="chips" id="f-s">'+SITES.map(function(s){return '<button class="chip'+(s===nextSite()?' on':'')+'" data-site="'+s+'">'+s+'</button>';}).join('')+'</div>')+'<button class="btn" data-act="dose">Registrar dosis</button>':'<button class="btn" data-m="tr">Configurar tratamiento</button>');
   if(m==='mpasos') h='<h3 style="margin-bottom:14px">'+T('Meta de pasos al día')+'</h3>'+field(T('Pasos'),'<input id="f-mp" type="text" inputmode="numeric" autocomplete="off" maxlength="7" value="'+metaP()+'">')+'<p class="mu" style="margin:0 0 14px">'+T('Entre 1.000 y 50.000. No cambia tu plan de calorías.')+'</p><button class="btn" data-act="mpasos">'+T('Guardar')+'</button>';
   if(m==='weight') h='<h3 style="margin-bottom:14px">Registrar peso</h3>'+wRuler(tmp.mw||curW())+field('Fecha','<input id="f-d" type="date" value="'+(tmp.md||t)+'">')+'<button class="btn" data-act="weight">Guardar</button>';
@@ -2810,7 +2811,7 @@ function vModal(){
   if(m==='water') h='<h3 style="margin-bottom:14px">Agua</h3><div class="grid3">'+[[250,'Vaso'],[500,'Botella'],[1000,'1 litro']].map(function(x){return '<button class="act" data-water="'+x[0]+'" data-close="1"><span>💧</span>'+x[1]+'<br><span class="mu">'+x[0]+' ml</span></button>';}).join('')+'</div>';
   if(m==='inv') h='<h3 style="margin-bottom:14px">Inventario de la pluma</h3><div class="grid2">'+field('Dosis restantes','<input id="f-n" type="text" autocomplete="off" inputmode="numeric" value="'+esc(S.inv.n)+'">')+field('Caducidad','<input id="f-e" type="date" value="'+esc(S.inv.exp)+'">')+'</div><p class="mu">Cada aplicación que registras se descuenta sola.</p><button class="btn" data-act="inv">Guardar</button>';
   if(m==='tr') h='<h3 style="margin-bottom:14px">Mi tratamiento</h3>'+field('Medicamento','<select id="f-m"><option value="">Sin medicamento</option>'+MEDS.map(function(x){return '<option value="'+x[0]+'"'+(S.tr.med===x[0]?' selected':'')+'>'+x[0]+'</option>';}).join('')+'</select>')+
-    '<div class="grid2">'+field('Dosis mg','<input id="f-mg" type="text" autocomplete="off" inputmode="decimal" value="'+esc(S.tr.mg)+'">')+field('Frecuencia','<select id="f-fr">'+[[1,'Diaria'],[7,'Semanal'],[14,'Cada 2 semanas'],[30,'Mensual']].concat([1,7,14,30].indexOf(+S.tr.freq)<0&&+S.tr.freq?[[+S.tr.freq,freqTxt(S.tr.freq)]]:[]).map(function(o){return '<option value="'+o[0]+'"'+(+S.tr.freq===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>')+'</div><p class="mu">La dosis la define tu médico.</p><button class="btn" data-act="tr">Guardar</button>';
+    '<div class="grid2">'+field('Dosis mg','<input id="f-mg" type="text" autocomplete="off" inputmode="decimal" value="'+dc(esc(S.tr.mg))+'">')+field('Frecuencia','<select id="f-fr">'+[[1,'Diaria'],[7,'Semanal'],[14,'Cada 2 semanas'],[30,'Mensual']].concat([1,7,14,30].indexOf(+S.tr.freq)<0&&+S.tr.freq?[[+S.tr.freq,freqTxt(S.tr.freq)]]:[]).map(function(o){return '<option value="'+o[0]+'"'+(+S.tr.freq===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>')+'</div><p class="mu">La dosis la define tu médico.</p><button class="btn" data-act="tr">Guardar</button>';
   if(m==='premium'&&!VENTA) h='<div class="center">'+mface(64)+'<h3 style="font-size:20px;margin:8px 0 6px">'+T('Moki necesita un descanso')+'</h3><p class="pwwhy">'+esc(pwText(pwWhy||'premium'))+'</p></div><button class="btn" data-close="1">'+T('Entendido')+'</button>';
   else if(m==='premium') h=payModal();
   if(m==='squat') h=sqHtml();
@@ -2822,7 +2823,7 @@ function vModal(){
 
 /* ---------- Funciones nuevas: medidas, viales, síntomas, deposiciones, suplementos, ayuno, báscula, estancamiento, racha, informe ---------- */
 function dc(t){return S.lang==='en'?String(t):String(t).replace('.',',');} // separador decimal del idioma
-function nf(v,d){var k=Math.pow(10,d||0),s=String(Math.round(v*k)/k);return S.lang==='en'?s:s.replace('.',',');}
+function nf(v,d){var k=Math.pow(10,d||0);return (Math.round(v*k)/k||0).toLocaleString(LOC(),{maximumFractionDigits:d||0});} // con separador de miles, como kf
 function byD(a,b){return a.d<b.d?-1:a.d>b.d?1:0;}
 // Medidas corporales (se guardan en cm)
 var MEAS=[['cin','Cintura'],['cad','Cadera'],['pec','Pecho'],['cue','Cuello'],['bri','Brazo izq'],['brd','Brazo der'],['mui','Muslo izq'],['mud','Muslo der'],['pai','Pantorrilla izq'],['pad','Pantorrilla der']];
@@ -2970,8 +2971,8 @@ function reportPDF(){
   D.ln(20,'MokiFit',true);D.ln(13,T('Informe de tratamiento'),true);D.ln(10,(S.name?S.name+' · ':'')+Tf('Generado el {0}',[fmtY(today())]));
   D.h2(T('Perfil'));D.row([T('Sexo'),T('Edad'),T('Estatura'),T('IMC')],true);D.row([p.sex==='F'?T('Mujer'):T('Hombre'),Tf('{0} años',[p.age]),fH(p.h),nf(bmiN(P.bmi),1)+' · '+T(bmiCat(P.bmi))]);
   D.row([T('Peso inicial'),T('Peso actual'),T('Meta'),T('Cambio')],true);D.row([fW(startW()),fW(curW()),fW(p.target),(startW()-curW()>0?'-':'+')+fW(Math.abs(startW()-curW()))]);
-  D.h2(T('Tratamiento'));D.ln(10,S.tr.med?S.tr.med+(S.tr.mg?' '+S.tr.mg+' mg':'')+' · '+T(freqTxt(S.tr.freq)):T('Sin medicamento'));D.ln(10,Tf('{0} aplicaciones registradas',[S.doses.length]));
-  if(S.doses.length){D.row([T('Fecha'),T('Hora'),T('Dosis'),T('Sitio')],true);S.doses.slice(-12).reverse().forEach(function(x){D.row([fmtY(x.d),x.t||'',[T(x.med||''),x.mg?x.mg+' mg':''].filter(Boolean).join(' '),T(x.site||'')]);});}
+  D.h2(T('Tratamiento'));D.ln(10,S.tr.med?S.tr.med+(S.tr.mg?' '+dc(S.tr.mg)+' mg':'')+' · '+T(freqTxt(S.tr.freq)):T('Sin medicamento'));D.ln(10,Tf('{0} aplicaciones registradas',[S.doses.length]));
+  if(S.doses.length){D.row([T('Fecha'),T('Hora'),T('Dosis'),T('Sitio')],true);S.doses.slice(-12).reverse().forEach(function(x){D.row([fmtY(x.d),x.t||'',[T(x.med||''),x.mg?dc(x.mg)+' mg':''].filter(Boolean).join(' '),T(x.site||'')]);});}
   if(ws.length>1){D.h2(T('Peso'));var cw=D.W-2*D.M,ch=110;D.need(ch+30);var y0=D.y()-ch-6,t0=new Date(ws[0].d).getTime(),t1=Math.max(t0+1,new Date(ws[ws.length-1].d).getTime()),vs=ws.map(function(w){return w.kg;}),mn=Math.min.apply(0,vs),mx=Math.max.apply(0,vs);if(mx-mn<1){mn-=.5;mx+=.5;}
     var px=function(d){return (D.M+(new Date(d).getTime()-t0)/(t1-t0)*cw).toFixed(1);},py=function(v){return (y0+(v-mn)/(mx-mn)*ch).toFixed(1);};
     D.line('0.9 0.9 0.94 RG 0.5 w '+D.M+' '+y0+' m '+(D.M+cw)+' '+y0+' l S\n0.36 0.24 0.96 RG 2 w '+ws.map(function(w,i){return px(w.d)+' '+py(w.kg)+(i?' l':' m');}).join(' ')+' S\n');D.y(y0-4);
@@ -3562,21 +3563,31 @@ function applyTheme(){var m=S.theme||'dark',e=document.getElementById('dk');if(e
     else if(SYS){applyTheme.sb=dk;SYS.setStyle({style:dk?'DARK':'LIGHT'}).catch(function(){});}}}catch(e){}}
 function themeCard(){return srow('Despertar',T('Apariencia'),T('«Sistema» sigue el modo claro u oscuro de tu teléfono.'),'','<div class="seg seg3" role="radiogroup" aria-label="'+T('Apariencia')+'">'+[['dark','Oscuro'],['light','Claro'],['auto','Sistema']].map(function(x){var on=(S.theme||'dark')===x[0];return '<button data-theme="'+x[0]+'" role="radio" aria-checked="'+on+'" class="'+(on?'on':'')+'">'+T(x[1])+'</button>';}).join('')+'</div>');}
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(S.theme==='auto')applyTheme();});}catch(e){}
+// Foco del teclado: al abrir una ventana entra en ella, Tab no sale y al cerrarla vuelve al botón que la abrió. render() rehace toda la pantalla: el botón se busca por sus data-*
+var foco=null,focoB=null;
+function focoDe(e){if(!e||!/^(BUTTON|A|DIV)$/.test(e.tagName))return null;var s=e.tagName+[].filter.call(e.attributes,function(a){return /^data-(?!meta)/.test(a.name);}).map(function(a){return '['+a.name+'='+JSON.stringify(a.value)+']';}).join('');
+  return /\[/.test(s)?[s,[].indexOf.call(document.querySelectorAll(s),e)]:null;}
+function focoPon(era,f){var h=document.querySelector('.sheet'),q=h||!era?f:foco,L=q&&(h||document).querySelectorAll(q[0]),e=L&&(L[h?0:q[1]]||L[0]);
+  if(h){if(!h.querySelector('input:focus,textarea:focus')){e=era&&e||h.querySelector('.mx');if(e)e.focus({preventScroll:true});}}
+  else{if(e)e.focus({preventScroll:true});foco=null;}}
+function focoTab(e){var h=document.querySelector('.sheet');if(!h)return;var L=[].filter.call(h.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex="0"]'),function(x){return !x.disabled&&x.getClientRects().length;}),a=document.activeElement,n=L.length-1;
+  if(n>=0&&(!h.contains(a)||a===L[e.shiftKey?0:n])){e.preventDefault();L[e.shiftKey?n:0].focus();}}
 function render(){
-  clearInterval(tick);applyTheme();diaV=diaK();
-  if(!S.onb){ if(!tmp.name&&step===0&&tmp.w==null) startOnbSilent(); document.body.innerHTML=iosx(vOnb()+(modal?vModal():'')); rInit(); return; }
+  var era=!!document.querySelector('.sheet'),fo=focoDe(document.activeElement);if(modal&&!era)foco=fo||focoDe(focoB);
+  clearInterval(tick);applyTheme();diaV=diaK();document.documentElement.lang=S.lang||'es'; // el lector de pantalla lee en el idioma elegido también al abrir
+  if(!S.onb){ if(!tmp.name&&step===0&&tmp.w==null) startOnbSilent(); document.body.innerHTML=iosx(vOnb()+(modal?vModal():'')); if(modal||era)focoPon(era,fo); rInit(); return; }
   document.body.innerHTML=iosx('<div class="wrap fade t-'+tab+'">'+(UPD?'<div class="upd" role="status"><span>'+T('Hay una versión nueva de MokiFit')+'</span><button data-act="upd">'+T('Actualizar')+'</button><button data-act="updx" aria-label="'+T('Ahora no')+'" style="font-size:26px;font-weight:400">×</button></div>':'')+'<div class="langbar">'+langPill()+'</div>'+TABS[tab][1]()+'<div id="st-msg"></div></div>'+
    '<nav class="nav5" aria-label="'+T('Navegación')+'">'+NAV.map(function(x){return x?'<button data-tab="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"'+(x[0]===tab?' aria-current="page"':'')+'><span class="ni">'+ico({inicio:'Hoy',plan:'Plan',progreso:'Progreso',perfil:'Perfil'}[x[0]],24,'currentColor',x[0]===tab?'solid':'line')+'</span><span class="nl">'+T(x[2])+'</span></button>':'<button class="navadd" data-m="menu" aria-label="'+T('Registrar')+'">'+ico('Registrar',30,'#fff','line')+'</button>';}).join('')+'</nav>'+
    '<button class="mokib" data-tab="ia" aria-label="'+T('Hablar con')+' Moki"><img src="'+(isFem()?MOCHI.faceF:MOCHI.face)+'" alt=""></button>'+(modal?vModal():'')+(toast?'<div class="toast" id="toast" role="status"><span>'+toast+'</span>'+(toastNoUndo?'':'<button data-act="undo">'+T('Deshacer')+'</button>')+'</div>':'')+alHtml());
   [].forEach.call(document.querySelectorAll('nav,.mokib'),function(x){x.style.display=(modal||(tab==='ia'&&x.classList.contains('mokib')))?'none':'';});
-  if(modal){var mx=document.querySelector('.sheet .mx');if(mx&&!document.querySelector('.sheet input:focus,.sheet textarea:focus'))mx.focus({preventScroll:true});}
-  else if(tmp.del){var dq=tmp.del,ds=[].slice.call(document.querySelectorAll('[data-del]')),df=ds.filter(function(x){return x.dataset.del===dq.L&&x.dataset.i===dq.i;})[0]||ds[Math.min(dq.p,ds.length-1)]||document.querySelector('nav [aria-current]');tmp.del=null;if(df)df.focus({preventScroll:true});} // al cerrar, el foco vuelve a su ✕ (o a la siguiente)
+  focoPon(era,fo);
+  if(!modal&&tmp.del){var dq=tmp.del,ds=[].slice.call(document.querySelectorAll('[data-del]')),df=ds.filter(function(x){return x.dataset.del===dq.L&&x.dataset.i===dq.i;})[0]||ds[Math.min(dq.p,ds.length-1)]||document.querySelector('nav [aria-current]');tmp.del=null;if(df)df.focus({preventScroll:true});} // al cerrar, el foco vuelve a su ✕ (o a la siguiente)
   if(!$('rl'))RC=null;rInit();if($('cd')||$('fastc')) tick=setInterval(function(){var c=$('cd');if(c)c.textContent=countdown();var f=$('fastc');if(f&&S.fast)f.textContent=fastTxt();diaNuevo();},1000);
 }
 function startOnbSilent(){var p=S.prof;tmp={name:S.name,sex:p.sex,stage:S.tr.stage||'start',med:S.tr.med,mg:S.tr.mg,freq:+S.tr.freq||7,age:p.age,h:p.h,w:curW(),target:p.target,rate:p.rate,goal:p.goal||'lose',act:p.act,worries:(S.worries||[]).slice(),why:(S.why||[]).slice(),focus:(S.focus||[]).slice(),legal:!!S.legal,diet:(S.diet||[]).slice(),dother:S.dietOther||'',bed:(S.sleepGoal||{}).bed||'22:30',wake:(S.sleepGoal||{}).wake||'06:30',dev:!!S.devOk,fastH:S.fastPlan?S.fastPlan.h:(S.legal?0:null),eat:(S.fastPlan||{}).eat||'12:00'};}
 
 document.addEventListener('mousedown',function(e){if(e.target.closest&&e.target.closest('.pw .eye'))e.preventDefault();}); // tocar el ojo no quita el foco ni cierra el teclado
-document.addEventListener('keydown',function(e){var k=e.target;if((e.key==='Enter'||e.key===' ')&&k.getAttribute&&k.getAttribute('role')==='button'&&!/^(BUTTON|A|INPUT)$/.test(k.tagName)){e.preventDefault();k.click();return;}if(e.key==='Escape'){var x=document.querySelector('.sheet .mx');if(x)x.click();}});
+document.addEventListener('keydown',function(e){var k=e.target;if(e.key==='Tab'){focoTab(e);return;}if((e.key==='Enter'||e.key===' ')&&k.getAttribute&&k.getAttribute('role')==='button'&&!/^(BUTTON|A|INPUT)$/.test(k.tagName)){e.preventDefault();k.click();return;}if(e.key==='Escape'){var x=document.querySelector('.sheet .mx');if(x)x.click();}});
 ['pointerdown','touchstart','wheel'].forEach(function(ev){document.addEventListener(ev,function(e){if(RC&&e.target.closest&&e.target.closest('#rl'))RC.touched=true;},{passive:true,capture:true});});
 document.addEventListener('scroll',function(e){if(e.target.id!=='rl')return;rScroll();rShow();if(!S.onb&&!modal&&STEPS[step].live)STEPS[step].live();},true);
 // escribir el número a mano: mueve la regla
@@ -3596,9 +3607,13 @@ document.addEventListener('input',function(e){
   if(id==='ob-eat'&&e.target.value){tmp.eat=e.target.value;var pe=e.target.parentNode.querySelector('p.mu');if(pe)pe.textContent=Tf('Comerías de {0} a {1}.',[tmp.eat,hhmm(tmin(tmp.eat)+(24-tmp.fastH)*60)]);return;}
   if(id==='f-i') $('f-iv').textContent=e.target.value;
 });
+// Por qué no se guardó: aviso encima del botón; se quita con el próximo toque o letra
+function falta(b,t){b.insertAdjacentHTML('beforebegin','<div class="alert" id="falta" role="alert" style="margin:0 0 10px">'+T(t)+'</div>');}
+function faltaX(){var f=$('falta');if(f)f.remove();}
+document.addEventListener('input',faltaX);
 document.addEventListener('click',function(e){
-  if(e.target.classList&&e.target.classList.contains('ov')){modal=null;pend=null;phSt=null;tmp.sym=[];render();return;}
-  var b=e.target.closest('button,[data-tab],[data-m]');if(!b)return;
+  faltaX();if(e.target.classList&&e.target.classList.contains('ov')){modal=null;pend=null;phSt=null;tmp.sym=[];render();return;}
+  var b=e.target.closest('button,[data-tab],[data-m]');if(!b)return;focoB=b;setTimeout(function(){focoB=null;},0); // iPhone no da el foco al botón que se toca
   var d=b.dataset;
   if(d.act==='eye'){var pi=b.previousElementSibling,sh=pi.type==='password';pi.type=sh?'text':'password';b.setAttribute('aria-pressed',sh);b.innerHTML=eyeSvg(sh);pi.focus({preventScroll:true});return;}
   if(/^(signup|signin|delacc)$/.test(d.act||''))[].forEach.call(document.querySelectorAll('.pw input'),function(i){i.type='password';}); // el gestor de contraseñas guarda solo campos ocultos
@@ -3730,9 +3745,9 @@ document.addEventListener('click',function(e){
   else if(a==='mdel'){if(miIdx()>=0)S.meals.splice(miIdx(),1);SC=null;nextM='meals';}
   else if(a==='weight'){var w=wVal();if(!w)return;var dd=$('f-d').value||today();S.weights=S.weights.filter(function(x){return x.d!==dd;});S.weights.push({d:dd,kg:w});}
   else if(a==='sym'){S.sym.push({d:today(),t:nowT(),s:(tmp.sym||[]).slice(),i:(tmp.sym||[]).length?+$('f-i').value:0,note:$('f-n').value.trim()});tmp.symShow=(tmp.sym||[]).filter(function(x){return SYMTIPS[x];});if(tmp.symShow.length)nextM='symtips';tmp.sym=[];}
-  else if(a==='meas'){var md=$('f-d').value||today(),me=S.meas.filter(function(x){return x.d===md;})[0]||{d:md},any=false;MEAS.forEach(function(m){var v=num($('ms-'+m[0]).value,NaN);if(v>0){me[m[0]]=U()?Math.round(v*2.54*10)/10:v;any=true;}});if(!any)return;S.meas=S.meas.filter(function(x){return x.d!==me.d;});S.meas.push(me);}
-  else if(a==='bowel'){if(!tmp.bt)return;S.bowel.push({d:$('f-d').value||today(),t:$('f-t').value||nowT(),b:tmp.bt});tmp.bt=null;}
-  else if(a==='suppadd'){var sn=$('sp-n').value.trim();if(!sn)return;for(var s0=sn,sk=2;S.supp.some(function(x){return TS(x.n)===TS(sn);});sk++)sn=s0+' ('+sk+')'; /* se marcan por nombre: el repetido se numera o un toque marcaría los dos. Entre paréntesis: «Omega 3» es otro suplemento */suppNueva(sn);S.supp.push({n:sn,t:$('sp-t').value||''});nextM='supp';}
+  else if(a==='meas'){var md=$('f-d').value||today(),me=S.meas.filter(function(x){return x.d===md;})[0]||{d:md},any=false;MEAS.forEach(function(m){var v=num($('ms-'+m[0]).value,NaN);if(v>0){me[m[0]]=U()?Math.round(v*2.54*10)/10:v;any=true;}});if(!any){falta(b,'Escribe al menos una medida para guardar.');return;}S.meas=S.meas.filter(function(x){return x.d!==me.d;});S.meas.push(me);}
+  else if(a==='bowel'){if(!tmp.bt){falta(b,'Elige un tipo de la escala para guardar.');return;}S.bowel.push({d:$('f-d').value||today(),t:$('f-t').value||nowT(),b:tmp.bt});tmp.bt=null;}
+  else if(a==='suppadd'){var sn=$('sp-n').value.trim();if(!sn){falta(b,'Escribe el nombre del suplemento.');$('sp-n').focus();return;}for(var s0=sn,sk=2;S.supp.some(function(x){return TS(x.n)===TS(sn);});sk++)sn=s0+' ('+sk+')'; /* se marcan por nombre: el repetido se numera o un toque marcaría los dos. Entre paréntesis: «Omega 3» es otro suplemento */suppNueva(sn);S.supp.push({n:sn,t:$('sp-t').value||''});nextM='supp';}
   else if(a==='bodysave'){var bf=$('f-d').value||today(),bd=S.body.filter(function(x){return x.d===bf;})[0]||{d:bf},bw=num($('bd-w').value,NaN);BODYF.forEach(function(f){var v=num($('bd-'+f[0]).value,NaN);if(!isNaN(v))bd[f[0]]=f[2]==='kg'?toKg(v):v;});S.body=S.body.filter(function(x){return x.d!==bd.d;});S.body.push(bd);if(bw>0){S.weights=S.weights.filter(function(x){return x.d!==bd.d;});S.weights.push({d:bd.d,kg:toKg(bw)});}tmp.body=null;}
   else if(a==='sleepsave'){var e=sleepFromForm();if(!e)return;S.sleep=S.sleep.filter(function(x){return x.d!==e.d;});S.sleep.push(e);S.sleep.sort(function(x,y){return x.d<y.d?-1:1;});tmp.sq=null;tmp.sh=null;}
   else if(a==='mpasos'){var mi=$('f-mp'),mv=/^\s*\d{1,3}([.,\s]?\d{3})*\s*$/.test(mi.value)?+mi.value.replace(/\D/g,''):0;/* «1000.5» o «-5000» no son metas */if(!(mv>=1000&&mv<=50000)){mi.setCustomValidity(T('Escribe un número entre 1.000 y 50.000.'));mi.reportValidity();mi.oninput=function(){mi.setCustomValidity('');};return;}S.metaPasos=mv;}
@@ -4256,7 +4271,8 @@ if(NATIVE){
   AppP.addListener('appUrlOpen',function(e){deep(e&&e.url);});
   if(Capacitor.getPlatform()!=='ios')AppP.getLaunchUrl().then(function(r){if(r&&r.url)deep(r.url);}).catch(function(){});
   alInit();
-  if(WG){WG.addListener('agua',wgWater);WG.addListener('pasos',prToma);wgWater();wgSync(1);prPide(1);}
+  if(WG){WG.addListener('agua',wgWater);WG.addListener('pasos',prToma);wgWater();wgSync(1);prPide(1);
+    if(prLee().no)prLlama({borrar:true,no:true});} // entró otra cuenta (cambiaDueno) o borraron todo: Android deja de guardar los pasos del reloj. Aquí y no antes de location.reload(), que podría cortar la llamada; los del dueño siguen en mt-pr@uid
   // Gesto lateral / botón Atrás de Android: cierra la ventana abierta; si no hay, vuelve a Hoy; en Hoy sale de la app
   AppP.addListener('backButton',function(){
     if(!S.onb&&!modal&&step>0){obNav(-1,true);return;}

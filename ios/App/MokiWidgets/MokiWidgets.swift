@@ -67,7 +67,8 @@ struct Prov: TimelineProvider {
     func getSnapshot(in context: Context, completion: @escaping (Entrada) -> Void) { completion(Entrada(date: Date(), d: leer())) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entrada>) -> Void) {
         // se repinta a la medianoche (día nuevo) o cada 30 min, lo que llegue primero
-        let manana = Calendar.current.startOfDay(for: Date().addingTimeInterval(86400))
+        let cal = Calendar.current, hoy0 = cal.startOfDay(for: Date())
+        let manana = cal.startOfDay(for: cal.date(byAdding: .day, value: 1, to: hoy0) ?? hoy0.addingTimeInterval(90000)) // un día de calendario, no 24 h: con cambio de horario el día dura 23 o 25
         // la entrada de medianoche ya va en cero: iOS no garantiza recargar justo a las 00:00
         var cero = leer()
         cero["d"] = ""; cero["manana"] = true
