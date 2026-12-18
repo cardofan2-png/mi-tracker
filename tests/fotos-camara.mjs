@@ -121,6 +121,26 @@ for (const plat of ['android', 'ios']) {
   const bt = await pg.$('button[data-act="addphoto"]');
   if (bt) { await bt.evaluate(e => e.click()); await pg.waitForTimeout(800); }
   ok(bt && await fotos() === n0 + 1, plat + ': la foto de progreso no se guardó');
+  // 8b) Sin espacio en el equipo: avisa, no quita otra foto (la última de la lista no siempre es la nueva: aquí hay una de otra fecha) y al liberar espacio se guarda la siguiente
+  const enPantalla = () => pg.evaluate(() => [...document.querySelectorAll('.ph img')].map(x => x.src.slice(-6)).join());
+  const aviso = () => pg.evaluate(() => (document.getElementById('toast') || {}).innerText || '');
+  const agrega = async () => { await pg.$eval('button[data-act="addphoto"]', e => e.click()); await pg.waitForTimeout(600); };
+  await pg.evaluate(() => { const L = localStorage, f = JSON.parse(L.getItem('mt-photos')); f.push({ d: '2099-01-01', img: 'data:image/gif;base64,R0lGODlhAQABAAAAACwFUT' }); L.setItem('mt-photos', JSON.stringify(f)); });
+  await pg.reload(); await pg.waitForTimeout(1000);
+  await pg.evaluate(p => { window.__gal = { type: 0, webPath: window.__host + '/_capacitor_file_/falta.jpg', thumbnail: p }; }, PNG);
+  await pg.$eval('[data-tab="progreso"]', e => e.click()); await pg.waitForTimeout(300);
+  const antes = await enPantalla(), disco = await pg.evaluate(() => localStorage.getItem('mt-photos'));
+  await pg.evaluate(() => { let x = 'x'.repeat(1 << 20), i = 0; while (x) { try { localStorage.setItem('lleno' + i++, x); } catch (e) { x = x.slice(0, x.length >> 1); } } });
+  await agrega();
+  ok(/No se pudo guardar en este equipo/.test(await aviso()), plat + ': sin espacio, la foto de progreso se perdió sin avisar');
+  ok(antes.split(',').length === n0 + 2 && await enPantalla() === antes && await pg.evaluate(() => localStorage.getItem('mt-photos')) === disco, plat + ': sin espacio, cambió la lista de fotos: ' + antes + ' → ' + await enPantalla());
+  await pg.evaluate(() => Object.keys(localStorage).filter(k => /^lleno/.test(k)).forEach(k => localStorage.removeItem(k)));
+  await agrega();
+  ok(await fotos() === n0 + 3 && (await enPantalla()).endsWith('CwFUT'), plat + ': tras liberar espacio se perdió una foto ya guardada: quedan ' + await fotos());
+  // 8c) Archivo de progreso que no es una imagen legible (<input>): avisa
+  await pg.evaluate(() => { const t = document.getElementById('toast'); if (t) t.remove(); });
+  await pg.setInputFiles('#ph-file', { name: 'rota.heic', mimeType: 'image/heic', buffer: Buffer.from('no es una imagen') }); await pg.waitForTimeout(500);
+  ok(/No pude abrir tus fotos/.test(await aviso()) && await fotos() === n0 + 3, plat + ': una foto de progreso ilegible no avisó');
   // 9) Código de barras: en iOS no existe el chequeo del módulo de Google; debe escanear igual
   await abrirComida(pg);
   await pg.$eval('button[data-act="bc"]', e => e.click()); await pg.waitForTimeout(700);
@@ -131,4 +151,4 @@ for (const plat of ['android', 'ios']) {
 ok(!errores.length, 'errores en la página: ' + errores.join(' | '));
 await b.close();
 if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); }
-console.log('✔ Fotos: cámara y galería nativas llegan a la IA como JPEG en Android e iOS/iPad (ruta ilegible y HEIC → miniatura), cancelar en silencio, permiso negado con aviso y botón, <input> de respaldo, foto de progreso y lector de códigos en iOS.');
+console.log('✔ Fotos: cámara y galería nativas llegan a la IA como JPEG en Android e iOS/iPad (ruta ilegible y HEIC → miniatura), cancelar en silencio, permiso negado con aviso y botón, <input> de respaldo, foto de progreso (también sin espacio) y lector de códigos en iOS.');
