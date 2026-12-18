@@ -154,6 +154,12 @@ marcas.push(
   ['Menú: postre premio (3 comidas sin pasar la meta)', app, 'function mPremio()'],
   ['Menú: detalle de receta con dónde comprar', app, 'function recModal()'],
   ['Menú: fallo de carga sin bucle de reintentos', app, 'function recLoad(){if(REC||RECE)return;'],
+  ['Menú › Despensa: tarjeta «¿Qué tienes en tu cocina?» en el Menú', app, "+'</div></div>'+dTile()+"],
+  ['Menú › Despensa: alergias y dieta del perfil siempre (dOk)', app, "return (ty==='*'||r.id.charAt(0)===ty)&&dOk(r);"],
+  ['Menú › Despensa: «caldo de pollo» y «leche de coco» no casan con pollo ni leche', app, "if(DHD.test(a[0])&&DDE[a[1]]&&!(tk[0]===ak[0]&&n>2))return false;"],
+  ['Menú › Despensa: la IA no usa el kind Premium y no recibe lo que choca con alergias', app, "aiCall([{role:'user',content:dPrompt(dTy(),ok)}],1200)"],
+  ['Menú › Despensa: cada excepción (leche de almendras, carne de soya, sin azúcar) vale solo para su regla, nunca para frutos secos', app, "DNOX[k].test(DOKR[k]?t.replace(DOKR[k],' '):t)"],
+  ['Menú › Despensa: recetas de la IA con alergias o dieta del perfil se descartan', app, "dNo(x.n+' '+ing.map(function(i){return i[0];}).join(' ')).length)return null;"],
 );
 marcas.push(
   ['Gesto Atrás: cierra ventana, vuelve a Hoy o sale', app, "AppP.addListener('backButton'"],
