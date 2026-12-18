@@ -22,7 +22,7 @@ const marcas = [
   ['Pasos: respaldo con registros de Samsung Health', app, "com.sec.android.app.shealth"],
   ['Calorías: piso 1200/1500 sin supervisión médica', app, "pr.sex==='F'?1200:1500"],
   ['Calorías: el reloj solo sube el gasto', app, 'Math.max(bmr*pr.act,bmr*1.2'],
-  ['Pasos: número sin partir y sin rojo al pasar la meta', app, "ring(Math.min(st,8000),8000,64"],
+  ['Pasos: número sin partir y sin rojo al pasar la meta', app, "ring(Math.min(st,mt),mt,64"],
   ['Zona segura también en vista ancha (iPad)', app, 'body{padding:env(safe-area-inset-top) 0'],
   ['Contraseña con botón ver/ocultar', app, "d.act==='eye'"],
   ['Calorías: resumen = Hoy (mismo cálculo con reloj)', app, 'P=plan(pr,t.w,1)'],

@@ -72,6 +72,14 @@ public class Widgets {
             call.resolve(r);
         }
 
+        /** Últimos pasos que mandó el reloj: {d, n, ts}, o {} si no hay. pedir: pide el dato fresco (llega con el evento «pasos»). borrar: los olvida. */
+        @PluginMethod public void pasosReloj(PluginCall call) {
+            Context c = getContext().getApplicationContext();
+            if (Boolean.TRUE.equals(call.getBoolean("borrar", false))) { prefs(c).edit().remove("pasos").apply(); RelojPuente.borrarPasos(c); call.resolve(); return; }
+            if (Boolean.TRUE.equals(call.getBoolean("pedir", false))) RelojPuente.pedirPasos(c);
+            call.resolve(pasosGuardados(c));
+        }
+
         /** Barras del sistema con el tema de la app: oscuro = íconos blancos; color = fondo detrás de las barras. */
         @PluginMethod public void barras(PluginCall call) {
             boolean oscuro = Boolean.TRUE.equals(call.getBoolean("oscuro", true));
@@ -127,6 +135,7 @@ public class Widgets {
         private void moverOk(PluginCall call, boolean ok) { JSObject r = new JSObject(); r.put("ok", ok); call.resolve(r); }
 
         void avisarAgua() { notifyListeners("agua", new JSObject()); }
+        void avisarPasos(JSObject p) { notifyListeners("pasos", p); }
         void avisarMover() { notifyListeners("mover", new JSObject()); }
     }
 
@@ -276,6 +285,25 @@ public class Widgets {
             for (int i = 0; i < a.length(); i++) if (hoy().equals(a.getJSONObject(i).optString("d"))) t += a.getJSONObject(i).optInt("ml");
         } catch (Exception ignored) {}
         return t;
+    }
+
+    // ---------- Pasos del reloj ----------
+    static JSObject pasosGuardados(Context c) {
+        try { return new JSObject(prefs(c).getString("pasos", "{}")); } catch (Exception e) { return new JSObject(); }
+    }
+
+    /** Guarda el dato si es más nuevo que el que hay y avisa a la app abierta. No llama a refreshAll: volvería a escribirle al reloj. */
+    static void pasosReloj(Context c, String d, int n, long ts) {
+        JSObject r = new JSObject();
+        r.put("d", d);
+        r.put("n", n);
+        r.put("ts", ts);
+        synchronized (Widgets.class) {
+            if (ts <= pasosGuardados(c).optLong("ts", 0)) return;
+            prefs(c).edit().putString("pasos", r.toString()).commit();
+        }
+        Bridge br = puente.get();
+        if (br != null) br.avisarPasos(r);
     }
 
     // ---------- Utilidades ----------
