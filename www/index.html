@@ -490,7 +490,7 @@ body{background:var(--bg)!important}
 .tile.tok::after,.tile.tover::after{content:attr(data-meta);position:absolute;right:10px;top:10px;font:600 12px/1 Inter,sans-serif;padding:6px 9px;border-radius:999px;background:var(--card);color:var(--tx);border:1px solid var(--ln);font-variant-numeric:tabular-nums}
 .tile.tover::after{background:var(--bad);color:#fff;border:0}
 /* «Meta ✓» con el color de su métrica (más visible); recién cumplida, la insignia late y destella 3 veces para dar la noticia */
-.tile.tok::after{background:color-mix(in srgb,var(--fc) 62%,#1f1b2e);color:#fff;border-color:transparent}
+.tile.tok::after{background:color-mix(in srgb,var(--fc) 58%,#1f1b2e);color:#cf0;border-color:transparent} /* verde limón eléctrico: contraste ≥5,2:1 en las 6 métricas */
 .tile.tok.tnew::after{animation:metaya .6s ease-in-out 3}
 @keyframes metaya{0%,100%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--fc) 50%,transparent)}50%{transform:scale(1.18);box-shadow:0 0 0 8px color-mix(in srgb,var(--fc) 0%,transparent)}}
 @media (prefers-reduced-motion:reduce){.tile.tok.tnew::after{animation:metayaq 1.8s ease-in-out 1}@keyframes metayaq{0%,100%{opacity:1}50%{opacity:.55}}}
