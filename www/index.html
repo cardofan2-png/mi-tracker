@@ -3250,7 +3250,7 @@ var FRAC={mitad:.5,metade:.5,half:.5,media:.5,meia:.5,medio:.5,meio:.5,cuarto:.2
  FRU=new RegExp(FRN+'(?:\\s+(?:de|da|of))?(?:\\s+(?:la|una?|uma|an?|the))?\\s+(?=(?:tazas?|cups?|xicaras?|libras?|pounds?|lbs?|kilos?|quilos?|litros?|liters?|litres?|onzas?|ounces?|oz)\\b)','g');
 var HORAY=new RegExp('\\b'+NUMS+'\\s+(?:y|e|and)\\s*$');
 var PIZMED=new RegExp('\\b(pizzas?)((?:\\s+[a-z]+){0,2}?)\\s+(?:y|e|and)\\s+(?:(?:media|meia)(?=\\s+de\\b|\\s*(?:$|[,;.+]|(?:y|e|con|com)\\s))|(?:(?:an?\\s+)?half|1/2|½)(?=\\s*(?:$|[,;.+]|(?:y|e|and|con|com|with)\\s)))','g');
-// Cuánta pizza es. «1 pizza» es una tajada; una fracción («media pizza»), «entera» o un tamaño hablan de la pizza completa: mediana de 30 cm si no se dice.
+// Cuánta pizza es. «1 pizza» es una tajada; una fracción («media pizza»), «entera», «personal» o los cm hablan de la pizza completa: mediana de 30 cm si no se dice. «pizza grande» sola sigue siendo una tajada.
 // n: cantidad escrita; g: gramos (si no viene, no se toca); t: 'taj' | 'frac' | 'ent' es lo que se supuso (para avisar), vacío si la persona fue clara
 var PZTAJ=/\b(?:slices?|tajad(?:it)?as?|fatias?|rebanadas?|porcion(?:es|cita)?|porcao|porcoes|portions?|servings?|pedazos?|pedacitos?|pedacos?|pedacinhos?|pieces?|trozos?|trocitos?|cups?|tazas?|xicaras?)\b/,
  PZENT=/\b(?:whole|entire|full|complete)(?![\s-]+(?:wheat|grain|milk|meal|foods?|fat|day|week|family|time|night)\b)(?:[\s-]+[a-z\d]+){0,4}[\s-]+pizzas?\b|\bpizzas?\b.*\b(?:enter|complet|inteir)as?\b|\b(?:enter|inteir)as?\s+pizzas?\b|\bpizzas? (?:whole|toda)$|\b(?:all|toda)\s+(?:of\s+)?(?:the|my|la|a|mi|minha|una|uma)\s+(?:(?!noches?|noites?|tardes?|manana|manha|semana|familia|day|night|week|family)[a-z]+\s+)?pizza\b|~w\b/,
@@ -3261,7 +3261,7 @@ function pizza(part,n){
   if(PZTAJ.test(part)){r=n<1&&part.match(/\bpizzas?\b.*\b(?:de|com)\s+(\d{1,2})\s+(?:slice|tajada|fatia|porc|pedac|pedaz)/);return {n:n,g:n*110*(r?r[1]:1)};} // «media pizza de 8 porciones» son 4
   if(P)return n<1?{g:+P}:ent?{g:n*P}:{}; // «2 whole 12 inch pizzas»: ya viene en gramos
   PZTAM.some(function(x){if(x[1].test(part))T=x[0];return T;});
-  return n<1||ent||T?{n:n,g:n*Math.round(856*(T||12)*(T||12)/196),t:T?'':n<1?'frac':'ent'}:{n:n,g:n*110,t:/\bmini/.test(part)?'':'taj'};}
+  return n<1||ent||T===8?{n:n,g:n*Math.round(856*(T||12)*(T||12)/196),t:T?'':n<1?'frac':'ent'}:{n:n,g:n*110,t:/\bmini/.test(part)?'':'taj'};}
 // Lo que se supuso, en palabras: se muestra al guardar, nunca va en el nombre
 function pizTxt(L){var A={},o=[];L.forEach(function(x){A[x[0]]=(A[x[0]]||0)+x[1];});if(A.frac>=1){A.ent=(A.ent||0)+A.frac;A.frac=0;}
   if(A.taj)o.push(A.taj===1?T('Conté 1 tajada. Si fue la pizza entera, escribe “pizza entera”.'):Tf('Conté {0} tajadas. Si fueron pizzas enteras, escribe “{0} pizzas enteras”.',[dc(Math.round(A.taj*100)/100)]));
