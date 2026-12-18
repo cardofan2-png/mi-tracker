@@ -57,7 +57,7 @@ ok(J(r.viejos) === '[{},{}]', 'Quedan datos de más de 800 días: ' + J(r.viejos
 p = await abrir({ supp: [{ n: 'Fibra', t: '08:00' }, { n: 'Magnesio', t: '08:00' }, { n: 'Omega 3', t: '08:00' }] });
 await ev(p, `modal='supp';render()`);
 await ev(p, `(function(){var c=JSON.parse(JSON.stringify(S)),s=syMarca(c,null,Date.now());c.supp.shift();c._t=Date.now()+5;syMarca(c,s,c._t);syAplicar(c);})()`); // otro equipo borró «Fibra»
-await p.locator('.sheet li', { hasText: 'Magnesio' }).locator('[data-del=supp]').click(); await p.click('[data-act=delok]');
+await p.locator('.sheet li', { hasText: 'Magnesio' }).locator('[data-del=supp]').click(); await p.waitForTimeout(450); await p.click('[data-act=delok]');
 ok(await ev(p, `S.supp.map(function(s){return s.n;}).join()`) === 'Omega 3', 'Se borró el suplemento equivocado: queda ' + await ev(p, `S.supp.map(function(s){return s.n;}).join()`));
 ok(!p.errs.length, 'Excepciones: ' + p.errs);
 /* ---------- 4) El mismo suplemento dos veces al día: cada toma se marca aparte ---------- */

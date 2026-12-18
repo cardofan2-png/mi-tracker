@@ -94,8 +94,9 @@ nav button.on{background:var(--pl);color:var(--p)}
 .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ph div,.ph button{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:#f1eff6}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.ph span{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:700;padding:3px 7px;border-radius:8px}
-.ph .x{position:absolute;right:0;top:0;background:rgba(0,0,0,.45);background-clip:padding-box;border:9px solid transparent;color:#fff;width:44px;height:44px;border-radius:50%;font-size:13px;padding:0}
+.ph div>span{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:700;padding:3px 7px;border-radius:8px}
+.ph .x{position:absolute;right:0;top:0;background:rgba(0,0,0,.65);background-clip:padding-box;border:9px solid transparent;color:#fff;width:44px;height:44px;border-radius:50%;font-size:13px;padding:0}
+.ph .x .ie svg{stroke:currentColor}
 .ph button.add{border:2px dashed #cfcbe0;color:var(--p);font-weight:700;font-size:14px}
 .ld{width:150px;height:150px;margin:20px auto;border-radius:50%;background:conic-gradient(var(--p) 0,var(--p) var(--pc,0%),#e6e3ee 0);display:flex;align-items:center;justify-content:center;transition:--pc .1s}
 .ld>div{width:126px;height:126px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center}
@@ -3632,7 +3633,9 @@ function focoPon(era,f){var h=document.querySelector('.sheet'),q=h||!era?f:foco,
   else{if(e)e.focus({preventScroll:true});foco=null;}}
 function focoTab(e){var h=document.querySelector('.sheet');if(!h)return;var L=[].filter.call(h.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex="0"]'),function(x){return !x.disabled&&x.getClientRects().length;}),a=document.activeElement,n=L.length-1;
   if(n>=0&&(!h.contains(a)||a===L[e.shiftKey?0:n])){e.preventDefault();L[e.shiftKey?n:0].focus();}}
+var borA=false,borT=-1e3; // ventana de borrar: al abrirse o cerrarse ignora los toques 400 ms, o un doble toque confirma sin leer o cae en el botón de atrás
 function render(){
+  if((modal==='borrar')!==borA){borA=!borA;borT=performance.now();}
   var era=!!document.querySelector('.sheet'),fo=focoDe(document.activeElement);if(modal&&!era)foco=fo||focoDe(focoB);
   clearInterval(tick);applyTheme();diaV=diaK();document.documentElement.lang=S.lang||'es'; // el lector de pantalla lee en el idioma elegido también al abrir
   if(!S.onb){ if(!tmp.name&&step===0&&tmp.w==null) startOnbSilent(); document.body.innerHTML=iosx(vOnb()+(modal?vModal():'')); if(modal||era)focoPon(era,fo); rInit(); return; }
@@ -3641,7 +3644,7 @@ function render(){
    '<button class="mokib" data-tab="ia" aria-label="'+T('Hablar con')+' Moki"><img src="'+(isFem()?MOCHI.faceF:MOCHI.face)+'" alt=""></button>'+(modal?vModal():'')+(toast?'<div class="toast" id="toast" role="status"><span>'+toast+'</span>'+(toastNoUndo?'':'<button data-act="undo">'+T('Deshacer')+'</button>')+'</div>':'')+alHtml());
   [].forEach.call(document.querySelectorAll('nav,.mokib'),function(x){x.style.display=(modal||(tab==='ia'&&x.classList.contains('mokib')))?'none':'';});
   focoPon(era,fo);
-  if(modal!=='borrar'&&tmp.del){var dq=tmp.del,ds=[].slice.call((document.querySelector('.sheet')||document).querySelectorAll('[data-del]')),df=ds.filter(function(x){return x.dataset.del===dq.L&&x.dataset.i===dq.i;})[0]||ds[Math.min(dq.p,ds.length-1)]||document.querySelector(modal?'.sheet .mx':'nav [aria-current]');tmp.del=null;if(df)df.focus({preventScroll:true});} // al cerrar, el foco vuelve a su ✕ (o a la siguiente)
+  if(modal!=='borrar'&&tmp.del){var dq=tmp.del,ds=[].slice.call(document.querySelectorAll('[data-del='+dq.L+']')),df=ds.filter(function(x){return x.dataset.i===dq.i;})[0]||ds[Math.min(dq.p,ds.length-1)]||document.querySelector(modal?'.sheet .mx':'nav [aria-current]');tmp.del=null;if(dq.v&&$('sp-n')){$('sp-n').value=dq.v[0];$('sp-t').value=dq.v[1];document.querySelector('.sheet').scrollTop=dq.v[2];}/* lo que se estaba escribiendo no se pierde */if(df)df.focus({preventScroll:true});} // al cerrar, el foco vuelve a su ✕ (o a la siguiente)
   if(!$('rl'))RC=null;rInit();if($('cd')||$('fastc')) tick=setInterval(function(){var c=$('cd');if(c)c.textContent=countdown();var f=$('fastc');if(f&&S.fast)f.textContent=fastTxt();diaNuevo();},1000);
 }
 function startOnbSilent(){var p=S.prof;tmp={name:S.name,sex:p.sex,stage:S.tr.stage||'start',med:S.tr.med,mg:S.tr.mg,freq:+S.tr.freq||7,age:p.age,h:p.h,w:curW(),target:p.target,rate:p.rate,goal:p.goal||'lose',act:p.act,worries:(S.worries||[]).slice(),why:(S.why||[]).slice(),focus:(S.focus||[]).slice(),legal:!!S.legal,diet:(S.diet||[]).slice(),dother:S.dietOther||'',bed:(S.sleepGoal||{}).bed||'22:30',wake:(S.sleepGoal||{}).wake||'06:30',dev:!!S.devOk,fastH:S.fastPlan?S.fastPlan.h:(S.legal?0:null),eat:(S.fastPlan||{}).eat||'12:00'};}
@@ -3672,6 +3675,7 @@ function falta(b,t){b.insertAdjacentHTML('beforebegin','<div class="alert" id="f
 function faltaX(){var f=$('falta');if(f)f.remove();}
 document.addEventListener('input',faltaX);
 document.addEventListener('click',function(e){
+  if(e.isTrusted&&performance.now()-borT<400)return; // Escape sí pasa
   faltaX();if(e.target.classList&&e.target.classList.contains('ov')){modal=trasDel();pend=null;phSt=null;tmp.sym=[];render();return;}
   var b=e.target.closest('button,[data-tab],[data-m]');if(!b)return;focoB=b;setTimeout(function(){focoB=null;},0); // iPhone no da el foco al botón que se toca
   var d=b.dataset;
@@ -3702,9 +3706,9 @@ document.addEventListener('click',function(e){
   if(d.m){if(d.rid)tmp.rid=d.rid;modal=d.m;tmp.sym=[];tmp.symShow=null;tmp.bt=null;if(d.m==='sleep'){tmp.sq=null;tmp.sh=[];tmp.sd=null;}tmp.mw=tmp.md=null;tmp.am=d.am||'in';if(d.cam){render();pick('ai-file');return;}if(d.voz){render();var mb=document.querySelector('.sheet .mic');if(mb)voz(mb);return;}render();return;}
   if(d.q){ask(d.q,d.kind);return;}
   if(d.lv){lvlRange=+d.lv;render();return;}
-  if(d.del||d.act==='delok'){var ok9=d.act==='delok',D9=ok9?tmp.del:{L:d.del,i:d.i,p:[].indexOf.call((b.closest('.sheet')||document).querySelectorAll('[data-del]'),b)},dx=D9&&delReg(D9);if(!D9)return;if(!dx){modal=trasDel();render();return;}
+  if(d.del||d.act==='delok'){var ok9=d.act==='delok',D9=ok9?tmp.del:{L:d.del,i:d.i,p:[].indexOf.call(document.querySelectorAll('[data-del='+d.del+']'),b),v:d.del==='supp'&&[$('sp-n').value,$('sp-t').value,b.closest('.sheet').scrollTop]},dx=D9&&delReg(D9);if(!D9)return;if(!dx){modal=trasDel();render();return;}
     if(D9.L==='weights'&&S.weights.length<2){modal=null;payToast(T('Es tu único peso: registra otro antes de borrarlo.'));render();return;}
-    if(!ok9||delTxt(D9.L,dx)!==D9.t){D9.t=delTxt(D9.L,dx);tmp.del=D9;modal='borrar';render();return;} // pregunta antes; si otro equipo lo cambió mientras tanto, vuelve a preguntar con el dato nuevo
+    if(!ok9||delTxt(D9.L,dx)!==D9.t){D9.t=delTxt(D9.L,dx);tmp.del=D9;modal='borrar';borT=performance.now();render();return;} // pregunta antes; si otro equipo lo cambió mientras tanto, vuelve a preguntar con el dato nuevo
     var l9=D9.L==='fotos'?PH:S[D9.L];l9.splice(l9.indexOf(dx),1);/* por su clave: la posición cambia al sincronizar */if(D9.L==='weights')(S._del=S._del||{})['hc:'+dx.d+':'+Math.round(dx.kg*10)/10]=Date.now();/* ese valor, escrito o leído, no vuelve a entrar de Salud (que se lee con un decimal) */
     if(D9.L==='doses'&&dosisInv(dx)){if(S.inv.z>0)S.inv.z--;else S.inv.n++;}modal=trasDel();if(D9.L==='fotos'){savePH();render();}else save();return;}
   if(d.mi!=null){SC=null;tmp.mid=d.id||(S.meals[+d.mi]||{})._id;if(miIdx()<0&&d.id){render();return;}/* por su _id: la posición cambia al sincronizar */tmp.mi=+d.mi;modal='medit';render();return;}
@@ -4334,7 +4338,8 @@ if(NATIVE){
   // Gesto lateral / botón Atrás de Android: cierra la ventana abierta; si no hay, vuelve a Hoy; en Hoy sale de la app
   AppP.addListener('backButton',function(){
     if(!S.onb&&!modal&&step>0){obNav(-1,true);return;}
-    if(modal){modal=trasDel();pend=null;phSt=null;tmp.sym=[];render();return;}
+    var tr9=trasDel();
+    if(modal){modal=null;pend=null;phSt=null;tmp.sym=[];modal=tr9;render();return;}
     if(tab!=='inicio'){goTab('inicio');history.replaceState(null,'','#inicio');render();window.scrollTo(0,0);return;}
     AppP.exitApp();
   });
