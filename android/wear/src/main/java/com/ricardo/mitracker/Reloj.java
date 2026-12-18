@@ -17,12 +17,12 @@ import android.widget.TextView;
 
 import org.json.JSONObject;
 
-/** Pantalla de la app en el reloj: Moki, calorías que quedan, agua de hoy y botón para sumar un vaso. */
+/** Pantalla de la app en el reloj: Moki, calorías que quedan, agua y pasos de hoy, y botón para sumar un vaso. */
 public class Reloj extends Activity implements SharedPreferences.OnSharedPreferenceChangeListener {
     static final int MORADO = 0xFF5B3DF5, LILA = 0xFFCFC6FF, NARANJA = 0xFFFF8A3D;
     ImageView moki;
-    TextView kcal, etiqueta, agua;
-    Button vaso;
+    TextView kcal, etiqueta, agua, pasos, ajustes;
+    Button vaso, verPasos;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -46,16 +46,17 @@ public class Reloj extends Activity implements SharedPreferences.OnSharedPrefere
         agua = texto(15, Color.WHITE, true);
         agua.setPadding(0, dp(8), 0, dp(6));
         col.addView(kcal); col.addView(etiqueta); col.addView(agua);
-        vaso = new Button(this);
-        vaso.setAllCaps(false);
-        vaso.setTextColor(Color.WHITE);
-        vaso.setTypeface(Typeface.DEFAULT_BOLD);
-        GradientDrawable fondo = new GradientDrawable();
-        fondo.setColor(MORADO);
-        fondo.setCornerRadius(dp(24));
-        vaso.setBackground(fondo);
+        pasos = texto(15, Color.WHITE, true);
+        pasos.setPadding(0, 0, 0, dp(6));
+        col.addView(pasos);
+        vaso = boton(col);
         vaso.setOnClickListener(v -> Estado.sumarAgua(this, false));
-        col.addView(vaso, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        verPasos = boton(col);
+        verPasos.setText(R.string.ver_pasos);
+        verPasos.setOnClickListener(v -> requestPermissions(new String[]{Pasos.PERMISO}, 1));
+        ajustes = texto(13, LILA, false);
+        ajustes.setText(R.string.pasos_ajustes);
+        col.addView(ajustes);
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(Color.BLACK);
         sv.addView(col);
@@ -67,19 +68,38 @@ public class Reloj extends Activity implements SharedPreferences.OnSharedPrefere
         if (moki == null) return; // pantalla de "solo reloj"
         Estado.prefs(this).registerOnSharedPreferenceChangeListener(this);
         Estado.enviarPendiente(this);
+        if (Pasos.permiso(this)) Pasos.enPantalla(this); // también al volver del cuadro del permiso
+        pintar();
+    }
+
+    @Override public void onRequestPermissionsResult(int codigo, String[] permisos, int[] r) {
+        // dijo que no una vez: si luego Android ya no deja preguntar, queda activarlo en Ajustes
+        if (shouldShowRequestPermissionRationale(Pasos.PERMISO)) Estado.prefs(this).edit().putBoolean("pasosNego", true).apply();
         pintar();
     }
 
     @Override protected void onPause() {
-        if (moki != null) Estado.prefs(this).unregisterOnSharedPreferenceChangeListener(this);
+        if (moki != null) {
+            Estado.prefs(this).unregisterOnSharedPreferenceChangeListener(this);
+            Pasos.fueraDePantalla(this);
+        }
         super.onPause();
     }
 
-    @Override public void onSharedPreferenceChanged(SharedPreferences p, String k) { runOnUiThread(this::pintar); }
+    @Override public void onSharedPreferenceChanged(SharedPreferences p, String k) {
+        if (!"pasosTs".equals(k)) runOnUiThread(this::pintar); // la hora de la medición no se ve
+    }
 
     void pintar() {
         JSONObject d = Estado.data(this);
         moki.setImageBitmap(Estado.moki(this));
+        String p = Pasos.linea(this, d); // los mide el reloj: se ven aunque el teléfono no haya mandado nada
+        pasos.setText(p);
+        pasos.setVisibility(p == null ? TextView.GONE : TextView.VISIBLE);
+        boolean falta = !Pasos.permiso(this);
+        boolean enAjustes = Estado.prefs(this).getBoolean("pasosNego", false) && !shouldShowRequestPermissionRationale(Pasos.PERMISO);
+        verPasos.setVisibility(falta && !enAjustes ? Button.VISIBLE : Button.GONE);
+        ajustes.setVisibility(falta && enAjustes ? TextView.VISIBLE : TextView.GONE);
         if (!Estado.listo(d)) {
             kcal.setText("MokiFit");
             kcal.setTextColor(NARANJA);
@@ -95,6 +115,21 @@ public class Reloj extends Activity implements SharedPreferences.OnSharedPrefere
         agua.setText(Estado.t(this, d, "agua", R.string.agua) + "  " + Estado.litros(ml, d) + " / " + Estado.litros(Estado.metaAgua(d), d) + " L");
         vaso.setVisibility(Button.VISIBLE);
         vaso.setText("+" + Estado.vaso(d) + " ml");
+    }
+
+    Button boton(LinearLayout col) {
+        Button b = new Button(this);
+        b.setAllCaps(false);
+        b.setTextColor(Color.WHITE);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        GradientDrawable fondo = new GradientDrawable();
+        fondo.setColor(MORADO);
+        fondo.setCornerRadius(dp(24));
+        b.setBackground(fondo);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(8);
+        col.addView(b, lp);
+        return b;
     }
 
     TextView texto(float sp, int color, boolean negrita) {

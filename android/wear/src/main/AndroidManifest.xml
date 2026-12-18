@@ -3,6 +3,10 @@
 
     <uses-feature android:name="android.hardware.type.watch" />
 
+    <!-- Pasos del día medidos por el reloj; se pide solo al tocar «Ver pasos» -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -44,12 +48,30 @@
             <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="1800" />
         </service>
 
-        <!-- Recibe del teléfono los datos del día -->
+        <!-- Recibe los pasos del día (solo Health Services puede conectarse) -->
+        <service
+            android:name=".Pasos"
+            android:exported="true"
+            android:permission="com.google.android.wearable.healthservices.permission.PASSIVE_DATA_BINDING" />
+
+        <!-- El registro de pasos se pierde al reiniciar: se repite -->
+        <receiver android:name=".Pasos$Arranque" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Recibe del teléfono los datos del día y la petición de pasos -->
         <service android:name=".Datos" android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/mokifit" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/agua/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:path="/pasos/pedir" />
             </intent-filter>
         </service>
     </application>

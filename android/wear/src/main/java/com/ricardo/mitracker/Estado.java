@@ -35,7 +35,9 @@ final class Estado {
         try { return new JSONObject(prefs(c).getString("data", "{}")); } catch (Exception e) { return new JSONObject(); }
     }
 
-    static String hoy() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); }
+    static String dia(long ms) { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(ms)); }
+
+    static String hoy() { return dia(System.currentTimeMillis()); }
 
     // los datos son del día en que el teléfono los mandó; pasada la medianoche arrancan en cero
     static boolean esHoy(JSONObject d) { return hoy().equals(d.optString("d")); }
@@ -70,7 +72,7 @@ final class Estado {
 
     static String num(int v, JSONObject d) {
         String s = String.format(Locale.US, "%,d", v);
-        return "en".equals(d.optString("lang")) ? s : s.replace(',', '.');
+        return "en".equals(d.optString("lang", Locale.getDefault().getLanguage())) ? s : s.replace(',', '.');
     }
 
     static String litros(int ml, JSONObject d) {

@@ -6,6 +6,7 @@ import com.google.android.gms.wearable.DataEvent;
 import com.google.android.gms.wearable.DataEventBuffer;
 import com.google.android.gms.wearable.DataMap;
 import com.google.android.gms.wearable.DataMapItem;
+import com.google.android.gms.wearable.MessageEvent;
 import com.google.android.gms.wearable.Wearable;
 import com.google.android.gms.wearable.WearableListenerService;
 
@@ -14,6 +15,10 @@ import java.io.InputStream;
 
 /** Recibe del teléfono los datos del día (/mokifit): JSON de los widgets + imagen de Moki. */
 public class Datos extends WearableListenerService {
+    @Override public void onMessageReceived(MessageEvent m) {
+        if ("/pasos/pedir".equals(m.getPath())) Pasos.pedir(this);
+    }
+
     @Override public void onDataChanged(DataEventBuffer eventos) {
         for (DataEvent ev : eventos) {
             String ruta = ev.getDataItem().getUri().getPath();

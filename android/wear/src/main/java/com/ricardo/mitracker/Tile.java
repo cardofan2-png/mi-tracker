@@ -37,15 +37,18 @@ public class Tile extends TileService {
     @Override protected ListenableFuture<TileBuilders.Tile> onTileRequest(RequestBuilders.TileRequest req) {
         if ("agua".equals(req.getCurrentState().getLastClickableId())) Estado.sumarAgua(this, true);
         JSONObject d = Estado.data(this);
+        String pasos = Pasos.linea(this, d);
+        float lado = pasos != null && Estado.listo(d) ? 32 : 48; // con la línea de pasos, Moki más pequeño: cabe en esferas de 192 dp
         ModifiersBuilders.Clickable abrir = new ModifiersBuilders.Clickable.Builder().setId("abrir")
                 .setOnClick(new ActionBuilders.LaunchAction.Builder().setAndroidActivity(new ActionBuilders.AndroidActivity.Builder()
                         .setPackageName(getPackageName()).setClassName(Reloj.class.getName()).build()).build()).build();
         LayoutElementBuilders.Column.Builder col = new LayoutElementBuilders.Column.Builder()
                 .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
                 .setModifiers(new ModifiersBuilders.Modifiers.Builder().setClickable(abrir).build())
-                .addContent(new LayoutElementBuilders.Image.Builder().setResourceId("moki").setWidth(dp(48)).setHeight(dp(48)).build());
+                .addContent(new LayoutElementBuilders.Image.Builder().setResourceId("moki").setWidth(dp(lado)).setHeight(dp(lado)).build());
         if (!Estado.listo(d)) {
             col.addContent(texto("MokiFit", 20, NARANJA, true)).addContent(texto(getString(R.string.abrir), 12, LILA, false));
+            if (pasos != null) col.addContent(texto(pasos, 13, BLANCO, true));
         } else {
             int ml = Estado.agua(this, d);
             ModifiersBuilders.Clickable sumar = new ModifiersBuilders.Clickable.Builder().setId("agua")
@@ -53,8 +56,9 @@ public class Tile extends TileService {
             col.addContent(texto(Estado.num(Math.abs(Estado.quedan(d)), d), 30, BLANCO, true))
                .addContent(texto(Estado.etiquetaKcal(this, d), 12, LILA, false))
                .addContent(new LayoutElementBuilders.Spacer.Builder().setHeight(dp(4)).build())
-               .addContent(texto(Estado.t(this, d, "agua", R.string.agua) + "  " + Estado.litros(ml, d) + " / " + Estado.litros(Estado.metaAgua(d), d) + " L", 13, BLANCO, true))
-               .addContent(new LayoutElementBuilders.Spacer.Builder().setHeight(dp(6)).build())
+               .addContent(texto(Estado.t(this, d, "agua", R.string.agua) + "  " + Estado.litros(ml, d) + " / " + Estado.litros(Estado.metaAgua(d), d) + " L", 13, BLANCO, true));
+            if (pasos != null) col.addContent(texto(pasos, 13, BLANCO, true));
+            col.addContent(new LayoutElementBuilders.Spacer.Builder().setHeight(dp(6)).build())
                .addContent(new LayoutElementBuilders.Box.Builder().setWidth(dp(110)).setHeight(dp(36))
                        .setModifiers(new ModifiersBuilders.Modifiers.Builder().setClickable(sumar)
                                .setBackground(new ModifiersBuilders.Background.Builder().setColor(argb(MORADO))

@@ -108,7 +108,7 @@ final class RelojPuente: NSObject, WCSessionDelegate {
         let ud = UserDefaults(suiteName: MokiWidgetsPlugin.group)
         var d = (try? JSONSerialization.jsonObject(with: Data((ud?.string(forKey: "data") ?? "{}").utf8))) as? [String: Any] ?? [:]
         d["pend"] = MokiWidgetsPlugin.pendHoy()
-        if d["d"] as? String != MokiWidgetsPlugin.hoy() { d["d"] = MokiWidgetsPlugin.hoy(); d["kcal"] = 0; d["water"] = 0 } // la app no se ha abierto hoy: día nuevo en cero
+        if d["d"] as? String != MokiWidgetsPlugin.hoy() { d["d"] = MokiWidgetsPlugin.hoy(); d["kcal"] = 0; d["water"] = 0; d["steps"] = nil } // la app no se ha abierto hoy: día nuevo en cero
         if d["waterGoal"] == nil { d["waterGoal"] = 2000 }
         if d["w1"] == nil { d["w1"] = 250 }
         d["ts"] = Date().timeIntervalSince1970 // siempre distinto: el sistema no descarta un contexto repetido

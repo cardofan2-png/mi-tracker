@@ -1,0 +1,136 @@
+package com.ricardo.mitracker;
+
+import android.Manifest;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.SystemClock;
+
+import androidx.health.services.client.HealthServices;
+import androidx.health.services.client.PassiveListenerCallback;
+import androidx.health.services.client.PassiveListenerService;
+import androidx.health.services.client.PassiveMonitoringClient;
+import androidx.health.services.client.data.DataPointContainer;
+import androidx.health.services.client.data.DataType;
+import androidx.health.services.client.data.IntervalDataPoint;
+import androidx.health.services.client.data.PassiveListenerConfig;
+
+import com.google.android.gms.wearable.PutDataMapRequest;
+import com.google.android.gms.wearable.Wearable;
+import com.google.common.util.concurrent.ListenableFuture;
+
+import org.json.JSONObject;
+
+import java.time.Instant;
+import java.util.Collections;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Pasos del día medidos por el propio reloj (Health Services de Google): los guarda y los manda al teléfono (/pasos).
+ * Como servicio, recibe los lotes también con la app cerrada; en pantalla, un callback los trae sin esperar al lote.
+ */
+public class Pasos extends PassiveListenerService {
+    static final String PERMISO = Manifest.permission.ACTIVITY_RECOGNITION;
+
+    @Override public void onNewDataPointsReceived(DataPointContainer p) { recibir(this, p); }
+
+    static boolean permiso(Context c) { return c.checkSelfPermission(PERMISO) == PackageManager.PERMISSION_GRANTED; }
+
+    static PassiveMonitoringClient cliente(Context c) {
+        return HealthServices.getClient(c.getApplicationContext()).getPassiveMonitoringClient();
+    }
+
+    static PassiveListenerConfig config() {
+        return PassiveListenerConfig.builder().setDataTypes(Collections.singleton(DataType.STEPS_DAILY)).build();
+    }
+
+    /** Registra la escucha de fondo (repetirlo solo reemplaza la anterior) y pide lo acumulado. */
+    static ListenableFuture<Void> registrar(Context c) {
+        ListenableFuture<Void> f = cliente(c).setPassiveListenerServiceAsync(Pasos.class, config());
+        f.addListener(() -> cliente(c).flushAsync(), Runnable::run);
+        return f;
+    }
+
+    /** Con la app a la vista los pasos llegan al momento. Es un canal aparte: el servicio de fondo sigue registrado. */
+    static void enPantalla(Context c) {
+        Context app = c.getApplicationContext();
+        cliente(app).setPassiveListenerCallback(config(), new PassiveListenerCallback() {
+            @Override public void onNewDataPointsReceived(DataPointContainer p) { recibir(app, p); }
+        });
+        registrar(app);
+    }
+
+    static void fueraDePantalla(Context c) { cliente(c).clearPassiveListenerCallbackAsync(); }
+
+    /** Cada medición trae el total del día. Vale la más reciente por su hora de fin, no por cuándo llegó el lote. */
+    static synchronized void recibir(Context c, DataPointContainer p) {
+        Instant arranque = Instant.ofEpochMilli(System.currentTimeMillis() - SystemClock.elapsedRealtime());
+        long ts = 0;
+        int n = 0;
+        for (IntervalDataPoint<Long> x : p.getData(DataType.STEPS_DAILY)) {
+            long fin = x.getEndInstant(arranque).toEpochMilli();
+            if (fin >= ts) { ts = fin; n = x.getValue().intValue(); }
+        }
+        if (!Estado.hoy().equals(Estado.dia(ts))) return; // vacío o de otro día
+        SharedPreferences s = Estado.prefs(c);
+        long antes = s.getLong("pasosTs", 0);
+        if (ts <= antes && antes <= System.currentTimeMillis()) return; // lote viejo (un «antes» futuro es que el reloj atrasó la hora)
+        boolean cambio = n != hoy(c);
+        s.edit().putString("pasosDia", Estado.dia(ts)).putInt("pasosN", n).putLong("pasosTs", ts).apply();
+        if (!cambio) return;
+        enviar(c);
+        Estado.refrescar(c, true);
+    }
+
+    /** Pasos de hoy medidos por el reloj; -1 si hoy aún no hay medición. */
+    static int hoy(Context c) {
+        SharedPreferences s = Estado.prefs(c);
+        return Estado.hoy().equals(s.getString("pasosDia", "")) ? s.getInt("pasosN", -1) : -1;
+    }
+
+    /** Un solo dato que se sobrescribe: si el teléfono no está a mano, el sistema le entrega el último al volver. */
+    static synchronized void enviar(Context c) {
+        SharedPreferences s = Estado.prefs(c);
+        if (!s.contains("pasosDia")) return;
+        PutDataMapRequest r = PutDataMapRequest.create("/pasos");
+        r.getDataMap().putString("d", s.getString("pasosDia", ""));
+        r.getDataMap().putInt("n", s.getInt("pasosN", 0));
+        r.getDataMap().putLong("ts", s.getLong("pasosTs", 0));
+        r.getDataMap().putLong("e", System.currentTimeMillis()); // hora de envío: un dato repetido no avisa al teléfono
+        try { Wearable.getDataClient(c.getApplicationContext()).putDataItem(r.asPutDataRequest().setUrgent()); } catch (Exception ignored) {}
+    }
+
+    /** El teléfono pide los pasos: sale ya el último dato y, si al soltar lo acumulado hay uno nuevo, sale después. */
+    static void pedir(Context c) {
+        if (!permiso(c)) return;
+        enviar(c);
+        // una hora sin mediciones: puede que el registro se haya perdido (reinicio, permiso quitado y vuelto a dar)
+        if (System.currentTimeMillis() - Estado.prefs(c).getLong("pasosTs", 0) > 3600_000) registrar(c);
+        else cliente(c).flushAsync();
+    }
+
+    /** «Pasos  7.856»: el mayor entre el reloj y el teléfono. null si no hay dato ni permiso para medirlo. */
+    static String linea(Context c, JSONObject d) {
+        int n = Math.max(hoy(c), Estado.esHoy(d) ? d.optInt("steps", -1) : -1);
+        if (n < 0 && !permiso(c)) return null;
+        String t = Estado.t(c, d, "pasos", R.string.pasos); // el teléfono lo manda en minúscula
+        return t.substring(0, 1).toUpperCase() + t.substring(1) + "  " + (n < 0 ? "—" : Estado.num(n, d));
+    }
+
+    /** El registro no sobrevive al reinicio del reloj; tras actualizar la app también se repite. */
+    public static class Arranque extends BroadcastReceiver {
+        @Override public void onReceive(Context c, Intent i) {
+            if (!permiso(c)) return;
+            PendingResult r = goAsync();
+            new Thread(() -> {
+                // Health Services tarda en arrancar: 3 intentos, dentro de los 60 s que Android da a estos avisos
+                for (int n = 0; n < 3; n++) {
+                    try { registrar(c).get(10, TimeUnit.SECONDS); break; } catch (Exception e) { SystemClock.sleep(5000); }
+                }
+                r.finish();
+            }).start();
+        }
+    }
+}

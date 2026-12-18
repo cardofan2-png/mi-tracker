@@ -1,7 +1,8 @@
 import SwiftUI
+import CoreMotion
 import WatchConnectivity
 
-// App del Apple Watch: Moki, calorías que quedan, agua de hoy y botón para sumar un vaso.
+// App del Apple Watch: Moki, calorías que quedan, pasos y agua de hoy, y botón para sumar un vaso.
 // Muestra lo mismo que los widgets del iPhone (el iPhone lo manda ya calculado y traducido).
 // Colores de la marca: morado #5B3DF5, lila #CFC6FF, naranja #FF8A5B.
 
@@ -30,6 +31,17 @@ struct Vista: View {
                 } else {
                     Text("MokiFit").font(.title3.bold()).foregroundStyle(naranja)
                 }
+                // los pasos salen del sensor del reloj y del iPhone: se ve el mayor, nunca la suma
+                Text(m.lineaPasos("—")).font(.body.bold()).padding(.top, 6)
+                    .accessibilityLabel(m.lineaPasos(m.tx("sin datos", "no data", "sem dados")))
+                if m.pasosSinPedir {
+                    Button(m.tx("Ver pasos", "Show steps", "Ver passos")) { m.contarPasos(pide: true) }
+                        .buttonStyle(.bordered).controlSize(.small).tint(lila)
+                        .accessibilityHint(m.tx("Pide permiso para contar los pasos con el reloj", "Asks for permission to count steps with the watch", "Pede permissão para contar os passos com o relógio"))
+                } else if m.pasosNegados {
+                    Text(m.tx("Para contar con el reloj: Ajustes › Privacidad › Movimiento", "To count with the watch: Settings › Privacy › Motion", "Para contar com o relógio: Ajustes › Privacidade › Movimento"))
+                        .font(.caption2).foregroundStyle(lila).multilineTextAlignment(.center)
+                }
                 // el agua funciona siempre, aunque el iPhone no haya mandado datos ni se haya hecho la bienvenida
                 Text("\(m.t("agua", m.tx("Agua", "Water", "Água")))  \(m.litros(m.agua)) / \(m.litros(m.metaAgua)) L")
                     .font(.body.bold()).padding(.top, 6)
@@ -43,7 +55,9 @@ struct Vista: View {
             }
         }
         // al volver a la app (o pasada la medianoche) se repinta y se piden datos frescos
-        .onChange(of: fase) { _, f in if f == .active { m.pedir(); m.objectWillChange.send() } }
+        .onChange(of: fase, initial: true) { _, f in
+            if f == .active { m.pedir(); m.contarPasos(); m.objectWillChange.send() } else if f == .background { m.pararPasos() }
+        }
     }
 }
 
@@ -59,6 +73,11 @@ final class Modelo: NSObject, ObservableObject, WCSessionDelegate {
         cargar(ud.string(forKey: "data") ?? "{}")
         moki = UIImage(contentsOfFile: archivo.path)
         if WCSession.isSupported() { WCSession.default.delegate = self; WCSession.default.activate() }
+        // cambió el día con la app abierta: los pasos arrancan otra vez desde la medianoche
+        NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { _ in
+            if self.ped != nil { self.contarPasos() }
+            self.objectWillChange.send()
+        }
     }
 
     func cargar(_ s: String) { d = (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: Any] ?? [:] }
@@ -95,6 +114,48 @@ final class Modelo: NSObject, ObservableObject, WCSessionDelegate {
         if x.hasSuffix(".") { x.removeLast() }
         return lang == "en" ? x : x.replacingOccurrences(of: ".", with: ",")
     }
+
+    // ---------- Pasos de hoy (sensor del reloj; no se guardan ni se envían) ----------
+    private var ped: CMPedometer? // solo se toca en el hilo principal
+    private var diaPed = Date.distantPast
+    @Published var pasosReloj: (dia: Date, n: Int)?
+    var pasosSinPedir: Bool { CMPedometer.isStepCountingAvailable() && CMPedometer.authorizationStatus() == .notDetermined }
+    var pasosNegados: Bool { CMPedometer.isStepCountingAvailable() && [.denied, .restricted].contains(CMPedometer.authorizationStatus()) }
+    /// El mayor entre el reloj y lo que muestra el iPhone (Salud ya une los dos: sumarlos contaría doble). nil = aún sin datos de hoy
+    var pasos: Int? {
+        let r = pasosReloj.flatMap { $0.dia == Calendar.current.startOfDay(for: Date()) ? $0.n : nil }
+        let i = esHoy ? (d["steps"] as? NSNumber)?.intValue : nil
+        return [r, i].compactMap { $0 }.max()
+    }
+    func lineaPasos(_ vacio: String) -> String {
+        let e = t("pasos", tx("Pasos", "Steps", "Passos")) // el iPhone la manda en minúscula
+        return e.prefix(1).uppercased() + String(e.dropFirst()) + "  " + (pasos.map { num($0) } ?? vacio)
+    }
+
+    /// Cuenta desde la medianoche. El permiso solo se pide con el botón (pide); al abrir la app nunca se pide solo
+    func contarPasos(pide: Bool = false) {
+        guard CMPedometer.isStepCountingAvailable(), pide || CMPedometer.authorizationStatus() == .authorized else { return }
+        let dia = Calendar.current.startOfDay(for: Date())
+        if ped != nil && diaPed == dia { return } // ya está contando
+        ped?.stopUpdates()
+        let p = CMPedometer()
+        ped = p; diaPed = dia
+        // la consulta da el total al instante (y la primera vez lanza la ventana de permiso); luego llegan los pasos en vivo
+        p.queryPedometerData(from: dia, to: Date()) { r, _ in
+            let n = r?.numberOfSteps.intValue
+            DispatchQueue.main.async {
+                guard self.ped === p else { return } // se paró o cambió el día mientras tanto
+                guard CMPedometer.authorizationStatus() == .authorized else { self.ped = nil; self.objectWillChange.send(); return }
+                if let n = n { self.pasosReloj = (dia, n) } else { self.objectWillChange.send() }
+                p.startUpdates(from: dia) { r, _ in
+                    guard let n = r?.numberOfSteps.intValue else { return }
+                    DispatchQueue.main.async { if self.ped === p { self.pasosReloj = (dia, n) } }
+                }
+            }
+        }
+    }
+
+    func pararPasos() { ped?.stopUpdates(); ped = nil }
 
     // ---------- Agua desde el reloj ----------
     /// Se ve de inmediato y viaja al iPhone en cola (llega aunque el iPhone esté lejos o la app cerrada).
