@@ -2106,7 +2106,7 @@ var SY_ID=['meals','sym','doses','bowel','fastLog','supp'],SY_DIA=['weights','sl
 function syHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
 function syHv(v){return syHash(String(JSON.stringify(v,function(k,x){if(x&&typeof x==='object'&&!Array.isArray(x)){var o={};Object.keys(x).sort().forEach(function(q){o[q]=x[q];});return o;}return x;})));}
 // Cuándo cambió un ajuste. Si la huella no coincide (o no hay _kt), lo tocó una versión anterior: vale la hora de ese estado
-function syKt(x,k){if(!x._kt||typeof x._kt!=='object')return +x._t||0;var e=x._kt[k];return !e?0:e.h===syHv(x[k])?+e.t||0:+x._t||0;}
+function syKt(x,k){if(!x._kt||typeof x._kt!=='object')return k==='metaPasos'&&x[k]==null?0:+x._t||0;/* una versión sin _kt tampoco conoce la meta de pasos: no la borra */var e=x._kt[k];return !e?0:e.h===syHv(x[k])?+e.t||0:+x._t||0;}
 function syJ(r){return JSON.stringify(r,function(k,v){return k==='_m'||k==='_id'||k==='img'?undefined:v;});}
 function syKey(L,r){return SY_DIA.indexOf(L)>=0?r.d:r._id;}
 // Suplementos: suppT['día nombre'] = hora del último cambio, + marcado / − desmarcado. Si no cuadra con suppLog, lo tocó una versión anterior: vale la hora de ese estado (como syKt)

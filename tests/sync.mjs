@@ -41,6 +41,8 @@ assert.ok(!sy.syFusion(A, B).meals.some(m => m.n === 'Pollo')); ok1('… en cual
 
 // Agua del día = máximo (p. ej. 250 ml del reloj llegan al celular: 500 → 750; la tableta sigue en 500)
 const P = C(M), T = C(M); P.water['2026-12-10'] = 750; T.water['2026-12-10'] = 500; T._t = 9999;
+{ const nuevo = { _t: 100, metaPasos: 8000 }; let pn = sy.syMarca(nuevo, null, 100); nuevo.metaPasos = 10000; sy.syMarca(nuevo, pn, 200); const viejo = { _t: 900, name: 'X' }; // equipo con una versión anterior (sin _kt) y cambios más nuevos
+  assert.equal(sy.syFusion(nuevo, viejo).metaPasos, 10000); assert.equal(sy.syFusion(viejo, nuevo).metaPasos, 10000); ok1('meta de pasos: una versión anterior no la borra'); }
 assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusion(T, P).water['2026-12-10'], 750); ok1('agua del día = máximo');
 // Agua que se RESTA (bug iPhone 14-dic: bajaba a 3 L y volvía a 4 L): gana el cambio más nuevo del día, aunque sea menor
 { const R = C(M), V = C(M); V.water['2026-12-14'] = 4000; V.waterT = { '2026-12-14': 100 }; R.water['2026-12-14'] = 3000; R.waterT = { '2026-12-14': 200 }; V._t = 9999;
