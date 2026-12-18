@@ -1,9 +1,10 @@
 // Prueba: «Meta ✓» parpadea solo cuando la meta se acaba de cumplir (una vez por día y tarjeta), no en cada apertura.
 // Uso: node tests/meta-parpadea.mjs   (requiere playwright con chromium)
 import { chromium } from 'playwright';
-import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
 
-const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
+const APP = 'http://localhost/'; // no file://: ahí Chromium a veces pierde localStorage al recargar
+const HTML = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8');
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
@@ -14,7 +15,7 @@ await ctx.addInitScript(() => {
   localStorage.setItem('mt-state', JSON.stringify({ _t: Date.now(), onb: true, lang: 'es', units: 'met', name: 'Ana', prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: 0.5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72.5 }], tr: { stage: 'none' }, water: { [t]: 9000 } }));
   localStorage.setItem('mt-metav-2000-01-01', '{"#2f80ed":1}');
 });
-const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+const p = await ctx.newPage(); await p.route('http://localhost/**', r => new URL(r.request().url()).pathname === '/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' })); const errs = []; p.on('pageerror', e => errs.push(e.message));
 const nuevas = () => p.$$eval('.tile.tok.tnew', l => l.map(x => x.querySelector('.tlh').textContent));
 await p.goto(APP); await p.waitForSelector('.tile.tok', { timeout: 15000 });
 const n1 = await nuevas();

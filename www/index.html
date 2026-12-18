@@ -2560,7 +2560,7 @@ function kf(v){return Math.round(v).toLocaleString(LOC());}
 // «Meta ✓» parpadea solo cuando la meta se acaba de cumplir (una vez por día y tarjeta, clave = color de la meta para no repetir al cambiar de idioma; 3 s para que un redibujo no la corte)
 var MV={};// ponytail: copia en memoria por si localStorage no deja guardar
 function metaNueva(k){var c='mt-metav-'+today(),o=MV[c]||(MV={},MV[c]={});try{o=MV[c]=Object.assign(JSON.parse(localStorage.getItem(c))||{},o);}catch(e){}
-  if(o[k])return Date.now()-o[k]<3000;o[k]=Date.now();try{for(var i=localStorage.length;i--;){var x=localStorage.key(i);if(x&&x.indexOf('mt-metav-')==0&&x!=c)localStorage.removeItem(x);}localStorage.setItem(c,JSON.stringify(o));}catch(e){}vibra([60,50,60,50,180]);return true;} // toque-toque-largo, como al cerrar un anillo en Apple/Samsung
+  if(o[k])return Date.now()-o[k]<3000;o[k]=Date.now();try{for(var i=localStorage.length;i--;){var x=localStorage.key(i);if(x&&x.indexOf('mt-metav-')==0&&x!=c)localStorage.removeItem(x);}localStorage.setItem(c,JSON.stringify(o));}catch(e){}if(Date.now()-(metaNueva.v||0)>3000){metaNueva.v=Date.now();vibra([60,50,60,50,180]);}return true;} // toque-toque-largo, como al cerrar un anillo en Apple/Samsung
 function tile(title,body,bg,attr,cls,m){var tc=bg&&String(bg).match(/#[0-9a-f]{6}/i),f=m?Math.max(0,+m.f||0):0,ov=m&&m.lim&&f>1,ok=m&&!ov&&f>=1,st=[];
   if(ok&&metaNueva(m.c))cls=(cls?cls+' ':'')+'tnew';
   if(tc)st.push('--tc:'+tc[0]);else if(bg)st.push('background:'+bg);if(m)st.push('--f:'+Math.round(Math.min(1,f)*100)+'%','--fc:'+m.c);
