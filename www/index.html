@@ -1166,7 +1166,7 @@ function ring(v,goal,sz,sw,col,inner){
 
 // Plan: Mifflin-St Jeor × actividad; déficit según ritmo con tope de 25% del gasto
 function plan(pr,w,hc){
-  var useHC=(!pr||hc)&&S.hc&&S.hc.on&&S.hc.avgActive>0;
+  var useHC=(!pr||hc)&&S.hc&&S.hc.on&&S.hc.avgActive>0&&!(S.hc.avgD<addDays(today(),-7))/* el equipo que medía ya no está */;
   pr=pr||S.prof; w=w||curW();
   var bmr=10*w+6.25*pr.h-5*pr.age+(pr.sex==='F'?-161:5), tdee=useHC?Math.max(bmr*pr.act,bmr*1.2+0.5*S.hc.avgActive):bmr*pr.act; // con reloj: reposo + la mitad de la actividad medida (los relojes sobreestiman)
   var gain=pr.goal==='gain',keep=pr.goal==='keep'; // superávit moderado: rate×1100, máx. +500 kcal/día
@@ -2281,7 +2281,7 @@ function levelChart(days){
    '<text x="'+pl+'" y="'+(H-5)+'" font-size="11" fill="#9b97ab">'+fmt(addDays(today(),-days))+'</text><text x="'+(W-pr)+'" y="'+(H-5)+'" font-size="11" fill="#9b97ab" text-anchor="end">Hoy</text></svg>';
 }
 function alerts(hoy){
-  var a=[],n=nextDoseAt(),t=today();
+  var a=[],n=(S.tr.stage!=='none'&&S.tr.med?nextDoseAt():null),t=today();
   if(!hoy&&n&&n<=new Date()){var k=doseLate(n);a.push(k?'💉 '+Tf('Tu aplicación está atrasada '+(k===1?'1 día':'{0} días')+'. Si tienes dudas, consulta a tu médico.',[k]):'💉 Hoy te toca tu aplicación · sitio sugerido: '+nextSite());}
   if(S.inv.on&&S.inv.n<=1) a.push('📦 '+(S.inv.n===1?'Te queda 1 dosis en la pluma':'Tu pluma está vacía')+'. Prepara la siguiente.');
   if(S.inv.exp&&S.inv.exp<=addDays(t,7)) a.push('⏳ '+(S.inv.exp<t?Tf('Tu pluma venció el {0}',[fmt(S.inv.exp)]):'Tu pluma caduca el '+fmt(S.inv.exp)));
@@ -2319,7 +2319,7 @@ function goalEval(t){
 function tgTxt(d){return gM()?(d<0?'+'+fW(-d):'—'):(d>0?'−'+fW(d):'—');}
 function tgCol(d){return gM()?(d<0?'var(--ok)':'var(--mu)'):(d>0?'var(--bad)':'var(--mu)');}
 // Peso sano según la estatura (OMS: IMC 18,5–24,9; referencia ≈ IMC 22, punto medio del rango)
-function wHealth(w,h){var h2=Math.pow(h/100,2),mn=Math.ceil(18.5*h2*10)/10,mx=Math.floor(24.9*h2*10)/10;return{mn:mn,mx:mx,opt:Math.round(22*h2),bmi:w/h2,over:Math.round(Math.max(0,w-mx)*10)/10,under:Math.round(Math.max(0,mn-w)*10)/10};}
+function wHealth(w,h){var h2=Math.pow(h/100,2),mn=Math.ceil(18.5*h2*10)/10,mx=Math.floor(24.9*h2*10)/10;return{mn:mn,mx:mx,opt:Math.round(22*h2),bmi:w/h2,over:w/h2<25?0:/* 24,9 a 25 todavía es normal */Math.round(Math.max(0,w-mx)*10)/10,under:Math.round(Math.max(0,mn-w)*10)/10};}
 function wAdvice(H,cta){ // cta: acción de los botones ('setgoal' en el registro, 'goal2' en el inicio)
   var rng='<p class="mu" style="font-size:13px;margin:8px 0 0">⚖️ '+T('Peso sano para tu estatura')+': <b>'+fW(H.mn)+' – '+fW(H.mx)+'</b> · '+T('peso de referencia')+' ≈ <b>'+fW(H.opt)+'</b> (IMC 22, OMS)</p>';
   if(H.over>0)return '<div class="alert" style="margin:0">⚠️ <b>'+Tf('Tienes {0} por encima del peso sano para tu estatura',[fW(H.over)])+'</b> (IMC '+bmiN(H.bmi).toFixed(1)+'). '+T('Te recomendamos bajarlos antes de pasar a mantener: así reduces el riesgo cardiovascular y metabólico.')+rng+'<button class="btn sm" style="display:block;margin-top:10px" data-act="'+cta+'" data-g="lose" data-kg="'+H.mx+'">⬇️ '+Tf('Mejor bajar {0}',[fW(H.over)])+'</button></div>';
@@ -2456,7 +2456,7 @@ var STEPS=[
   {skip:function(){return tmp.stage==='none';},q:'¿Con qué frecuencia lo aplicas?',body:function(){var std=[1,7,14,30],oth=tmp.freq!=null&&std.indexOf(tmp.freq)<0;
     return [[1,'Diariamente'],[7,'Semanalmente'],[14,'Cada dos semanas'],[30,'Mensualmente'],[0,'Otro']].map(function(o){var on=o[0]?tmp.freq===o[0]:oth;return '<button class="opt'+(on?' on':'')+'" data-o="'+o[0]+'"><span>'+o[1]+'</span><span class="ck">✓</span></button>';}).join('')+
     (oth?'<label class="l" style="margin-top:6px">¿Cada cuántos días?</label><input id="ob-fq" type="text" autocomplete="off" inputmode="numeric" placeholder="Ej: 10" value="'+(tmp.freq||'')+'">':'');},
-    key:'freq',num:true,read:function(){var f=$('ob-fq');if(f)tmp.freq=Math.round(num(f.value,0));},valid:function(){var f=$('ob-fq');if(tmp.freq>=1&&tmp.freq<=365)return true;if(f){f.setCustomValidity(T('Escribe un número entre 1 y 365.'));f.reportValidity();f.oninput=function(){f.setCustomValidity('');};}return false;},ok:function(){return tmp.freq!=null;}},
+    key:'freq',num:true,read:function(){var f=$('ob-fq');if(f)tmp.freq=Math.round(num(f.value,0));},valid:function(){var f=$('ob-fq');if(tmp.freq>=1&&tmp.freq<=365)return true;if(f){if(!$('ob-fe'))f.insertAdjacentHTML('afterend','<div class="alert" id="ob-fe" role="alert" style="margin:6px 0 0">'+T('Escribe un número entre 1 y 365.')+'</div>');f.focus();f.oninput=function(){var e=$('ob-fe');if(e)e.remove();};}return false;},ok:function(){return tmp.freq!=null;}},
   {q:'¿Cuántos años tienes?',body:function(){return ruler({min:16,max:90,step:1,val:tmp.age||35,major:10,mid:5,unit:'años',show:String});},read:function(){tmp.age=rVal();},ok:function(){return true;}},
   {q:'¿Cuál es tu estatura?',body:function(){return hRuler(tmp.h||165);},read:function(){tmp.h=hVal();},ok:function(){return true;}},
   {q:'¿Cuál es tu peso actual?',body:function(){return wRuler(tmp.w||70);},read:function(){tmp.w=wVal();},ok:function(){return true;}},
@@ -2594,7 +2594,7 @@ function mokiCard(k,pr,P,cw,pct,lazy,sed,expW){
   else if(!k)msg=T(hh<11?'¡Buen día! Anota tu primera comida y arrancamos.':'Aún no anotas comidas hoy. Cuéntame qué comiste.');
   else if(P.prot-pr>10&&hh>=11)msg=Tf('¡Vas muy bien! Te faltan {0} g de proteína.',[P.prot-pr]);
   else msg=Tf('¡Vas muy bien! Te quedan {0} kcal hoy.',[kf(P.kcal-k)]);
-  var line=kM()?T('Rango de mantenimiento')+': '+fW(S.prof.target-KEEPB)+' – '+fW(S.prof.target+KEEPB):fW(cw)+' · '+Tf('{0}% del camino a {1}',[Math.round(pct),fW(S.prof.target)]);
+  var line=kM()?T('Rango de mantenimiento')+': '+fW(S.prof.target-KEEPB)+' – '+fW(S.prof.target+KEEPB):P.stop==='bajo'?fW(cw):fW(cw)+' · '+Tf('{0}% del camino a {1}',[Math.round(pct),fW(S.prof.target)]);
   return '<div class="moki"><span class="mk-c">'+cat(150,animo(),mood)+'</span><div class="mk-l">'+T('Moki dice')+'</div><div class="mk-t">'+msg+'</div>'+(act?'<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">'+act+'</div>':'')+
    '<div class="bar" style="background:rgba(255,255,255,.25);height:8px;margin-top:14px"><i style="width:'+pct+'%;background:#fff"></i></div><div class="mk-s">'+line+'</div>'+
    (!kM()&&lvl()>=4?'<button class="btn sm wb" data-act="tokeep" style="margin-top:10px">🎉 '+T('Pasar al plan de mantenimiento')+'</button>':'')+'</div>';
@@ -2764,7 +2764,7 @@ function EYE(){return '<button type="button" class="eye" data-act="eye" aria-pre
 // Borrar un registro: qué es, en palabras, y si la dosis salió del conteo actual del inventario
 function delReg(D){return (S[D.L]||[]).filter(function(x){return String(syKey(D.L,x))===D.i;})[0];}
 function dosisInv(x){return x.iv!=null&&x.iv===(S.inv.k||1);}
-function delTxt(L,x){return (L==='weights'?fW(x.kg):L==='doses'?T('Aplicación')+' · '+x.med+(x.mg?' '+dc(x.mg)+' mg':''):L==='sym'?(x.s.length?x.s.map(function(q){return T(q);}).join(', '):T('Sin síntomas')):T('Deposición')+' · '+T('Tipo')+' '+x.b)+' · '+fmtY(x.d)+(x.t?' · '+x.t:'');}
+function delTxt(L,x){return (L==='weights'?fW(x.kg):L==='doses'?T('Aplicación')+(x.med?' · '+T(x.med):'')+(x.mg?' '+dc(x.mg)+' mg':''):L==='sym'?(x.s.length?x.s.map(function(q){return T(q);}).join(', '):T('Sin síntomas')):T('Deposición')+' · '+T('Tipo')+' '+x.b)+' · '+fmtY(x.d)+(x.t?' · '+x.t:'');}
 function field(lbl,inp){return '<div style="margin-bottom:12px"><label class="l">'+lbl+'</label>'+inp+'</div>';}
 // Ícono de Medidas: silueta con cinta métrica en la cintura
 // Ícono de Peso: báscula de baño con pantalla
@@ -2773,13 +2773,13 @@ function vModal(){
   if(m==='menu') h='<h3 style="margin-bottom:14px">¿Qué quieres registrar?</h3><div class="grid3">'+[['meal','Comida','Comida'],['dose','Dosis','Aplicación'],['weight','Peso','Peso'],['sym','Síntomas','Síntoma'],['water','Agua','Agua'],['sleep','Sueño','Sueño'],['inv','Inventario','Inventario'],['meas','Medidas','Medidas'],['bowel','Digestión','Deposición'],['supp','Suplementos','Suplementos'],['fast','Ayuno','Ayuno']].map(function(x){return '<button class="act" data-m="'+x[0]+'">'+ict(x[1],1,26)+x[2]+'</button>';}).join('')+'</div>';
   if(m==='rep') h='<h3 style="margin:0 0 6px">'+T('Reportar respuesta de la IA')+'</h3><p class="mu" style="margin:0 0 12px">'+T('¿Qué problema tiene? Lo revisaremos para mejorar a Moki.')+'</p>'+[['incorrecta','Información incorrecta'],['peligrosa','Peligrosa o consejo médico inadecuado'],['ofensiva','Ofensiva o inapropiada'],['otra','Otro problema']].map(function(x){return '<button class="opt" data-repm="'+x[0]+'">'+T(x[1])+'</button>';}).join('')+'<button class="link2" data-close="1">'+T('Cancelar')+'</button>';
   if(m==='iaok') h='<div class="center">'+mface(64)+'<h3 style="font-size:20px;margin:8px 0 6px">'+T('Antes de hablar con Moki')+'</h3></div><p>'+T('Para responderte, MokiFit envía a Anthropic (la empresa que creó la IA Claude) lo que escribes o la foto que tomas, junto con datos de tu perfil para personalizar la respuesta: sexo, edad, estatura, peso y meta, tu plan diario, tu tratamiento y últimas dosis, sueño, síntomas recientes y comidas de hoy. Solo se envía cuando tú haces una consulta y no se usa para publicidad.')+'</p><p class="mu" style="font-size:13px">'+T('Puedes leer los detalles en la política de privacidad.')+' <a href="https://mokifit.com/privacidad.html" target="_blank" rel="noopener">'+T('Política de privacidad')+'</a></p><button class="btn" data-act="iaok">'+T('Acepto, usar la IA')+'</button><button class="link2" data-close="1">'+T('Ahora no')+'</button>';
-  if(m==='borrar'){var dr=delReg(tmp.del);h='<h3 style="margin:0 44px 10px 0">'+T('¿Borrar este registro?')+'</h3><p class="notr" id="del-q" style="margin:0 0 6px"><b>'+esc(tmp.del.t)+'</b></p><p class="mu" style="margin:0 0 14px">'+(tmp.del.L==='doses'&&dr&&dosisInv(dr)?T('La dosis vuelve al inventario.')+' ':'')+T('No se puede deshacer.')+'</p><button class="btn" data-act="delok" style="background:var(--bad)!important">'+T('Borrar')+'</button><button class="link2" data-close="1" style="min-height:44px;min-width:44px">'+T('Cancelar')+'</button>';}
+  if(m==='borrar'){var dr=delReg(tmp.del);h='<h3 id="del-h" style="margin:0 44px 10px 0">'+T('¿Borrar este registro?')+'</h3><p class="notr" id="del-q" style="margin:0 0 6px"><b>'+esc(tmp.del.t)+'</b></p><p class="mu" style="margin:0 0 14px">'+(tmp.del.L==='doses'&&dr&&dosisInv(dr)?T('La dosis vuelve al inventario.')+' ':'')+T('No se puede deshacer.')+'</p><button class="btn" data-act="delok" style="background:#c62f3b!important">'+T('Borrar')+'</button><button class="link2" data-close="1" style="min-height:44px;min-width:44px">'+T('Cancelar')+'</button>';}
   if(m==='lvl'){var L=lvl();h='<div class="center fade">'+cat(170,4)+'<h3 style="font-size:24px;margin:6px 0">'+T('¡Moki subió al nivel')+' '+(L+1)+'!</h3><p class="mu" style="font-size:16px">'+T((kM()?LVLK:gM()?LVLG:LVLTXT)[L])+'</p>'+firma()+'<button class="btn" data-close="1">'+T('¡Vamos!')+'</button></div>';}
   if(m==='delacc'){h='<h3 style="margin-bottom:10px">'+T(AU?'Eliminar mi cuenta':'Borrar mis datos')+'</h3>'+
     '<p style="margin:0 0 10px">'+T(AU?'Se borran para siempre tu cuenta, tus datos guardados en la nube y todo lo que hay en este teléfono: perfil, pesos, comidas, dosis, medidas, ayunos y chats con Moki. No se puede deshacer.':'Se borra para siempre todo lo que la app guardó en este teléfono: perfil, pesos, comidas, dosis, medidas, ayunos y chats con Moki. No se puede deshacer.')+'</p>'+
     '<p class="mu" style="font-size:13px;margin:0 0 12px">'+T('Lo que la app escribió en Health Connect o Apple Salud (por ejemplo, el agua) queda allá; puedes borrarlo desde esas apps.')+'</p>'+
     (AU?field('Escribe tu contraseña para confirmar','<div class="pw"><input id="del-p" type="password" autocomplete="current-password">'+EYE()+'</div>'):'')+
-    '<div class="mu center" id="del-msg" style="min-height:20px;margin-bottom:8px"></div><button class="btn" data-act="delacc" style="background:var(--bad)">'+T(AU?'Eliminar mi cuenta definitivamente':'Borrar mis datos definitivamente')+'</button><button class="link2" data-close="1">'+T('Cancelar')+'</button>';}
+    '<div class="mu center" id="del-msg" style="min-height:20px;margin-bottom:8px"></div><button class="btn" data-act="delacc" style="background:#c62f3b">'+T(AU?'Eliminar mi cuenta definitivamente':'Borrar mis datos definitivamente')+'</button><button class="link2" data-close="1">'+T('Cancelar')+'</button>';}
   if(m==='auth'){var up=tmp.am==='up';h='<h3 style="margin-bottom:14px">'+(up?'Crear cuenta':'Entrar')+'</h3>'+field('Correo','<input id="au-e" type="email" autocomplete="email" inputmode="email" value="'+(AU&&!up?esc(AU.email):'')+'">')+field('Contraseña','<div class="pw"><input id="au-p" type="password" autocomplete="'+(up?'new-password':'current-password')+'" placeholder="'+(up?'Mínimo 8 caracteres':'')+'">'+EYE()+'</div>')+
     (up?'<label class="row" style="gap:10px;align-items:flex-start;margin:4px 0 10px;font-size:13px;text-align:left"><input id="au-ok" type="checkbox" style="width:22px;height:22px;flex:none;margin-top:1px"><span>'+T('Autorizo de forma expresa el tratamiento de mis datos personales y de salud según la')+' <a href="https://mokifit.com/privacidad.html" target="_blank" rel="noopener">'+T('Política de privacidad')+'</a>.</span></label>':'')+
     '<div class="mu center" id="au-msg" style="min-height:20px;margin-bottom:8px"></div><button class="btn" data-act="'+(up?'signup':'signin')+'">'+(up?'Crear cuenta':'Entrar')+'</button>'+(up?'':'<button class="link2" data-act="reset">Olvidé mi contraseña</button>')+'<button class="link2" data-m="auth" data-am="'+(up?'in':'up')+'">'+(up?'¿Ya tienes cuenta? Entra':'¿No tienes cuenta? Créala')+'</button>';}
@@ -2816,7 +2816,7 @@ function vModal(){
   else if(m==='premium') h=payModal();
   if(m==='squat') h=sqHtml();
   if(m==='movok') h='<h3 style="margin-bottom:10px">'+T('Alerta de movimiento')+'</h3><p style="font-size:16px;line-height:1.5">'+T('MokiFit usa los datos de actividad física de tu teléfono (pasos, si caminas, corres, vas en bicicleta o en un vehículo, y si duermes), también con la app cerrada, solo para saber cuándo avisarte. No salen de tu teléfono.')+'</p><button class="btn" data-act="almovok">'+T('Aceptar y activar')+'</button><button class="link" data-close="1" style="display:block;margin:6px auto;min-height:44px">'+T('Ahora no')+'</button>';
-  return '<div class="ov" data-close="1"><div class="sheet fade'+(m==='premium'&&VENTA?' paysh':'')+'" role="dialog" aria-modal="true"'+(m==='premium'&&VENTA?' aria-labelledby="pay-t"':'')+'><div class="grab"></div><button class="mx" data-close="1" aria-label="'+T('Cerrar')+'">✕</button>'+h+'</div></div>';
+  return '<div class="ov" data-close="1"><div class="sheet fade'+(m==='premium'&&VENTA?' paysh':'')+'" role="dialog" aria-modal="true"'+(m==='premium'&&VENTA?' aria-labelledby="pay-t"':m==='borrar'?' aria-labelledby="del-h" aria-describedby="del-q"':'')+'><div class="grab"></div><button class="mx" data-close="1" aria-label="'+T('Cerrar')+'">✕</button>'+h+'</div></div>';
 }
 
 

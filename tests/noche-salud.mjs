@@ -59,6 +59,7 @@ for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) conti
   await toca(A, { act: 'hcoff' }); await baja(A); await baja(B); ok(!(await ev(A, 'plan().hc')) && !(await ev(B, 'plan().hc')), `2) ${n}: se desconectó el que mide y el plan sigue con su dato viejo`); await cierra(A, B); }
 { const p = await equipo({ d: { calories: semana(900) } }); await lee(p); await ev(p, 'H.d.calories=[];0'); await lee(p); ok(!(await ev(p, 'plan().hc')), '1) quien deja el reloj conserva la meta alta'); await cierra(p);
   const st = x => ({ ...BASE, hc: { on: true, avgActive: 900, avgBy: 'otro', avgD: dia(HOY, x) } }), q = await equipo({ st: st(-9) }), z = await equipo({ st: st(-3) }); await lee(q); await lee(z); ok(!(await ev(q, 'plan().hc')), '1) un teléfono que ya no existe deja la meta alta para siempre'); ok(await ev(z, 'plan().hc'), '1) tres días sin abrir el teléfono bajan la meta'); await cierra(q, z);
+  { const y = await equipo({ plat: '', st: st(-9) }); ok(!(await ev(y, 'plan().hc')), '1) sin conexión a Salud, la medida de un equipo que ya no está deja la meta alta'); await cierra(y); }
   const v = await equipo({ st: { ...BASE, hc: { on: true, avgActive: 900 } }, d: { calories: semana(500) } }); await lee(v); ok(await ev(v, 'S.hc.avgActive') === 500, '1) al actualizar, un solo equipo no corrige su promedio'); await cierra(v); }
 
 /* 3) Cambio de horario */
@@ -128,7 +129,9 @@ for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) conti
 
 /* 9) IMC: número y categoría coinciden */
 { const h2 = 1.68 * 1.68, p = await equipo({ plat: '' }); for (const [v, n, c] of [[24.96, '24.9', 'Normal'], [25, '25.0', 'Sobrepeso'], [18.46, '18.4', 'Bajo peso'], [29.97, '29.9', 'Sobrepeso'], [23.27, '23.3', 'Normal']]) { const t = await ev(p, `bmiBar(${v},22)`); ok(t.includes('>' + n + '<') && t.includes(c.toUpperCase()), `9) IMC ${v}: ` + t.match(/28px">([\d.]+)/)[1]); }
-  await ev(p, `S.weights=[{d:today(),kg:${24.96 * h2}}];0`); const t = await ev(p, 'progTiles(plan())'); ok(/24,9/.test(t) && !/25,0/.test(t), '9) Progreso muestra 25,0 Normal'); await cierra(p); }
+  await ev(p, `S.weights=[{d:today(),kg:${24.96 * h2}}];0`); const t = await ev(p, 'progTiles(plan())'); ok(/24,9/.test(t) && !/25,0/.test(t), '9) Progreso muestra 25,0 Normal'); ok(await ev(p, 'wHealth(70.5,168).over===0&&wHealth(70.6,168).over>0'), '9) IMC 24,98: «Normal» y a la vez «por encima del peso sano»');
+  await ev(p, `S.weights=[{d:today(),kg:50}];S.prof.target=48;tab='inicio';modal=null;render();0`); ok(!/% del camino/.test(await p.innerText('body')), '6) bajo peso: Hoy sigue animando a bajar');
+ await cierra(p); }
 
 await b.close();
 if (fallas.length) { console.error('✘ Noche salud: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
