@@ -134,7 +134,7 @@ ok(sinReloj(prof, 72.5, 1).kcal === sinReloj().kcal, 'resumen y «Hoy» sin relo
 ok(/goalsGrid\(P\)\+\(P\.hc\?'<p[^']*'\+Tf\('Calculado con tu reloj/.test(readFileSync(new URL('../www/index.html', import.meta.url), 'utf8')), 'el resumen no explica el cálculo con el reloj');
 
 // 5) Contraseña: el ojo la muestra y la vuelve a ocultar sin borrar lo escrito
-await pg.$eval('[data-tab="perfil"]', e => e.click()); await pg.waitForTimeout(300);
+await pg.$eval('[data-tab="perfil"]', e => { e.click(); document.querySelector('[data-act=ajustes][aria-expanded=false]')?.click(); }); await pg.waitForTimeout(300);
 await pg.$eval('[data-m="auth"]', e => e.click()); await pg.waitForTimeout(300);
 await pg.fill('#au-p', 'secreta123');
 await pg.click('.pw .eye');

@@ -67,15 +67,15 @@ for (const pl of ['android', 'ios']) {
 // 3) Movimiento
 pg = await abrir('android', { sleepGoal: { bed: '23:00', wake: '06:30' } });
 ok(await pg.evaluate(() => __N.mover.length) === 0, 'movimiento: se configuró sin que el usuario lo activara');
-await pg.evaluate(() => { goTab('perfil'); render(); }); await pg.click('[data-act=almov]'); ok(await pg.evaluate(() => __N.mover.length) === 0 && /No salen de tu teléfono/.test(await pg.textContent('.sheet')), 'movimiento: pidió el permiso sin explicar antes'); await pg.click('[data-act=almovok]'); await pg.waitForTimeout(200);
+await pg.evaluate(() => { goTab('perfil'); render(); document.querySelector('[data-act=ajustes][aria-expanded=false]')?.click(); }); await pg.click('[data-act=almov]'); ok(await pg.evaluate(() => __N.mover.length) === 0 && /No salen de tu teléfono/.test(await pg.textContent('.sheet')), 'movimiento: pidió el permiso sin explicar antes'); await pg.click('[data-act=almovok]'); await pg.waitForTimeout(200);
 let m = await pg.evaluate(() => __N.mover.at(-1)); ok(m && m.on && m.pedir && m.min === 45 && m.desde === 450 && m.hasta === 1320 && /5 sentadillas/.test(m.cuerpo), 'movimiento: configuración mal ' + JSON.stringify(m));
 await pg.click('[data-act=almin][data-min="30"]'); ok(await pg.evaluate(() => __N.mover.at(-1).min) === 30, 'movimiento: no cambió a 30 min');
 await pg.click('[data-act=alpausa]'); ok(await pg.evaluate(() => __N.mover.at(-1).pausa > Date.now() + 7e6), 'movimiento: no pausó'); await pg.click('[data-act=alpausa]');
 await pg.click('[data-act=almov]'); ok(await pg.evaluate(() => __N.mover.at(-1).on) === false, 'movimiento: no se apagó en el teléfono');
-await pg.evaluate(() => movS({ on: true })); await pg.reload(); await pg.waitForTimeout(500); await pg.evaluate(() => { S.notif = false; goTab('perfil'); render(); }); await pg.click('[data-act=almov]'); ok(await pg.evaluate(() => __N.mover.at(-1).on) === false, 'movimiento: tras reabrir no se apaga');
+await pg.evaluate(() => movS({ on: true })); await pg.reload(); await pg.waitForTimeout(500); await pg.evaluate(() => { S.notif = false; goTab('perfil'); render(); document.querySelector('[data-act=ajustes][aria-expanded=false]')?.click(); }); await pg.click('[data-act=almov]'); ok(await pg.evaluate(() => __N.mover.at(-1).on) === false, 'movimiento: tras reabrir no se apaga');
 await pg.evaluate(() => __N.W.mover()); ok(await pg.evaluate(() => ALR.k === 'mov' && document.querySelector('.dest').style.getPropertyValue('--ac') === '#157a45'), 'movimiento: no destella en verde'); ok(await pg.evaluate(() => __N.vib.at(-1).length === 7), 'movimiento: no vibra 4 veces');
 await pg.evaluate(() => __L.appUrlOpen({ url: 'mokifit://mover' })); ok(await pg.evaluate(() => modal) === 'squat', 'tocar la notificación no abre las sentadillas');
-pg = await abrir('android'); await pg.evaluate(() => { window.__okMover = false; goTab('perfil'); render(); }); await pg.click('[data-act=almov]'); await pg.click('[data-act=almovok]'); await pg.waitForTimeout(200);
+pg = await abrir('android'); await pg.evaluate(() => { window.__okMover = false; goTab('perfil'); render(); document.querySelector('[data-act=ajustes][aria-expanded=false]')?.click(); }); await pg.click('[data-act=almov]'); await pg.click('[data-act=almovok]'); await pg.waitForTimeout(200);
 ok(await pg.evaluate(() => !movG().on && /permite las notificaciones/.test(document.body.innerText)), 'movimiento: sin permiso quedó encendida o no explicó');
 
 // 4) Detector de sentadillas: señales simuladas a 60 Hz con ruido y error del sensor
@@ -105,7 +105,7 @@ pg = await abrir('android'); await pg.evaluate(() => { modal = 'squat'; render()
 ok(/No pude leer el sensor/.test(await pg.evaluate(() => document.body.innerText)), 'sin sensor no se explica');
 
 // 6) Idiomas, textos completos y reducción de movimiento
-for (const l of ['en', 'pt']) { pg = await abrir('android', { lang: l }); const t = await pg.evaluate(() => { movS({ on: true }); goTab('perfil'); render(); const a = document.body.innerText; modal = 'squat'; render(); return a + document.querySelector('.sheet').innerText; });
+for (const l of ['en', 'pt']) { pg = await abrir('android', { lang: l }); const t = await pg.evaluate(() => { movS({ on: true }); goTab('perfil'); render(); document.querySelector('[data-act=ajustes][aria-expanded=false]')?.click(); const a = document.body.innerText; modal = 'squat'; render(); return a + document.querySelector('.sheet').innerText; });
   ok(!/Alerta de movimiento|sentadillas|Sostén|Vibra y destella/.test(t), l + ': quedaron textos en español'); }
 pg = await abrir('android', {}, { reducedMotion: 'reduce' }); await come(pg, 1.2);
 ok(await pg.$eval('.dest', e => getComputedStyle(e).animationName) === 'destq', 'con «reducir movimiento» sigue el destello a pantalla completa');
@@ -124,6 +124,20 @@ for (const pl of ['android', 'ios']) for (const hz of [15, 50, 100, 200]) for (c
   const n = await pg.evaluate(({ s, hz, u, solo }) => { const h = 1 / hz, y = t => { t -= 2; if (t < 0 || t > 6 * 3.4) return 0; const f = t % 3.4; return f > 2.6 ? 0 : -.2 * (1 - Math.cos(2 * Math.PI * f / 2.6)); }, o = k => ({ x: u[0] * k * s, y: u[1] * k * s, z: u[2] * k * s });
     let i = 0; for (let t = 0; t < 19.2; t += h) { const a = (y(t + .01) - 2 * y(t) + y(t - .01)) / 1e-4, e = new Event('devicemotion'); Object.defineProperties(e, { timeStamp: { value: 1000 + (++i) * h * 1000 }, acceleration: { value: solo ? null : o(a) }, accelerationIncludingGravity: { value: o(a + 9.8) } }); window.dispatchEvent(e); } return SQ.n; }, { s: pl === 'ios' ? -1 : 1, hz, u, solo });
   ok(solo ? n >= 4 : n === 5, `${pl} ${hz} Hz ${nom}${solo ? ' sin aceleración lineal' : ''}: contó ${n}`); await pg.context().close();
+}
+// Configuraciones plegada: cerrada no muestra ajustes; al tocarla se despliega. iPhone ofrece 45/60/75 (30 guardado cae en 75) y guarda el tiempo elegido
+{
+  const p2 = await abrir('ios');
+  const r = await p2.evaluate(() => { movS({ on: true, min: 30 }); goTab('perfil'); render(); const cerrado = !document.querySelector('[data-act=almov]') && /Configuraciones/.test(document.body.innerText);
+    document.querySelector('[data-act=ajustes]').click(); const abierto = !!document.querySelector('[data-act=almov]');
+    const op = [...document.querySelectorAll('[data-act=almin]')].map(b => +b.dataset.min), on = document.querySelector('[data-act=almin].on')?.dataset.min;
+    return { cerrado, abierto, op, on }; });
+  ok(r.cerrado, 'Configuraciones: cerrada todavía muestra los ajustes');
+  ok(r.abierto, 'Configuraciones: al tocarla no se despliega');
+  ok(r.op.join() === '45,60,75' && r.on === '75', 'iPhone: el selector no ofrece 45/60/75 o 30 no cae en 75: ' + JSON.stringify(r));
+  await p2.click('[data-act=almin][data-min="60"]'); await p2.waitForTimeout(200);
+  ok(await p2.evaluate(() => movG().min === 60 && __N.mover.some(o => o.min === 60)), 'iPhone: elegir 60 min no se guardó o no llegó al iPhone');
+  await p2.context().close();
 }
 if (errores.length) fallas.push('errores de JavaScript: ' + [...new Set(errores)].join(' | '));
 await b.close();

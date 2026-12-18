@@ -157,7 +157,7 @@ await p2.context().close();
 // ===== 7) Rehacer el plan: recargar a mitad no deja la app rota y al terminar se limpia =====
 pg = await telefono();
 await tocar(pg, 'Ya tengo una cuenta'); await entrar(pg, 'in', 'ana@correo.com');
-await pg.evaluate(() => document.querySelector('nav button[data-tab=perfil]')?.click()); await pg.waitForTimeout(200);
+await pg.evaluate(() => { document.querySelector('nav button[data-tab=perfil]')?.click(); document.querySelector('[data-act=ajustes][aria-expanded=false]')?.click(); }); await pg.waitForTimeout(200);
 await pg.evaluate(() => document.querySelector('[data-act=reonb]')?.click()); await pg.waitForTimeout(300);
 await avanzar(pg, (t, st) => st.obd && st.obd.s >= 3, '7');
 await pg.reload(); await pg.waitForTimeout(500);
@@ -166,7 +166,7 @@ await avanzar(pg, (t, st) => st.onb === true, '7b');
 ok(!(await estado(pg)).obd, '7) al terminar de rehacer el plan quedó el borrador guardado');
 
 // ===== 8) Rehacer el plan «solo para mirar»: hay salida y no queda atrapado =====
-await pg.evaluate(() => document.querySelector('nav button[data-tab=perfil]')?.click()); await pg.waitForTimeout(200);
+await pg.evaluate(() => { document.querySelector('nav button[data-tab=perfil]')?.click(); document.querySelector('[data-act=ajustes][aria-expanded=false]')?.click(); }); await pg.waitForTimeout(200);
 await pg.evaluate(() => document.querySelector('[data-act=reonb]')?.click()); await pg.waitForTimeout(300);
 ok(/Volver a la app/.test(await texto(pg)), '8) al rehacer el plan no aparece «Volver a la app»');
 await tocar(pg, 'Volver a la app'); await pg.waitForTimeout(300);
@@ -176,7 +176,7 @@ await pg.reload(); await pg.waitForTimeout(500);
 ok(!!(await pg.$('nav')), '8) tras «Volver a la app» y recargar, quedó atrapado en la bienvenida');
 
 // ===== 9) Cierra sesión y entra con otra cuenta: los datos de una persona no van a la cuenta de otra =====
-await pg.evaluate(() => document.querySelector('nav button[data-tab=perfil]')?.click()); await pg.waitForTimeout(200);
+await pg.evaluate(() => { document.querySelector('nav button[data-tab=perfil]')?.click(); document.querySelector('[data-act=ajustes][aria-expanded=false]')?.click(); }); await pg.waitForTimeout(200);
 await pg.evaluate(() => document.querySelector('[data-act=logout]')?.click()); await pg.waitForTimeout(200);
 const leoAntes = JSON.stringify(nubeDe('leo@correo.com'));
 await pg.evaluate(() => document.querySelector('[data-m=auth]')?.click()); await pg.waitForTimeout(200);

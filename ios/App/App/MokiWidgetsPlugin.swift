@@ -61,7 +61,7 @@ public class MokiWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func mover(_ call: CAPPluginCall) {
         guard call.getBool("on") == true else { DispatchQueue.main.async { Mover.shared.apagar(); call.resolve(["ok": true]) }; return }
         guard HKHealthStore.isHealthDataAvailable() else { call.resolve(["ok": false]); return }
-        let cfg: [String: Any] = ["desde": call.getInt("desde") ?? 480, "hasta": call.getInt("hasta") ?? 1260, "pausa": call.getDouble("pausa") ?? 0,
+        let cfg: [String: Any] = ["min": call.getInt("min") ?? 75, "desde": call.getInt("desde") ?? 480, "hasta": call.getInt("hasta") ?? 1260, "pausa": call.getDouble("pausa") ?? 0,
                                   "titulo": call.getString("titulo") ?? "", "cuerpo": call.getString("cuerpo") ?? ""]
         let seguir = { Mover.shared.encender(cfg) { call.resolve(["ok": $0]) } }
         if call.getBool("pedir") == true { Mover.shared.hs.requestAuthorization(toShare: [], read: [Mover.shared.pasos]) { _, _ in DispatchQueue.main.async(execute: seguir) } } else { DispatchQueue.main.async(execute: seguir) }
@@ -165,12 +165,12 @@ final class RelojPuente: NSObject, WCSessionDelegate {
 }
 
 /// Alerta de movimiento en iPhone. iOS no deja vigilar al usuario sin parar: Apple Salud despierta la app cuando hay pasos nuevos (máximo una vez por hora)
-/// y cada vez se corre el aviso a 75 min después del último movimiento (1 h de entrega + margen). Si no llegan pasos, el aviso suena.
+/// y cada vez se corre el aviso al tiempo elegido (45, 60 o 75 min) después del último movimiento (1 h de entrega + margen). Si no llegan pasos, el aviso suena.
 /// Máximo 3 avisos seguidos sin moverse, solo dentro del horario despierto. Las siestas no se pueden detectar: se pausan desde la app.
 final class Mover {
     static let shared = Mover()
     let hs = HKHealthStore(), pasos = HKQuantityType.quantityType(forIdentifier: .stepCount)!
-    private let ids = ["500", "501", "502"], espera: TimeInterval = 75 * 60
+    private let ids = ["500", "501", "502"]
     private var obs: HKObserverQuery?
     private var cfg: [String: Any]? { UserDefaults.standard.dictionary(forKey: "mokiMover") }
 
@@ -228,9 +228,9 @@ final class Mover {
             guard let ultimo = r?.first?.endDate ?? (bloqueado ? Date() : nil) else { listo(); return }
             let desde = c["desde"] as? Int ?? 480, hasta = c["hasta"] as? Int ?? 1260, pausa = Date(timeIntervalSince1970: (c["pausa"] as? Double ?? 0) / 1000)
             guard let inicio = Self.inicioVentana(desde, hasta) else { listo(); return }
-            let base = max(ultimo, inicio, pausa)
+            let base = max(ultimo, inicio, pausa), espera = TimeInterval(max(c["min"] as? Int ?? 75, 45) * 60) // Salud entrega los pasos hasta 1 h tarde: menos de 45 min daría avisos falsos
             for (i, id) in self.ids.enumerated() {
-                let t = base.addingTimeInterval(self.espera * Double(i + 1))
+                let t = base.addingTimeInterval(espera * Double(i + 1))
                 guard t.timeIntervalSinceNow > 30, Self.enVentana(t, desde, hasta) else { continue }
                 let n = UNMutableNotificationContent()
                 n.title = c["titulo"] as? String ?? ""; n.body = c["cuerpo"] as? String ?? ""; n.sound = .default // sin sonido, iOS no vibra
