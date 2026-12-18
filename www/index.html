@@ -3313,7 +3313,7 @@ function juntas(p){
     nexo=function(w){return w.some(function(x){return NUMW[x]!=null||une.test(x)||UNIX.test(x);});},esr=function(x){return x.length>2&&!RELL.test(x)&&!foodOf(x);},raro=function(w){return w.some(esr);},donde=function(z,w){return p.indexOf(w.filter(esr)[0],z);},
     ing=C.every(function(x){return INGL.test(x[3]);}),lista=!ing||C.length>2&&!/^(?:salad|wrap|toast|bread|juice|milk|cookie|yogurt|burger|pizza|butter|oil|tea|sugar|cheese|sandwich|hot|lasagn)/.test(C[C.length-1][3]);
   for(var i=1;i<C.length;i++){var a=C[i-1],b=C[i],w=W(p.slice(a[2],b[1])),u=w[w.length-1],A=a[3]+' '+b[3];sw=sw||/sandw|sandu/.test(a[3]);
-    if(nexo(w)||ing&&raro(w)&&!/s$/.test(w[0])&&!/s$/.test(a[3])||sw&&new RegExp('^(?:'+RELLENO+')s?$').test(b[3])||/^(?:(?:pan|galletas?|leche) (?:sandw|sandu|malteada)|(?:arroz|pan) le(?:ch|it)e|pan yuca|claras? huevos?|alitas? pollo|mantequilla mani|carne hamburguesa)/.test(A)
+    if(nexo(w)||ing&&raro(w)&&!/s$/.test(w[0])&&!/s$/.test(a[3])||sw&&new RegExp('^(?:'+RELLENO+')s?$').test(b[3])||/^(?:(?:pan|galletas?|leche) (?:sandw|sandu|malteada)|(?:arroz|pan) le(?:ch|it)e|pan yuca|claras? (?:huev|ov)os?|alitas? pollo|mantequilla mani|carne hamburguesa)/.test(A)
       ||SABOR.test(a[0][0].source)&&FRUTA.test(b[0][0].source)||PLATO.test(a[0][0].source)&&PROTE.test(b[0][0].source))continue;
     if(!lista&&!/s$/.test(a[3])&&!raro(w)&&!/^(?:coke|beers?|wine|soda|coffee|eggs|beans)$/.test(b[3])&&a[3]!=='coffee')continue; // en inglés lo que describe va en singular: «eggs rice» y «burger coke» son dos, «chicken salad» uno
     if(raro(w))c.push(donde(a[2],w));c.push(/^(?:un[ao]s|uns|umas|otr[oa]s?|mis?|also|tambien|tambem)$/.test(u)?b[1]-u.length-1:b[1]);}

@@ -20,6 +20,7 @@ async function nueva(a = {}) {
   const cx = await b.newContext({ viewport: { width: a.ancho || 390, height: 844 }, timezoneId: 'America/Bogota', reducedMotion: 'reduce' }), p = await cx.newPage();
   p.errs = []; p.on('pageerror', e => { if (!/stub$/.test(e.message)) p.errs.push(e.message); }); paginas.push(p);
   await p.clock.install({ time: new Date(HOY + 'T10:00:00-05:00') }); await p.addInitScript(STUB, a);
+  await p.route('https://fonts.*/**', r => r.abort()); // sin la letra de la web: mientras carga, el navegador mide con la de respaldo. Se usa Inter instalada en el equipo (en GitHub la pone build.yml)
   await p.route('http://localhost/**', r => new URL(r.request().url()).pathname === '/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
   await p.goto('http://localhost/'); await p.clock.runFor(2500); await p.evaluate(() => document.getElementById('intro')?.remove()); return p;
 }
