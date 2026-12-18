@@ -54,7 +54,9 @@ public class Pasos extends PassiveListenerService {
         f.addListener(() -> {
             boolean mal = false;
             try { f.get(); } catch (Exception e) { mal = true; } // reloj sin Health Services, o que no acepta el registro
+            boolean antes = Estado.prefs(c).getBoolean("pasosMal", false);
             Estado.prefs(c).edit().putBoolean("pasosMal", mal).apply();
+            if (mal != antes) try { TileService.getUpdater(c).requestUpdate(Tile.class); } catch (Exception ignored) {} // el letrero «no se pueden medir» aparece o se quita
             if (!mal) soltar(c);
         }, Runnable::run);
         return f;
@@ -64,6 +66,13 @@ public class Pasos extends PassiveListenerService {
     static void soltar(Context c) {
         Estado.prefs(c).edit().putLong("pasosFlush", System.currentTimeMillis()).apply();
         cliente(c).flushAsync();
+    }
+
+    /** El último registro falló: se repite a los 5 min (al pedirlos el teléfono o al mirar el Tile), no a la hora. */
+    static boolean reintentar(Context c) {
+        if (!Estado.prefs(c).getBoolean("pasosMal", false) || !permiso(c) || !hace(c, "pasosReg", 5 * 60_000)) return false;
+        registrar(c);
+        return true;
     }
 
     static boolean hace(Context c, String k, long ms) {
@@ -126,6 +135,7 @@ public class Pasos extends PassiveListenerService {
         if (!permiso(c)) return;
         pedido = SystemClock.elapsedRealtime();
         enviar(c, true);
+        if (reintentar(c)) return;
         // una hora sin mediciones: puede que el registro se haya perdido (reinicio, permiso quitado y vuelto a dar). Se repite una vez por hora como máximo
         if (hace(c, "pasosTs", 3600_000) && hace(c, "pasosReg", 3600_000)) registrar(c);
         else if (ya || hace(c, "pasosFlush", 5 * 60_000)) soltar(c); // ya: abrió la app o tocó ↻; la petición de cada minuto, cada 5 min

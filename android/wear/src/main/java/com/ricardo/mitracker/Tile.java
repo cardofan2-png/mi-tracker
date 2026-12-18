@@ -36,6 +36,7 @@ public class Tile extends TileService {
 
     @Override protected ListenableFuture<TileBuilders.Tile> onTileRequest(RequestBuilders.TileRequest req) {
         if ("agua".equals(req.getCurrentState().getLastClickableId())) Estado.sumarAgua(this, true);
+        Pasos.reintentar(this);
         JSONObject d = Estado.data(this);
         String pasos = Pasos.linea(this, d);
         float lado = pasos != null && Estado.listo(d) ? 32 : 48; // con la línea de pasos, Moki más pequeño: cabe en esferas de 192 dp

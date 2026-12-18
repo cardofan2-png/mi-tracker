@@ -24,6 +24,9 @@ async function equipo(st = {}, cuenta = true) {
   await p.goto('http://localhost/'); await p.waitForFunction(() => window.__ev); await p.waitForTimeout(700); return p;
 }
 const ev = (p, c) => p.evaluate(c => window.__ev(c), c), lee = p => ev(p, 'hcSync()').then(() => p.waitForTimeout(50)), baja = p => ev(p, 'fbPull()').then(() => p.waitForTimeout(250));
+// Esperas por lo que pasa, no por tiempo fijo: con la máquina cargada 1,8 s no siempre alcanzaban
+const espera = p => p.waitForFunction(() => window.__ev('!pushT&&!fbPullP'), null, { polling: 50 }); // terminó la subida programada por save()
+const quieto = async (...L) => { for (let i = 0; i < 10; i++) { const n = subidas; for (const q of L) { await espera(q); await baja(q); } if (subidas === n && !(await Promise.all(L.map(q => ev(q, 'syDebe()')))).includes(true)) return; } ok(false, 'Nube: tras 10 vueltas siguen subiendo'); }; // al día: nada por subir. Un bucle de verdad nunca llega aquí
 const kg = (p, d = dia) => ev(p, `S.weights.filter(function(w){return w.d==='${d}';}).map(function(w){return w.kg;}).join()`);
 const borra = async (p, d = dia) => { await ev(p, `modal=null;tab='progreso';render()`); await p.evaluate(i => document.querySelector(`[data-del=weights][data-i="${i}"]`).click(), d); };
 const llena = async (p, m, act, o) => { await ev(p, `modal='${m}';render()`); await p.evaluate(([a, o]) => { for (const k in o) document.getElementById(k).value = o[k]; document.querySelector(`[data-act=${a}]`).click(); }, [act, o]); await p.waitForTimeout(80); };
@@ -43,21 +46,21 @@ await ev(p, `S.tr.stage='using';planSub='trat';tab='plan';render()`); await toca
 ok(!p.errs.length, 'Errores: ' + p.errs); await p.context().close();
 
 /* 2) Peso de Salud borrado: no vuelve aquí, ni al reabrir, ni desde otro equipo */
-const A = await equipo(); await lee(A); ok(await kg(A) === '72', 'preparación: no importó el peso'); await A.waitForTimeout(1800); await baja(A); const B = await equipo(); await baja(B); ok(await kg(B) === '72', 'preparación: B sin el peso');
+const A = await equipo(); await lee(A); ok(await kg(A) === '72', 'preparación: no importó el peso'); await espera(A); await baja(A); const B = await equipo(); await baja(B); ok(await kg(B) === '72', 'preparación: B sin el peso');
 await borra(A); ok(await kg(A) === '', 'preparación: no se borró'); await lee(A); ok(await kg(A) === '', 'Salud: el peso borrado volvió en la siguiente lectura: ' + await kg(A));
-await A.waitForTimeout(1800); await lee(B); await baja(B); await lee(B); await baja(B); ok(await kg(B) === '', 'Salud: volvió en el otro equipo: ' + await kg(B));
+await espera(A); await lee(B); await baja(B); await lee(B); await baja(B); ok(await kg(B) === '', 'Salud: volvió en el otro equipo: ' + await kg(B));
 // C lo leyó de Salud DESPUÉS del borrado y sin haber visto la nube: tampoco lo revive
 const C = await equipo({ weights: [{ d: '2026-10-01', kg: 75 }, { d: dia, kg: 72, src: 'hc', _m: Date.now() + 5000 }] }); await baja(C); ok(await kg(C) === '', 'Salud: lo revivió un equipo que no sabía del borrado: ' + await kg(C));
-await A.waitForTimeout(1800); for (const q of [A, B, C]) await baja(q); // se ponen al día
+await espera(A); for (const q of [A, B, C]) await baja(q); // se ponen al día
 const huella = () => Promise.all([A, B, C].map(q => ev(q, 'JSON.stringify([S.weights,S._del])'))), h0 = J(await huella());
 for (const q of [A, B, C, A, B, C]) { await lee(q); await baja(q); } const h1 = J(await huella()); ok(h1 === h0, `Nube: pesos o marcas cambian en cada vuelta: ${h0} → ${h1}`); // la hora de lectura (hc.last) sí se sube
-for (const q of [A, B, C]) await baja(q); const s0 = subidas; for (const q of [A, B, C, A, B, C]) await baja(q); ok(subidas === s0, 'Nube: los equipos se suben en bucle: ' + (subidas - s0)); ok(await kg(A) + await kg(B) + await kg(C) === '', 'Salud: volvió tras varias vueltas');
+await quieto(A, B, C); const s0 = subidas; for (const q of [A, B, C, A, B, C]) await baja(q); ok(subidas === s0, 'Nube: los equipos se suben en bucle: ' + (subidas - s0)); ok(await kg(A) + await kg(B) + await kg(C) === '', 'Salud: volvió tras varias vueltas');
 await A.reload(); await A.waitForFunction(() => window.__ev); await A.waitForTimeout(700); await lee(A); ok(await kg(A) === '', 'Salud: volvió al reabrir la app');
 // Un valor distinto en Salud sí entra y llega a todos; que Salud lo corrija no es un borrado
-for (const n of [73, 73.5]) { for (const q of [A, B, C]) await q.evaluate(n => { window.PESO = n; }, n); await lee(A); ok(await kg(A) === String(n), `Salud: no entró el valor distinto ${n}: ` + await kg(A)); await ev(A, 'save()'); await A.waitForTimeout(1800); await baja(B); ok(await kg(B) === String(n), `Nube: ${n} no llegó al otro equipo: ` + await kg(B)); }
+for (const n of [73, 73.5]) { for (const q of [A, B, C]) await q.evaluate(n => { window.PESO = n; }, n); await lee(A); ok(await kg(A) === String(n), `Salud: no entró el valor distinto ${n}: ` + await kg(A)); await ev(A, 'save()'); await espera(A); await baja(B); ok(await kg(B) === String(n), `Nube: ${n} no llegó al otro equipo: ` + await kg(B)); }
 ok(await ev(A, `!S._del['hc:${dia}:73']`), 'Salud: corregir el valor se anotó como borrado');
 // Borrado y escrito a mano, con el mismo número: se queda
-await borra(A); await llena(A, 'weight', 'weight', { 'f-d': dia }); const mano = await kg(A); await lee(A); await A.waitForTimeout(1800); await baja(B); await lee(B); ok(mano && await kg(A) === mano && await kg(B) === mano, 'A mano: se perdió: ' + [mano, await kg(A), await kg(B)]);
+await borra(A); await llena(A, 'weight', 'weight', { 'f-d': dia }); const mano = await kg(A); await lee(A); await espera(A); await baja(B); await lee(B); ok(mano && await kg(A) === mano && await kg(B) === mano, 'A mano: se perdió: ' + [mano, await kg(A), await kg(B)]);
 const w = (k, m, hc) => J({ _t: m, _del: {}, weights: [{ d: D, kg: k, _m: m, ...(hc ? { src: 'hc' } : {}) }] }), del = J({ _t: 5, _del: { ['weights:' + D]: 100, ['hc:' + D + ':72']: 100 }, weights: [] });
 const f = await ev(A, `(function(){var D=${del},une=function(a,b){return [syFusion(a,b),syFusion(b,a)].map(function(s){return s.weights.map(function(x){return x.kg;}).join();}).join('|');},con=function(x){x._del=D._del;return x;};
   return [une(D,${w(72, 900, 1)}),une(D,${w(72, 900)}),une(D,${w(73, 900, 1)}),une(con(${w(73, 800, 1)}),${w(72, 900, 1)}),une(con(${w(70, 800)}),${w(72, 900, 1)})];})()`);
@@ -77,10 +80,12 @@ for (const L of ['meas', 'body']) { const g3 = await ev(A, `(function(){var x=fu
   a=x(100,{a:1,b:2}),b=x(200,{b:3,c:4}),r=syFusion(a,b),q=syFusion(b,a),del={};del['${L}:${D}']=150;return [c(r),c(q),syCan(syFusion(r,q))===syCan(r)&&syFusion(r,q).${L}[0]._m===r.${L}[0]._m,c(syFusion(a,x(200,{b:3},del))),c(syFusion(x(100,{a:1}),x(100,{a:2})))===c(syFusion(x(100,{a:2}),x(100,{a:1})))];})()`);
   ok(J(g3) === J(['1/3/4', '1/3/4', true, '/3/', true]), L + ' entre equipos: ' + J(g3)); }
 /* 3) Peso A MANO borrado con otro peso en Salud ese día: no vuelve el de la mano (pasaba con un solo teléfono, al leer Salud antes de subir el borrado) */
+// A, B y C siguen abiertos y bajan la nube cada minuto: si la prueba pasaba de 60 s, sus borrados llegaban a la nube de E («quedó vacío», «sube en bucle»). Se quedan sin red
+for (const q of [A, B, C]) await q.route(/firestore/, r => r.abort());
 for (const [mano, salud, esp] of [[71, 72, '72'], [72, 72, ''], [71.985 /* 158,7 lb */, 72, '']]) { nube = null; const E = await equipo({ weights: [{ d: '2026-10-01', kg: 75 }, { d: dia, kg: mano }] }), t = `A mano ${mano} y Salud ${salud}: `; await E.evaluate(n => { window.PESO = n; }, salud);
-  await lee(E); await ev(E, 'save()'); await E.waitForTimeout(1800); ok(await kg(E) === String(mano) && J(nube).includes(String(mano)), t + 'preparación: no subió'); await borra(E); await lee(E); await baja(E); ok(await kg(E) === esp, t + 'tras borrarlo quedó ' + await kg(E));
-  await E.waitForTimeout(1800); await lee(E); await baja(E); await E.reload(); await E.waitForFunction(() => window.__ev); await E.waitForTimeout(700); await lee(E); await baja(E); ok(await kg(E) === esp, t + 'volvió al reabrir: ' + await kg(E));
-  const n0 = subidas; for (let i = 0; i < 5; i++) await baja(E); ok(subidas === n0, t + 'sube en bucle'); if (mano === 71) { await llena(E, 'weight', 'weight', { 'f-d': dia }); const m = await kg(E); await lee(E); await baja(E); ok(m && await ev(E, `!S.weights.filter(function(w){return w.d==='${dia}';})[0].src`) && await kg(E) === m, t + 'escrito otra vez, no se quedó'); }
+  await lee(E); await ev(E, 'save()'); await espera(E); ok(await kg(E) === String(mano) && J(nube).includes(String(mano)), t + 'preparación: no subió'); await borra(E); await lee(E); await baja(E); ok(await kg(E) === esp, t + 'tras borrarlo quedó ' + await kg(E));
+  await espera(E); await lee(E); await baja(E); await E.reload(); await E.waitForFunction(() => window.__ev); await E.waitForTimeout(700); await lee(E); await baja(E); ok(await kg(E) === esp, t + 'volvió al reabrir: ' + await kg(E));
+  await quieto(E); const n0 = subidas; for (let i = 0; i < 5; i++) await baja(E); ok(subidas === n0, t + 'sube en bucle'); if (mano === 71) { await llena(E, 'weight', 'weight', { 'f-d': dia }); const m = await kg(E); await lee(E); await baja(E); ok(m && await ev(E, `!S.weights.filter(function(w){return w.d==='${dia}';})[0].src`) && await kg(E) === m, t + 'escrito otra vez, no se quedó'); }
   ok(!E.errs.length, 'Errores: ' + E.errs); await E.context().close(); }
 const g5 = await ev(A, `(function(){return ['weights','sleep'].map(function(L){var e=function(t,del,r){var s={_t:t,_del:del};s[L]=r;return s;},k={},c=function(a,b){return [syFusion(a,b),syFusion(b,a)].map(function(s){return s[L].map(function(x){return x.kg+(x.src||'');}).join();}).join('|');};k[L+':${D}']=200;
   var M=function(m){return {d:'${D}',kg:71,_m:m};},H=function(m){return {d:'${D}',kg:72,src:'hc',_m:m};};return [c(e(201,k,[H(201)]),e(100,{},[M(100)])),c(e(201,k,[H(201)]),e(300,{},[M(300)])),c(e(201,{},[H(201)]),e(100,{},[M(100)])),c(e(201,k,[H(150)]),e(100,{},[M(100)]))];});})()`);
