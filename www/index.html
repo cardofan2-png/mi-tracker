@@ -491,6 +491,11 @@ body{background:var(--bg)!important}
 .tile.tover::before{height:100%;background:color-mix(in srgb,var(--bad) 16%,transparent);border-top:0;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--bad) 55%,transparent)}
 .tile.tok::after,.tile.tover::after{content:attr(data-meta);position:absolute;right:10px;top:10px;font:600 12px/1 Inter,sans-serif;padding:6px 9px;border-radius:999px;background:var(--card);color:var(--tx);border:1px solid var(--ln);font-variant-numeric:tabular-nums}
 .tile.tover::after{background:var(--bad);color:#fff;border:0}
+/* «Meta ✓» con el color de su métrica (más visible); recién cumplida, la insignia late y destella 3 veces para dar la noticia */
+.tile.tok::after{background:color-mix(in srgb,var(--fc) 58%,#1f1b2e);color:#cf0;border-color:transparent} /* verde limón eléctrico: contraste ≥5,2:1 en las 6 métricas */
+.tile.tok.tnew::after{animation:metaya .6s ease-in-out 3}
+@keyframes metaya{0%,100%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--fc) 50%,transparent)}50%{transform:scale(1.18);box-shadow:0 0 0 8px color-mix(in srgb,var(--fc) 0%,transparent)}}
+@media (prefers-reduced-motion:reduce){.tile.tok.tnew::after{animation:metayaq 1.8s ease-in-out 1}@keyframes metayaq{0%,100%{opacity:1}50%{opacity:.55}}}
 .tile.tfl .wave{display:none}
 @media (prefers-reduced-motion:reduce){.tile.tfl::before{transition:none}}
 @media (prefers-reduced-motion:no-preference){.bar>i{animation:llena .8s .15s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}@keyframes llena{from{transform:scaleX(0)}}}
@@ -2556,7 +2561,12 @@ function mokiCard(k,pr,P,cw,pct,lazy,sed,expW){
 function kf(v){return Math.round(v).toLocaleString(LOC());}
 // m = meta de la tarjeta {f: avance (1 = meta), c: color, lim: true si pasarse es malo (calorías), t: texto al pasarse}
 // la tarjeta se llena de color desde abajo; al cumplir muestra «Meta ✓»; si lim y se pasa, cambia a color crítico con el exceso
+// «Meta ✓» parpadea solo cuando la meta se acaba de cumplir (una vez por día y tarjeta, clave = color de la meta para no repetir al cambiar de idioma; 3 s para que un redibujo no la corte)
+var MV={};// ponytail: copia en memoria por si localStorage no deja guardar
+function metaNueva(k){var c='mt-metav-'+today(),o=MV[c]||(MV={},MV[c]={});try{o=MV[c]=Object.assign(JSON.parse(localStorage.getItem(c))||{},o);}catch(e){}
+  if(o[k])return Date.now()-o[k]<3000;o[k]=Date.now();try{for(var i=localStorage.length;i--;){var x=localStorage.key(i);if(x&&x.indexOf('mt-metav-')==0&&x!=c)localStorage.removeItem(x);}localStorage.setItem(c,JSON.stringify(o));}catch(e){}if(Date.now()-(metaNueva.v||0)>3000){metaNueva.v=Date.now();vibra([60,50,60,50,180]);}return true;} // toque-toque-largo, como al cerrar un anillo en Apple/Samsung
 function tile(title,body,bg,attr,cls,m){var tc=bg&&String(bg).match(/#[0-9a-f]{6}/i),f=m?Math.max(0,+m.f||0):0,ov=m&&m.lim&&f>1,ok=m&&!ov&&f>=1,st=[];
+  if(ok&&metaNueva(m.c))cls=(cls?cls+' ':'')+'tnew';
   if(tc)st.push('--tc:'+tc[0]);else if(bg)st.push('background:'+bg);if(m)st.push('--f:'+Math.round(Math.min(1,f)*100)+'%','--fc:'+m.c);
   return '<div class="tile'+(cls?' '+cls:'')+(tc?' tn':'')+(m?' tfl'+(ov?' tover':ok?' tok':''):'')+'"'+(attr?' '+attr+' role="button" tabindex="0"':'')+(st.length?' style="'+st.join(';')+'"':'')+
     (ov?' data-meta="'+esc(m.t||'')+'"':ok?' data-meta="'+esc(T('Meta')+' ✓')+'"':'')+'><div class="tlh">'+title+'</div>'+body+'</div>';}
