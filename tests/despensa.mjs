@@ -12,11 +12,13 @@ const MS_AI = HTML.match(/var MS_AI='([^']+)'/)[1];
 const ev = (p, f, x) => p.evaluate(([f, x]) => window.__ev('(' + f + ')')(x), [f.toString(), x]);
 const DEMO = { ...JSON.parse(readFileSync(new URL('./estado-demo.json', import.meta.url), 'utf8')), iaOk2: Date.now() };
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
+const corte = e => { console.error('✘ ' + fallas.concat(['se cortó: ' + (e && e.message || e).toString().split('\n')[0]]).join('\n✘ ')); process.exit(1); };
+process.on('uncaughtException', corte); process.on('unhandledRejection', corte);
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const IA = { modo: 'ok', pedidos: [] };
 const RESP = '```json\n' + JSON.stringify({ recetas: [
   { n: 'Pollo salteado con tomate', min: 20, ing: [['pechuga de pollo', 150], ['tomate', 120], ['arroz cocido', 100]], pasos: ['Corta el pollo.', 'Saltéalo con el tomate.', 'Sirve con arroz.'], kcal: 480, p: 45, c: 40, g: 14, fib: 3 },
-  { n: 'Receta rota', ing: [['x', 10]], kcal: 5000, p: 10, c: 10, g: 10, fib: 1 },
+  { n: 'Receta rota', ing: [['x', 10]], kcal: 400, p: 'mucha', c: 10, g: 10, fib: 1 },
   { n: 'Arroz con <b>pollo</b>', min: 25, ing: [['arroz', 120], ['pollo', 100], ['', 50]], pasos: ['Cocina todo junto.'], kcal: 900, p: 20, c: 30, g: 10, fib: 2 }] }) + '\n```';
 async function abrir(extra = {}, ancho, grande) {
   const ctx = await b.newContext({ ...devices['iPhone 15'], deviceScaleFactor: 1, ...(ancho ? { viewport: { width: ancho, height: 760 } } : { viewport: { width: 390, height: 844 } }) });
@@ -31,6 +33,8 @@ async function abrir(extra = {}, ancho, grande) {
       if (r.request().method() !== 'POST') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ cupo, disponible: true }) });
       IA.pedidos.push(JSON.parse(r.request().postData()));
       if (IA.modo === 'limite') return r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: { message: 'LIMIT' }, cupo }) });
+      if (IA.modo === 'alergia') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ recetas: [
+        { n: 'Arroz con camarones', ing: [['camarón', 120], ['arroz', 100]], pasos: ['a'], kcal: 450, p: 30, c: 50, g: 12, fib: 2 }, { n: 'Arroz con tomate', ing: [['arroz', 120], ['tomate', 100]], pasos: ['a'], kcal: 300, p: 6, c: 60, g: 4, fib: 3 }] }) }], stop_reason: 'end_turn', cupo }) });
       if (IA.modo === 'basura') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: 'Hoy no tengo ideas.' }], stop_reason: 'end_turn', cupo }) });
       return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: RESP }], stop_reason: 'end_turn', cupo }) });
     }
@@ -57,12 +61,43 @@ const casos = [['pollo', 'pechuga de pollo (cruda)', true], ['pollo', 'muslo de 
   ['leche de coco', 'leche de coco (lata)', true], ['chicken', 'pechuga de pollo (cruda)', true], ['frango', 'pechuga de pollo (cruda)', true], ['patata', 'papa (cruda)', true], ['huevos', 'huevo', true], ['egg', 'clara de huevo', true],
   ['cebollín', 'cebolla larga/cebollín', true], ['cebolla de verdeo', 'cebolla larga/cebollín', true], ['arepa', 'harina de maíz precocida (arepa)', true], ['maíz', 'harina de maíz precocida (arepa)', false],
   ['palta', 'aguacate', true], ['abacate', 'aguacate', true], ['fríjoles', 'frijol negro (cocido)', true], ['feijão', 'frijol rojo (cocido)', true], ['agua', 'atún en agua (escurrido)', false], ['maní', 'mantequilla de maní', false],
-  ['banana', 'banano', true], ['plátano', 'plátano verde (crudo)', true], ['choclo', 'maíz dulce en grano', true], ['limones', 'limón', true], ['peanut', 'mantequilla de maní', false], ['milk', 'leche de coco (lata)', false], ['milk', 'leche descremada', true]];
-const r1 = await ev(p, C => C.map(([u, g, e]) => { const L = REC.r.flatMap(r => r.in).find(i => i[0] === g); return [u, g, e, !!L && dHas(L, [dT(u)])]; }), casos);
+  ['banana', 'banano', true], ['plátano', 'plátano verde (crudo)', true], ['choclo', 'maíz dulce en grano', true], ['limones', 'limón', true], ['peanut', 'mantequilla de maní', false], ['milk', 'leche de coco (lata)', false], ['milk', 'leche descremada', true],
+  ['pollo', 'pechuga de pavo (cruda)', false], ['gallina', 'pechuga de pavo (cruda)', false], ['pechuga', 'pechuga de pollo (cruda)', true], ['papa', 'batata/camote (crudo)', false], ['potato', 'batata/camote (crudo)', false],
+  ['camote', 'papa (cruda)', false], ['camote', 'batata/camote (crudo)', true], ['frijol', 'habichuela/judía verde', false], ['bean', 'habichuela/judía verde', false], ['habichuela', 'habichuela/judía verde', true],
+  ['pimienta', 'pimentón', false], ['pimiento', 'pimentón', true], ['crema', 'queso crema light', false], ['queso crema', 'queso crema light', true], ['arroz', 'galletas de arroz', false], ['rice', 'galletas de arroz', false],
+  ['maíz', 'tortilla de maíz', false], ['corn', 'tortilla de maíz', false], ['medio kilo de carne molida', 'carne molida de res 90/10 (cruda)', true], ['una libra de papa', 'papa (cruda)', true]];
+const r1 = await ev(p, C => C.map(([u, g, e]) => { const L = REC.r.flatMap(r => r.in).find(i => i[0] === g); S.despensa = []; dAdd(u); return [u, g, e, !!L && dHas(L, S.despensa.map(dT))]; }), casos);
 r1.forEach(([u, g, e, v]) => ok(v === e, `1) «${u}» ${e ? 'debe' : 'NO debe'} casar con «${g}»`));
 // básicos y lo de ≤5 g no son faltantes
 const r1b = await ev(p, () => dMain(RECI.D01).map(g => g[0]));
 ok(!r1b.some(n => /sal y especias|aceite/.test(n)) && r1b.includes('huevo'), '1) básicos cuentan como faltantes: ' + r1b);
+
+// 1c) Cantidades, dictado sin comas y emojis (dAdd)
+const cant = [['1 lechuga', ['lechuga']], ['3 limones', ['limones']], ['500 gr de pollo', ['pollo']], ['200 gramos de queso', ['queso']], ['2 lb de carne', ['carne']], ['1/2 libra', []], ['2 latas de atún', ['atún']],
+  ['3 galletas', ['galletas']], ['2 litros de leche', ['leche']], ['medio kilo de carne molida', ['carne molida']], ['una libra de papa', ['papa']], ['2 dientes de ajo', ['ajo']], ['unos tomates', ['tomates']], ['🍗, 🥚', []],
+  ['pollo arroz tomate cebolla', ['pollo', 'arroz', 'tomate', 'cebolla']], ['cebolla larga tomate pechuga de pollo arroz blanco', ['cebolla larga', 'tomate', 'pechuga de pollo', 'arroz blanco']],
+  ['salsa de tomate', ['salsa de tomate']], ['carne molida', ['carne molida']], ['2 tomates 1 cebolla', ['tomates', 'cebolla']], ['🍗 pollo', ['🍗 pollo']]];
+const r1c = await ev(p, C => C.map(([x]) => { S.despensa = []; dAdd(x); return S.despensa; }), cant);
+cant.forEach(([x, e], i) => ok(JSON.stringify(r1c[i]) === JSON.stringify(e), `1c) «${x}» → ${JSON.stringify(r1c[i])}, se esperaba ${JSON.stringify(e)}`));
+// 1d) Ideas rápidas con nombre corto: casan con el original y no chocan entre sí
+const r1d = await ev(p, () => ['es', 'en', 'pt'].map(l => { S.lang = l; const o = dSug().map(([c, L]) => { const g = REC.r.flatMap(r => r.in).find(i => dLb(i[0]) === L); return [c, L, !!g && dHas(g, [dT(c)])]; }); S.lang = 'es'; return o; }));
+r1d.forEach((L, i) => L.forEach(([c, l, v]) => ok(v, `1d) (${['es', 'en', 'pt'][i]}) «${c}» no casa con «${l}»`)));
+ok(r1d[0].some(x => x[0] === 'yogur griego') && r1d[0].some(x => x[0] === 'queso mozzarella') && r1d[0].some(x => x[0] === 'avena') && r1d[1].some(x => x[0] === 'Greek yogurt') && r1d[1].some(x => x[0] === 'mozzarella'), '1d) faltan nombres cortos: ' + JSON.stringify(r1d.map(L => L.map(x => x[0]))));
+ok(new Set(r1d[0].map(x => x[0])).size === 20, '1d) dos ideas quedaron con el mismo nombre');
+// 1e) Números de la IA y respuestas raras
+const r1e = await ev(p, () => {
+  const a = dIAok({ n: 'x', ing: [['a', 5000], ['b', '80 g']], kcal: '450 kcal', p: '30 g', c: 40, g: 15, fib: 5, min: 999 }), b = dIAok({ n: 'x', ing: [['a', 1]], kcal: 400, p: 250, c: 1, g: 1, fib: 1 }),
+    c = dIAok({ n: 'x', ing: [['a', 1]], kcal: 30, p: 20, c: 30, g: 10, fib: 2 }), d = dIAok({ n: 'x', ing: [['a', 1]], kcal: 300, p: 10, c: 10, g: 10, fib: 80 });
+  const R = { n: 'Uno', ing: [['a', 10]], kcal: 300, p: 20, c: 30, g: 10, fib: 2 }, J = JSON.stringify(R);
+  return [a && [a.k, a.p, a.min, a.ing.map(i => i[1]).join()], b, c && c.k, d, dParse('Aquí tienes: [' + J + ',' + J.replace('Uno', 'Dos') + ']').length, dParse('{"recetas":[' + J + ',' + J.replace('Uno', 'Dos') + ',{"n":"Tres","ing":[["a"').map(x => x.n),
+    dParse('Uno: ' + J + ' y otra: ' + J.replace('Uno', 'Dos')).length, dParse('```json\n{"recetas":[' + J + ']}\n```').length]; });
+ok(JSON.stringify(r1e) === JSON.stringify([[450, 30, 0, '0,80'], null, 290, null, 2, ['Uno', 'Dos'], 2, 1]), '1e) números o respuestas raras de la IA: ' + JSON.stringify(r1e));
+// 1f) sano() recorta textos largos de la despensa
+const r1f = await ev(p, () => sano({ despensa: ['a'.repeat(90), 3, '', 'pollo'] }).despensa.map(x => x.length));
+ok(JSON.stringify(r1f) === '[40,5]', '1f) sano: ' + r1f);
+// 1g) Un solo ingrediente del usuario no basta, salvo que no falte nada; sin el ingrediente principal, más abajo
+const r1g = await ev(p, () => { S.despensa = ['huevo']; const a = dRes('*'); S.despensa = ['pollo', 'tomate', 'arroz', 'cebolla', 'huevo', 'papa', 'queso']; const b = dRes('*'); S.despensa = []; return [a.every(x => !x.f), b.every(x => !x.f || x.u >= 2), b.every((x, i) => !i || b[i - 1].f < x.f || b[i - 1].mm <= x.mm)]; });
+ok(r1g.every(Boolean), '1g) conteo de ingredientes distintos u orden por ingrediente principal: ' + r1g);
 
 // 2) Alergias del perfil: sin mariscos ni maní aunque el usuario los tenga
 const malo = /camaron|\bmani\b|langost|marisco/;
@@ -101,11 +136,21 @@ ok(/5 ingredientes guardados/.test(await p.innerText('.mdsp')), '4) la tarjeta n
 await p.click('.dsum .btn'); await p.waitForSelector('#dsp-in');
 ok(await p.$$eval('[data-dq]', x => x.length) === 5, '4) tras recargar no están los chips');
 
+// 4b) Ideas con nombre corto: se activan y desactivan bien, también con el nombre largo guardado antes, y no chocan con sus parecidas
+await ev(p, () => { S.despensa = ['yogur griego natural sin grasa', 'cebolla larga']; save(); });
+const pr = async s => p.getAttribute(`[data-dsug="${s}"]`, 'aria-pressed');
+ok(await pr('yogur griego') === 'true' && await pr('cebolla larga') === 'true' && await pr('cebolla') === 'false', '4b) estado de las ideas con nombre largo guardado');
+await p.click('[data-dsug="yogur griego"]'); await p.waitForTimeout(80);
+ok(JSON.stringify((await estado(p)).despensa) === '["cebolla larga"]' && await pr('yogur griego') === 'false', '4b) no quita el nombre largo de antes');
+await p.click('[data-dsug="yogur griego"]'); await p.click('[data-dsug="cebolla"]'); await p.waitForTimeout(80);
+ok(JSON.stringify((await estado(p)).despensa) === '["cebolla larga","yogur griego","cebolla"]' && await pr('cebolla larga') === 'true', '4b) agregar ideas: ' + JSON.stringify((await estado(p)).despensa));
+await ev(p, () => { S.despensa = ['pollo', 'tomates', 'arroz', 'huevo', 'cebolla']; save(); });
+
 // 5) Resultados del recetario: dos bloques, chips de tienes/falta, macros del plan; abrir receta y volver
 await p.click('[data-dty="*"]'); await p.waitForTimeout(100);
 const r5 = await p.evaluate(() => ({ n: document.querySelectorAll('.dres .mopen').length, txt: document.querySelector('.sheet').innerText, mac: [...document.querySelectorAll('.dres .rmac')].map(m => m.children.length), dg: document.querySelectorAll('.dres .dg').length, y: document.querySelectorAll('.dres .dg.y').length }));
 ok(r5.n >= 1 && r5.n <= 6, '5) número de recetas: ' + r5.n);
-ok(/Puedes hacerla ya|Te faltan 1 o 2/i.test(r5.txt) && /Tienes \d de \d · Te falta: |¡Tienes todo!/.test(r5.txt), '5) faltan bloques o el texto de faltantes');
+ok(/Puedes hacerla ya|Te faltan 1 o 2/i.test(r5.txt) && /Tienes \d de \d · Te faltan?: |¡Tienes todo!/.test(r5.txt), '5) faltan bloques o el texto de faltantes');
 ok(r5.mac.every(n => n === 5) && r5.dg > r5.y && r5.y > 0, '5) macros o chips: ' + JSON.stringify(r5));
 const r5b = await ev(p, () => { const R = dRes('*'); return R.every((x, i) => x.f <= 2 && x.h.length && (!i || R[i - 1].f <= x.f)) && R.every(x => dOk(x.r)); });
 ok(r5b, '5) orden o filtro de resultados');
@@ -119,7 +164,7 @@ ok(await ev(p, () => modal) === 'despensa', '5) cerrar la receta no vuelve a «L
 // 6) IA simulada: receta inválida descartada, kcal incoherentes corregidas, HTML escapado, «Lo comí»
 await p.click('[data-act=dspia]'); await p.waitForSelector('.dia');
 const q = IA.pedidos.at(-1), msg = q.messages[0].content;
-ok(!q.kind && !q.system && /SOLO estos ingredientes: pollo, tomates, arroz/.test(msg) && /"recetas"/.test(msg) && /\d+ kcal cada una/.test(msg), '6) pedido a la IA: ' + JSON.stringify(q).slice(0, 300));
+ok(!q.kind && !q.system && /SOLO estos ingredientes: pollo, tomates, arroz/.test(msg) && /"recetas"/.test(msg) && /\d+ kcal y unos \d+ g de proteína cada una/.test(msg), '6) pedido a la IA: ' + JSON.stringify(q).slice(0, 300));
 const r6 = await p.evaluate(() => ({ n: document.querySelectorAll('.dia').length, t: document.querySelector('.sheet').innerText, b: !!document.querySelector('.dia summary b'), est: document.querySelectorAll('.dia .pill').length, g: [...document.querySelectorAll('.dia .rg')].map(x => x.textContent) }));
 ok(r6.n === 2 && !/Receta rota/.test(r6.t) && /Arroz con <b>pollo<\/b>/.test(r6.t) && !r6.b, '6) recetas de la IA mal filtradas o sin escapar: ' + r6.n);
 ok(r6.est === 2 && /Estimado por IA/.test(r6.t) && r6.g.includes('150 g') && /Valores aproximados calculados por IA/.test(r6.t), '6) rótulo, gramos o pie de IA');
@@ -138,6 +183,27 @@ IA.modo = 'basura'; await p.click('[data-act=dspia]'); await p.waitForSelector('
 ok(/Moki no pudo armar recetas/.test(await p.innerText('.sheet .alert')), '6) sin JSON no hay mensaje');
 IA.modo = 'limite'; await p.click('[data-act=dspia]'); await p.waitForTimeout(400);
 ok(await ev(p, () => modal) === 'premium', '6) sin cupo no abre el aviso de límite');
+await p.click('.sheet .mx'); await p.waitForTimeout(150); ok(await ev(p, () => modal) === 'despensa', '6) al cerrar el aviso de límite no vuelve a la despensa');
+// aviso de privacidad de la IA: al aceptarlo vuelve a la despensa y repite la petición
+IA.modo = 'ok'; await ev(p, () => { S.iaOk2 = 0; tmp.dIA = null; render(); }); const nq = IA.pedidos.length;
+await p.click('[data-act=dspia]'); await p.waitForTimeout(200); ok(await ev(p, () => modal) === 'iaok', '6) sin permiso no pide el aviso');
+await p.click('[data-act=iaok]'); await p.waitForSelector('.dia'); ok(await ev(p, () => modal) === 'despensa' && IA.pedidos.length === nq + 1, '6) tras aceptar el aviso no vuelve ni repite la petición');
+// el aviso de IA va antes de las recetas; cambiar los ingredientes borra las recetas de Moki
+ok(await p.evaluate(() => { const n = document.querySelector('.dnota'), d = document.querySelector('.dia'); return !!n && !!(n.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING); }), '7) el aviso de IA no está arriba de las recetas');
+await p.click('[data-dq="0"]'); await p.waitForTimeout(100); ok(!await p.$('.dia') && await ev(p, () => tmp.dIA) === null, '13) quitar un ingrediente no borra las recetas de Moki');
+// alergias: lo que choca no se manda y la receta que lo trae se descarta; diabetes sin azúcar
+await ev(p, () => { S.diet = ['sea', 'sugar']; S.despensa = ['camarón', 'arroz', 'tomate']; tmp.dIA = null; save(); });
+IA.modo = 'alergia'; await p.click('[data-act=dspia]'); await p.waitForSelector('.dia');
+const qa = IA.pedidos.at(-1).messages[0].content, ta = await p.innerText('.sheet');
+ok(!/camar/i.test(qa.split('También')[0]) && /SOLO estos ingredientes: arroz, tomate\./.test(qa), '2) se manda a la IA un ingrediente de sus alergias: ' + qa.slice(0, 90));
+ok(/No incluimos camarón por tus alergias o tu dieta/.test(ta), '2) no avisa qué se dejó por fuera');
+ok(await p.$$eval('.dia', x => x.length) === 1 && !/Arroz con camarones/.test(ta), '2) se muestra una receta de la IA con camarón');
+ok(!/pizca de azúcar/.test(qa) && /No uses azúcar/.test(qa), '2) con diabetes se ofrece azúcar a la IA');
+// plural de faltantes
+await ev(p, () => { S.diet = ['none']; S.despensa = ['pollo', 'tomate', 'arroz', 'cebolla', 'huevo']; tmp.dIA = null; tmp.dty = '*'; save(); });
+const tf = await ev(p, () => { const r = RECI.D01, M = dMain(r), c = n => dCard({ r, M, h: M.slice(n), f: n, u: 2, mm: 0 }); const o = [c(1), c(2)]; S.lang = 'en'; o.push(c(2)); S.lang = 'pt'; o.push(c(2), c(1)); S.lang = 'es'; return o; });
+ok(/Te falta: /.test(tf[0]) && /Te faltan: /.test(tf[1]) && /Missing: /.test(tf[2]) && /Faltam: /.test(tf[3]) && /Falta: /.test(tf[4]), '8) singular/plural de faltantes');
+IA.modo = 'limite';
 ok(!p.errs.length, 'errores de la página: ' + p.errs);
 
 IA.modo = 'ok';
@@ -159,6 +225,8 @@ for (const [w, g] of [[320, true], [1280, false]]) {
   let a = await anch(); ok(a[0] && !a[1].length, `8) la tarjeta se sale a ${w}px: ` + a[1]);
   await q8.click('.mdsp .btn:not(.sec)'); await q8.waitForSelector('.dres');
   a = await anch(); ok(a[0] && !a[1].length, `8) el modal se sale a ${w}px: ` + a[1]);
+  const lay = await q8.evaluate(() => [getComputedStyle(document.querySelector('.dres .mopen')).flexDirection, [...document.querySelectorAll('.sheet .rmac small')].filter(e => e.getClientRects().length > 1).length]);
+  ok(lay[0] === (w === 320 ? 'column' : 'row') && !lay[1], `6) a ${w}px: imagen ${lay[0]}, «kcal» partido ${lay[1]} veces`);
   if (w === 320) await foto(q8, '4-320-letra-grande', true);
   ok(!q8.errs.length, '8) errores: ' + q8.errs); await q8.context().close();
 }

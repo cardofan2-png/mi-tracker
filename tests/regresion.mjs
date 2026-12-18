@@ -157,7 +157,8 @@ marcas.push(
   ['Menú › Despensa: tarjeta «¿Qué tienes en tu cocina?» en el Menú', app, "+'</div></div>'+dTile()+"],
   ['Menú › Despensa: alergias y dieta del perfil siempre (dOk)', app, "return (ty==='*'||r.id.charAt(0)===ty)&&dOk(r);"],
   ['Menú › Despensa: «caldo de pollo» y «leche de coco» no casan con pollo ni leche', app, "if(DHD.test(a[0])&&DDE[a[1]]&&!(tk[0]===ak[0]&&n>2))return false;"],
-  ['Menú › Despensa: la IA no usa el kind Premium y valida kcal con los macros', app, "aiCall([{role:'user',content:dPrompt(dTy())}],1200)"],
+  ['Menú › Despensa: la IA no usa el kind Premium y no recibe lo que choca con alergias', app, "aiCall([{role:'user',content:dPrompt(dTy(),ok)}],1200)"],
+  ['Menú › Despensa: recetas de la IA con alergias o dieta del perfil se descartan', app, "dNo(x.n+' '+ing.map(function(i){return i[0];}).join(' ')).length)return null;"],
 );
 marcas.push(
   ['Gesto Atrás: cierra ventana, vuelve a Hoy o sale', app, "AppP.addListener('backButton'"],
