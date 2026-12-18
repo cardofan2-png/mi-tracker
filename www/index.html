@@ -1179,7 +1179,7 @@ function plan(pr,w,hc){
   var h2=Math.pow(pr.h/100,2), real=Math.max(0.05,Math.min(pr.rate,Math.abs(tdee-lleno)/1100)), weeks=keep||stop?0:gain?Math.max(0,(pr.target-w)/real):0; // ritmo real: el piso de kcal o el tope del 25 % pueden frenar el elegido. ponytail: mínimo 0,05 kg/sem para no dar fecha infinita
   if(!gain&&!keep&&!stop){var u=Math.min(1,falta),lim=.05/real; // semanas del último kilo: el ritmo baja con lo que falta (nunca menos de 0,05), así quien sigue el plan ve siempre la misma fecha
     weeks=(u<=lim?u/.05:(1+Math.log(u/lim))/real)+(Math.max(0,falta-1)+fin-pr.target)/real;real=Math.max(.05,real*parte);}
-  return {tdee:Math.round(tdee),kcal:kcal,prot:prot,fat:fat,carb:carb,fib:pr.sex==='F'?25:30,water:Math.round(w*35/100)/10,bmi:w/h2,bmiT:pr.target/h2,eta:addDays(today(),Math.round(weeks*7)),lose:Math.max(0,w-pr.target),gain:Math.max(0,pr.target-w),hc:useHC,rate:real,stop:stop,sube:parte<1?(fin>pr.target?'sano':'meta'):''};
+  return {tdee:Math.round(tdee),kcal:kcal,prot:prot,fat:fat,carb:carb,fib:pr.sex==='F'?25:30,water:Math.round(w*35/100)/10,bmi:w/h2,bmiT:pr.target/h2,eta:addDays(today(),Math.round(weeks*7)),lose:Math.max(0,w-pr.target),gain:Math.max(0,pr.target-w),hc:useHC,rate:real,stop:stop,sube:parte<1&&tdee>lleno?(fin>pr.target?'sano':'meta'):'',nof:!gain&&!keep&&fin>pr.target};
 }
 function planStop(P){return T(P.stop==='bajo'?'Tu peso está por debajo del rango sano para tu estatura: este plan no busca bajar más. Consulta a tu médico.':'Ya estás en tu meta o por debajo: este plan es para mantener tu peso, sin déficit.');}
 function planSube(P){return P.sube?Tf(P.sube==='sano'?'Estás a menos de {0} del peso mínimo sano para tu estatura: tus calorías suben poco a poco y el plan deja de buscar bajar ahí.':'Estás a menos de {0} de tu meta: tus calorías suben poco a poco hasta las de mantener tu peso.',[fW(1)]):'';}
@@ -2547,7 +2547,7 @@ function planSummary(t){
   var pr={sex:t.sex,age:t.age,h:t.h,act:t.act,target:t.target,rate:t.rate,goal:t.goal},P=plan(pr,t.w,1),m=t.stage!=='none'&&t.med;
   return '<h1 style="font-size:26px;line-height:1.2;margin:4px 0 12px">'+esc(t.name||'')+(t.name?', ¡':'¡')+(t.goal==='keep'||P.stop?'tu plan para mantener '+fW(t.w):t.goal==='gain'?'tu plan para ganar '+fW(P.gain):'tu plan para perder '+fW(P.lose))+(m?' con '+esc(t.med):'')+' está listo!</h1>'+
    '<div class="row" style="gap:8px;margin-bottom:6px"><span class="pill">🛡️ Basado en tu perfil</span><span class="pill">📐 Fórmula Mifflin-St Jeor</span></div>'+
-   '<h2>Tu recorrido</h2><div class="card"><div class="row" style="justify-content:space-between"><div><div class="mu">Peso actual</div><b style="font-size:24px">'+fW(t.w)+'</b></div><div style="text-align:right"><div class="mu">Meta</div><b style="font-size:24px">'+fW(t.target)+'</b>'+(P.stop?'':'<div class="mu">'+fmtY(P.eta)+'</div>')+'</div></div>'+(P.stop?'':projChart(t.w,t.target,P.eta))+
+   '<h2>Tu recorrido</h2><div class="card"><div class="row" style="justify-content:space-between"><div><div class="mu">Peso actual</div><b style="font-size:24px">'+fW(t.w)+'</b></div><div style="text-align:right"><div class="mu">Meta</div><b style="font-size:24px">'+fW(t.target)+'</b>'+(P.stop||P.nof?'':'<div class="mu">'+fmtY(P.eta)+'</div>')+'</div></div>'+(P.stop||P.nof?'':projChart(t.w,t.target,P.eta))+
    '<div class="mu" style="margin-top:6px">'+(t.goal==='keep'?'Rango de mantenimiento: '+fW(t.w-KEEPB)+' – '+fW(t.w+KEEPB):P.stop?planStop(P):'Ritmo objetivo: '+fR(t.goal==='gain'?t.rate:P.rate)+' '+uW()+'/semana')+'</div>'+(P.sube?'<div class="mu" style="margin-top:6px">'+planSube(P)+'</div>':'')+'</div>'+
    (m?'<h2>Tu tratamiento</h2><div class="card row"><div class="f"><div class="mu">Aplicación</div><h3>'+esc(t.med)+'</h3><div class="mu">'+freqTxt(t.freq)+(t.mg?' · '+dc(esc(t.mg))+' mg':'')+'</div></div>'+owl(64)+'</div>':'')+
    '<div class="card row" style="justify-content:space-around;text-align:center"><div>'+cat(90,2)+'<div class="mu">Hoy</div></div><div style="font-size:26px;color:var(--p)">→</div><div>'+cat(90,4)+'<div class="mu">Tu meta</div></div></div><p class="mu center" style="margin:-4px 10px 10px">'+(P.stop?'':t.goal==='keep'?'Moki te acompaña a mantenerte: si te sales del rango de ±2 kg, te avisa.':t.goal==='gain'?'Moki cambia contigo: cada kilo sano que ganes lo verás en él.':'Moki cambia contigo: cada kilo que bajes lo verás en él.')+'</p>'+
@@ -2697,18 +2697,18 @@ function weightChart(){
   var W=340,H=170,pl=34,pr=10,pt=12,pb=24,x=function(t){return pl+(t-t0)/(t1-t0)*(W-pl-pr);},y=function(v){return pt+(mx-v)/(mx-mn)*(H-pt-pb);};
   var g='';for(var i=0;i<=3;i++){var v=mn+(mx-mn)*i/3;g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" style="stroke:var(--grid)" stroke-dasharray="3 4"/><text x="0" y="'+(y(v)+4)+'" font-size="10" fill="#9b97ab">'+Math.round(rW(v))+uW()+'</text>';}
   return '<svg viewBox="0 0 '+W+' '+H+'" width="100%">'+g+
-   (P.stop?'':'<line x1="'+x(last.t)+'" y1="'+y(last.v)+'" x2="'+x(eta)+'" y2="'+y(TG)+'" stroke="#22a861" stroke-width="2" stroke-dasharray="6 5"/>')+
+   (P.stop||P.nof?'':'<line x1="'+x(last.t)+'" y1="'+y(last.v)+'" x2="'+x(eta)+'" y2="'+y(TG)+'" stroke="#22a861" stroke-width="2" stroke-dasharray="6 5"/>')+
    '<polyline points="'+pts.map(function(p){return x(p.t)+','+y(p.v);}).join(' ')+'" fill="none" stroke="#5b3df5" stroke-width="3"/>'+
    pts.map(function(p){return '<circle cx="'+x(p.t)+'" cy="'+y(p.v)+'" r="5" fill="#fff" stroke="#5b3df5" stroke-width="2.5"/>';}).join('')+
-   (P.stop?'':'<circle cx="'+x(eta)+'" cy="'+y(TG)+'" r="6" fill="#22a861" stroke="#fff" stroke-width="2"/>')+
-   '<text x="'+pl+'" y="'+(H-4)+'" font-size="10" fill="#9b97ab">'+fmt(ws[0].d)+'</text><text x="'+(W-pr)+'" y="'+(H-4)+'" font-size="10" fill="#22a861" text-anchor="end">'+(P.stop?'':T('Meta')+' '+fmt(P.eta))+'</text></svg>';
+   (P.stop||P.nof?'':'<circle cx="'+x(eta)+'" cy="'+y(TG)+'" r="6" fill="#22a861" stroke="#fff" stroke-width="2"/>')+
+   '<text x="'+pl+'" y="'+(H-4)+'" font-size="10" fill="#9b97ab">'+fmt(ws[0].d)+'</text><text x="'+(W-pr)+'" y="'+(H-4)+'" font-size="10" fill="#22a861" text-anchor="end">'+(P.stop||P.nof?'':T('Meta')+' '+fmt(P.eta))+'</text></svg>';
 }
 // Parte 3: Progreso con tarjetas (cambio total + cuadrícula IMC/Medidas/Sueño/Informe + fotos + historial)
 function pti(n,txt,onc){return '<span class="pth">'+(onc?'<span class="ict onc">'+ico(n,18,'#fff')+'</span>':ict(n,0,18))+'<span>'+txt+'</span></span>';}
 function progHero(P,st,cw){var d=cw-st,tg=S.prof.target;
   return '<div class="card ctile pgh tn" style="--tc:#1e9e5a"><span class="pgm"><b>'+T('Meta')+'<br>'+fW(tg)+'</b></span>'+
    '<div class="tlh">'+pti('Peso',T('Cambio total'),1)+'</div><div class="pgv">'+(Math.abs(d)<0.05?'':d<0?'−':'+')+fW(Math.abs(d))+'</div>'+weightChart()+
-   '<div class="pgf">'+[[T('Inicio'),fW(st)],[T('Hoy'),fW(cw)],[T('Meta'),fW(tg)+(kM()||P.stop?'':'<small>'+fmt(P.eta)+'</small>')]].map(function(x){return '<div><span>'+x[0]+'</span><b>'+x[1]+'</b></div>';}).join('')+'</div></div>';}
+   '<div class="pgf">'+[[T('Inicio'),fW(st)],[T('Hoy'),fW(cw)],[T('Meta'),fW(tg)+(kM()||P.stop||P.nof?'':'<small>'+fmt(P.eta)+'</small>')]].map(function(x){return '<div><span>'+x[0]+'</span><b>'+x[1]+'</b></div>';}).join('')+'</div></div>';}
 function progTiles(P){
   var cp=measSorted().filter(function(x){return x.cin!=null;}),mb,av=sleepAvg(),pos=Math.max(0,Math.min(100,(P.bmi-15)/30*100));
   if(cp.length>1){var dl=cp[cp.length-1].cin-cp[0].cin;mb='<div class="tb">'+(Math.abs(dl)<0.05?'':dl<0?'−':'+')+fL(Math.abs(dl))+'</div><div class="tm">'+T('Cintura desde el inicio')+'</div>';}
@@ -2745,7 +2745,7 @@ function vPerfil(){
     tile(pti('Calorías',T('Tu plan diario')),'<div class="tb">'+kf(P.kcal)+'</div><div class="tm">kcal · '+Tf('{0} g proteína',[P.prot])+'</div>','','','pt tsh')
    ])+
    '<h2>Metas diarias</h2>'+goalsGrid(P)+
-   '<div class="card" style="margin-top:12px"><div class="mu">'+(P.hc?'⌚ '+Tf('Calculado con tu reloj: reposo + la mitad de tus {0} kcal activas promedio de los últimos 7 días.',[S.hc.avgActive])+' ':'')+(P.stop?Tf('Gastas unas <b>{0} kcal</b> al día.',[kf(P.tdee)])+' '+planStop(P):Tf('Gastas unas <b>{0} kcal</b> al día. Con este plan llegarías a {1} hacia el <b>{2}</b>.',[kf(P.tdee),fW(p.target),fmtY(P.eta)])+(P.sube?' '+planSube(P):''))+'</div></div>'+
+   '<div class="card" style="margin-top:12px"><div class="mu">'+(P.hc?'⌚ '+Tf('Calculado con tu reloj: reposo + la mitad de tus {0} kcal activas promedio de los últimos 7 días.',[S.hc.avgActive])+' ':'')+(P.stop||P.nof?Tf('Gastas unas <b>{0} kcal</b> al día.',[kf(P.tdee)])+' '+(P.stop?planStop(P):planSube(P)):Tf('Gastas unas <b>{0} kcal</b> al día. Con este plan llegarías a {1} hacia el <b>{2}</b>.',[kf(P.tdee),fW(p.target),fmtY(P.eta)])+(P.sube?' '+planSube(P):''))+'</div></div>'+
    '<div class="card slist"><button class="tlh ajb" data-act="ajustes" aria-expanded="'+ajOpen+'">'+pti('Ajustes',T('Configuraciones'))+'<span class="ajc" aria-hidden="true">'+(ajOpen?'▴':'▾')+'</span></button>'+
     (ajOpen?syFila()+connCard()+aiCard()+themeCard()+legalCard()+privCard():'')+'</div>'+
    (ajOpen?'<button class="btn" data-act="reonb" style="margin-top:8px">Rehacer mi plan</button><button class="link2" data-m="delacc" style="display:block;margin:14px auto 0;color:var(--bad)">'+T(AU?'Eliminar mi cuenta y mis datos':'Borrar mis datos de este teléfono')+'</button>':'')+'<p class="mu center" style="font-size:12px;margin:10px 0 0"><span>Versión</span> __VERSION__</p>'+
@@ -3256,15 +3256,17 @@ var FRAC={mitad:.5,metade:.5,half:.5,media:.5,meia:.5,medio:.5,meio:.5,cuarto:.2
  FRP=new RegExp(FRN+'(?:\\s+(?:de|da|of))?(?:\\s+(?:la|una?|uma|an?|the|minha|mi|my))?\\s+(?=((?:(?!(?:de|of|y|e|and|con|com|with|slices?|tajadas?|fatias?|cups?|tazas?|xicaras?|porcion|porcao|pedazo|pedaco|piece)\\b)[a-z]+\\s+){0,2}|(?:\\d+|'+Object.keys(NUMW).join('|')+')[\\s-]*(?:inch|cm|"|\\u201d)\\S*\\s+(?:[a-z]+\\s+)?)pizzas?\\b([^,]*))','g'),
  FRU=new RegExp(FRN+'(?:\\s+(?:de|da|of))?(?:\\s+(?:la|una?|uma|an?|the))?\\s+(?=(?:tazas?|cups?|xicaras?|libras?|pounds?|lbs?|kilos?|quilos?|litros?|liters?|litres?|onzas?|ounces?|oz)\\b)','g');
 var HORAY=new RegExp('\\b'+NUMS+'\\s+(?:y|e|and)\\s*$');
+// «tajada y media de pizza» son 1,5 tajadas, no media pizza
+var PZYM=new RegExp('(?:\\b('+NUMS+')\\s+)?\\b(slices?|tajadas?|fatias?|porcion(?:es)?|porcao|porcoes|pedazos?|pedacos?|trozos?|pieces?)\\s+(?:y|e|and)\\s+(?:medi[oa]|mei[oa]|a half)(?=\\s+(?:de|da|of)\\s+(?:(?:la|una|uma|the|a)\\s+)?pizza)','g');
 var PIZMED=new RegExp('\\b(pizzas?)((?:\\s+[a-z]+){0,2}?)\\s+(?:y|e|and)\\s+(?:(?:media|meia)(?=\\s+de\\b|\\s*(?:$|[,;.+]|(?:y|e|con|com)\\s))|(?:(?:an?\\s+)?half|1/2|½)(?=\\s*(?:$|[,;.+]|(?:y|e|and|con|com|with)\\s)))','g');
 // Cuánta pizza es. «1 pizza» es una tajada; una fracción («media pizza»), «entera», «personal» o los cm hablan de la pizza completa: mediana de 30 cm si no se dice. «pizza grande» sola sigue siendo una tajada.
 // n: cantidad escrita; g: gramos (si no viene, no se toca); t: 'taj' | 'frac' | 'ent' es lo que se supuso (para avisar), vacío si la persona fue clara
 var PZTAJ=/\b(?:slices?|tajad(?:it)?as?|fatias?|rebanadas?|porcion(?:es|cita)?|porcao|porcoes|portions?|servings?|pedazos?|pedacitos?|pedacos?|pedacinhos?|pieces?|trozos?|trocitos?|cups?|tazas?|xicaras?)\b/,
- PZENT=/\b(?:whole|entire|full|complete)(?![\s-]+(?:wheat|grain|milk|meal|foods?|fat|day|week|family|time|night)\b)(?:[\s-]+[a-z\d]+){0,4}[\s-]+pizzas?\b|\bpizzas?\b.*\b(?:enter|complet|inteir)as?\b|\b(?:enter|inteir)as?\s+pizzas?\b|\bpizzas? (?:whole|toda)$|\b(?:all|toda)\s+(?:of\s+)?(?:the|my|la|a|mi|minha|una|uma)\s+(?:(?!noches?|noites?|tardes?|manana|manha|semana|familia|day|night|week|family)[a-z]+\s+)?pizza\b|~w\b/,
+ PZENT=/\b(?:whole|entire|full|complete)(?![\s-]+(?:of|lot|bunch|plate|wheat|grain|milk|meal|foods?|fat|day|week|family|time|night)\b)(?:[\s-]+[a-z\d]+){0,4}[\s-]+pizzas?\b|\bpizzas?\b.*\b(?:enter|complet|inteir)as?\b|\b(?:enter|inteir)as?\s+pizzas?\b|\bpizzas? (?:whole|toda)$|\b(?:all|toda)\s+(?:of\s+)?(?:the|my|la|a|mi|minha|una|uma)\s+(?:(?!noches?|noites?|tardes?|manana|manha|semana|familia|day|night|week|family)[a-z]+\s+)?pizza\b|~w\b/,
  PZTAM=[[8,/\b(?:persona(?:l|les|is)|individua(?:l|les|is)|brot(?:o|inho)s?)\b/],[16,/\b(?:familiar(?:es)?|family(?=(?:[ -]sized?)? pizza)|gigantes?|jumbo|xl|extra[ -]?(?:large|grandes?))\b|\bpizzas?(?: taman[ho]+)? familia\b/],[14,/\b(?:grandes?|large|big(?! mac))\b/],[12,/\b(?:medianas?|medium)\b|\bpizzas?(?: taman[ho]+ medio| medias?)\b/],[10,/\b(?:pequen[oa]s?|small|chicas?)\b/]];
 var PIZQ=new RegExp('\\b(pizzas?)( de (?:'+RELLENO+') (?:y|e) (?:'+RELLENO+') (?:enter|inteir|complet)as?\\b)','g'); // «pizza de jamón y queso entera»: la «y» no aparta la entera
 function pizza(part,n){
-  var P=(part.match(/\b(\d{3,4})\s*g\b/)||[])[1],ent=PZENT.test(part),T=0,r;if(n>=1&&/~h/.test(part))n+=.5;
+  var P=(part.match(/\b(\d{3,4})\s*g\b/)||[])[1],ent=PZENT.test(part)&&!(S.lang==='pt'?/\bnao\b/:/\b(?:no|not|nunca|never|less than)\b|\bdid ?n/).test(part),T=0,r;if(n>=1&&/~h/.test(part))n+=.5;
   if(PZTAJ.test(part)){r=n<1&&part.match(/\bpizzas?\b.*\b(?:de|com)\s+(\d{1,2})\s+(?:slice|tajada|fatia|porc|pedac|pedaz)/);return {n:n,g:n*110*(r?r[1]:1)};} // «media pizza de 8 porciones» son 4
   if(P)return n<1?{g:+P}:ent?{g:n*P}:{}; // «2 whole 12 inch pizzas»: ya viene en gramos
   PZTAM.some(function(x){if(x[1].test(part))T=x[0];return T;});
@@ -3277,6 +3279,7 @@ function pizTxt(L){var A={},o=[];L.forEach(function(x){A[x[0]]=(A[x[0]]||0)+x[1]
   return o.join(' ');}
 function frac(b,c,n,d){return Math.round((n?n/d:FRAC[c]*({dos:2,dois:2,two:2,tres:3,three:3}[b]||+b||1))*100)/100;}
 function cant(t){
+  t=t.replace(/\bhalf and half\b(?=.*\bpizza)/g,' ').replace(PZYM,function(a,n,u){return (+n||NUMW[n]||1)+.5+' '+u;});
   t=t.replace(FRP,function(a,b,c,n,d,x,z,i,s){if(HORAY.test(s.slice(0,i))||/\d\s*$/.test(s.slice(0,i).replace(/\b(?:a las?|as|at)\s+\d{1,2}\s*$/,''))||/^\s*[a-z]/.test(a)&&/^(?:dos|dois|two|tres|three|2|3)$/.test(b||'')&&!/s$/.test(c))return a;
       var q=frac(b,c,n,d);return q+(q<1?' ':' ~w ');}) // el peso lo pone pizza(), según el tamaño; ~w: entera («2 half pizzas»)
     // «pizza y media», «2 pizzas y media», «pizza entera y media»: ~h suma la media en pizza(). «pizza y media arepa» son dos cosas
@@ -3470,7 +3473,7 @@ function quickAdd(desc,msgEl,done){
 /* ---------- Asistente IA ---------- */
 function ctx(){
   var P=plan(),t=today(),ms=S.meals.filter(function(m){return m.d===t;}),sum=function(k){return ms.reduce(function(a,m){return a+(m[k]||0);},0);};
-  return 'Usuario: '+(S.prof.sex==='F'?'mujer':'hombre')+', '+S.prof.age+' años, '+S.prof.h+' cm. Peso actual '+curW()+' kg (inicial '+startW()+'), meta '+S.prof.target+' kg, ritmo '+(P.stop?'0 (sin déficit: '+(P.stop==='bajo'?'está en bajo peso':'ya está en su meta o por debajo')+')':kM()?0:Math.round(P.rate*100)/100)+' kg/sem'+(kM()||gM()||P.stop?'':', fecha estimada de la meta '+P.eta)+(P.sube?' (está a menos de 1 kg '+(P.sube==='sano'?'del peso mínimo sano para su estatura':'de su meta')+': a propósito, las calorías suben poco a poco hasta las de mantener y el ritmo baja; no es un estancamiento)':'')+'.\n'+
+  return 'Usuario: '+(S.prof.sex==='F'?'mujer':'hombre')+', '+S.prof.age+' años, '+S.prof.h+' cm. Peso actual '+curW()+' kg (inicial '+startW()+'), meta '+S.prof.target+' kg, ritmo '+(P.stop?'0 (sin déficit: '+(P.stop==='bajo'?'está en bajo peso':'ya está en su meta o por debajo')+')':kM()?0:Math.round(P.rate*100)/100)+' kg/sem'+(kM()||gM()||P.stop||P.nof?'':', fecha estimada de la meta '+P.eta)+(P.sube?' (está a menos de 1 kg '+(P.sube==='sano'?'del peso mínimo sano para su estatura':'de su meta')+': a propósito, las calorías suben poco a poco hasta las de mantener y el ritmo baja; no es un estancamiento)':'')+'.\n'+
    'Plan diario: '+P.kcal+' kcal, proteína '+P.prot+' g, carbohidratos '+P.carb+' g, grasas '+P.fat+' g, fibra '+P.fib+' g, agua '+P.water+' L. IMC '+bmiN(P.bmi).toFixed(1)+'.\n'+
    'Tratamiento: '+(S.tr.med?S.tr.med+' '+S.tr.mg+' mg, cada '+S.tr.freq+' días':'sin medicamento')+'. Últimas aplicaciones: '+(S.doses.slice(-4).map(function(x){return x.d+' '+x.site;}).join('; ')||'ninguna')+'.\n'+
    'Sueño: '+(lastSleep()?'anoche '+hm(lastSleep().min)+(lastSleep().q?', calidad '+lastSleep().q+'/5':''):'sin registro')+'; promedio 7 días '+(sleepAvg()?hm(sleepAvg()):'—')+'.\n'+
