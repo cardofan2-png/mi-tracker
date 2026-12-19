@@ -106,6 +106,13 @@ const U1 = C(M), U2 = C(M); U1.suppLog = { '2026-12-11': ['Omega'] }; U2.suppLog
 assert.deepEqual(sy.syFusion(U1, U2).suppLog['2026-12-11'].sort(), ['Magnesio', 'Omega']); ok1('suplementos del día: unión');
 const F = sy.syFusion(U1, U2); assert.equal(sy.syCan(sy.syFusion(F, F)), sy.syCan(F)); ok1('fusionar dos veces no cambia nada (no hay subidas en bucle)');
 
+// El mismo ayuno terminado en dos equipos: vale el primer final, en cualquier orden, y queda más nuevo (si no, una versión anterior devuelve el otro en bucle)
+{ const f = (h, d, _m) => ({ _t: _m, fastLog: [{ _id: 'f1', d, h, g: 16, _m }] });
+  for (const [p, q, h, d] of [[f(16, '2026-12-11', 100), f(18, '2026-12-11', 200), 16, '2026-12-11'], [f(16, '2026-12-11', 100), f(16, '2026-12-12', 200), 16, '2026-12-11']]) for (const u of [sy.syFusion(p, q), sy.syFusion(q, p)]) {
+    assert.equal(u.fastLog.length, 1); assert.equal(u.fastLog[0].h, h); assert.equal(u.fastLog[0].d, d); assert.ok(u.fastLog[0]._m > 200); }
+  for (const h of ['16', 'x', null, undefined, {}, []]) { const p = f(16, '2026-12-11', 100), q = f(h, '2026-12-11', 200); assert.equal(sy.syCan(sy.syFusion(p, q)), sy.syCan(sy.syFusion(q, p)), 'dato dañado: los equipos no coinciden'); const u = sy.syFusion(p, q); assert.equal(sy.syCan(sy.syFusion(u, u)), sy.syCan(u)); }
+  ok1('ayuno terminado en dos equipos: un solo registro, con el primer final'); }
+
 // ---------- 2) Dos equipos reales con la misma cuenta ----------
 const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); else ok1(m); };
