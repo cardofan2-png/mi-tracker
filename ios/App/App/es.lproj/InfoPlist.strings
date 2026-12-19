@@ -1,6 +1,6 @@
 /* Textos de permisos del iPhone. Deben decir lo mismo en en, es y pt, e igual que Info.plist (tests/ios-permisos.mjs). */
-"NSCameraUsageDescription" = "MokiFit usa la cámara para la foto de tu comida, leer códigos de barras y tus fotos de progreso.";
-"NSPhotoLibraryUsageDescription" = "MokiFit abre tus fotos solo cuando eliges una foto de comida o de progreso.";
+"NSCameraUsageDescription" = "MokiFit usa la cámara para la foto de tu comida o de tu nevera y despensa, leer códigos de barras y tus fotos de progreso.";
+"NSPhotoLibraryUsageDescription" = "MokiFit abre tus fotos solo cuando eliges una foto de comida, de tu nevera o despensa, o de progreso.";
 "NSPhotoLibraryAddUsageDescription" = "MokiFit guarda en tus fotos las imágenes de progreso que tú decides exportar.";
 "NSMicrophoneUsageDescription" = "MokiFit usa el micrófono solo cuando dictas por voz.";
 "NSSpeechRecognitionUsageDescription" = "MokiFit convierte tu voz en texto cuando dictas una comida o un mensaje.";

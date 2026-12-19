@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>MokiFit usa la cámara para la foto de tu comida, leer códigos de barras y tus fotos de progreso.</string>
+	<string>MokiFit usa la cámara para la foto de tu comida o de tu nevera y despensa, leer códigos de barras y tus fotos de progreso.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>MokiFit abre tus fotos solo cuando eliges una foto de comida o de progreso.</string>
+	<string>MokiFit abre tus fotos solo cuando eliges una foto de comida, de tu nevera o despensa, o de progreso.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>MokiFit guarda en tus fotos las imágenes de progreso que tú decides exportar.</string>
 	<key>NSMicrophoneUsageDescription</key>

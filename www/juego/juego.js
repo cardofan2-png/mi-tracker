@@ -29,7 +29,7 @@ pt:{salir:'Conheça o MokiFit',volver:'Voltar ao MokiFit',firma:'O Moki melhora 
 const Q=new URLSearchParams(location.search),APP=Q.get('app')==='1'&&parent!==window,tiene=l=>Object.prototype.hasOwnProperty.call(T,l);
 let guardado='';try{guardado=localStorage.getItem('mf-lang')}catch(e){}
 const LG=[Q.get('lang'),APP?'':guardado,(navigator.language||'').slice(0,2)].find(tiene)||'es',L=T[LG];
-document.documentElement.lang=LG;if(/^(dark|light)$/.test(Q.get('tema')))document.documentElement.dataset.theme=Q.get('tema');
+document.documentElement.lang=LG;document.title='Moki Pasos · '+{es:'El juego de MokiFit',en:'The MokiFit game',pt:'O jogo do MokiFit'}[LG];if(/^(dark|light)$/.test(Q.get('tema')))document.documentElement.dataset.theme=Q.get('tema');
 if(APP){L.salir=L.volver;document.getElementById('bSalir').onclick=e=>{e.preventDefault();try{parent.dispatchEvent(new Event('mokijuego'))}catch(x){}}}
 if(!navigator.vibrate)document.getElementById('bVib').classList.add('hide'); // iPhone: la web no puede vibrar
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L[e.dataset.t]);document.querySelectorAll('[data-a]').forEach(e=>e.setAttribute('aria-label',L[e.dataset.a]));
@@ -38,8 +38,8 @@ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L[e.dataset.t]);d
 const KEY='mt-juego';
 const DEF={best:0,gems:0,skins:['base'],skin:'base',streak:{n:0,last:''},naps:{week:'',used:0},mission:{date:'',p:0,done:false},rewarded:{date:'',n:0},set:{vib:true,snd:true}};
 const clone=o=>JSON.parse(JSON.stringify(o));let S;try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){S={}}
-if(!S||typeof S!=='object')S={};for(const k in DEF)if(S[k]===null||typeof S[k]!==typeof DEF[k]||Array.isArray(DEF[k])!==Array.isArray(S[k]))S[k]=clone(DEF[k]);
-S.best=+S.best||0;S.gems=Math.max(0,+S.gems||0);S.bank=Math.max(0,+S.bank||0);if(!S.skins.includes(S.skin))S.skin='base';
+if(!S||typeof S!=='object'||Array.isArray(S))S={};for(const k in DEF)if(S[k]===null||typeof S[k]!==typeof DEF[k]||Array.isArray(DEF[k])!==Array.isArray(S[k]))S[k]=clone(DEF[k]);
+S.best=+S.best||0;S.gems=Math.max(0,+S.gems||0);S.bank=Math.min(4,Math.max(0,+S.bank||0));if(!S.bono||typeof S.bono!=='object')S.bono=null;else S.bono.n=Math.min(4,Math.max(0,+S.bono.n||0));if(!S.skins.includes(S.skin))S.skin='base';S.mission.p=+S.mission.p||0;S.streak.n=+S.streak.n||0;S.naps.used=+S.naps.used||0;S.rewarded.n=+S.rewarded.n||0;
 // mt-: «Borrar mis datos» de la app también borra el juego
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -242,7 +242,7 @@ function render(time){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0
   ctx.globalAlpha=1;ctx.restore()}
 
 // ---------- Entrada ----------
-function tap(e){if(e.target.closest('button,a'))return;e.preventDefault?.();
+function tap(e){if(e.target.closest('button,a,.card'))return;e.preventDefault?.();
   if(G.state==='ready'&&!$('start').classList.contains('hide')){start();return}
   if(G.state==='run')turn()}
 addEventListener('pointerdown',tap,{passive:false});
@@ -261,7 +261,7 @@ $('bPausaX').onclick=closePausa;$('bPausaSeguir').onclick=closePausa;
 $('bPausaOk').onclick=()=>{$('pausa').classList.add('hide');newWorld();showStart()};
 
 // Puente con la app: 1 escudo por cada 1.000 pasos del día (máx. 3) y 1 si hay agua registrada. Se puede llamar varias veces: solo entrega la diferencia
-window.mokiBonus=({pasos=0,vasos=0}={})=>{if(!S.bono||S.bono.d!==today())S.bono={d:today(),n:0};
+window.mokiBonus=o=>{const {pasos=0,vasos=0}=o||{};if(!S.bono||S.bono.d!==today())S.bono={d:today(),n:0};
   const n=Math.max(0,Math.min(3,Math.floor((+pasos||0)/1000)))+((+vasos||0)>0?1:0)-(+S.bono.n||0);if(n<=0)return 0;S.bono.n=(+S.bono.n||0)+n;S.bank=(S.bank||0)+n;save();toast(L.bono(n));return n};
 
 newWorld();showStart();requestAnimationFrame(frame);

@@ -17,7 +17,7 @@ jobs:
       - run: sed -i "s/__VERSION__/1.${{ env.VER }}-web/g" www/index.html
       # mokifit.com: inicio de DCMP/MokiFit en la raíz, la app en /app/ y las páginas legales también en la raíz
       - run: |
-          mkdir pub && cp -r www pub/app && cp -r sitio/. pub/
+          mkdir pub && cp -r www pub/app && cp -r sitio/. pub/ && cp -rT www/juego pub/juego
           cp www/privacidad.html www/privacypolicy.html www/eliminar-cuenta.html pub/
           echo "1.${{ env.VER }}" > pub/app/version.txt  # aviso de actualización en la web
           rm -f pub/app/index-texto.txt  # texto interno de revisión: no se publica
