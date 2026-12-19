@@ -678,7 +678,7 @@ var S=JSON.parse(document.getElementById('st').textContent), DEF=JSON.parse(JSON
 function borrM(){try{return localStorage.getItem('mt-borr');}catch(e){return null;}}var borr0=borrM();
 function borrada(){var m=borrM();if(m===null||m===borr0)return false;/* sin marca: el navegador limpió o bloquea el almacenamiento, no fue la persona */syNo=true;try{Storage.prototype.setItem=function(){};}catch(e){}/* hasta recargar, nada que termine tarde se escribe */location.reload();return true;}
 // Otra pestaña está eliminando la cuenta: no se sube ni se baja (volvía a crear el documento recién borrado). Caduca a los 5 min por si se cerró a medias
-function elimina(){try{return Math.abs(Date.now()-localStorage.getItem('mt-elim'))<3e5;}catch(e){return false;}}
+function elimina(){try{var e=(localStorage.getItem('mt-elim')||'').split('|');return !!AU&&e[1]===AU.uid&&Math.abs(Date.now()-e[0])<3e5;}catch(e){return false;}}
 try{ var ls=JSON.parse(localStorage.getItem('mt-state')||'null'); if(ls&&typeof ls==='object'&&ls._t>(S._t||0)) S=ls; }catch(e){}
 // Migración desde versiones anteriores
 if(S.dose&&!S.tr){ S.tr={stage:'using',med:S.dose.med||'',mg:S.dose.mg||'',freq:S.dose.freq||7}; }
@@ -3980,7 +3980,7 @@ document.addEventListener('click',function(e){
   if(a==='delacc'){var dm=$('del-msg'),wipe=function(){try{movOff();}catch(e){}var m=function(){try{localStorage.setItem('mt-borr',Math.random());}catch(e){}};m();/* primero: avisa a las otras pestañas */try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0&&k.indexOf('@')<0&&k!=='mt-borr';}).forEach(function(k){localStorage.removeItem(k);});}catch(e){}prBorra(1);hcNo(1);/* la Salud de este equipo se vuelve a leer solo si tocan «Conectar» */m();/* otra vez: la que recargó a mitad del borrado también se entera */if(!borrada())location.reload();};
     if(!AU){if(AN&&MS_AI){var bd=document.querySelector('[data-act=delacc]');if(bd)bd.disabled=true;aiTok(false).then(function(t){return Promise.all([fetch(MS_AI,{method:'DELETE',headers:{authorization:'Bearer '+t}}),fbPost('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:t})]);}).catch(function(){}).then(wipe);return;}wipe();return;}
     var pw=($('del-p')||{}).value||'';if(!pw){dm.textContent=T('Escribe tu contraseña para confirmar.');return;}
-    b.disabled=syNo=true;dm.textContent=T('Eliminando…');try{localStorage.setItem('mt-elim',Date.now());}catch(e){}
+    b.disabled=syNo=true;dm.textContent=T('Eliminando…');try{localStorage.setItem('mt-elim',Date.now()+'|'+AU.uid);}catch(e){}
     // 1) inicio de sesión reciente (Google lo exige para borrar), 2) datos en la nube, 3) la cuenta, 4) este teléfono
     fbAuth('signInWithPassword',{email:AU.email,password:pw,returnSecureToken:true})
      .then(function(){return fT(fbDoc(),{method:'DELETE',headers:{authorization:'Bearer '+AU.tok}}).then(function(r){if(!r.ok&&r.status!==404)throw 'DATA';});})
