@@ -676,7 +676,9 @@ var CODE=document.getElementById('code').textContent, CSS=document.getElementByI
 var S=JSON.parse(document.getElementById('st').textContent), DEF=JSON.parse(JSON.stringify(S));
 // «Borrar mis datos» deja una marca al azar: otra pestaña abierta la ve cambiar, no vuelve a escribir lo suyo y arranca de cero
 function borrM(){try{return localStorage.getItem('mt-borr');}catch(e){return null;}}var borr0=borrM();
-function borrada(){if(borrM()===borr0)return false;syNo=true;guarda=function(){};savePH=function(){return true;};location.reload();return true;}
+function borrada(){var m=borrM();if(m===null||m===borr0)return false;/* sin marca: el navegador limpió o bloquea el almacenamiento, no fue la persona */syNo=true;try{Storage.prototype.setItem=function(){};}catch(e){}/* hasta recargar, nada que termine tarde se escribe */location.reload();return true;}
+// Otra pestaña está eliminando la cuenta: no se sube ni se baja (volvía a crear el documento recién borrado). Caduca a los 5 min por si se cerró a medias
+function elimina(){try{return Math.abs(Date.now()-localStorage.getItem('mt-elim'))<3e5;}catch(e){return false;}}
 try{ var ls=JSON.parse(localStorage.getItem('mt-state')||'null'); if(ls&&typeof ls==='object'&&ls._t>(S._t||0)) S=ls; }catch(e){}
 // Migración desde versiones anteriores
 if(S.dose&&!S.tr){ S.tr={stage:'using',med:S.dose.med||'',mg:S.dose.mg||'',freq:S.dose.freq||7}; }
@@ -911,7 +913,7 @@ function makeLLM(){
   var f=function(msgs,o){return aiCall(msgs,1200,o&&o.kind).then(function(t){if(o&&o.onText)o.onText({text:t});return{text:t};});};
   f.json=function(prompt,o){var imgs=(o&&o.images)||[];return Promise.all(imgs.map(imgB64)).then(function(bs){
       return aiCall([{role:'user',content:bs.map(function(b){return{img:b};}).concat([{text:prompt}])}],1000,null,'Eres un nutricionista experto en comida latinoamericana. Respondes ÚNICAMENTE con un objeto JSON válido en una sola línea: sin texto antes ni después, sin markdown, con números (no rangos ni unidades).');})
-    .then(function(t){try{localStorage.setItem('mt-lastai',String(t).slice(0,2000));}catch(e){}return aiObj(t);});};
+    .then(function(t){return aiObj(t);});};
   f.limits=function(){return Promise.resolve({images:true});};
   return f;
 }
@@ -2083,7 +2085,7 @@ var langOpen=false,FLAGS={es:['🇪🇸','ES'],en:['🇺🇸','EN'],pt:['🇧�
 function langPill(){var c=FLAGS[S.lang]||FLAGS.es;return '<div class="lang"><button class="lp" data-act="langmenu">'+c[0]+' '+c[1]+' ▾</button>'+(langOpen?'<div class="lm">'+Object.keys(FLAGS).map(function(k){return '<button data-lang="'+k+'" class="'+(k===S.lang?'on':'')+'">'+FLAGS[k][0]+' '+FLAGS[k][1]+'</button>';}).join('')+'</div>':'')+'</div>';}
 /* ---------- Fotos de progreso (solo en el teléfono, aparte del estado) ---------- */
 var PH=[];function leePH(){try{PH=sanoFotos(JSON.parse(localStorage.getItem('mt-photos')||'[]'));}catch(e){}}leePH(); // se relee antes de cada cambio: otra pestaña pudo agregar o borrar
-function savePH(){try{localStorage.setItem('mt-photos',JSON.stringify(PH));return true;}catch(e){payToast(T('No se pudo guardar en este equipo: falta espacio o el navegador lo bloquea.'));return false;}}
+function savePH(){if(borrada())return true;try{localStorage.setItem('mt-photos',JSON.stringify(PH));return true;}catch(e){payToast(T('No se pudo guardar en este equipo: falta espacio o el navegador lo bloquea.'));return false;}}
 function shrink(file,max,q){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',q));};im.onerror=rej;im.src=u;});}
 /* ---------- Código de barras: lector del teléfono + Open Food Facts ---------- */
 // Android: lector de Google (ML Kit). No pide permiso de cámara; si el módulo aún no está, lo instala.
@@ -2109,7 +2111,7 @@ function offLookup(code){var msg=$('ai-msg');msg.textContent=T('Buscando el prod
 var FB={key:'AIzaSyA87L7RDrjnL4HhKoyTVLL06oYl9MPlsRc',project:'mi-tracker-a6d2e'};
 var AU=null;try{AU=JSON.parse(localStorage.getItem('mt-auth')||'null');}catch(e){}
 var auEsp=false; // entrando: hasta que responda (si cambia de dueño, la página se recarga)
-function setAU(a){AU=a;try{a?localStorage.setItem('mt-auth',JSON.stringify(a)):localStorage.removeItem('mt-auth');}catch(e){}if(VENTA&&a)payLogin();}
+function setAU(a){if(a&&borrada())return;AU=a;try{a?localStorage.setItem('mt-auth',JSON.stringify(a)):localStorage.removeItem('mt-auth');}catch(e){}if(VENTA&&a)payLogin();}
 // Lo que vive solo en este equipo (chat, fotos, Salud, lo que no alcanzó a subir) es de una cuenta. Si entra otra, se guarda aparte con su dueño, vuelve cuando el dueño entre,
 // y la app arranca de cero con la cuenta nueva: al recargar mueren también las lecturas de Salud y las respuestas de la IA que venían en camino.
 var LOCK=['mt-state','mt-photos','mt-chat','mt-hcg','mt-hk','mt-hcp','mt-hcno','mt-vivo','mt-pr','mt-kal','mt-pt'];
@@ -2136,7 +2138,7 @@ function fbAuth(kind,body){if(!FB.key)return Promise.reject('OFF');return Promis
 // Sesión anónima de Firebase solo para la IA: quien no tiene cuenta puede usar a Moki sin registrarse.
 // Siguen el cupo de 10 consultas/día por UID y el tope mensual gratis del servidor. No se sube nada a la nube.
 var AN=null;try{AN=JSON.parse(localStorage.getItem('mt-anon')||'null');}catch(e){}
-function setAN(a){AN=a;try{a?localStorage.setItem('mt-anon',JSON.stringify(a)):localStorage.removeItem('mt-anon');}catch(e){}if(VENTA&&a)payLogin();}
+function setAN(a){if(a&&borrada())return;AN=a;try{a?localStorage.setItem('mt-anon',JSON.stringify(a)):localStorage.removeItem('mt-anon');}catch(e){}if(VENTA&&a)payLogin();}
 var anP=null; // una sola sesión anónima en curso aunque haya dos consultas a la vez
 function aiTok(nuevo){if(AU)return fbTok();if(!FB.key)return Promise.reject('OFF');
   if(AN&&Date.now()<AN.exp-60000)return Promise.resolve(AN.tok);
@@ -2241,7 +2243,7 @@ function syYa(){clearTimeout(pushT);pushT=null;return S.onb?fbPull():fbPush();}
 function sube(){if(AU){clearTimeout(pushT);pushT=setTimeout(syYa,1500);}}
 var syUT=null,syRe=0; // versión de la nube que este equipo leyó por última vez
 var syErr=false,syUnida=null,syFallo=false,syLeida=null; // cuenta cuya nube ya se leyó en esta sesión: sin plan y sin haberla leído no se sube (borraría los datos buenos)
-function fbPush(){if(!AU||!FB.key||syNo)return Promise.resolve();if(!S.onb&&syLeida!==AU.uid)return fbPull();if(S.uid&&S.uid!==AU.uid)return Promise.resolve(); // datos de otra cuenta: no se suben
+function fbPush(){if(!AU||!FB.key||syNo||elimina()||borrada())return Promise.resolve();if(!S.onb&&syLeida!==AU.uid)return fbPull();if(S.uid&&S.uid!==AU.uid)return Promise.resolve(); // datos de otra cuenta: no se suben
   if(S.uid!==AU.uid){S.uid=AU.uid;guarda();}var c=JSON.parse(JSON.stringify(S));delete c.key;delete c.aik;
   var u1=AU.uid,doc=fbDoc(),hu=syH(c),hp=syPt(c),cond=syUT&&syUT.u===u1?'?currentDocument.updateTime='+encodeURIComponent(syUT.t):'';
   return con401(function(t){if(!AU||AU.uid!==u1)throw 'CUENTA';return fT(doc+cond,{method:'PATCH',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({fields:{state:{stringValue:JSON.stringify(c)},t:{integerValue:String(S._t||0)}}})});}).then(function(r){if(r&&!r.ok){console.warn('fbPush',r.status);
@@ -2249,7 +2251,7 @@ function fbPush(){if(!AU||!FB.key||syNo)return Promise.resolve();if(!S.onb&&syLe
     syErr=false;syRe=0;syNube=hu;syPub(hp);return r.json().then(function(j){syUT=j&&j.updateTime?{u:u1,t:j.updateTime}:null;return r;},function(){syUT=null;return r;});}).catch(function(){syErr=true;}).then(function(r){syPinta();return r;});}
 // force=true al iniciar sesión: manda la cuenta. Nunca un perfil sin terminar pisa uno terminado.
 var fbPullP=null,syUlt=0;
-function fbPull(force){if(!AU||!FB.key||syNo)return Promise.resolve();if(fbPullP&&!force)return fbPullP;syUlt=Date.now();var u0=AU.uid;
+function fbPull(force){if(!AU||!FB.key||syNo||elimina()||borrada())return Promise.resolve();if(fbPullP&&!force)return fbPullP;syUlt=Date.now();var u0=AU.uid;
   return fbPullP=con401(function(t){return fT(fbDoc(),{headers:{authorization:'Bearer '+t}});}).then(function(r){if(!AU||AU.uid!==u0)return;/* respuesta de otra cuenta */if(r.ok||r.status===404)syLeida=u0;if(r.status===404){syUT=null;if(S.uid&&S.uid!==AU.uid){var lg=S.lang,un=S.units;S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;sySnap=syMarca(S,null,Date.now());tmp={};step=0;phase='ans';modal=null;guarda();render();}return fbPush();}if(!r.ok)throw r.status; /* 403, 429, 503: no se leyó nada */return r.json().then(function(j){if(!AU||AU.uid!==u0)return;syUT=j.updateTime?{u:u0,t:j.updateTime}:null;
     var c=j.fields&&j.fields.state&&JSON.parse(j.fields.state.stringValue);if(!c)return;var mine=!S.uid||S.uid===AU.uid,both=!c.onb&&!S.onb,ahead=(((c.obd||{}).s)|0)>=(((S.obd||{}).s)|0),fuse=mine&&c.onb&&S.onb&&!(force&&S.uid!==AU.uid),take=!mine||(c.onb&&!S.onb)||(!(S.onb&&!c.onb)&&(force?(!both||ahead):(c._t||0)>(S._t||0)));/* dos bienvenidas a medias: gana la más avanzada */if(fuse)return syAplicar(c);/* ambos con plan: se unen los registros */if(take){sano(c);var ah=Date.now(),loc=mine&&c.onb&&!S.onb&&hayReg()?JSON.parse(JSON.stringify(S)):null,nub=syH(c);c.key=S.key;c.aik=S.aik;
       if(loc){syMarca(loc,null,ah);loc._kt={};loc._t=0;syMarca(c,null,ah);var un=syFusion(loc,c);un.key=c.key;un.aik=c.aik;c=un;}/* rehacía el plan: el perfil es el de la nube, pero lo que no alcanzó a subir no se pierde */S=c;for(var k in DEF)if(S[k]==null)S[k]=DEF[k];S.uid=u0;sySnap=syMarca(S,null,Date.now());syNube=loc?nub:syH(S);if(loc)S._t=Math.max(Date.now(),(S._t||0)+1);wgSync();guarda();modal=null;tab='inicio';if(!S.onb){tmp={};step=0;phase='ans';obResume();}render();if(loc&&syNube!==syH(S))return fbPush();}else fbPush();});}).then(function(){syFallo=false;},function(){syFallo=true;syUnida=null;}).then(function(){fbPullP=null;if(AU&&AU.uid===u0&&syLeida===u0&&!syFallo){syUnida=u0;if(!S.uid){S.uid=u0;guarda();}if(aguaP){var q=aguaP,w0=JSON.stringify(S.water);aguaP=null;for(var qd in q)hcAgua(q[qd],qd);/* al día en que se leyó */if(JSON.stringify(S.water)!==w0){S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();if(S.onb&&!syEscribe())render();sube();}}}syPinta();});}
@@ -3975,17 +3977,17 @@ document.addEventListener('click',function(e){
   if(VENTA&&/^pay/.test(a||'')&&payClick(a,d))return;
   if(a==='buy'){var pm=$('pw-msg');if(pm)pm.textContent=T('Muy pronto podrás suscribirte desde aquí. Te avisaremos cuando esté disponible.');return;}
   if(a==='iaok'){permiso('iaOk2',Date.now());save();modal=null;render();var pq=tmp.iaQ;tmp.iaQ=null;if(pq)ask(pq[0],pq[1]);var pf=tmp.iaF;tmp.iaF=null;if(pf)usarFoto(pf[0],pf[1]);if(tmp.dBack==='iaok'){tmp.dBack=null;modal='despensa';dIApide();}return;}
-  if(a==='delacc'){var dm=$('del-msg'),wipe=function(){savePH=function(){return true;};/* una foto tardía no las revive */try{movOff();}catch(e){}try{localStorage.setItem('mt-borr',Math.random());/* primero: avisa a las otras pestañas */}catch(e){}try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0&&k.indexOf('@')<0&&k!=='mt-borr';}).forEach(function(k){localStorage.removeItem(k);});if(borrM()===borr0)localStorage.setItem('mt-borr',Math.random());/* no cabía antes de borrar */}catch(e){}prBorra(1);hcNo(1);/* la Salud de este equipo se vuelve a leer solo si tocan «Conectar» */location.reload();};
+  if(a==='delacc'){var dm=$('del-msg'),wipe=function(){try{movOff();}catch(e){}var m=function(){try{localStorage.setItem('mt-borr',Math.random());}catch(e){}};m();/* primero: avisa a las otras pestañas */try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0&&k.indexOf('@')<0&&k!=='mt-borr';}).forEach(function(k){localStorage.removeItem(k);});}catch(e){}prBorra(1);hcNo(1);/* la Salud de este equipo se vuelve a leer solo si tocan «Conectar» */m();/* otra vez: la que recargó a mitad del borrado también se entera */if(!borrada())location.reload();};
     if(!AU){if(AN&&MS_AI){var bd=document.querySelector('[data-act=delacc]');if(bd)bd.disabled=true;aiTok(false).then(function(t){return Promise.all([fetch(MS_AI,{method:'DELETE',headers:{authorization:'Bearer '+t}}),fbPost('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:t})]);}).catch(function(){}).then(wipe);return;}wipe();return;}
     var pw=($('del-p')||{}).value||'';if(!pw){dm.textContent=T('Escribe tu contraseña para confirmar.');return;}
-    b.disabled=syNo=true;dm.textContent=T('Eliminando…');
+    b.disabled=syNo=true;dm.textContent=T('Eliminando…');try{localStorage.setItem('mt-elim',Date.now());}catch(e){}
     // 1) inicio de sesión reciente (Google lo exige para borrar), 2) datos en la nube, 3) la cuenta, 4) este teléfono
     fbAuth('signInWithPassword',{email:AU.email,password:pw,returnSecureToken:true})
      .then(function(){return fT(fbDoc(),{method:'DELETE',headers:{authorization:'Bearer '+AU.tok}}).then(function(r){if(!r.ok&&r.status!==404)throw 'DATA';});})
      .then(function(){return MS_AI?fT(MS_AI,{method:'DELETE',headers:{authorization:'Bearer '+AU.tok}}).catch(function(){}):0;}) // contadores de la IA
      .then(function(){return fbPost('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:AU.tok});})
      .then(function(){setAU(null);wipe();})
-     .catch(function(e){b.disabled=syNo=false;dm.textContent=e==='DATA'?T('No se pudieron borrar tus datos en la nube. Revisa tu conexión e inténtalo de nuevo.'):auErr(e);});
+     .catch(function(e){b.disabled=syNo=false;try{localStorage.removeItem('mt-elim');}catch(x){}dm.textContent=e==='DATA'?T('No se pudieron borrar tus datos en la nube. Revisa tu conexión e inténtalo de nuevo.'):auErr(e);});
     return;}
   if(a==='reverif'){localStorage.removeItem('mt-verif');verifMail(false);b.textContent=T('Enviado');b.disabled=true;return;}
   if(a==='logout'||a==='swacc'){var ir=function(){if(AU&&!S.uid){S.uid=AU.uid;guarda();}setAU(null);AIQ=null;if(a==='logout'&&vuelveLocal())return;if(a==='swacc'){tmp.am='in';modal='auth';}render();};
@@ -4378,7 +4380,7 @@ var VIB=[400,200,400,200,400,200,400]; // 4 vibraciones; el mismo patrón llevan
 function alerta(k,h,t,b){ALR={k:k,h:h,t:t,b:b};clearTimeout(alrT);alrT=setTimeout(alFin,12000);var o=document.querySelector('.alr');if(o)o.remove();document.body.insertAdjacentHTML('beforeend',alHtml(1));destello(k);vibra(VIB);}
 function alFin(){ALR=null;clearTimeout(alrT);var o=document.querySelector('.alr');if(o)o.remove();}
 // Calorías: avisa una vez al 90 % y una vez al pasar la meta; si borras comida y vuelves a pasar, avisa otra vez. Al subir de peso, pasarse no es malo.
-function kalCheck(mudo){ // mudo: lo que llega de otro equipo se anota sin avisar
+function kalCheck(mudo){if(borrada())return; // mudo: lo que llega de otro equipo se anota sin avisar
   if(!S.onb||S.noKal||gM())return;
   var t=today(),g=plan().kcal,k=S.meals.reduce(function(a,m){return m.d===t?a+(m.k||0):a;},0),lv=k>g?2:k>=g*.9?1:0,p={};
   try{p=JSON.parse(localStorage.getItem('mt-kal')||'{}')||{};}catch(e){}
