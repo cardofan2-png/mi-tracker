@@ -10,9 +10,10 @@
 <meta property="og:image" content="https://mokifit.com/moki.png">
 <meta property="og:url" content="https://mokifit.com/juego/">
 <link rel="canonical" href="https://mokifit.com/juego/">
-<link rel="icon" href="../icono.png"><link rel="apple-touch-icon" href="../icono.png">
+<link rel="icon" href="/icono.png"><link rel="apple-touch-icon" href="/icono.png">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
 <style>
+:root{--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
 @font-face{font-family:'Plus Jakarta Sans';font-weight:700;font-display:swap;src:url(letra.woff2) format('woff2')}
 :root{--bg:#FAF7F2;--card:#FFFFFF;--ink:#1F1B2E;--sub:#6B6580;--pri:#5B3DF5;--moki:#FF8A5B;--agua:#2F80ED;--verde:#1E9E5A;--lima:#CCFF00;--line:#ECE7F5}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17142A;--card:#241F3B;--ink:#F4F1FA;--sub:#A9A2C2;--pri:#8B78FF;--line:#342D52}}
@@ -20,11 +21,11 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-.hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 14px) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.hud{position:fixed;left:0;right:0;top:0;padding:calc(var(--st) + 14px) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600;font-size:15px;display:flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums;box-shadow:0 2px 10px rgba(31,27,46,.06)}
-.score{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 56px);text-align:center;font:700 64px/1 'Plus Jakarta Sans',Inter,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;opacity:.92}
-.combo{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 128px);text-align:center;font-weight:700;font-size:18px;color:var(--pri);pointer-events:none;transition:transform .15s}
-.ov{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(env(safe-area-inset-bottom) + 20px);pointer-events:none}
+.score{position:fixed;left:0;right:0;top:calc(var(--st) + 56px);text-align:center;font:700 64px/1 'Plus Jakarta Sans',Inter,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;opacity:.92}
+.combo{position:fixed;left:0;right:0;top:calc(var(--st) + 128px);text-align:center;font-weight:700;font-size:18px;color:var(--pri);pointer-events:none;transition:transform .15s}
+.ov{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(var(--sb) + 20px);pointer-events:none}
 .ov.center{align-items:center}
 .card{pointer-events:auto;width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:0 10px 40px rgba(31,27,46,.14);position:relative;max-height:100%;overflow-y:auto}
 .hide{display:none!important}
@@ -56,7 +57,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--moki);outline-offse
 .skin.on{border-color:var(--pri)}
 .skin canvas{position:static;width:64px;height:64px}
 .skin em{display:block;font-style:normal;color:var(--sub);font-weight:500;font-size:12px}
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 168px);transform:translateX(-50%);background:#1F1B2E;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;pointer-events:none;transition:opacity .3s;width:max-content;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;top:calc(var(--st) + 168px);transform:translateX(-50%);background:#1F1B2E;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;pointer-events:none;transition:opacity .3s;width:max-content;max-width:90vw;text-align:center}
+.toast.alto{top:calc(var(--st) + 8px)}
 .drop{width:12px;height:16px;display:inline-block}
 @media (max-height:480px){.ov{padding-top:8px;padding-bottom:8px}}
 @media (max-height:600px){.big{font-size:44px}.card{padding:16px}}
@@ -74,7 +76,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--moki);outline-offse
 
 <!-- Inicio -->
 <div class="ov" id="start"><div class="card">
-  <div class="row" style="justify-content:space-between">
+  <div class="row" style="justify-content:space-between;flex-wrap:wrap">
     <div><h1>Moki <b>Pasos</b></h1><div class="firma">MokiFit · <span data-t="firma"></span></div></div>
     <div class="row">
       <button class="ic" id="bVib" data-a="aVib"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 8v8M21 8v8"/></svg></button>

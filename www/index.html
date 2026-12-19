@@ -419,7 +419,7 @@ html[lang=pt] .tven{font-size:clamp(15.5px,calc(7.4vw - 8.9px),24px)!important} 
 .rmac div{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:8px 2px;text-align:center;min-width:0}
 .rmac b{font-size:16px;font-weight:800}.rmac small{font-size:11px;margin-left:2px;color:var(--mu)}.rmac span{display:block;font-size:11px;color:var(--mu);font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .rinf{margin:0 2px 4px}
-#jg{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:999;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:var(--bg)}
+#jg{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:999;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg)}
 .dfot{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.dfot .btn{flex:1 1 150px;display:flex;align-items:center;justify-content:center;gap:6px;width:auto;margin:0}.dfot svg{flex:none}.dfot~.mpl{margin-top:14px}.dprev{display:block;width:100%;max-height:200px;object-fit:cover;border-radius:16px;margin-top:10px}
 .mdsp{margin-bottom:12px}.mdsp .btn{display:flex;align-items:center;justify-content:center;gap:6px}.dsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:14px}.dsum .btn{display:inline-flex}
 .dres{padding:12px;margin:0 0 10px}.dres .mopen{flex-direction:row;align-items:flex-start;gap:12px}.dres .mimg{width:84px;flex:none;aspect-ratio:1;margin:0;border-radius:14px}.dres .rmac{margin:10px 0 0}
@@ -2797,7 +2797,7 @@ function eyeSvg(on){return '<svg width="22" height="22" viewBox="0 0 24 24" fill
 function EYE(){return '<button type="button" class="eye" data-act="eye" aria-pressed="false" aria-label="'+T('Mostrar contraseña')+'">'+eyeSvg(0)+'</button>';}
 // Borrar un registro: qué es, en palabras, y si la dosis salió del conteo actual del inventario
 function delReg(D){if(D.L==='fotos'){D.x=D.x||PH[D.i];return PH.filter(function(x){return D.x&&x.d===D.x.d&&x.img===D.x.img;})[0];}/* la foto misma: no tiene _id */return (S[D.L]||[]).filter(function(x){return String(syKey(D.L,x))===D.i;})[0];}
-function trasDel(){if(modal==='iaok')tmp.iaF=null;/* dijo que no: la foto no se queda esperando otro sí */return modal==='borrar'&&tmp.del&&tmp.del.L==='supp'?'supp':modal==='receta'&&tmp.rback?'despensa':tmp.dBack&&tmp.dBack===modal?(tmp.dBack=null,'despensa'):null;} // y del aviso de la IA o del límite, a «Lo que tengo a la mano» // los suplementos se borran desde su lista: al terminar o cancelar se vuelve a ella
+function trasDel(){if(modal==='iaok')tmp.iaF=tmp.iaQ=null;/* dijo que no: ni la foto ni la pregunta se quedan esperando otro sí */return modal==='borrar'&&tmp.del&&tmp.del.L==='supp'?'supp':modal==='receta'&&tmp.rback?'despensa':tmp.dBack&&tmp.dBack===modal?(tmp.dBack=null,'despensa'):null;} // y del aviso de la IA o del límite, a «Lo que tengo a la mano» // los suplementos se borran desde su lista: al terminar o cancelar se vuelve a ella
 function dosisInv(x){return x.iv!=null&&x.iv===(S.inv.k||1);}
 function delTxt(L,x){return L==='supp'?TS(x.n)+(x.t?' · '+x.t:''):(L==='fotos'?T('Foto'):L==='weights'?fW(x.kg):L==='doses'?T('Aplicación')+(x.med?' · '+T(x.med):'')+(x.mg?' '+dc(x.mg)+' mg':''):L==='sym'?(x.s.length?x.s.map(function(q){return T(q);}).join(', '):T('Sin síntomas')):T('Deposición')+' · '+T('Tipo')+' '+x.b)+' · '+fmtY(x.d)+(x.t?' · '+x.t:'');}
 function field(lbl,inp){return '<div style="margin-bottom:12px"><label class="l">'+lbl+'</label>'+inp+'</div>';}
@@ -3735,23 +3735,23 @@ function dAdd(s){var L=S.despensa=(S.despensa||[]).slice(),P;tmp.dmsg='';tmp.dIA
 // Foto de la nevera o la despensa → lista de ingredientes. Cada foto se suma a lo que ya hay; lo dudoso se pregunta
 function dPon(N){var L=S.despensa=(S.despensa||[]).slice(),n=0;N.forEach(function(x){if(/[<>{}=\\]/.test(x))return;/* eso no es un alimento */x=String(x).replace(/[.,;()"<>\n]+/g,' ').replace(/\s+/g,' ').trim().toLowerCase().slice(0,40).trim();
   if(nrm(x).replace(/[^a-z]/g,'').length<2||dIdx(x)>=0)return;if(L.length>=40){tmp.dmsg=T('Llegaste al máximo de 40 ingredientes.');return;}L.push(x);n++;});return n;}
-function dLeeFoto(t){var o=[],m,re=/\{\s*"n"\s*:\s*("(?:[^"\\]|\\.)*")\s*(?:,\s*"c"\s*:\s*([\d.]+))?/g;while((m=re.exec(String(t||'')))&&o.length<40){try{o.push([JSON.parse(m[1]),m[2]==null?1:+m[2]]);}catch(e){}}return o;} // objeto por objeto: sirve aunque la respuesta llegue cortada
-function dPinta(){if(modal!=='despensa')return;var i=$('dsp-in'),v=i?i.value:'',f=i&&document.activeElement===i,c=document.querySelector('.sheet'),y=c?c.scrollTop:0;render();i=$('dsp-in');if(i&&v){i.value=v;if(f)i.focus();}c=document.querySelector('.sheet');if(c)c.scrollTop=y;} // no borra lo que se está escribiendo
+function dLeeFoto(t){var o=[];(String(t||'').match(/\{[^{}]*\}/g)||[]).forEach(function(s){try{var x=JSON.parse(s),c=x.c==null?1:+x.c;if(typeof x.n==='string')o.push([x.n,isNaN(c)?0:c]);}catch(e){}});return o.slice(0,40);} // objeto por objeto: sirve aunque la respuesta llegue cortada
+function dPinta(){if(modal!=='despensa')return;var f=document.activeElement===$('dsp-in'),c=document.querySelector('.sheet'),y=c?c.scrollTop:0,i;render();i=$('dsp-in');if(i&&f){i.focus({preventScroll:true});i.setSelectionRange(i.value.length,i.value.length);}c=document.querySelector('.sheet');if(c)c.scrollTop=y;} // conserva foco y lugar; lo escrito lo guarda dspModal en tmp.dtx
 function dFoto(id,f){if(tmp.dfo&&tmp.dfo.st==='load')return;tmp.dBack=null;tmp.dmsg='';
-  if(!S.iaOk2){tmp.iaF=[id,f];tmp.dBack='iaok';modal='iaok';render();return;} // primero el aviso; la foto se envía al aceptar
+  if(!S.iaOk2){tmp.iaF=[id,f];tmp.dBack='iaok';tmp.dtx=($('dsp-in')||{}).value||'';modal='iaok';render();return;} // primero el aviso; la foto se envía al aceptar
   var lim=T('Ya usaste tus fotos gratis de hoy. Mientras, escribe o dicta tus ingredientes.');modal='despensa';
   if(!VENTA&&AIQ&&!AIQ.premium&&AIQ.fotos&&AIQ.fotos.usados>=AIQ.fotos.max){tmp.dmsg=lim;dPinta();return;}
   var src=URL.createObjectURL(f),yo=tmp.dfo={st:'load',src:src};dPinta();
   shrink(f,1400,.8).catch(function(){throw{code:'img',message:T('No pude abrir tus fotos.')};}).then(function(u){return aiCall([{role:'user',content:[{img:u.split(',')[1]},{text:'Foto de mi nevera, congelador, despensa o alacena. Lista los alimentos e ingredientes que se ven. Escribe los nombres en '+({es:'español',en:'inglés',pt:'portugués'}[S.lang]||'español')+' con el vocabulario de '+pais().n+', cortos y genéricos (sin marca, cantidad ni tamaño), p. ej. «yogur griego». «c» es tu confianza de 0 a 1. Responde SOLO JSON en una línea: {"ing":[{"n":"nombre","c":0.9}]}. Si no hay alimentos: {"ing":[]}.'}]}],1200,'despensa');})
    .then(function(t){if(tmp.dfo!==yo)return;var A=dLeeFoto(t),si=A.filter(function(x){return x[1]>=.6;}).map(function(x){return x[0];}),n;tmp.dIA=null;
-     tmp.dfo={st:'ok',du:A.filter(function(x){return x[1]<.6&&nrm(x[0]).replace(/[^a-z]/g,'').length>1;}).map(function(x){return limpio(x[0]).replace(/[<>{}=]/g,'').slice(0,40);}).slice(0,8)};
-     n=dPon(si);if(!tmp.dmsg)tmp.dmsg=n?Tf('Agregué {0} alimentos de tu foto. Quita los que no tengas.',[n]):T(A.length?(si.length?'Todo lo que vi en la foto ya estaba en tu lista.':'No estoy seguro de lo que vi. Confirma abajo lo que sí tienes.'):'No reconocí alimentos en la foto. Acércate, busca buena luz o escríbelos.');if(n)persist();},
+     tmp.dfo={st:'ok',du:A.filter(function(x){return x[1]<.6&&nrm(x[0]).replace(/[^a-z]/g,'').length>1;}).map(function(x){return limpio(x[0]).replace(/[<>{}=]/g,'').trim().slice(0,40);}).filter(function(x){return dIdx(x)<0;}).slice(0,8)};
+     n=dPon(si);if(!tmp.dmsg)tmp.dmsg=n?Tf('Agregué {0} alimentos de tu foto. Quita los que no tengas.',[n]):T(A.length?(!tmp.dfo.du.length?'Todo lo que vi en la foto ya estaba en tu lista.':'No estoy seguro de lo que vi. Confirma abajo lo que sí tienes.'):'No reconocí alimentos en la foto. Acércate, busca buena luz o escríbelos.');if(n)persist();},
     function(e){if(tmp.dfo!==yo)return;tmp.dfo=null;if(VENTA&&isPW(e)&&modal==='despensa'){tmp.dBack='premium';paywall(e.code);return;}tmp.dmsg=e&&e.code==='limitf'?lim:(e&&e.message)||T('No pude conectar con Moki. Intenta de nuevo.');})
    .then(function(){URL.revokeObjectURL(src);dPinta();});}
 function dFotoH(){var F=tmp.dfo||{},ld=F.st==='load',du=(F.du||[]).map(function(s,i){return [s,i];}).filter(function(x){return dIdx(x[0])<0;});
   return '<div class="dfot"><button class="btn sm" type="button" data-act="dspcam"'+(ld?' disabled':'')+'>'+ico('Foto',20,'#fff','line')+' '+T('Foto de la nevera o despensa')+'</button><button class="btn sec sm" type="button" data-act="dspgal"'+(ld?' disabled':'')+'>'+ico('Galería',20,'currentColor','line')+' '+T('Elegir foto')+'</button></div>'+
    '<input type="file" id="dsp-cam" accept="image/*" capture="environment" style="display:none"><input type="file" id="dsp-gal" accept="image/*" style="display:none">'+
-   (ld?'<img class="dprev" src="'+F.src+'" alt=""><p class="mu center" style="margin:8px 0 0">'+T('Moki está mirando tu foto…')+'</p>':'<p class="mu" style="font-size:13px;margin:8px 2px 0">'+T('Moki reconoce los alimentos y los suma a tu lista. Puedes tomar una foto de la nevera y otra de la despensa; cada una usa 1 foto de Moki.')+'</p>')+
+   (ld?'<img class="dprev" src="'+F.src+'" alt=""><p class="mu center" aria-hidden="true" style="margin:8px 0 0">'+T('Moki está mirando tu foto…')+'</p>':'<p class="mu" style="font-size:13px;margin:8px 2px 0">'+T('Moki reconoce los alimentos y los suma a tu lista. Puedes tomar una foto de la nevera y otra de la despensa; cada una usa 1 foto de Moki.')+'</p>')+
    (du.length?'<div class="mpl">'+T('¿También tienes esto?')+'</div><div class="chips">'+du.map(function(x){return '<button class="chip" data-ddud="'+x[1]+'"><span class="notr">'+esc(x[0])+'</span> <span aria-hidden="true">+</span></button>';}).join('')+'</div>':'');}
 // Alergias y dieta en lo que va o viene de la IA (en es/en/pt); la receta del recetario usa dOk con sus etiquetas
 var DNOX={sea:/camaron|langost|marisco|cangrejo|calamar|pulpo|mejillon|almeja|ostra|gamba|jaiba|surimi|kani\b|seafood|frutos? (?:do|de|del) mar|shrimp|prawn|lobster|crab|squid|octopus|mussel|clam|oyster|scallop|shellfish|crayfish|\bkrill|chipiron|\bsepia|choritos?\b|lagostim|camaroes|camarao|lagosta|caranguejo|lula|mexilh|vieira|siri/,
@@ -3819,10 +3819,11 @@ function dIAh(){var I=tmp.dIA,ld=I&&I.st==='load';
    '<button class="btn sec" data-act="dspia"'+(ld||!(S.despensa||[]).length?' disabled':'')+'>'+T(I&&I.st==='ok'?'Otras ideas con Moki':'Crear recetas con Moki')+'</button><p class="mu center" style="font-size:12px;margin:6px 0 0">'+T('Usa 1 consulta de Moki')+'</p>';}
 function dspModal(){
   if(!REC){recLoad();return RECE===2?'<h3>'+T('Lo que tengo a la mano')+'</h3><p>'+T('No pude cargar las recetas. Revisa tu conexión e inténtalo de nuevo.')+'</p><button class="btn sm" data-act="recretry">'+T('Reintentar')+'</button>':'<h3>'+T('Cargando recetas…')+'</h3>';}
+  var w9=$('dsp-in');if(w9)tmp.dtx=w9.value; // un redibujo no borra lo que se escribe
   var L=S.despensa||[],ty=dTy(),R=dRes(ty),ya=R.filter(function(x){return !x.f;}),casi=R.filter(function(x){return x.f;});
   return '<h3 style="margin-bottom:4px">'+T('Lo que tengo a la mano')+'</h3><p class="mu" style="margin:0 0 12px">'+T('Tómale foto a tu nevera o despensa, o escribe y dicta tus ingredientes separados por coma.')+'</p>'+dFotoH()+
-   '<form id="dspf" class="row" autocomplete="off" style="margin-top:12px"><input class="f" id="dsp-in" maxlength="300" placeholder="'+T('Ej: pollo, arroz, tomate y cebolla')+'" aria-label="'+T('Ingredientes que tienes')+'">'+MIC('dsp-in','dspf','dsp-msg')+'<button class="btn sm" type="submit">'+T('Agregar')+'</button></form>'+
-   '<div class="mu" id="dsp-msg" role="status" aria-live="polite" style="min-height:18px;margin:6px 2px">'+esc(tmp.dmsg||'')+'</div>'+
+   '<form id="dspf" class="row" autocomplete="off" style="margin-top:12px"><input class="f" id="dsp-in" value="'+esc(tmp.dtx||'')+'" maxlength="300" placeholder="'+T('Ej: pollo, arroz, tomate y cebolla')+'" aria-label="'+T('Ingredientes que tienes')+'">'+MIC('dsp-in','dspf','dsp-msg')+'<button class="btn sm" type="submit">'+T('Agregar')+'</button></form>'+
+   '<div class="mu" id="dsp-msg" role="status" aria-live="polite" style="min-height:18px;margin:6px 2px">'+esc(tmp.dfo&&tmp.dfo.st==='load'?T('Moki está mirando tu foto…'):tmp.dmsg||'')+'</div>'+
    (L.length?'<div class="mpl">'+T('Tus ingredientes')+'</div><div class="chips">'+L.map(function(s,i){return '<button class="chip on" data-dq="'+i+'" aria-label="'+esc(Tf('Quitar {0}',[s]))+'"><span class="notr">'+esc(s)+'</span> <span aria-hidden="true">×</span></button>';}).join('')+'</div><button class="btn sec sm" data-act="dspclr" style="margin-top:10px">'+T('Vaciar')+'</button>':'')+
    '<div class="mpl" style="margin-top:16px">'+T('Ideas rápidas')+'</div><div class="chips dsug">'+dSug().map(function(s){var on=dIdx(s[0])>=0||dIdx(s[1])>=0;return '<button class="chip'+(on?' on':'')+'" aria-pressed="'+on+'" data-dsug="'+esc(s[0])+'" data-dsl="'+esc(s[1])+'"><span class="notr">'+esc(s[0])+'</span></button>';}).join('')+'</div>'+
    '<p class="mu" style="font-size:13px;margin:10px 2px 0">'+T('Damos por hecho sal, aceite y especias.')+'</p>'+
@@ -3871,7 +3872,7 @@ var borA=false,borT=-1e3; // ventana de borrar: al abrirse o cerrarse ignora los
 function render(){
   if((modal==='borrar')!==borA){borA=!borA;borT=performance.now();}
   var era=!!document.querySelector('.sheet'),fo=focoDe(document.activeElement);if(modal&&!era)foco=fo||focoDe(focoB);
-  clearInterval(tick);applyTheme();diaV=diaK();document.documentElement.lang=S.lang||'es'; // el lector de pantalla lee en el idioma elegido también al abrir
+  clearInterval(tick);applyTheme();if(diaV&&diaV!==diaK()){AIQ=null;aiStatus();}/* otro día, otro cupo */diaV=diaK();document.documentElement.lang=S.lang||'es'; // el lector de pantalla lee en el idioma elegido también al abrir
   if(!S.onb){ if(!tmp.name&&step===0&&tmp.w==null) startOnbSilent(); document.body.innerHTML=iosx(vOnb()+(modal?vModal():'')); if(modal||era)focoPon(era,fo); rInit(); return; }
   document.body.innerHTML=iosx('<div class="wrap fade t-'+tab+'">'+(UPD?'<div class="upd" role="status"><span>'+T('Hay una versión nueva de MokiFit')+'</span><button data-act="upd">'+T('Actualizar')+'</button><button data-act="updx" aria-label="'+T('Ahora no')+'" style="font-size:26px;font-weight:400">×</button></div>':'')+'<div class="langbar">'+langPill()+'</div>'+TABS[tab][1]()+'<div id="st-msg"></div></div>'+
    '<nav class="nav5" aria-label="'+T('Navegación')+'">'+NAV.map(function(x){return x?'<button data-tab="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'"'+(x[0]===tab?' aria-current="page"':'')+'><span class="ni">'+ico({inicio:'Hoy',plan:'Plan',progreso:'Progreso',perfil:'Perfil'}[x[0]],24,'currentColor',x[0]===tab?'solid':'line')+'</span><span class="nl">'+T(x[2])+'</span></button>':'<button class="navadd" data-m="menu" aria-label="'+T('Registrar')+'">'+ico('Registrar',30,'#fff','line')+'</button>';}).join('')+'</nav>'+
@@ -3934,14 +3935,14 @@ document.addEventListener('click',function(e){
   if(d.mday){tmp.mday=d.mday;render();return;}
   if(d.mp){var mp=JSON.parse(JSON.stringify(mPref())),kv=d.mp.split(':');mp[kv[0]]=kv[0]==='e'?+kv[1]:kv[1];S.menuPref=mp;save();return;}
   if(d.dq!=null&&S.despensa){S.despensa.splice(+d.dq,1);tmp.dmsg='';tmp.dIA=null;save();return;}
-  if(d.ddud!=null){var du=tmp.dfo&&tmp.dfo.du&&tmp.dfo.du.splice(+d.ddud,1)[0];if(du){dPon([du]);tmp.dmsg='';tmp.dIA=null;save();}return;}
+  if(d.ddud!=null){var du=tmp.dfo&&tmp.dfo.du&&tmp.dfo.du.splice(+d.ddud,1)[0];if(du){tmp.dmsg='';tmp.dIA=null;if(dPon([du]))persist();else tmp.dfo.du.splice(+d.ddud,0,du);dPinta();}return;}
   if(d.dsug){var dl=[d.dsug,d.dsl||d.dsug].filter(function(x){return dIdx(x)>=0;});if(dl.length){dl.forEach(function(x){var di=dIdx(x);if(di>=0)S.despensa.splice(di,1);});tmp.dIA=null;}else dAdd(d.dsug);save();return;}
   if(d.dty){tmp.dty=d.dty;render();return;}
   if(d.mswap){var sw=S.menuSwap=S.menuSwap||{};sw[d.mswap]=(sw[d.mswap]||0)+1;for(var swk in sw)if(swk<addDays(today(),-14))delete sw[swk];save();return;}
   if(d.tab){goTab(d.tab);modal=null;history.replaceState(null,'','#'+tab);render();window.scrollTo(0,0);return;}
   if(VENTA&&d.plan){payClick('payplan',d);return;}
   if(VENTA&&d.m==='premium'){paywall('');return;}
-  if(d.m){if(d.rid)tmp.rid=d.rid;tmp.rback=modal==='despensa'&&d.m==='receta';modal=d.m;tmp.sym=[];tmp.symShow=null;tmp.bt=null;if(d.m==='sleep'){tmp.sq=null;tmp.sh=[];tmp.sd=null;}tmp.mw=tmp.md=null;tmp.am=d.am||'in';if(d.cam){render();pick('ai-file');return;}if(d.voz){render();var mb=document.querySelector('.sheet .mic');if(mb)voz(mb);return;}render();return;}
+  if(d.m){tmp.dtx='';if(d.rid)tmp.rid=d.rid;tmp.rback=modal==='despensa'&&d.m==='receta';modal=d.m;tmp.sym=[];tmp.symShow=null;tmp.bt=null;if(d.m==='sleep'){tmp.sq=null;tmp.sh=[];tmp.sd=null;}tmp.mw=tmp.md=null;tmp.am=d.am||'in';if(d.cam){render();pick('ai-file');return;}if(d.voz){render();var mb=document.querySelector('.sheet .mic');if(mb)voz(mb);return;}render();return;}
   if(d.q){ask(d.q,d.kind);return;}
   if(d.lv){lvlRange=+d.lv;render();return;}
   if(d.del||d.act==='delok'){if(d.act==='delok'&&tmp.del&&tmp.del.L==='fotos')leePH();var ok9=d.act==='delok',D9=ok9?tmp.del:{L:d.del,i:d.i,p:[].indexOf.call(document.querySelectorAll('[data-del='+d.del+']'),b),v:d.del==='supp'&&[$('sp-n').value,$('sp-t').value,b.closest('.sheet').scrollTop]},dx=D9&&delReg(D9);if(!D9)return;if(!dx){modal=D9.L==='supp'?'supp':null;tmp.del=D9;render();return;}/* ya lo borró otro equipo */
@@ -4062,7 +4063,7 @@ document.addEventListener('click',function(e){
   else ok=false;
   if(ok){modal=nextM;save();}
 });
-document.addEventListener('submit',function(e){if(e.target.id==='dspf'){e.preventDefault();var dv=$('dsp-in').value.trim();if(dv){dAdd(dv);save();var dn=$('dsp-in');if(dn)dn.focus();}return;}if(e.target.id==='scfx'){e.preventDefault();var h=$('sc-h').value.trim();if(h&&SC&&SC.file)scAnalizar(SC.file,h);return;}if(e.target.id==='scadd'){e.preventDefault();var ad=$('sc-a').value.trim();if(ad&&SC&&SC.ed&&!SC.esp)scAgrega(ad);return;}if(e.target.id==='bcf'){e.preventDefault();var c=$('bc-code').value.trim();if(c)offLookup(c);return;}if(e.target.id==='qf'){e.preventDefault();var v=$('qm').value.trim();if(v){$('qm').disabled=true;quickAdd(v,$('qmsg'));setTimeout(function(){var q=$('qm');if(q)q.disabled=false;},15000);}return;}if(e.target.id!=='chatf')return;e.preventDefault();var q=$('q').value.trim();if(q)ask(q);});
+document.addEventListener('submit',function(e){if(e.target.id==='dspf'){e.preventDefault();var dv=$('dsp-in').value.trim();if(dv){$('dsp-in').value='';dAdd(dv);save();var dn=$('dsp-in');if(dn)dn.focus();}return;}if(e.target.id==='scfx'){e.preventDefault();var h=$('sc-h').value.trim();if(h&&SC&&SC.file)scAnalizar(SC.file,h);return;}if(e.target.id==='scadd'){e.preventDefault();var ad=$('sc-a').value.trim();if(ad&&SC&&SC.ed&&!SC.esp)scAgrega(ad);return;}if(e.target.id==='bcf'){e.preventDefault();var c=$('bc-code').value.trim();if(c)offLookup(c);return;}if(e.target.id==='qf'){e.preventDefault();var v=$('qm').value.trim();if(v){$('qm').disabled=true;quickAdd(v,$('qmsg'));setTimeout(function(){var q=$('qm');if(q)q.disabled=false;},15000);}return;}if(e.target.id!=='chatf')return;e.preventDefault();var q=$('q').value.trim();if(q)ask(q);});
 // Foto lista (de la cámara nativa o del <input>): progreso → galería local; comida → IA. Mismo camino en iPhone, iPad y Android.
 function usarFoto(id,f){
   if(id==='dsp-cam'||id==='dsp-gal'){dFoto(id,f);return;}
@@ -4377,7 +4378,7 @@ function hcAgua(hw,dia){if(AU&&syUnida!==AU.uid){(aguaP=aguaP||{})[dia||today()]
 function wgWater(){if(!WG)return;WG.takeWater().then(function(r){var a=JSON.parse(r.items||'[]');if(!a.length)return;
   a.forEach(function(x){wAdd(x.d,+x.ml||0);});if(!syEscribe()){save();return;}S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();sube();scheduleReminders();}).catch(function(){});}
 // enlaces de los widgets: mokifit://foto abre la cámara de comidas; mokifit://<pestaña> abre esa pestaña
-function deep(u){var p=String(u||'').replace(/^mokifit:\/\//,'').replace(/\/$/,'');if(!p||!S.onb)return;
+function deep(u){var p=String(u||'').replace(/^mokifit:\/\//,'').replace(/\/$/,'');if(!p||!S.onb)return;jgCierra();
   if(p==='mover'){alAbrir('mov');return;}
   if(p==='foto'){goTab('inicio');history.replaceState(null,'','#inicio');tmp.sym=[];tmp.mw=tmp.md=null;tmp.am='in';modal='meal';render();pick('ai-file');return;}
   if(TABS[p]||PSUB[p]){goTab(p);modal=null;history.replaceState(null,'','#'+tab);render();window.scrollTo(0,0);}}
@@ -4407,7 +4408,7 @@ function destello(k){var o=document.querySelector('.dest');if(o)o.remove();var x
 // Va dentro de render(), como el «toast»: sobrevive a los redibujos
 function alHtml(nueva){return ALR?'<div class="alr"'+(nueva?' role="alert"':'')+' style="--ac:'+ALC[ALR.k]+'"><span><b>'+ALR.h+'</b>'+ALR.t+'</span>'+(ALR.b?'<button class="alb" data-act="alir">'+ALR.b+'</button>':'')+'<button class="alx" data-act="alx" aria-label="'+T('Cerrar')+'">✕</button></div>':'';}
 var VIB=[400,200,400,200,400,200,400]; // 4 vibraciones; el mismo patrón llevan los canales de Android (Widgets.java)
-function alerta(k,h,t,b){ALR={k:k,h:h,t:t,b:b};clearTimeout(alrT);alrT=setTimeout(alFin,12000);var o=document.querySelector('.alr');if(o)o.remove();document.body.insertAdjacentHTML('beforeend',alHtml(1));destello(k);vibra(VIB);}
+function alerta(k,h,t,b){if($('jg'))try{$('jg').contentWindow.toast(T(h));}catch(e){}/* con el juego abierto la alerta queda detrás */ALR={k:k,h:h,t:t,b:b};clearTimeout(alrT);alrT=setTimeout(alFin,12000);var o=document.querySelector('.alr');if(o)o.remove();document.body.insertAdjacentHTML('beforeend',alHtml(1));destello(k);vibra(VIB);}
 function alFin(){ALR=null;clearTimeout(alrT);var o=document.querySelector('.alr');if(o)o.remove();}
 // Calorías: avisa una vez al 90 % y una vez al pasar la meta; si borras comida y vuelves a pasar, avisa otra vez. Al subir de peso, pasarse no es malo.
 function kalCheck(mudo){ // mudo: lo que llega de otro equipo se anota sin avisar
@@ -4447,7 +4448,7 @@ function alCard(){
     (ps?'<div class="mu" style="margin-top:8px">'+Tf('En pausa hasta las {0}',[new Date(m.pausa).toLocaleTimeString(LOC(),{hour:'numeric',minute:'2-digit'})])+'</div>':'')+
     '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sec sm f" data-m="squat">'+T('Hacer 5 sentadillas')+'</button>'+(m.on?'<button class="btn sec sm f" data-act="alpausa" data-p="'+(ps?1:0)+'">'+T(ps?'Reanudar':'Pausar 2 h')+'</button>':'')+'</div>');
 }
-function alAbrir(k){if(!S.onb)return;var v=k==='mov'?'squat':'water';if(modal&&modal!==v){alVer(k);return;}alFin();modal=k==='mov'?'squat':'water';render();destello(k);}
+function alAbrir(k){if(!S.onb)return;jgCierra();var v=k==='mov'?'squat':'water';if(modal&&modal!==v){alVer(k);return;}alFin();modal=k==='mov'?'squat':'water';render();destello(k);}
 function alClick(a,d){
   if(a==='alx'){alFin();return true;}
   if(a==='alir'){var k=ALR&&ALR.k;alFin();if(k)alAbrir(k);return true;}
