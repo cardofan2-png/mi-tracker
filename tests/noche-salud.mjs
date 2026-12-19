@@ -28,7 +28,7 @@ async function equipo({ plat = 'android', st = BASE, uid, html = ACT, ahora = '2
     if (u.href === 'http://localhost/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     if (/identitytoolkit/.test(u.host)) { await new Promise(x => setTimeout(x, 300)); return J(/signIn/.test(u.pathname) ? { email: 'a@b.c', localId: ctl.uid, idToken: 'x.e30.x', refreshToken: 'r', expiresIn: '3600' } : {}); } if (!/firestore/.test(u.host) || ctl.cae) return r.abort(); if (ctl.tarda) await new Promise(x => setTimeout(x, ctl.tarda)); const id = u.pathname.match(/users\/(\w+)/)[1];
-    if (q.method() === 'DELETE') { delete nube[id]; ctl.borrada = id; await new Promise(x => setTimeout(x, 2500)); return J({}); }
+    if (q.method() === 'DELETE') { if (ctl.cuelga) return; delete nube[id]; ctl.borrada = id; await new Promise(x => setTimeout(x, 2500)); return J({}); }
     if (q.method() === 'PATCH') { const c = u.searchParams.get('currentDocument.updateTime'); if (c && c !== 'v' + (ver[id] || 0)) return J({ error: { status: 'FAILED_PRECONDITION' } }, 400); ver[id] = (ver[id] || 0) + 1; ctl.subidas++; nube[id] = JSON.parse(JSON.parse(q.postData()).fields.state.stringValue); return J({ updateTime: 'v' + ver[id] }); }
     return nube[id] ? J({ updateTime: 'v' + (ver[id] || 0), fields: { state: { stringValue: JSON.stringify(nube[id]) } } }) : J({}, 404); });
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => { if (!/stub$/.test(e.message)) p.errs.push(e.message); }); await p.clock.install({ time: new Date(ahora) });
@@ -49,7 +49,7 @@ const agua = (d, h, l, id = 'com.otra.app') => ({ startDate: new Date(`${d}T${h}
 
 /* 0) Abrir en frío: primero la nube, después Salud. Antes la lectura dejaba el estado viejo como el más nuevo y deshacía lo cambiado en otro equipo */
 { const uid = 'u_frio', A = await equipo({ uid, d: { calories: semana(300) } }); await lee(A); await baja(A); const vieja = await ev(A, 'plan().kcal');
-  const B = await equipo({ uid, ahora: HOY + 'T15:10:00-05:00' /* cada paso, 10 min después del anterior: el orden no depende de lo que tarde la máquina */, d: { calories: semana(900) } }); await baja(B); await lee(B); await toca(B, { theme: 'light' }); await ev(B, "S.menuPref={x:1};save();0"); await baja(B); const meta = await ev(B, 'plan().kcal'), avg = await ev(B, 'S.hc.avgActive');
+  const B = await equipo({ uid, ahora: HOY + 'T15:10:00-05:00' /* cada paso, 10 min después del anterior: el orden no depende de lo que tarde la máquina */, d: { calories: semana(900) } }); await baja(B); await lee(B); await toca(B, { theme: 'light' }); await ev(B, "S.menuPref={x:1};save();0"); await baja(B); await baja(B); /* la primera puede unirse a una bajada en curso */ const meta = await ev(B, 'plan().kcal'), avg = await ev(B, 'S.hc.avgActive');
   ok(meta > vieja && nube[uid].theme === 'light', '0) preparación: lo cambiado en el otro equipo no llegó a la nube');
   await A.evaluate(() => { const s = JSON.parse(localStorage.getItem('mt-state')); s.hc.last = 1; localStorage.setItem('mt-state', JSON.stringify(s)); }); await A.addInitScript(a => Object.assign(H.d, a), { weight: [{ startDate: AYER + 'T12:00:00Z', value: 70.4 }], steps: [{ startDate: HOY + 'T13:00:00Z', value: 4321 }], calories: [...semana(300), { startDate: HOY + 'T13:00:00Z', value: 450 }] }); await A.clock.setSystemTime(new Date(HOY + 'T15:20:00-05:00'));
   const s0 = ctl.subidas; ctl.tarda = 300; await A.reload(); await A.waitForFunction(() => window.__ev && window.__ev('S.hc.last>1&&!hcBusy&&!fbPullP')); await A.waitForTimeout(3500); ctl.tarda = 0;
@@ -68,7 +68,9 @@ const agua = (d, h, l, id = 'com.otra.app') => ({ startDate: new Date(`${d}T${h}
   const C = await equipo({ d: { calories: semana(900) } }); ok(await ev(C, 'S.hc.last>1'), '0) sin cuenta, al abrir no se lee Salud'); await cierra(C); }
 // Eliminar la cuenta mientras termina una lectura de Salud: los datos no vuelven a la nube
 { const uid = ctl.uid = 'u_borra', A = await equipo({ uid }); await lee(A); await baja(A); await A.waitForTimeout(2000); ok(nube[uid], '0b) preparación: la cuenta no subió');
-  await A.evaluate(() => { const i = document.createElement('input'); i.id = 'del-p'; i.value = 'x'; const m = document.createElement('p'); m.id = 'del-msg'; document.documentElement.append(i, m); window.__ev('sube();0'); }); await toca(A, { act: 'delacc' }); await A.waitForTimeout(1000); await ev(A, 'hcSync();0'); await A.waitForTimeout(4500);
+  await A.evaluate(() => { const i = document.createElement('input'); i.id = 'del-p'; i.value = 'x'; const m = document.createElement('p'); m.id = 'del-msg'; document.documentElement.append(i, m); window.__ev('sube();0'); });
+  ctl.cuelga = 1; await toca(A, { act: 'delacc' }); await A.waitForTimeout(1000); ok(await ev(A, 'syNo'), '0b) preparación: el borrado no empezó'); await A.clock.fastForward(61000); await A.waitForTimeout(300); ok(!(await ev(A, 'syNo')) && await ev(A, '!!AU'), '0b) un borrado que no contesta deja la cuenta sin sincronizar'); ctl.cuelga = 0;
+  await ev(A, 'sube();0'); await toca(A, { act: 'delacc' }); await A.waitForTimeout(1000); await ev(A, 'hcSync();0'); await A.waitForTimeout(4500);
   ok(ctl.borrada === uid && !nube[uid], '0b) los datos de una cuenta eliminada vuelven a la nube'); ok(!(await ev(A, 'AU')) , '0b) la cuenta no se eliminó'); await cierra(A); }
 
 /* 1 y 2) La meta es de la cuenta */

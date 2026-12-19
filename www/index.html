@@ -3978,8 +3978,8 @@ document.addEventListener('click',function(e){
     b.disabled=syNo=true;dm.textContent=T('Eliminando…');
     // 1) inicio de sesión reciente (Google lo exige para borrar), 2) datos en la nube, 3) la cuenta, 4) este teléfono
     fbAuth('signInWithPassword',{email:AU.email,password:pw,returnSecureToken:true})
-     .then(function(){return fetch(fbDoc(),{method:'DELETE',headers:{authorization:'Bearer '+AU.tok}}).then(function(r){if(!r.ok&&r.status!==404)throw 'DATA';});})
-     .then(function(){return MS_AI?fetch(MS_AI,{method:'DELETE',headers:{authorization:'Bearer '+AU.tok}}).catch(function(){}):0;}) // contadores de la IA
+     .then(function(){return fT(fbDoc(),{method:'DELETE',headers:{authorization:'Bearer '+AU.tok}}).then(function(r){if(!r.ok&&r.status!==404)throw 'DATA';});})
+     .then(function(){return MS_AI?fT(MS_AI,{method:'DELETE',headers:{authorization:'Bearer '+AU.tok}}).catch(function(){}):0;}) // contadores de la IA
      .then(function(){return fbPost('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:AU.tok});})
      .then(function(){setAU(null);wipe();})
      .catch(function(e){b.disabled=syNo=false;dm.textContent=e==='DATA'?T('No se pudieron borrar tus datos en la nube. Revisa tu conexión e inténtalo de nuevo.'):auErr(e);});
