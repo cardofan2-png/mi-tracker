@@ -27,7 +27,7 @@ jobs:
           node tests/regresion.mjs && node tests/lector-ia.mjs && node tests/diseno.mjs && node tests/widgets.mjs && node tests/cuenta.mjs && node tests/ia-sin-cuenta.mjs && node tests/ia-servidor.mjs && node tests/contraste.mjs && node tests/seguridad-app.mjs && node tests/pasos-calorias.mjs && node tests/voz.mjs && node tests/barras.mjs && node tests/fotos-camara.mjs && node tests/escaner.mjs && node tests/sync.mjs && node tests/auditoria-15dic.mjs && node tests/auditoria-so.mjs && node tests/pasos-vivo.mjs && node tests/pasos-reloj.mjs && node tests/pasos-meta.mjs && node tests/alertas.mjs && node tests/escaneo.mjs && node tests/cuentas-equipo.mjs && node tests/medianos-medidas.mjs && node tests/medianos-sesion.mjs && node tests/medianos-suplementos.mjs && node tests/medianos-texto.mjs && node tests/ios-permisos.mjs && node tests/meta-parpadea.mjs && node tests/editar-comida.mjs && node tests/noche-comida.mjs && node tests/noche-salud.mjs && node tests/noche-dosis.mjs && node tests/noche-pantallas.mjs && node tests/despensa.mjs
       - name: Capturas de los errores de diseño
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: diseno-fallas, path: diseno-fallas/ }
       # registerPlugin vive en @capacitor/core; sin esto la app abre en blanco
       - run: cp node_modules/@capacitor/core/dist/capacitor.js www/
@@ -69,5 +69,5 @@ jobs:
           if [ -f $W ]; then cp $W Mokifit-Reloj-PlayStore-v1.${{ env.VER }}.aab; FILES="$FILES Mokifit-Reloj-PlayStore-v1.${{ env.VER }}.aab"; fi
           gh release delete ultima -y --cleanup-tag || true
           gh release create ultima $FILES --latest -t "MokiFit v1.${{ env.VER }}" -n "AAB para subir a Play Console (teléfono y reloj Wear OS). La app se instala desde Google Play."
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: Mokifit-apk-prueba, path: android/app/build/outputs/apk/release/app-release.apk, retention-days: 7 }
