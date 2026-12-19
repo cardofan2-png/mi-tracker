@@ -2122,7 +2122,7 @@ function cambiaDueno(de,a){var L=localStorage,v='@'+de,n='@'+a,x={},lg=S.lang,un
     S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;S._t=1;chat=[];PH=[];tmp={};step=0;phase='ans';
     if(!hay){hcNo(1);/* antes que nada: si falta espacio, que falle lo demás */L.setItem('mt-pr','{"no":1}');L.setItem('mt-state',JSON.stringify(S));}
   }catch(e){S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;chat=[];PH=[];return false;} // sin almacenamiento: al menos en memoria
-  guarda=function(){};savePH=function(){return true;};/* lo que termine tarde no pisa a la otra cuenta */location.reload();return true;}
+  syNo=true;guarda=function(){};savePH=function(){return true;};/* lo que termine tarde no pisa a la otra cuenta */location.reload();return true;}
 function fbPost(url,body,form){return fT(url,{method:'POST',headers:{'content-type':form?'application/x-www-form-urlencoded':'application/json'},body:form?body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw (j.error&&j.error.message)||'ERR';return j;});});}
 // La IA da el cupo completo solo a correos verificados (frena cuentas falsas en masa)
 function sinVerif(){try{return !!AU&&!JSON.parse(atob(AU.tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email_verified;}catch(e){return false;}}
@@ -2227,6 +2227,7 @@ function permiso(k,v){var p=S._pt=S._pt||{};p[k]={t:Math.max(Date.now(),((p[k]||
 function syPt(x){return JSON.stringify([x.iaOk2||0,x.noKal||0,['iaOk2','noKal'].map(function(k){var p=(x._pt||{})[k];return p?[p.t,p.v]:0;})]);}
 function syPub(v){try{if(v)localStorage.setItem('mt-pt',v);return localStorage.getItem('mt-pt');}catch(e){return v||null;}} // permisos que este equipo ya subió: si una versión anterior los pisa, no se insiste (sería un bucle)
 // ¿Queda algo sin subir? Huella de lo último confirmado por la nube contra lo que hay aquí
+var syNo=false; // se está borrando la cuenta, o cambiando de dueño y por recargar: nada sube ni baja (un pedido tardío volvía a crear los datos borrados)
 var syNube=null,saliendo=false;function syH(x){return syHash(syCan(x)+syPt(x));}
 function syDebe(){return !!AU&&syNube!==syH(S);}
 // Comparación sin importar el orden de las claves (evita subir y bajar lo mismo una y otra vez)
@@ -2237,7 +2238,7 @@ function syYa(){clearTimeout(pushT);pushT=null;return S.onb?fbPull():fbPush();}
 function sube(){if(AU){clearTimeout(pushT);pushT=setTimeout(syYa,1500);}}
 var syUT=null,syRe=0; // versión de la nube que este equipo leyó por última vez
 var syErr=false,syUnida=null,syFallo=false,syLeida=null; // cuenta cuya nube ya se leyó en esta sesión: sin plan y sin haberla leído no se sube (borraría los datos buenos)
-function fbPush(){if(!AU||!FB.key)return Promise.resolve();if(!S.onb&&syLeida!==AU.uid)return fbPull();if(S.uid&&S.uid!==AU.uid)return Promise.resolve(); // datos de otra cuenta: no se suben
+function fbPush(){if(!AU||!FB.key||syNo)return Promise.resolve();if(!S.onb&&syLeida!==AU.uid)return fbPull();if(S.uid&&S.uid!==AU.uid)return Promise.resolve(); // datos de otra cuenta: no se suben
   if(S.uid!==AU.uid){S.uid=AU.uid;guarda();}var c=JSON.parse(JSON.stringify(S));delete c.key;delete c.aik;
   var u1=AU.uid,doc=fbDoc(),hu=syH(c),hp=syPt(c),cond=syUT&&syUT.u===u1?'?currentDocument.updateTime='+encodeURIComponent(syUT.t):'';
   return con401(function(t){if(!AU||AU.uid!==u1)throw 'CUENTA';return fT(doc+cond,{method:'PATCH',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({fields:{state:{stringValue:JSON.stringify(c)},t:{integerValue:String(S._t||0)}}})});}).then(function(r){if(r&&!r.ok){console.warn('fbPush',r.status);
@@ -2245,7 +2246,7 @@ function fbPush(){if(!AU||!FB.key)return Promise.resolve();if(!S.onb&&syLeida!==
     syErr=false;syRe=0;syNube=hu;syPub(hp);return r.json().then(function(j){syUT=j&&j.updateTime?{u:u1,t:j.updateTime}:null;return r;},function(){syUT=null;return r;});}).catch(function(){syErr=true;}).then(function(r){syPinta();return r;});}
 // force=true al iniciar sesión: manda la cuenta. Nunca un perfil sin terminar pisa uno terminado.
 var fbPullP=null,syUlt=0;
-function fbPull(force){if(!AU||!FB.key)return Promise.resolve();if(fbPullP&&!force)return fbPullP;syUlt=Date.now();var u0=AU.uid;
+function fbPull(force){if(!AU||!FB.key||syNo)return Promise.resolve();if(fbPullP&&!force)return fbPullP;syUlt=Date.now();var u0=AU.uid;
   return fbPullP=con401(function(t){return fT(fbDoc(),{headers:{authorization:'Bearer '+t}});}).then(function(r){if(!AU||AU.uid!==u0)return;/* respuesta de otra cuenta */if(r.ok||r.status===404)syLeida=u0;if(r.status===404){syUT=null;if(S.uid&&S.uid!==AU.uid){var lg=S.lang,un=S.units;S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;sySnap=syMarca(S,null,Date.now());tmp={};step=0;phase='ans';modal=null;try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}render();}return fbPush();}if(!r.ok)throw r.status; /* 403, 429, 503: no se leyó nada */return r.json().then(function(j){if(!AU||AU.uid!==u0)return;syUT=j.updateTime?{u:u0,t:j.updateTime}:null;
     var c=j.fields&&j.fields.state&&JSON.parse(j.fields.state.stringValue);if(!c)return;var mine=!S.uid||S.uid===AU.uid,both=!c.onb&&!S.onb,ahead=(((c.obd||{}).s)|0)>=(((S.obd||{}).s)|0),fuse=mine&&c.onb&&S.onb&&!(force&&S.uid!==AU.uid),take=!mine||(c.onb&&!S.onb)||(!(S.onb&&!c.onb)&&(force?(!both||ahead):(c._t||0)>(S._t||0)));/* dos bienvenidas a medias: gana la más avanzada */if(fuse)return syAplicar(c);/* ambos con plan: se unen los registros */if(take){sano(c);var ah=Date.now(),loc=mine&&c.onb&&!S.onb&&hayReg()?JSON.parse(JSON.stringify(S)):null,nub=syH(c);c.key=S.key;c.aik=S.aik;
       if(loc){syMarca(loc,null,ah);loc._kt={};loc._t=0;syMarca(c,null,ah);var un=syFusion(loc,c);un.key=c.key;un.aik=c.aik;c=un;}/* rehacía el plan: el perfil es el de la nube, pero lo que no alcanzó a subir no se pierde */S=c;for(var k in DEF)if(S[k]==null)S[k]=DEF[k];S.uid=u0;sySnap=syMarca(S,null,Date.now());syNube=loc?nub:syH(S);if(loc)S._t=Math.max(Date.now(),(S._t||0)+1);wgSync();try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}modal=null;tab='inicio';if(!S.onb){tmp={};step=0;phase='ans';obResume();}render();if(loc&&syNube!==syH(S))return fbPush();}else fbPush();});}).then(function(){syFallo=false;},function(){syFallo=true;syUnida=null;}).then(function(){fbPullP=null;if(AU&&AU.uid===u0&&syLeida===u0&&!syFallo){syUnida=u0;if(!S.uid){S.uid=u0;guarda();}if(aguaP){var q=aguaP,w0=JSON.stringify(S.water);aguaP=null;for(var qd in q)hcAgua(q[qd],qd);/* al día en que se leyó */if(JSON.stringify(S.water)!==w0){S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();if(S.onb&&!syEscribe())render();sube();}}}syPinta();});}
@@ -3974,14 +3975,14 @@ document.addEventListener('click',function(e){
   if(a==='delacc'){var dm=$('del-msg'),wipe=function(){savePH=function(){return true;};/* una foto tardía no las revive */try{movOff();}catch(e){}try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0&&k.indexOf('@')<0;}).forEach(function(k){localStorage.removeItem(k);});}catch(e){}prBorra(1);hcNo(1);/* la Salud de este equipo se vuelve a leer solo si tocan «Conectar» */location.reload();};
     if(!AU){if(AN&&MS_AI){var bd=document.querySelector('[data-act=delacc]');if(bd)bd.disabled=true;aiTok(false).then(function(t){return Promise.all([fetch(MS_AI,{method:'DELETE',headers:{authorization:'Bearer '+t}}),fbPost('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:t})]);}).catch(function(){}).then(wipe);return;}wipe();return;}
     var pw=($('del-p')||{}).value||'';if(!pw){dm.textContent=T('Escribe tu contraseña para confirmar.');return;}
-    b.disabled=true;dm.textContent=T('Eliminando…');
+    b.disabled=syNo=true;dm.textContent=T('Eliminando…');
     // 1) inicio de sesión reciente (Google lo exige para borrar), 2) datos en la nube, 3) la cuenta, 4) este teléfono
     fbAuth('signInWithPassword',{email:AU.email,password:pw,returnSecureToken:true})
      .then(function(){return fetch(fbDoc(),{method:'DELETE',headers:{authorization:'Bearer '+AU.tok}}).then(function(r){if(!r.ok&&r.status!==404)throw 'DATA';});})
      .then(function(){return MS_AI?fetch(MS_AI,{method:'DELETE',headers:{authorization:'Bearer '+AU.tok}}).catch(function(){}):0;}) // contadores de la IA
      .then(function(){return fbPost('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:AU.tok});})
      .then(function(){setAU(null);wipe();})
-     .catch(function(e){b.disabled=false;dm.textContent=e==='DATA'?T('No se pudieron borrar tus datos en la nube. Revisa tu conexión e inténtalo de nuevo.'):auErr(e);});
+     .catch(function(e){b.disabled=syNo=false;dm.textContent=e==='DATA'?T('No se pudieron borrar tus datos en la nube. Revisa tu conexión e inténtalo de nuevo.'):auErr(e);});
     return;}
   if(a==='reverif'){localStorage.removeItem('mt-verif');verifMail(false);b.textContent=T('Enviado');b.disabled=true;return;}
   if(a==='logout'||a==='swacc'){var ir=function(){if(AU&&!S.uid){S.uid=AU.uid;guarda();}setAU(null);AIQ=null;if(a==='logout'&&vuelveLocal())return;if(a==='swacc'){tmp.am='in';modal='auth';}render();};
@@ -4552,7 +4553,7 @@ if(NATIVE){
     if(tab!=='inicio'){goTab('inicio');history.replaceState(null,'','#inicio');render();window.scrollTo(0,0);return;}
     AppP.exitApp();
   });
-  hcVuelve();/* primero la nube: leer Salud antes dejaba el estado viejo de este equipo como el más nuevo y deshacía los ajustes y la meta cambiados en otro */setInterval(function(){if(document.hidden)return;vvHora();vvArranca();prPide();if(Date.now()-((S.hc&&S.hc.last)||0)>=10*6e4&&!syEscribe())hcSync();else hcPasos();},6e4); // Health Connect no deja leer en segundo plano
+  hcPasos();/* los pasos no esperan a la nube */hcVuelve();/* primero la nube: leer Salud antes dejaba el estado viejo de este equipo como el más nuevo y deshacía los ajustes y la meta cambiados en otro */setInterval(function(){if(document.hidden)return;vvHora();vvArranca();prPide();if(Date.now()-((S.hc&&S.hc.last)||0)>=10*6e4&&!syEscribe())hcSync();else hcPasos();},6e4); // Health Connect no deja leer en segundo plano
   if(LN&&!S.notif)scheduleReminders(); // quita los que dejó otra cuenta
   if(S.notif&&LN)LN.checkPermissions().then(function(p){if(p.display!=='granted')return LN.requestPermissions();}).then(scheduleReminders).catch(function(){});
   render();
