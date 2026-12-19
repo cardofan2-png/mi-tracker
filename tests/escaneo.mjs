@@ -214,6 +214,35 @@ await p.waitForTimeout(400); ok(await ev(p, 'S.water[today()]') === 3500 && awai
 await ev(p, 'hcSync();0'); await p.waitForTimeout(400); ok(await p.evaluate(() => window.AV) === 1, 'Avisos recalculados sin agua nueva');
 await ev(p, "modal='meals';render();WG={takeWater:function(){return Promise.resolve({items:JSON.stringify([{d:today(),ml:250}])});},update:function(){return Promise.resolve();}};wgWater();0"); await p.waitForTimeout(200); ok(await p.evaluate(() => window.AV) === 2, 'Avisos de agua tras sumar en el widget con una ventana abierta'); await ev(p, 'WG=null;0');
 ok(!p.errs.length, 'Errores 17-dic: ' + p.errs.join(' | ')); await p.context().close();
+/* ---------- 18-dic-2026 ---------- */
+for (const [lang, casos] of Object.entries({
+  es: [['arroz 150, pollo 120, aceite 10', 481], ['mantequilla 10', 72], ['queso 20', 60], ['arroz 25', 33], ['queso 2', 180], ['huevos 2', 143], ['galletas 5', 240], ['la mitad de una arepa', 92], ['tres cuartos de arepa', 138], ['un cuarto de aguacate', 40], ['1 taza y cuarto de arroz', 390],
+    ['pasta de maní 15 g', 88], ['pasta 200 g', 316], ['avena 250 ml', 200], ['avena 40 g', 156], ['galletas 500 kJ', 120], ['galletas 1.200 kj', 287], ['arroz chino', 435], ['ensalada rusa', 215], ['palitos de queso 8', 720], ['cubos de azúcar 5', 97], ['aceite de oliva 10', 88], ['Café negro sin azúcar 250 g', 3]],
+  en: [['quarter of an avocado', 40], ['three quarters of an apple', 70], ['orange chicken', 421], ['2 rice cakes', 70], ['french toast', 298], ['sweet tea', 119], ['bubble tea', 280], ['grilled cheese', 398], ['orange', 71], ['rice 100', 130], ['2 x egg', 143], ['rice balls 6', 1170], ['cheese sticks 6', 540], ['2 slices of french toast', 298], ['oat flour 100 ml', 389]],
+  pt: [['metade de um pão', 40], ['1 colher de pasta de amendoim', 82], ['x-salada', 565], ['2 x-salada', 1131], ['x egg', 565], ['2 x frango', 495], ['pastéis de queijo 5', 450], ['salmão 100 g', 208], ['salada', 20]] })) {
+  p = await abrir({ lang }); for (const [t, k] of casos) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `«${t}» (${lang}): ${r} kcal; esperado ${k}`); }
+  await p.context().close();
+}
+p = await abrir({ lang: 'es', prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'keep', rate: .5, target: 62 }, weights: [{ d: '2026-10-01', kg: 65 }] });
+// Porción en texto del código de barras
+{ const L = [['40 g (8 galletas de 5 g)', 40], ['1 oz (28 g)', 28], ['2 galletas (30 g)', 30], ['33 cl', 330], ['0,5 L', 500], ['250 gramos', 250], ['12,5 g', 12.5], ['1 porción', 0], ['', 0]], r = await ev(p, `${JSON.stringify(L.map(x => x[0]))}.map(offG)`);
+  ok(r.join() === L.map(x => x[1]).join(), 'Porción del código de barras: ' + r); }
+// Mantener: sin fecha prometida; los avisos van en la unidad de la persona
+await ev(p, "goTab('perfil');render()"); ok(!/llegarías a/.test(await p.innerText('body')), 'Mantener: Perfil promete una fecha'); ok(!/Meta \d/.test(await ev(p, 'weightChart()')), 'Mantener: la gráfica pone una fecha de meta');
+await ev(p, "S.units='imp';S.lang='en';0"); { const t = await ev(p, 'T(keepCard())'); ok(/4\.4 lb/.test(t) && /3\.3 lb/.test(t) && !/\d kg/.test(t) && !/\{0\}/.test(t), 'Mantener en libras: ' + t.replace(/<[^>]+>/g, ' ').slice(0, 300)); }
+await ev(p, "S.units='met';S.lang='es';0");
+// Ganar: subir de peso es avance (verde)
+{ const h = await ev(p, "(function(){S.prof.goal='gain';S.prof.target=70;S.weights=[{d:'2026-10-01',kg:58},{d:'2026-11-01',kg:60}];var x=vProg();S.prof.goal='lose';S.prof.target=50;var y=vProg();return [/var\\(--ok\\);font-weight:700;white-space:nowrap\">\\+2/.test(x),/var\\(--bad\\);font-weight:700;white-space:nowrap\">\\+2/.test(y)];})()"); ok(h.join() === 'true,true', 'Historial de peso, color del avance: ' + h); }
+// Pasarse de proteína o de ayuno no es malo: el anillo conserva su color. La insignia no tapa «Ayuno 16:8» y Moki no tapa el final de la pantalla
+ok(!/--bad/.test(await ev(p, "ring(130,93,112,12,'#d9468f','')")), 'Anillo rojo al pasar la meta de proteína');
+for (const [w, lang] of [[320, 'es'], [360, 'pt'], [390, 'es'], [390, 'en']]) {
+  await p.setViewportSize({ width: w, height: 844 }); await ev(p, `S.lang='${lang}';S.fast={st:Date.now()-17*36e5,h:16};modal=null;goTab('inicio');render()`); await p.waitForTimeout(120);
+  const r = await p.evaluate(() => { const t = document.querySelector('.tile.tok[data-tab=ayuno]'), a = getComputedStyle(t, '::after'), n = document.createRange(); n.selectNodeContents(t.querySelector('.tlh')); const x = Math.max(...[...n.getClientRects()].map(q => q.right)), b = t.getBoundingClientRect(); return [x, b.right - parseFloat(a.right) - a.width.replace('px', '') - (a.boxSizing === 'border-box' ? 0 : 20)]; });
+  ok(r[0] <= r[1] + 1, `«Meta ✓» tapa el título de Ayuno a ${w} px (${lang}): ${r}`);
+  await ev(p, "goTab('perfil');render()"); await p.evaluate(() => scrollTo(0, 1e6)); await p.waitForTimeout(80);
+  const m = await p.evaluate(() => { const w = [...document.querySelector('.wrap').children].filter(x => x.offsetHeight).pop().getBoundingClientRect(), k = document.querySelector('.mokib').getBoundingClientRect(); return [w.bottom, k.top]; }); ok(m[0] <= m[1], `Moki tapa el final de Perfil a ${w} px: ${m}`);
+}
+ok(!p.errs.length, 'Errores 18-dic: ' + p.errs.join(' | ')); await p.context().close();
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');

@@ -109,7 +109,20 @@ const nox = [[['nuts'], ['mantequilla de maní', 'peanut butter', 'leche de alme
   [['sugar'], ['mermelada', 'jam', 'jelly', 'leche condensada', 'condensed milk', 'leite condensado', 'arequipe', 'dulce de leche', 'doce de leite', 'cajeta', 'chocolate', 'chocolate amargo 70%', 'nutella', 'helado', 'ice cream', 'sorvete', 'refresco', 'gaseosa', 'soda', 'bocadillo de guayaba', 'goiabada'], 'sugar'],
   [['sugar'], ['mermelada sin azúcar', 'chocolate sin azúcar', 'melón', 'stevia', 'endulzante', 'sugar snap peas', 'cacao', 'sugar-free jam', 'bicarbonato de soda'], ''],
   [['lact'], ['butternut squash', 'calabaza butternut'], ''], [['lact'], ['buttermilk', 'butter'], 'lact'],
-  [['nuts'], ['nuez moscada', 'nutmeg', 'noz-moscada'], ''], [['nuts'], ['nuez', 'nueces'], 'nuts']];
+  [['nuts'], ['nuez moscada', 'nutmeg', 'noz-moscada'], ''], [['nuts'], ['nuez', 'nueces'], 'nuts'],
+  // 18-dic, escaneo: alimentos comunes que se le pasaban al filtro
+  [['gluten'], ['espaguetis', 'lasaña', 'tostadas', 'panko', 'sémola', 'ñoquis', 'granola', 'cerveza', 'salsa de soya', 'panes', 'pães'], 'gluten'], [['gluten'], ['tostadas de maíz', 'papa', 'panela'], ''],
+  [['lact'], ['mozzarella', 'parmesano', 'ricotta', 'requeijão', 'cuajada', 'kumis', 'feta', 'cheddar', 'helado', 'arequipe'], 'lact'], [['lact'], ['té helado', 'manteca de cerdo', 'manteca de cacao', 'manteca vegetal', 'café helado'], ''], [['lact'], ['brie', 'burrata', 'flan'], 'lact'], [['gluten'], ['semolina', 'pizza', 'croissant', 'toast'], 'gluten'], [['gluten'], ['almendras tostadas', 'toasted almonds', 'ginger beer', 'semillas de girasol tostadas'], ''], [['sea'], ['camarões', 'crayfish'], 'sea'], [['vegan'], ['claras', 'merengue', 'egg'], 'vegan'], [['vegan'], ['eggplant', 'mayonesa vegana'], ''],
+  [['nuts'], ['frutos secos', 'nuts', 'mixed nuts', 'caju', 'turrón', 'mazapán'], 'nuts'], [['nuts'], ['coco', 'coconut', 'frutas secas'], ''], [['sea'], ['jaiba', 'surimi', 'seafood', 'frutos do mar'], 'sea'],
+  [['pork'], ['salchichas', 'salami', 'pepperoni', 'morcilla', 'calabresa', 'pernil', 'chuletas', 'manteca de cerdo', 'mortadela'], 'pork'], [['pork'], ['salchicha de pollo', 'salchichas de pollo', 'chuletas de res', 'chicken sausage', 'pernil de pavo', 'mortadelas de pavo', 'chuleta de res', 'mantequilla'], ''],
+  [['veg'], ['mortadela', 'pechuga', 'bistec', 'steak', 'costillas', 'alitas', 'picanha'], 'veg'], [['vegan'], ['mayonesa', 'mozzarella'], 'vegan'],
+  [['sugar'], ['coca cola', 'dulces', 'agave', 'brigadeiro'], 'sugar'], [['sugar'], ['coca cola zero', 'sprite zero', 'diet coke', 'batata doce', 'ají dulce', 'pimiento dulce'], '']];
+// 1j) Cada ingrediente de la IA se revisa aparte: unidos, «walnut» + «free range eggs» se leía «nut free» y la nuez pasaba
+const r1j = await ev(p, () => [['nuts', 'walnut', 'free range eggs'], ['nuts', 'peanut', 'free range chicken'], ['gluten', 'semillas de trigo tostadas', 'yogur'], ['pork', 'chicken', 'sausage'], ['gluten', 'coco', 'tostadas'], ['lact', 'café', 'helado de vainilla'], ['pork', 'chicken sausage', 'arroz'], ['gluten', 'semillas de girasol tostadas', 'yogur']].map(([d, ...L]) => { S.diet = [d]; const o = !!dIAok({ n: 'Plato', ing: L.map(x => [x, 80]), kcal: 250, p: 5, c: 40, g: 8, fib: 3 }); S.diet = ['none']; return o; }));
+ok(r1j.join() === 'false,false,false,false,false,false,true,true', '1j) receta de la IA con un alimento prohibido: ' + r1j);
+// 1k) El recetario también: ni miel o panela con diabetes; y quedan recetas
+const r1k = await ev(p, () => { const ve = re => { const L = REC.r.filter(dOk); return [L.length, L.filter(r => r.in.some(i => re.test(nrm(i[0])))).map(r => r.n)]; }; S.diet = ['sugar']; const c = ve(/\bmiel\b|panela/); S.diet = ['none']; return c; });
+ok(r1k[0] > 80 && !r1k[1].length, '1k) recetario y restricciones: ' + JSON.stringify(r1k));
 const r1h = await ev(p, N => N.map(([d, L, e]) => { S.diet = d; const o = L.map(x => [x, dNo(x).join()]).filter(([, v]) => v !== e); S.diet = ['none']; return o; }), nox);
 r1h.forEach((o, i) => o.forEach(([x, v]) => ok(false, `1h) dieta ${nox[i][0]}: «${x}» → «${v}», se esperaba «${nox[i][2]}»`)));
 // la IA no recibe ni devuelve frutos secos aunque vengan como «mantequilla de maní» o «almond milk»

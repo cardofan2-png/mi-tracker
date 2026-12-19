@@ -159,7 +159,7 @@ marcas.push(
   ['Menú › Despensa: «caldo de pollo» y «leche de coco» no casan con pollo ni leche', app, "if(DHD.test(a[0])&&DDE[a[1]]&&!(tk[0]===ak[0]&&n>2))return false;"],
   ['Menú › Despensa: la IA no usa el kind Premium y no recibe lo que choca con alergias', app, "aiCall([{role:'user',content:dPrompt(dTy(),ok)}],1200)"],
   ['Menú › Despensa: cada excepción (leche de almendras, carne de soya, sin azúcar) vale solo para su regla, nunca para frutos secos', app, "DNOX[k].test(DOKR[k]?t.replace(DOKR[k],' '):t)"],
-  ['Menú › Despensa: recetas de la IA con alergias o dieta del perfil se descartan', app, "dNo(x.n+' '+ing.map(function(i){return i[0];}).join(' ')).length)return null;"],
+  ['Menú › Despensa: recetas de la IA con alergias o dieta del perfil se descartan', app, "[x.n].concat(ing.map(function(i){return i[0];})).some(function(t){return dNo(t).length;}))return null;"],
 );
 marcas.push(
   ['Gesto Atrás: cierra ventana, vuelve a Hoy o sale', app, "AppP.addListener('backButton'"],

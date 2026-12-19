@@ -15,7 +15,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;background:var(--bg);color:var(--tx);font-family:'Plus Jakarta Sans',system-ui,sans-serif}
-body{padding-bottom:calc(110px + env(safe-area-inset-bottom));padding-top:env(safe-area-inset-top)} /* iPhone: nada debajo de la hora/batería ni de la barra de inicio */
+body{padding-bottom:calc(164px + env(safe-area-inset-bottom));padding-top:env(safe-area-inset-top)} /* iPhone: nada debajo de la hora/batería ni de la barra de inicio */
 body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:4;pointer-events:none} /* al bajar, el contenido no se encima con la hora/batería; por debajo del menú (5) y de las ventanas (10+) */
 .wrap{max-width:520px;margin:0 auto;padding:0 16px}
 h1{font-size:28px;margin:0;font-weight:800;letter-spacing:-.5px}
@@ -503,6 +503,7 @@ body{background:var(--bg)!important}
 .tile.tover::before{height:100%;background:color-mix(in srgb,var(--bad) 16%,transparent);border-top:0;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--bad) 55%,transparent)}
 .tile.tover .tlh{flex-wrap:wrap;gap:14px 0}.tover .tov{margin:-8px -8px -8px 0;align-self:flex-start;white-space:nowrap} /* el exceso va en el renglón del título y, si no cabe, baja debajo: nunca lo tapa */
 .tile.tok::after{content:attr(data-meta);position:absolute;right:10px;top:10px}
+.tile.tok .tlh{padding-right:58px} /* «Ayuno 16:8» baja a dos renglones en vez de quedar debajo de la insignia */
 .tile.tok::after,.tov{font:600 12px/1 Inter,sans-serif;padding:6px 9px;border-radius:999px;background:var(--card);color:var(--tx);border:1px solid var(--ln);font-variant-numeric:tabular-nums}
 .tov{background:var(--bad);color:#fff;border:0}
 /* «Meta ✓» con el color de su métrica (más visible); recién cumplida, la insignia late y destella 3 veces para dar la noticia */
@@ -1170,7 +1171,7 @@ function ict(n,solid,sz){var x=ICO[n],c=x?ICT[x[0]]:'#9b86ff';return '<span clas
 function ring(v,goal,sz,sw,col,inner){
   var r=(sz-sw)/2, c=2*Math.PI*r, p=Math.min(1,goal?v/goal:0);
   return '<div style="position:relative;width:'+sz+'px;height:'+sz+'px;margin:0 auto"><svg width="'+sz+'" height="'+sz+'" style="transform:rotate(-90deg)"><circle cx="'+sz/2+'" cy="'+sz/2+'" r="'+r+'" style="stroke:var(--trk)" stroke-width="'+sw+'" fill="none"/>'+
-  '<circle cx="'+sz/2+'" cy="'+sz/2+'" r="'+r+'" stroke="'+(v>goal&&goal?'var(--bad)':col)+'" stroke-width="'+sw+'" fill="none" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+c*(1-p)+'"/></svg>'+
+  '<circle cx="'+sz/2+'" cy="'+sz/2+'" r="'+r+'" stroke="'+col+'" stroke-width="'+sw+'" fill="none" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+c*(1-p)+'"/></svg>'+
   '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">'+inner+'</div></div>';
 }
 
@@ -1188,7 +1189,7 @@ function plan(pr,w,hc){
   var h2=Math.pow(pr.h/100,2), real=Math.max(0.05,Math.min(pr.rate,Math.abs(tdee-lleno)/1100)), weeks=keep||stop?0:gain?Math.max(0,(pr.target-w)/real):0; // ritmo real: el piso de kcal o el tope del 25 % pueden frenar el elegido. ponytail: mínimo 0,05 kg/sem para no dar fecha infinita
   if(!gain&&!keep&&!stop){var u=Math.min(1,falta),lim=.05/real; // semanas del último kilo: el ritmo baja con lo que falta (nunca menos de 0,05), así quien sigue el plan ve siempre la misma fecha
     weeks=(u<=lim?u/.05:(1+Math.log(u/lim))/real)+(Math.max(0,falta-1)+fin-pr.target)/real;real=Math.max(.05,real*parte);}
-  return {tdee:Math.round(tdee),kcal:kcal,prot:prot,fat:fat,carb:carb,fib:pr.sex==='F'?25:30,water:Math.round(w*35/100)/10,bmi:w/h2,bmiT:pr.target/h2,eta:addDays(today(),Math.round(weeks*7)),lose:Math.max(0,w-pr.target),gain:Math.max(0,pr.target-w),hc:useHC,rate:real,stop:stop,sube:parte<1&&tdee>lleno?(fin>pr.target?'sano':'meta'):'',nof:!gain&&!keep&&fin>pr.target};
+  return {tdee:Math.round(tdee),kcal:kcal,prot:prot,fat:fat,carb:carb,fib:pr.sex==='F'?25:30,water:Math.round(w*35/100)/10,bmi:w/h2,bmiT:pr.target/h2,eta:addDays(today(),Math.round(weeks*7)),lose:Math.max(0,w-pr.target),gain:Math.max(0,pr.target-w),hc:useHC,rate:real,stop:stop,sube:parte<1&&tdee>lleno?(fin>pr.target?'sano':'meta'):'',nof:keep||!gain&&fin>pr.target};
 }
 function planStop(P){return T(P.stop==='bajo'?'Tu peso está por debajo del rango sano para tu estatura: este plan no busca bajar más. Consulta a tu médico.':'Ya estás en tu meta o por debajo: este plan es para mantener tu peso, sin déficit.');}
 function planSube(P){return P.sube?Tf(P.sube==='sano'?'Estás a menos de {0} del peso mínimo sano para tu estatura: tus calorías suben poco a poco y el plan deja de buscar bajar ahí.':'Estás a menos de {0} de tu meta: tus calorías suben poco a poco hasta las de mantener tu peso.',[fW(1)]):'';}
@@ -1318,10 +1319,10 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 "Dentro del rango":["Within range", "Dentro da faixa"],
 "Pasar al plan de mantenimiento":["Switch to the maintenance plan", "Mudar para o plano de manutenção"],
 "Tu plan de mantenimiento":["Your maintenance plan", "Seu plano de manutenção"],
-"Subiste más de 2 kg sobre tu peso de referencia. Vuelve unas semanas a un déficit suave (≈300 kcal/día) y más pasos hasta regresar al rango.":["You’re more than 2 kg above your reference weight. Go back to a gentle deficit (≈300 kcal/day) and more steps for a few weeks until you’re back in range.", "Você está mais de 2 kg acima do peso de referência. Volte por algumas semanas a um déficit leve (≈300 kcal/dia) e mais passos até retornar à faixa."],
-"Bajaste más de 2 kg bajo tu peso de referencia. Suma una porción extra al día hasta regresar al rango.":["You’re more than 2 kg below your reference weight. Add an extra portion a day until you’re back in range.", "Você está mais de 2 kg abaixo do peso de referência. Some uma porção extra por dia até voltar à faixa."],
+"Subiste más de {0} sobre tu peso de referencia. Vuelve unas semanas a un déficit suave (≈300 kcal/día) y más pasos hasta regresar al rango.":["You’re more than {0} above your reference weight. Go back to a gentle deficit (≈300 kcal/day) and more steps for a few weeks until you’re back in range.", "Você está mais de {0} acima do peso de referência. Volte por algumas semanas a um déficit leve (≈300 kcal/dia) e mais passos até retornar à faixa."],
+"Bajaste más de {0} bajo tu peso de referencia. Suma una porción extra al día hasta regresar al rango.":["You’re more than {0} below your reference weight. Add an extra portion a day until you’re back in range.", "Você está mais de {0} abaixo do peso de referência. Some uma porção extra por dia até voltar à faixa."],
 "Pésate 1 vez por semana, el mismo día y a la misma hora.":["Weigh yourself once a week, same day and time.", "Pese-se 1 vez por semana, no mesmo dia e horário."],
-"Si subes 1,5 kg sobre tu referencia, actúa esa misma semana.":["If you go 1.5 kg over your reference, act that same week.", "Se subir 1,5 kg acima da referência, aja na mesma semana."],
+"Si subes {0} sobre tu referencia, actúa esa misma semana.":["If you go {0} over your reference, act that same week.", "Se subir {0} acima da referência, aja na mesma semana."],
 "Muévete unos 60 minutos al día (caminar cuenta).":["Move about 60 minutes a day (walking counts).", "Mexa-se cerca de 60 minutos por dia (caminhar conta)."],
 "Proteína en cada comida y fuerza 2 días por semana para cuidar el músculo.":["Protein at every meal and strength training 2 days a week to protect muscle.", "Proteína em cada refeição e força 2 dias por semana para cuidar do músculo."],
 "Desayuna y mantén horarios de comida parecidos los fines de semana.":["Eat breakfast and keep similar meal times on weekends.", "Tome café da manhã e mantenha horários de refeição parecidos nos fins de semana."],
@@ -1329,7 +1330,7 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 "Fuentes: National Weight Control Registry; Wilding y col., Diabetes Obes Metab 2022 (STEP 1, extensión).":["Sources: National Weight Control Registry; Wilding et al., Diabetes Obes Metab 2022 (STEP 1 extension).", "Fontes: National Weight Control Registry; Wilding et al., Diabetes Obes Metab 2022 (extensão STEP 1)."],
 "Mantener mi peso":["Maintain my weight", "Manter meu peso"],
 "Plan para no subir ni recuperar lo perdido":["A plan to avoid gaining or regaining", "Plano para não ganhar nem recuperar o que perdeu"],
-"Moki te acompaña a mantenerte: si te sales del rango de ±2 kg, te avisa.":["Moki helps you stay steady: if you leave the ±2 kg range, he’ll let you know.", "O Moki acompanha sua manutenção: se sair da faixa de ±2 kg, ele avisa."],
+"Moki te acompaña a mantenerte: si te sales del rango de ±{0}, te avisa.":["Moki helps you stay steady: if you leave the ±{0} range, he’ll let you know.", "O Moki acompanha sua manutenção: se sair da faixa de ±{0}, ele avisa."],
 "Ritmo suave. Más músculo y menos grasa.":["Gentle pace. More muscle, less fat.", "Ritmo suave. Mais músculo e menos gordura."],
 "Ritmo máximo recomendado. Combínalo con entrenamiento de fuerza.":["Maximum recommended pace. Pair it with strength training.", "Ritmo máximo recomendado. Combine com treino de força."],
 "¡Moki ya se siente más fuerte!":["Moki already feels stronger!", "O Moki já se sente mais forte!"],
@@ -2090,9 +2091,11 @@ function bcNative(){var msg=$('ai-msg');
     if(!r.available){BS.installGoogleBarcodeScannerModule().catch(function(){});bcManual('Estoy descargando el lector de códigos. Intenta en un minuto o escríbelo:');return;}
     return BS.scan({formats:['EAN_13','EAN_8','UPC_A','UPC_E']}).then(function(res){var b=res.barcodes&&res.barcodes[0];if(b)offLookup(b.rawValue);});
   }).catch(function(e){var m=String(e&&e.message||e);if(/cancel/i.test(m))return;bcManual(/denied|permission|permiso/i.test(m)?'Activa el permiso de la cámara en Ajustes para escanear, o escríbelo:':'No pude leer el código. Escríbelo:');});}
+// Porción en texto: «40 g (8 galletas de 5 g)» son 40; «1 oz (28 g)» son 28
+function offG(t){t=String(t||'').replace(/(\d),(\d{3})\b/g,'$1$2');var R='(\\d+(?:[.,]\\d+)?)\\s*(g|gr|grs|gramos?|gramas?|grams?|ml|cl|l|litros?)\\b',m=t.match(new RegExp('^\\s*'+R,'i'))||t.match(new RegExp('(?:.*[^\\d.,])?'+R,'i'));return m?m[1].replace(',','.')*(/^c/i.test(m[2])?10:/^l/i.test(m[2])?1000:1):0;}
 function offLookup(code){var msg=$('ai-msg');msg.textContent=T('Buscando el producto…');
   return fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,nutriments,serving_size,serving_quantity').then(function(r){return r.json();}).then(function(j){
-    var p=j&&j.product;if(!p||!p.nutriments)throw 0;var n=p.nutriments,sq=+p.serving_quantity||+((String(p.serving_size||'').replace(/(\d),(\d{3})\b/g,'$1$2').match(/(?:.*[^\d.,])?(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b/i)||[])[1]||'').replace(',','.')||0,
+    var p=j&&j.product;if(!p||!p.nutriments)throw 0;var n=p.nutriments,sq=+p.serving_quantity||offG(p.serving_size),
       kc=function(u){var v=n['energy-kcal'+u];return v!=null&&v!==''?+v:n['energy'+u]!=null&&n['energy'+u]!==''?n['energy'+u]/4.184:null;}, // muchos productos solo traen kJ
       k1=kc('_100g'),k=kc('_serving');if(k1>950)k1/=4.184;if(sq&&k>9.5*sq)k/=4.184; // más de ~900 kcal/100 g es imposible: eran kJ
     if(!(k>0)&&k1>0)k=sq?k1*sq/100:null;else if(k==null&&k1!=null&&sq)k=k1*sq/100;if(k<0||k==null&&k1<0)throw 0;var sv=k!=null;if(!sv)k=k1;if(k==null||isNaN(k))throw 0; // sin energía no se inventa un 0
@@ -2354,9 +2357,9 @@ function keepCard(){ // Hábitos del National Weight Control Registry; recuperac
   var o=kOff(),out=Math.abs(o)>KEEPB,glp=S.tr.stage&&S.tr.stage!=='none';
   var H=wHealth(curW(),S.prof.h);
   return '<div class="card"><h3 style="margin:0 0 6px">⚖️ '+T('Tu plan de mantenimiento')+'</h3>'+((H.over>0||H.under>0)?'<div style="margin-bottom:10px">'+wAdvice(H,'goal2')+'</div>':'')+
-   (out?'<div class="alert" style="margin:0 0 10px">'+(o>0?T('Subiste más de 2 kg sobre tu peso de referencia. Vuelve unas semanas a un déficit suave (≈300 kcal/día) y más pasos hasta regresar al rango.'):T('Bajaste más de 2 kg bajo tu peso de referencia. Suma una porción extra al día hasta regresar al rango.'))+'</div>':'')+
+   (out?'<div class="alert" style="margin:0 0 10px">'+(o>0?Tf('Subiste más de {0} sobre tu peso de referencia. Vuelve unas semanas a un déficit suave (≈300 kcal/día) y más pasos hasta regresar al rango.',[fW(KEEPB)]):Tf('Bajaste más de {0} bajo tu peso de referencia. Suma una porción extra al día hasta regresar al rango.',[fW(KEEPB)]))+'</div>':'')+
    '<ul style="margin:0;padding-left:20px;list-style:disc;line-height:1.5;font-size:14px">'+
-   ['Pésate 1 vez por semana, el mismo día y a la misma hora.','Si subes 1,5 kg sobre tu referencia, actúa esa misma semana.','Muévete unos 60 minutos al día (caminar cuenta).','Proteína en cada comida y fuerza 2 días por semana para cuidar el músculo.','Desayuna y mantén horarios de comida parecidos los fines de semana.'].map(function(x){return '<li>'+T(x)+'</li>';}).join('')+'</ul>'+
+   ['Pésate 1 vez por semana, el mismo día y a la misma hora.','Si subes {0} sobre tu referencia, actúa esa misma semana.','Muévete unos 60 minutos al día (caminar cuenta).','Proteína en cada comida y fuerza 2 días por semana para cuidar el músculo.','Desayuna y mantén horarios de comida parecidos los fines de semana.'].map(function(x){return '<li>'+Tf(x,[fW(1.5)])+'</li>';}).join('')+'</ul>'+
    (glp?'<p class="mu" style="font-size:13px;margin:10px 0 0">💉 '+T('Si piensas suspender o bajar tu medicamento, planéalo con tu médico: en el estudio STEP 1, un año después de suspender la semaglutida se recuperaron en promedio dos tercios del peso perdido.')+'</p>':'')+
    '<p class="mu" style="font-size:12px;margin:8px 0 0">'+T('Fuentes: National Weight Control Registry; Wilding y col., Diabetes Obes Metab 2022 (STEP 1, extensión).')+'</p></div>';
 }
@@ -2561,7 +2564,7 @@ function planSummary(t){
    '<h2>Tu recorrido</h2><div class="card"><div class="row" style="justify-content:space-between"><div><div class="mu">Peso actual</div><b style="font-size:24px">'+fW(t.w)+'</b></div><div style="text-align:right"><div class="mu">Meta</div><b style="font-size:24px">'+fW(t.target)+'</b>'+(P.stop||P.nof?'':'<div class="mu">'+fmtY(P.eta)+'</div>')+'</div></div>'+(P.stop||P.nof?'':projChart(t.w,t.target,P.eta))+
    '<div class="mu" style="margin-top:6px">'+(t.goal==='keep'?'Rango de mantenimiento: '+fW(t.w-KEEPB)+' – '+fW(t.w+KEEPB):P.stop?planStop(P):'Ritmo objetivo: '+fR(t.goal==='gain'?t.rate:P.rate)+' '+uW()+'/semana')+'</div>'+(P.sube?'<div class="mu" style="margin-top:6px">'+planSube(P)+'</div>':'')+'</div>'+
    (m?'<h2>Tu tratamiento</h2><div class="card row"><div class="f"><div class="mu">Aplicación</div><h3>'+esc(t.med)+'</h3><div class="mu">'+freqTxt(t.freq)+(t.mg?' · '+dc(esc(t.mg))+' mg':'')+'</div></div>'+owl(64)+'</div>':'')+
-   '<div class="card row" style="justify-content:space-around;text-align:center"><div>'+cat(90,2)+'<div class="mu">Hoy</div></div><div style="font-size:26px;color:var(--p)">→</div><div>'+cat(90,4)+'<div class="mu">Tu meta</div></div></div><p class="mu center" style="margin:-4px 10px 10px">'+(P.stop?'':t.goal==='keep'?'Moki te acompaña a mantenerte: si te sales del rango de ±2 kg, te avisa.':t.goal==='gain'?'Moki cambia contigo: cada kilo sano que ganes lo verás en él.':'Moki cambia contigo: cada kilo que bajes lo verás en él.')+'</p>'+
+   '<div class="card row" style="justify-content:space-around;text-align:center"><div>'+cat(90,2)+'<div class="mu">Hoy</div></div><div style="font-size:26px;color:var(--p)">→</div><div>'+cat(90,4)+'<div class="mu">Tu meta</div></div></div><p class="mu center" style="margin:-4px 10px 10px">'+(P.stop?'':t.goal==='keep'?Tf('Moki te acompaña a mantenerte: si te sales del rango de ±{0}, te avisa.',[fW(KEEPB)]):t.goal==='gain'?'Moki cambia contigo: cada kilo sano que ganes lo verás en él.':'Moki cambia contigo: cada kilo que bajes lo verás en él.')+'</p>'+
    '<h2>Tus metas diarias</h2>'+goalsGrid(P)+(P.hc?'<p class="mu" style="margin:8px 4px 0;font-size:13px">⌚ '+Tf('Calculado con tu reloj: reposo + la mitad de tus {0} kcal activas promedio de los últimos 7 días.',[S.hc.avgActive])+'</p>':'')+
    '<h2>Composición corporal</h2><div class="card">'+bmiBar(P.bmi,P.bmiT)+'</div>'+
    '<h2>Respaldado por la ciencia</h2><div class="card">'+
@@ -2667,12 +2670,12 @@ function vTrat(){
 }
 // Próxima aplicación en grande (tarjeta rosa)
 function doseHero(){var n=nextDoseAt(),l=lastDose(),ms=n?n-new Date():0;
-  var body=n?'<div class="tb" style="font-size:34px" id="cd">'+countdown()+'</div><div class="tm">'+(ms>0?n.toLocaleDateString(LOC(),{weekday:'long',day:'numeric'})+' · '+pad(n.getHours())+':'+pad(n.getMinutes())+' · ':'')+T('Sitio sugerido')+': '+T(nextSite())+'</div>':'<div class="tb" style="font-size:24px">'+T('Registra tu primera aplicación')+'</div><div class="tm">'+T('Activamos la cuenta regresiva para la siguiente.')+'</div>';
+  var body=n?'<div class="tb" style="font-size:34px" id="cd">'+countdown()+'</div><div class="tm">'+(ms>0?n.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'short'})+' · '+pad(n.getHours())+':'+pad(n.getMinutes())+' · ':'')+T('Sitio sugerido')+': '+T(nextSite())+'</div>':'<div class="tb" style="font-size:24px">'+T('Registra tu primera aplicación')+'</div><div class="tm">'+T('Activamos la cuenta regresiva para la siguiente.')+'</div>';
   return tile('<span class="row" style="gap:8px"><span class="ict onc">'+ico('Dosis',18,'#fff')+'</span>'+T(n?'Próxima aplicación':'Primera aplicación')+'</span>',body+
    '<div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap"><span class="tpill">'+esc(S.tr.med)+(S.tr.mg?' '+dc(esc(S.tr.mg))+' mg':'')+'</span>'+(S.tr.freq?'<span class="tpill">'+T(freqTxt(S.tr.freq))+'</span>':'')+'<button class="tp tpa" data-m="dose">+ '+T('Aplicación')+'</button></div>'+
    (n&&l?'<div class="tm" style="margin-top:10px">'+T('Última dosis')+': '+fmt(l.d)+(l.t?', '+l.t:'')+'</div>':''),'linear-gradient(135deg,#c45bb5,#6d2fa0)','','wide wsolo');}
 function levelTile(){var lv=level(new Date());
-  return tile('<span class="row" style="gap:8px">'+ict('Progreso',0,18)+T('Nivel de medicación')+' <span class="mu" style="font-weight:600">('+T('estimado')+')</span></span>',
+  return tile('<span class="row" style="gap:8px">'+ict('Progreso',0,18)+T('Nivel de medicación')+' <span class="mu" style="font-weight:600;white-space:nowrap">('+T('estimado')+')</span></span>',
    '<div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:12px;flex-wrap:wrap;gap:8px"><b style="font-size:32px">'+dc(lv.toFixed(2))+' <span class="mu" style="font-size:14px">mg</span></b><div class="tog">'+[7,30,90].map(function(d){return '<button data-lv="'+d+'" class="'+(lvlRange===d?'on':'')+'">'+d+'d</button>';}).join('')+'</div></div>'+
    (!medInfo(S.tr.med)[1]?'<div class="mu" style="margin-top:10px">'+T('Elige tu medicamento para ver la curva estimada.')+'</div>':medDoses().length?levelChart(lvlRange):'<div class="mu" style="margin-top:10px">'+T('Registra aplicaciones para ver la curva.')+'</div>')+
    '<div class="mu" style="font-size:11px;margin-top:6px">'+Tf('Cálculo aproximado según la vida media del principio activo ({0}). Solo como referencia.',[T(medInfo(S.tr.med)[1]||'genérico')])+'</div>'+'<div class="mu" style="font-size:11px;margin-top:2px">'+T('Vida media según la ficha técnica aprobada (FDA y EMA). No es un dispositivo médico: no lo uses para decidir dosis ni horarios.')+'</div>','','','wide wsolo');}
@@ -2739,7 +2742,7 @@ function vProg(){
    '<div class="card pcard"><div class="tlh">'+pti('Foto',T('Progreso en fotos'))+'</div><div class="ph">'+PH.map(function(x,i){return '<div><img src="'+x.img+'" alt=""><span>'+(i===0&&PH.length>1?T('Inicio')+' · ':'')+fmt(x.d)+'</span><button class="x" data-del="fotos" data-i="'+i+'" aria-label="'+T('Borrar')+' '+T('Foto')+' · '+fmtY(x.d)+'">✕</button></div>';}).join('')+
     '<button class="add" data-act="addphoto">+ '+T('Agregar foto')+'</button></div><input type="file" id="ph-file" accept="image/*" style="display:none"><div class="mu" style="font-size:12px;margin-top:10px">Las fotos se guardan solo en este teléfono.</div></div>'+
    sleepSection()+measCard()+bodyCard()+
-   '<div class="card pcard"><div class="tlh">'+pti('Calendario',T('Historial de peso'))+'</div><ul>'+ws.slice().reverse().map(function(w,i,a){var prev=a[i+1],d=prev?w.kg-prev.kg:0;return '<li class="it"><div><b>'+fW(w.kg)+'</b><div class="mu">'+fmtY(w.d)+(w.src==='hc'?' · ⚖️ '+T('báscula/Health Connect'):'')+'</div></div><div class="row">'+(prev?'<span style="color:'+(d<=0?'var(--ok)':'var(--bad)')+';font-weight:700;white-space:nowrap">'+(d>0?'+':'')+nf(rW(d),1)+'</span>':'')+'<button class="x" data-del="weights" data-i="'+w.d+'" aria-label="'+T('Borrar')+'">✕</button></div></li>';}).join('')+'</ul></div>';
+   '<div class="card pcard"><div class="tlh">'+pti('Calendario',T('Historial de peso'))+'</div><ul>'+ws.slice().reverse().map(function(w,i,a){var prev=a[i+1],d=prev?w.kg-prev.kg:0;return '<li class="it"><div><b>'+fW(w.kg)+'</b><div class="mu">'+fmtY(w.d)+(w.src==='hc'?' · ⚖️ '+T('báscula/Health Connect'):'')+'</div></div><div class="row">'+(prev?'<span style="color:'+(d*gdir()<=0?'var(--ok)':'var(--bad)')+';font-weight:700;white-space:nowrap">'+(d>0?'+':'')+nf(rW(d),1)+'</span>':'')+'<button class="x" data-del="weights" data-i="'+w.d+'" aria-label="'+T('Borrar')+'">✕</button></div></li>';}).join('')+'</ul></div>';
 }
 // Parte 3: Perfil con tarjetas (persona, Premium, meta, plan diario y ajustes en lista)
 function srow(n,t,sub,right,extra,attr){return '<div class="srow"'+(attr?' '+attr:'')+'>'+ict(n,0,20)+'<div class="f"><b>'+t+'</b>'+(sub?'<div class="mu">'+sub+'</div>':'')+'</div>'+(right||'')+'</div>'+(extra?'<div class="sx">'+extra+'</div>':'');}
@@ -3139,13 +3142,16 @@ var FOODS=[
  // compuestos: van antes de su ingrediente («nuggets» no es una pechuga, «avena cocida» no es avena seca)
  [/(?:chicken )?nuggets?/,296,15,15,20,1,96,16],[/chicken wings?|alitas?/,254,24,0,17,0,180,30],[/avena cocida|cooked oat|aveia cozida/,71,2.5,12,1.5,1.7,240],[/chicken (?:noodle )?soup|(?:sopa|caldo) de (?:pollo|frango)/,36,2.5,4,1.2,0.4,240],
  [/(?:helado|sorvete|torta|bolo|roscon|alfajor(?:es)?|postre|galletas?|obleas?|churros?|pudim|mousse|milhojas?|cheesecake|brownie|pan) (?:rellen[oa]s? )?de (?:dulce de leche|doce de leite|arequipe)/,330,4.5,50,12,0.5,80],[/dulce de leche|doce de leite|arequipe/,315,6.8,55,7.4,0,20],[/banana bread|(?:torta|bolo|pan) de (?:banan[oa]|platano)/,326,4.3,54,10.5,1.1,60],[/cottage/,98,11,3.4,4.3,0,100],[/potato chips|papas? de paquete|batata palha/,536,7,53,35,4.8,30],[/(?:leche|leite) de coco|coconut milk/,197,2,2.8,21,0,60],
+ // platos que se contaban como uno de sus ingredientes («orange chicken» no es una naranja). USDA FDC: arroz frito 167668, tostada francesa 174998; los demás, valores típicos
+ [/(?:pineapple|hawaiian) pizza/,266,11,33,10,2.3,110],[/x[ -](?:salada|egg|bacon|burg(?:u)?er|tudo|frango|calabresa)\b/,257,13,22,13,1.2,220],[/orange chicken/,260,14,24,12,0.5,162],[/grilled cheese(?:[ -]sandwich(?:es)?)?/,340,13,28,19.5,1.5,117],
+ [/french toast/,229,7.7,25,10.8,1.1,130,65],[/(?:bubble|boba) tea/,56,0.5,12,0.7,0,500],[/sweet tea/,33,0,8.3,0,0,360],[/rice cakes?/,387,8.2,81.5,2.8,4.2,18,9],[/arroz (?:chino|frito)|(?:(?:egg|chicken|shrimp|pork|beef|vegetable|veggie) )*fried rice/,174,4.1,32.8,3,1.1,250],[/(?:ensalada rusa|salada russa|potato salad)/,143,2.7,11.2,8.2,1.3,150],
  // compuestos: van primero porque a igual posición gana el primero («peanut butter» no es «butter»; «cheesecake» no es queso)
  [/cheesecake|(torta|tarta|pastel) de queso/,321,5.5,25.5,22.5,0.4,100],[/carrot cake|(torta|tarta|bolo|pastel|ponque) de (zanahoria|cenoura)/,415,4.6,47,23,1.2,100],[/(apple|cherry) pie|pie de manzana|(torta|tarta) de (manzana|maca)\b/,237,1.9,34,11,1.6,125],
  [/papas? (fritas?|a la francesa)|batatas? fritas?|french fries/,312,3.4,41,15,3.8,120],[/leche condensada|leite condensado|condensed milk/,321,7.9,54,8.7,0,30],[/(leche|leite) (en|em) (polvo|po)\b|(powdered|dry) milk/,496,26,38,27,0,30],
- [/green beans?|habichuelas? verdes?|judias? verdes?/,31,1.8,7,0.2,2.7,100],[/butternut/,45,1,11.7,0.1,2,200],[/egg whites?/,52,11,0.7,0.2,0,33],[/peanut butter/,588,25,20,50,6,32],[/cheeseburger|hamburgu?er\b(?! (?:bun|patt|bovin|de ))/,254,13,30,9,1,220],
+ [/green beans?|habichuelas? verdes?|judias? verdes?/,31,1.8,7,0.2,2.7,100],[/butternut/,45,1,11.7,0.1,2,200],[/egg whites?/,52,11,0.7,0.2,0,33],[/peanut butter|(?:mantequilla|pasta|crema) de (?:mani|cacahuate|cacahuete)|(?:pasta|manteiga|creme) de amendoim/,588,25,20,50,6,32],[/cheeseburger|hamburgu?er\b(?! (?:bun|patt|bovin|de ))/,254,13,30,9,1,220],
  [/huevo|\begg(?!plant)|\bovos?\b/,143,12.6,0.7,9.5,0,50],[/clara/,52,11,0.7,0.2,0,33],
  [/pechuga|pollo|chicken|frango/,165,31,0,3.6,0,150],[/\bres\b|carne|beef|bistec|lomo/,250,26,0,15,0,150],[/cerdo|pork|porcos?\b|chuleta/,242,27,0,14,0,150],
- [/atun|tuna|atum/,116,26,0,1,0,120],[/salmon/,208,20,0,13,0,150],[/pescado|tilapia|fish|peixe|mojarra/,128,26,0,2.7,0,150],
+ [/atun|tuna|atum/,116,26,0,1,0,120],[/salmon|salmao/,208,20,0,13,0,150],[/pescado|tilapia|fish|peixe|mojarra/,128,26,0,2.7,0,150],
  [/chorizo/,455,24,2,38,0,70],[/salchicha|sausage|salsicha/,300,12,3,27,0,50],[/jamon|\bham\b|presunto/,145,21,1.5,6,0,20],
  [/(leche|leite) de (almendra|amendoa)|almond milk/,15,0.6,0.6,1.1,0.2,240],[/(leche|leite) de (soya|soja|avena|aveia)|(soy|oat) milk/,45,2,6,1.5,0.6,240],
  [/arroz|rice/,130,2.7,28,0.3,0.4,150],[/pasta|espagueti|spaghetti|macarr|fideo/,158,5.8,31,0.9,1.8,180],
@@ -3290,12 +3296,16 @@ function pizTxt(L){var A={},o=[];L.forEach(function(x){A[x[0]]=(A[x[0]]||0)+x[1]
   if(A.ent)o.push(A.ent===1?T('Conté una pizza entera mediana (30 cm).'):Tf('Conté {0} pizzas enteras medianas (30 cm).',[dc(Math.round(A.ent*100)/100)]));
   return o.join(' ');}
 function frac(b,c,n,d){return Math.round((n?n/d:FRAC[c]*({dos:2,dois:2,two:2,tres:3,three:3}[b]||+b||1))*100)/100;}
+var MASA=/^(?:arroz|rice|pasta|avena|oats?|aveia|queso|cheese|queijo|mantequilla(?: de mani)?|butter|manteiga|aceite|azeite|oleo|(?:olive )?oil|azucar|sugar|acucar|whey|peanut butter|pasta de (?:mani|amendoim))(?: (?:de oliva|blanc[oa]|branc[oa]|integral|cocid[oa]|cozid[oa]|rallado|ralado))? \d+$/; // no se cuentan por unidades: «aceite 10» son 10 g; «palitos de queso 8» sí son 8
 function cant(t){
+  t=t.replace(/(\d)\s*x\s+(?=[a-z])/g,'$1 ').replace(/(\d+(?:[.,]\d+)*)\s*(?:kj|kilojulios?|kilojoules?)\b/g,function(_,n){return Math.round(parseFloat(n.replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.'))/4.184)+' kcal';}); // «galletas 500 kJ» no son 500 g
   t=t.replace(/\bhalf and half\b(?=.*\bpizza)/g,' ').replace(PZYM,function(a,n,u){return (+n||NUMW[n]||1)+.5+' '+u;});
   t=t.replace(FRP,function(a,b,c,n,d,x,z,i,s){if(HORAY.test(s.slice(0,i))||/\d\s*$/.test(s.slice(0,i).replace(/\b(?:a las?|as|at)\s+\d{1,2}\s*$/,''))||/^\s*[a-z]/.test(a)&&/^(?:dos|dois|two|tres|three|2|3)$/.test(b||'')&&!/s$/.test(c))return a;
       var q=frac(b,c,n,d);return q+(q<1?' ':' ~w ');}) // el peso lo pone pizza(), según el tamaño; ~w: entera («2 half pizzas»)
     // «pizza y media», «2 pizzas y media», «pizza entera y media»: ~h suma la media en pizza(). «pizza y media arepa» son dos cosas
     .replace(PIZMED,function(a,z,x){return x.trim().split(/\s+/).some(function(w,i,l){return NUMW[w]!=null||/^(?:as?|las?|at)$/.test(w)||w&&l[i-1]!=='de'&&foodOf(w);})?a:z+x+' ~h';}).replace(PIZQ,'$1 ~w$2')
+    // «la mitad de una arepa», «tres cuartos de arepa», «quarter of an avocado». «1 taza y cuarto de arroz» y «un cuarto de pollo» (una presa) no
+    .replace(new RegExp(FRN+'\\s+(?:de|da|do|of)\\s+(?:(?:la|el|una?|uma|an?|the|o|a)\\s+)?(?=(?!(?:la|el|una?|uma|an?|the|o|a)\\s|'+UNI+')([a-z]+))','g'),function(a,b,c,n,d,x,i,s){return /\b(?:y|e|and)\s*$|\d\s*$/.test(s.slice(0,i))||/^(?:pollo|frango|chicken|pizzas?)$/.test(x)||!foodOf(s.slice(i+a.length).split(SEP)[0])?a:frac(b,c,n,d)+' ';})
     .replace(FRU,function(a,b,c,n,d,i,s){return /\b(?:y|e|and)\s*$/.test(s.slice(0,i))||/^(?:dos|dois|two|tres|three|2|3)$/.test(b||'')&&!/s$/.test(c||'')||/(?:^|\s)\d+$/.test(s.slice(0,i).trim())?a:frac(b,c,n,d)+' ';})
     // «libra de carne» es una libra
     .replace(/(^|[,;+]\s*|\b(?:y|e|and|con|com|with|comi|almorce|cene|ate)\s+)(?=(?:libra|kilo|quilo|litro|pound)\s+(?:de|of)\b)/g,'$11 ')
@@ -3352,7 +3362,7 @@ function comidas(p){var L=[],o=[],z=0;FOODS.forEach(function(F,k){var re=new Reg
 // Dos alimentos que juntos son uno: «jugo naranja», «hamburguesa pollo». En inglés el sustantivo va pegado («chicken soup»): solo se separan tres o más
 var SABOR=/^(?:jugo|.yogur|yogur|.galleta|galleta|.b\(te|leche|.leche|malteada|proteina|\(\?:\(\?:strawberry)/,FRUTA=/^(?:banano|manzana|naranja|mandarina|fresa|mango|papaya|pina|avena|almendra|.bmani|nuez|zanahoria|tomate)|de coco/,
  PLATO=/^(?:hamburguesa|empanada|pizza|tortilla|salchicha|carne|jamon|pasta|chorizo|ensalada|.bres|\(\?:chicken|cheese pizza|hot|cheeseburger|\(\?:\(\?:ch|\(\?:\(\?:p)|lasan/,PROTE=/^(?:pechuga|.bres|cerdo|atun|salmon|pescado|jamon|queso|chorizo|salchicha|huevo|tomate|ensalada)/,
- INGL=/^(?:chicken|beef|pork|fish|ham|egg|sandwich|hot|lasagn|cottage|rice|bread|toast|wrap|oat|potato|bean|lentil|avocado|apple|orange|strawberr|pineapple|tomato|broccoli|carrot|salad|yogurt|greek|milk|cheese|butter|oil|almond|peanut|walnut|cookie|sugar|burger|tea|wine|coffee|latte|juice|soda|coke|beer|tuna|sausage|banana|pizza|pasta|spaghetti|mango|papaya|salmon|tortilla)/;
+ INGL=/^(?:fried|french|grilled|bubble|boba|sweet|hawaiian|chicken|beef|pork|fish|ham|egg|sandwich|hot|lasagn|cottage|rice|bread|toast|wrap|oat|potato|bean|lentil|avocado|apple|orange|strawberr|pineapple|tomato|broccoli|carrot|salad|yogurt|greek|milk|cheese|butter|oil|almond|peanut|walnut|cookie|sugar|burger|tea|wine|coffee|latte|juice|soda|coke|beer|tuna|sausage|banana|pizza|pasta|spaghetti|mango|papaya|salmon|tortilla)/;
 function juntas(p){
   var C=comidas(p).filter(function(x,i,a){return !i||x[0]!==a[i-1][0]&&!/^(?:greek|cottage)$/.test(a[i-1][3])&&!(x[3]==='tinto'&&/^vinh?o/.test(a[i-1][3]));}),c=[],sw=0,
     une=/^(?:\d.*|~.*|[¦¤].*|del?|of|para|por|sobre|encima|estilo|style|tipo|top|side|como|like|sabor|al?|an|la|en|em|in|on|the|sin|sem|y|e|no|cada|each)$/,W=function(t){return t.trim().split(/\s+/).filter(Boolean);},
@@ -3384,6 +3394,7 @@ function porNum(p){
   if(u.length)r.push(u.some(function(x,i){return i&&es(x);})&&r.length?cifra(u):u.join(' '));return r;}
 var UNIX=new RegExp('^(?:'+UNI+'|k?cal|calorias?|calories)$'),NUES=new RegExp('^'+NUMS+'$'),NUM0=new RegExp('(?:^|\\s)'+NUMS+'\\s');
 var PESO={k:1000,q:1000,c:1,l:1000,o:28.35,g:1,m:1}; // por la primera letra de la unidad; libra aparte
+var AVEB=[/avena/,80,2.6,12.5,2.2,0.5,240]; // «avena 250 ml» es la bebida con leche (Avena Alpina: 80 kcal por 100 ml), no hojuelas secas
 var LIQ=/^(?:gaseosa|cerveza|jugo|leche\||vino)/; // «1 coca cola 400»: en una bebida el número suelto del final son ml
 // "3 huevos y 200 g de aguacate" → suma de nutrientes; null si no reconoce nada. falta: lo que no está en la tabla; ia: si vale preguntar
 function localEstimate(desc){
@@ -3402,16 +3413,16 @@ function localEstimate(desc){
   trozos=[].concat.apply([],trozos.map(function(x){var k=x.match(/^(.*?[a-z].*?\d\s*(?:k?cal|calorias?|calories))\s+([a-z].*\d\s*(?:k?cal|calorias?|calories))\b/);return k&&foodOf(k[1])&&foodOf(k[2])&&foodOf(k[1])!==foodOf(k[2])?[k[1],k[2]]:[x];}));
   trozos.forEach(function(part){
     part=part.trim();if(!part)return;
-    var f=nomb(part);
+    var f=nomb(part);if(f&&f[1]===389&&/\d\s*(?:ml|cc|l|lt|litros?)\b/.test(part)&&!/flour|harina|farinha|hojuela|floco|copos/.test(part))f=AVEB;
     if(!f)return;if(typeof f==='string'){falta.push(f);var gx=part.match(/(\d+(?:\.\d+)?)\s*(?:g|gr|gramos?|grams?|gramas?|ml)\b/);its.push({n:nom(part)||f,g:gx?+gx[1]:100,q:1});return;}hit++;
     var m=part.match(/(\d+(?:\.\d+)?)\s*(kg|kilo(?:gramo)?s?|quilos?|g|gr|gramos?|grams?|gramas?|ml|mililitros?|milliliters?|cc|l|lt|litros?|liters?|oz|onzas?|ounces?|lbs?|libras?|pounds?)?\b/),q=1,g=f[6],w=NUMW[part.split(/\s+/)[0]];
     // «dos vasos de 200 ml»: como «2 vasos de 200 ml»
     if(w!=null&&(w!==1||/^\S+ (?:vasos?|copos?|glass|tazas?|xicaras?|cups?) /.test(part))&&/\b(?:de|of|x)\s+\d+(?:\.\d+)?\s*(?:kg|g|gr|gramos?|gramas?|grams?|ml|cc|l|lt|litros?|liters?|oz|onzas?|ounces?)\b/.test(part)){part=part.replace(/^\S+/,w);m=part.match(/(\d+(?:\.\d+)?)()/);}
     var pz=/porcion|porcao|serving|punado|handful|punhado|plato|bowl/.test(part)?f[6]:f[7]||f[6]; // gramos de cada pieza al contar («10 almendras»)
-    if(m){q=+m[1];var u=m[2];g=u?q*(/^(lb|libra|pound)/.test(u)?454:PESO[u[0]]):!f[7]&&q>=30&&!(q<=60&&/^\d+ [a-z]+s\b/.test(part)&&!/frit/.test(part))?q:q*pz; // «pollo 200» son gramos
+    if(m){q=+m[1];var u=m[2];g=u?q*(/^(lb|libra|pound)/.test(u)?454:PESO[u[0]]):!f[7]&&(q>=30||q>=5&&MASA.test(part))&&!(q<=60&&/^\d+ [a-z]+s\b/.test(part)&&!/frit/.test(part))?q:q*pz; // «pollo 200» son gramos
       var cu=!u&&part.match(new RegExp((q===1?'(?:^|\\s)':'\\b(?:de|of|x)\\s+')+'(\\d+(?:\\.\\d+)?)\\s*(kg|g|gr|gramos?|gramas?|grams?|ml|cc|l|lt|litros?|liters?|oz|onzas?|ounces?)\\b(?!\\s+(?:(?:de|of)\\s+)?(?:prot|carb|fib|azucar|acucar|sugar|gras|gord|fat|agua|water))'));if(cu&&q===1&&!(cu[1]>=30&&/\b(?:baj|baix|low|reduc|reduz|menos|less|free|light|alt[oa]|ric[oa]|high|rich)\w*\s+(?:(?:en|em|in)\s+)?[a-z]+\s*$/.test(part.slice(0,cu.index))&&(cu[1]>=100||/(?:gras|gord)\w*\s*$|fat\s*$/.test(part.slice(0,cu.index))))&&/\b(?:prot\w*|carb\w*|gras\w*|gord\w*|fat|fib\w+|azucar\w*|acucar\w*|sugars?|[pcg])$/.test(part.slice(0,cu.index)))cu=null;/* «1 yogur proteína 20 g» */if(cu)g=q*cu[1]*PESO[cu[2][0]];else if(!u&&LIQ.test(f[0].source)&&(cu=part.match(/[a-z]\s+([1-9]\d\d|[1-3][05]00)$/))&&q<=12){g=q*cu[1];}else if(!u&&q>=5&&q<=60&&/^\d+ (?:(?:pap|batat)as (?:frit|a la )|french fries)/.test(part))g=q*8;else if(!u&&q>=5&&q<=60&&/^\d+ (?:potato chips|papas de paquete)/.test(part))g=q*2;} // 10 papas fritas son tiras, no porciones; // «2 huevos de 60 g»
     else if(w!=null)g=w>=5&&/potato chips|papas de paquete/.test(part)?w*2:w*pz;
-    for(var k in UNITG)if(new RegExp('\\b'+k+'(?:e?s)?\\b').test(part)&&!(m&&m[2])&&(!cu||g>=500&&g>5*q*UNITG[k]||UNITG[k]===240&&g>=1000*q&&/^(?:leche\||jugo|avena)/.test(f[0].source)&&!/^\S+\s+[a-z]+\s+(?:(?:de|of)\s+)?\d/.test(part))){g=(m?q:(w||1))*(/pizza|cake| pie|lasan/.test(f[0].source)||(/^(lata|can)$/.test(k)&&/atun/.test(f[0].source))?f[6]:/^(vaso|glass|copo)$/.test(k)&&/vino/.test(f[0].source)?f[6]:UNITG[k]===240&&/avena/.test(f[0].source)&&f[1]>300?80:UNITG[k]===240&&f[1]>500&&/almendra|nuez|mani/.test(f[0].source)?140:UNITG[k]);break;} // tajada de pizza, lata de atún y taza de avena o frutos secos no pesan lo genérico
+    for(var k in UNITG)if(new RegExp('\\b'+k+'(?:e?s)?\\b').test(part)&&!(m&&m[2])&&(!cu||g>=500&&g>5*q*UNITG[k]||UNITG[k]===240&&g>=1000*q&&/^(?:leche\||jugo|avena)/.test(f[0].source)&&!/^\S+\s+[a-z]+\s+(?:(?:de|of)\s+)?\d/.test(part))){g=(m?q:(w||1))*(/pizza|cake| pie|lasan/.test(f[0].source)||(/^(lata|can)$/.test(k)&&/atun/.test(f[0].source))?f[6]:/^(vaso|glass|copo)$/.test(k)&&/vino/.test(f[0].source)?f[6]:UNITG[k]===240&&/avena/.test(f[0].source)&&f[1]>300?80:/french toast/.test(f[0].source)?65:UNITG[k]===240&&f[1]>500&&/almendra|nuez|mani/.test(f[0].source)?140:UNITG[k]);break;} // tajada de pizza, lata de atún y taza de avena o frutos secos no pesan lo genérico
     // «1 hamburguesa 1/4 libra»: es la carne cruda. Cocida pierde un cuarto, más 86 g de pan y salsas (USDA: Quarter Pounder, 171 g)
     var lb=/burg/.test(f[0].source)&&part.match(/(\d+(?:\.\d+)?)\s*(?:lbs?|libras?|pounds?)\b(?!\s+(?:de|of)\b)/);if(lb&&lb[1]<=1){var nb=part.match(/^(\d{1,2})\s/);g=(nb?+nb[1]:w||1)*(lb[1]*340+86);}
     // «galletas 120 kcal»: manda lo que dice la persona; «2 galletas de 60 kcal» y «2 eggs 70 calories each» son por unidad
@@ -3562,6 +3573,7 @@ function rLx(m,k){var L=REC.L&&REC.L[m],i=li();return i>=0&&L&&L[k]&&L[k][i]||''
 // Alergias y restricciones del perfil: mandan siempre, aunque el usuario cambie los filtros del menú
 var DNO={sea:/camaron|langost|marisco|cangrejo|calamar|pulpo|mejillon|almeja|ostra|gamba/,nuts:/\bmani\b|almendra|\bnuez\b|nueces|avellana|pistach|maranon|anacardo|cacahua|castana|pecan|macadamia/,pork:/cerdo|tocin|jamon(?! de pa)|chorizo|chicharron|panceta|lechon|longaniza|cecina|prosciutto/};
 function dOk(r){var d=S.diet||[],e=r.et,ing=r.in.map(function(i){return nrm(i[0]);}).concat(nrm(r.n)).filter(function(t){return !/nuez moscada|jamon.*pavo|pavo.*jamon/.test(t);});
+  if(d.indexOf('sugar')>=0&&ing.some(function(t){return DNOX.sugar.test(t.replace(DOKR.sugar,' '));}))return false;
   for(var k in DNO)if(d.indexOf(k)>=0&&ing.some(function(t){return DNO[k].test(t);}))return false;
   if(d.indexOf('vegan')>=0&&e.indexOf('vegano')<0)return false;
   if(d.indexOf('veg')>=0&&e.indexOf('vegetariano')<0&&e.indexOf('vegano')<0)return false;
@@ -3710,23 +3722,24 @@ function dAdd(s){var L=S.despensa=(S.despensa||[]).slice(),P;tmp.dmsg='';tmp.dIA
     if(nrm(x).replace(/[^a-z]/g,'').length<2||dIdx(x)>=0)return; // sin letras (emojis, números) o una sola letra («3x», «a»): fuera
     if(L.length>=40){tmp.dmsg=T('Llegaste al máximo de 40 ingredientes.');return;}L.push(x);});}
 // Alergias y dieta en lo que va o viene de la IA (en es/en/pt); la receta del recetario usa dOk con sus etiquetas
-var DNOX={sea:/camaron|langost|marisco|cangrejo|calamar|pulpo|mejillon|almeja|ostra|gamba|shrimp|prawn|lobster|crab|squid|octopus|mussel|clam|oyster|scallop|shellfish|camarao|lagosta|caranguejo|lula|mexilh|vieira|siri/,
- nuts:/\bmani\b|almendra|\bnuez\b|nueces|avellana|pistach|maranon|anacardo|cacahua|castana|pecan|macadamia|walnut|almond|hazelnut|cashew|peanut|amendo|\bnoz\b|nozes|avela|castanha/,
- pork:/cerdo|tocin|jamon(?! de pa)|chorizo|chicharron|panceta|lechon|longaniza|cecina|prosciutto|pork|bacon|\bham\b|porco|toucinho|linguica|presunto(?! de peru)/,
- gluten:/trigo|harina|\bpan\b|pasta|fideo|galleta|avena|cebada|centeno|wheat|bread|flour|noodle|cracker|barley|\brye\b|\boats?\b|farinha|\bpao\b|macarr|cuscus|couscous|biscoito|aveia/,
- lact:/leche|milk|leite|queso|cheese|queijo|yogur|iogurte|mantequilla|\bbutter(milk)?\b|manteiga|crema|cream|nata\b|whey|suero|ghee|kefir/,
- sugar:/azucar|sugar|acucar|panela|piloncillo|rapadura|\bmiel\b|honey|\bmel\b|jarabe|syrup|xarope|melaza|molasses|caramelo|mermelada|\bjam\b|jelly|geleia|(leche|leite) condensad|condensed milk|arequipe|dulce de leche|doce de leite|cajeta|chocolate|nutella|helado|ice cream|sorvete|refresco|gaseosa|\bsoda\b|bocadillo|goiabada/};
+var DNOX={sea:/camaron|langost|marisco|cangrejo|calamar|pulpo|mejillon|almeja|ostra|gamba|jaiba|surimi|kani\b|seafood|frutos? (?:do|de|del) mar|shrimp|prawn|lobster|crab|squid|octopus|mussel|clam|oyster|scallop|shellfish|crayfish|\bkrill|chipiron|\bsepia|choritos?\b|lagostim|camaroes|camarao|lagosta|caranguejo|lula|mexilh|vieira|siri/,
+ nuts:/\bmani\b|almendra|\bnuez\b|nueces|avellana|pistach|maranon|anacardo|cacahua|castana|pecan|macadamia|walnut|almond|hazelnut|cashew|peanut|amendo|\bnoz\b|nozes|avela|castanha|frutos secos|\bnuts?\b|\bcajus?\b|nutella|turron|mazapan|marzipan|pralin/,
+ pork:/cerdo|tocin|jamon(?! de pa)|chorizo|chicharron|panceta|lechon|longaniza|cecina|prosciutto|pork|bacon|\bham\b|porco|toucinho|linguica|presunto(?! de peru)|(?:salchicha|salsicha|sausage|mortadela|salami)(?!s? (?:de (?:pollo|pavo|res|frango|peru|ternera)|vegan|vegetarian))|\blard\b|\bspeck\b|guanciale|bondiola|carnitas|salchichon|pepperoni|morcilla|morcela|butifarra|pancetta|calabresa|\bpernil(?! de (?:pavo|cordero|res|peru))|costelinha|\bmanteca (?!vegetal|de (?:mani|cacao|cacahuate|karite))|chuleta(?!s? de (?:res|ternera|cordero|pollo|pavo))/,
+ gluten:/trigo|harina|\bpan\b|pasta|fideo|galleta|avena|cebada|centeno|wheat|bread|flour|noodle|cracker|barley|\brye\b|\boats?\b|farinha|\bpao\b|\bpa(?:n|o)?es\b|espagueti|spaghetti|lasan|lasagn|ravioli|noqui|gnocchi|nhoque|tostada|\btoasts?\b|torrada|panko|semol|\bmalta?\b|\bpizza|croissant|\bbagel|waffle|brioche|bulgur|seitan|granola|cerveza|cerveja|\bbeer|salsa de (?:soya|soja)|soy sauce|shoyu|molho de soja|macarr|cuscus|couscous|biscoito|aveia/,
+ lact:/leche|milk|leite|queso|cheese|queijo|yogur|iogurte|mantequilla|\bbutter(milk)?\b|manteiga|crema|cream|nata\b|whey|suero|ghee|kefir|yoghurt|mozzarella|mozarela|mucarela|mussarela|parmes|ricot|requeson|requeijao|cuajada|coalhada|\bkumis|\bfeta\b|cheddar|mascarpone|provolone|\bhelados?\b|sorvete|arequipe|doce de leite|\bmanteca (?!vegetal|de (?:mani|cacao|cacahuate|cerdo|karite))|\bbrie\b|gouda|burrata|\bskyr|paneer|\bflan(?:es)?\b|casein/,
+ sugar:/azucar|sugar|acucar|panela|piloncillo|rapadura|\bmiel\b|honey|\bmel\b|jarabe|syrup|xarope|melaza|molasses|caramelo|mermelada|\bjam\b|jelly|geleia|(leche|leite) condensad|condensed milk|arequipe|dulce de leche|doce de leite|cajeta|chocolate|nutella|helado|ice cream|sorvete|refresco|gaseosa|\bsoda\b|bocadillo|goiabada|coca ?cola|\b(?:pepsi|coke|sprite|fanta|ketchup|cookies?|candy|candies)\b|agave|brigadeiro|\bdoces? de|^ (?:dulces?|doces?|sweets) $/};
 // carnes y pescados con límite de palabra: «repollo» no es pollo, «zapato» no es pato
-DNOX.veg=new RegExp('\\b(pollos?|gallinas?|carnes?|res|cerdos?|puercos?|pescados?|atun|salmon|tilapia|merluza|sardinas?|bacalao|bacalhau|anchoas?|anchovas?|anchov(y|ies)|truchas?|trout|cod|mojarras?|bagre|robalo|corvina|jamon|pavos?|chorizos?|tocino|tocineta|salchichas?|salchichon|lomo|cordero|borrego|carnero|cabrito|chivo|conejo|venado|patos?|codorniz|ternera|higado|'+
+DNOX.veg=new RegExp('\\b(pollos?|gallinas?|carnes?|res|cerdos?|puercos?|pescados?|atun|salmon|tilapia|merluza|sardinas?|bacalao|bacalhau|anchoas?|anchovas?|anchov(y|ies)|truchas?|trout|cod|mojarras?|bagre|robalo|corvina|jamon|pavos?|chorizos?|tocino|tocineta|salchichas?|salchichon|lomo|pechugas?|bistecs?|steaks?|costillas?|costelas?|alitas?|picanha|churrasco|gelatina?|cordero|borrego|carnero|cabrito|chivo|conejo|venado|patos?|codorniz|ternera|higado|'+
  'chicken|beef|meats?|lamb|mutton|veal|goat|rabbit|duck|venison|fish|tuna|turkey|ham|bacon|sausages?|anchovies|frango|peixes?|atum|presunto|peru|bife|linguica|cordeiro|carneiro|coelho|sardinhas?|truta|figado)\\b|'+DNOX.sea.source+'|'+DNOX.pork.source);
-DNOX.vegan=new RegExp(DNOX.veg.source+'|huevo|\\begg|\\bovos?\\b|'+DNOX.lact.source+'|\\bmiel\\b|honey|\\bmel\\b');
+DNOX.vegan=new RegExp(DNOX.veg.source+'|mayonesa|maionese|\\bmayo(?:nnaise)?\\b|huevo|\\bclaras\\b|\\byemas? de huevo|merengue|\\begg(?!plant)|\\bovos?\\b|'+DNOX.lact.source+'|\\bmiel\\b|honey|\\bmel\\b');
 // Cada excepción vale solo para su regla: «leche de almendras» no es lácteo pero SÍ es fruto seco; «carne de soya» es vegetariana; «sin azúcar» no es azúcar
-var DLAC=/(peanut|almond|cashew) butter|(mantequilla|crema) de (mani|cacahuate|almendras?|maranon)|(pasta|manteiga) de (amendoim|amendoas?|castanha)|(leche|leite) de (coco|almendras?|amendoas?|soya|soja|avena|aveia|arroz)|(coconut|almond|soy|oat|rice) milk|crema de coco|coconut cream/g,
- DVEG=/carne de (soya|soja)|carne vegetal|soy meat|meatless|meat free|plant based meat|lamb( s)? lettuce/g;
-var DOKR={lact:DLAC,gluten:/harina de (maiz|arroz|almendras?|coco|garbanzo)|farinha de (milho|arroz|amendoas?)|pasta de (tomate|amendoim|mani)|(almond|corn|rice|coconut) flour/g,
- nuts:/nuez moscada|nutmeg|noz moscada/g,veg:new RegExp(DVEG.source+'|goat cheese|huevos? de codorniz|ovos? de codorna|quail eggs?','g'),
- sugar:/\S+ (sin|sem|zero|no|bajo en|bajo de) (azucar|acucar|sugar)( anadid[ao]s?| adicionad[ao]s?)?|(sin|sem|zero|no) (azucar|acucar|sugar)|(sugar free|sugarless|unsweetened|no sugar added) \S+|sugar free|unsweetened|sin endulzar|sugar snap( peas?)?|bicarbonato de soda|baking soda|club soda|soda water/g};
-DOKR.vegan=new RegExp(DLAC.source+'|'+DVEG.source,'g');
+var DLAC=/(peanut|almond|cashew) butter|(mantequilla|crema) de (mani|cacahuate|almendras?|maranon)|(pasta|manteiga) de (amendoim|amendoas?|castanha)|(leche|leite) de (coco|almendras?|amendoas?|soya|soja|avena|aveia|arroz)|(coconut|almond|soy|oat|rice) milk|crema de coco|coconut cream|\b(?:te|cafe) helado/g,
+ DVEG=/carne de (soya|soja)|carne vegetal|soy meat|meatless|meat free|plant based meat|lamb( s)? lettuce|(?:alitas?|bistecs?) de coliflor|cauliflower (?:steak|wing)s?/g;
+var DOKR={lact:DLAC,gluten:/tostadas? de maiz|(?:almendra|avellana|nuez|nuece|mani|coco|semilla|quinoa|quinua|ajonjoli|sesamo)s?(?: de (?!trigo|cebada|centeno|avena)[a-z]+)? tostad[oa]s?|(?:ginger|root) beer|harina de (maiz|arroz|almendras?|coco|garbanzo)|farinha de (milho|arroz|amendoas?)|pasta de (tomate|amendoim|mani)|(almond|corn|rice|coconut) flour/g,
+ nuts:/\bnut free|\btiger nuts?|nuez moscada|nutmeg|noz moscada/g,veg:new RegExp(DVEG.source+'|goat cheese|huevos? de codorniz|ovos? de codorna|quail eggs?','g'),
+ sugar:/\S+ (sin|sem|zero|no|bajo en|bajo de) (azucar|acucar|sugar)( anadid[ao]s?| adicionad[ao]s?)?|(sin|sem|zero|no) (azucar|acucar|sugar)|(sugar free|sugarless|unsweetened|no sugar added) \S+|sugar free|unsweetened|sin endulzar|sugar snap( peas?)?|bicarbonato de soda|baking soda|club soda|soda water|(?:coca ?cola|coke|pepsi|sprite|fanta|gaseosa|refresco|soda) (?:zero|cero|light|diet)|diet (?:coke|pepsi|soda)/g};
+DOKR.pork=/(?:chicken|turkey|beef) (?:sausage|salami)s?/g;
+DOKR.vegan=new RegExp(DLAC.source+'|'+DVEG.source+'|mayonesa vegana|vegan mayo(?:nnaise)?','g');
 function dNo(s){var d=S.diet||[],t=' '+nrm(s).replace(/[^a-z0-9%]+/g,' ')+' ';
   return Object.keys(DNOX).filter(function(k){return d.indexOf(k)>=0&&DNOX[k].test(DOKR[k]?t.replace(DOKR[k],' '):t);});}
 function dTile(){var L=S.despensa||[],n=L.length;
@@ -3747,7 +3760,7 @@ function dIAok(x){if(!x||typeof x!=='object'||typeof x.n!=='string'||!x.n.trim()
   var p=dN(x.p,200),c=dN(x.c,200),g=dN(x.g,200),fi=dN(x.fib,60),k=dN(x.kcal,1e5),e=4*p+4*c+9*g,mi=dN(x.min,240);
   if([p,c,g,fi,k].some(isNaN))return null;if(e>0&&Math.abs(k-e)>e*.25)k=e;if(k<50||k>2000)return null; // kcal incoherentes: mandan los macros; el rango va después
   var ing=(Array.isArray(x.ing)?x.ing:[]).map(function(i){i=Array.isArray(i)?i:[i&&i.n,i&&i.g];var n=String(i[0]==null||typeof i[0]==='object'?'':i[0]).trim(),q=dN(i[1],1000);return n?[limpio(n).slice(0,60),isNaN(q)?0:Math.round(q)]:null;}).filter(Boolean);
-  if(!ing.length||dNo(x.n+' '+ing.map(function(i){return i[0];}).join(' ')).length)return null; // choca con alergias o dieta: fuera
+  if(!ing.length||[x.n].concat(ing.map(function(i){return i[0];})).some(function(t){return dNo(t).length;}))return null; // choca con alergias o dieta: fuera
   return {n:limpio(x.n.trim()).slice(0,80),min:isNaN(mi)?0:Math.round(mi),ing:ing,pasos:(Array.isArray(x.pasos)?x.pasos:[]).map(function(s){return limpio(String(s==null?'':s).trim());}).filter(Boolean).slice(0,8),
    k:Math.round(k),p:Math.round(p),c:Math.round(c),g:Math.round(g),fi:Math.round(fi)};}
 // Cada objeto {…} completo con "n" e "ing", a cualquier profundidad: sirve con {"recetas":[…]}, con una lista, con texto antes y con la respuesta cortada
