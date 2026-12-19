@@ -56,6 +56,16 @@ for (const e of ['TOKEN_EXPIRED', 'INVALID_REFRESH_TOKEN', 'USER_DISABLED', 'USE
   let r = await fin(1000); ok(r[0] === 3 && r[1] === null, '4) guardó un ayuno de 0 h: ' + r); ok(/no se guardó/.test(await p.evaluate(() => document.body.innerText)), '4) no avisa que no lo guardó');
   r = await fin(30 * 6e4); ok(r[0] === 4 && r[2] === .5, '4) no guardó un ayuno corto real: ' + r); ok(!p.errs.length, '4) ' + p.errs); await p.context().close(); }
 
+// 5) El mismo ayuno terminado en dos equipos queda una sola vez, con la primera hora en que se terminó; dos ayunos distintos se conservan
+for (const orden of ['AB', 'BA']) { const ctl = {}, A = await abrir(ctl), B = await abrir(ctl), st = Date.now() - 16 * 36e5, fin = async (p, st) => { await ev(p, `S.fast={st:${st},h:16};modal=null;tab='plan';planSub='ayuno';render()`); await p.click('[data-act=faststop]'); }, une = p => ev(p, 'clearTimeout(pushT);fbPull()');
+  ctl.estado = 503; await B.clock.setSystemTime(Date.now() + 2 * 36e5); await fin(A, st); await fin(B, st); ctl.estado = 0; // sin nube: cada uno termina por su lado, B dos horas después
+  const P = orden === 'AB' ? [A, B] : [B, A]; for (let i = 0; i < 3; i++) for (const p of P) await une(p);
+  const ve = s => (s.fastLog || []).map(x => x.h).join(); for (const [n, s] of [['A', await ev(A, 'S')], ['B', await ev(B, 'S')], ['nube', ctl.nube]]) ok(ve(s) === '16', `5) ${orden}: un ayuno terminado en dos equipos queda en ${n} como: ${ve(s)} h`);
+  ok(await ev(B, `tab='plan';planSub='ayuno';render();document.querySelector('.tb').innerText`) === '1', `5) ${orden}: la racha lo cuenta dos veces`);
+  let subidas = 0; for (const p of P) p.on('request', r => { if (r.method() === 'PATCH') subidas++; }); for (let i = 0; i < 10; i++) for (const p of P) await une(p); ok(!subidas, `5) ${orden}: sube en bucle (${subidas})`);
+  await fin(A, st - 36e5); for (const p of [A, B, A]) await une(p); ok(ve(ctl.nube).split(',').length === 2, `5) ${orden}: dos ayunos distintos no quedan los dos: ` + ve(ctl.nube));
+  for (const p of P) { ok(!p.errs.length, '5) ' + p.errs); await p.context().close(); } }
+
 await b.close();
 if (fallas.length) { console.error('✘ Sesión y ayuno: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Sesión y ayuno: Perfil dice la verdad de la nube y los ayunos de 0 h no cuentan.');
