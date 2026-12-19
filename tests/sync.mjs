@@ -106,6 +106,21 @@ const U1 = C(M), U2 = C(M); U1.suppLog = { '2026-12-11': ['Omega'] }; U2.suppLog
 assert.deepEqual(sy.syFusion(U1, U2).suppLog['2026-12-11'].sort(), ['Magnesio', 'Omega']); ok1('suplementos del día: unión');
 const F = sy.syFusion(U1, U2); assert.equal(sy.syCan(sy.syFusion(F, F)), sy.syCan(F)); ok1('fusionar dos veces no cambia nada (no hay subidas en bucle)');
 
+// El mismo ayuno terminado en dos equipos: vale el primer final, en cualquier orden, y queda más nuevo (si no, una versión anterior devuelve el otro en bucle)
+{ const f = (h, d, _m) => ({ _t: _m, fastLog: [{ _id: 'f1', d, h, g: 16, _m }] });
+  for (const [p, q, h, d] of [[f(16, '2026-12-11', 100), f(18, '2026-12-11', 200), 16, '2026-12-11'], [f(16, '2026-12-11', 100), f(16, '2026-12-12', 200), 16, '2026-12-11'], [f(16, '2026-12-11', 200), f(18, '2026-12-11', 200), 16, '2026-12-11']]) for (const u of [sy.syFusion(p, q), sy.syFusion(q, p)]) {
+    assert.equal(u.fastLog.length, 1); assert.equal(u.fastLog[0].h, h); assert.equal(u.fastLog[0].d, d); assert.ok(u.fastLog[0]._m > 200); }
+  for (const h of ['16', 'x', null, undefined, {}, []]) { const p = f(16, '2026-12-11', 100), q = f(h, '2026-12-11', 200); assert.equal(sy.syCan(sy.syFusion(p, q)), sy.syCan(sy.syFusion(q, p)), 'dato dañado: los equipos no coinciden'); const u = sy.syFusion(p, q); assert.equal(sy.syCan(sy.syFusion(u, u)), sy.syCan(u)); }
+  ok1('ayuno terminado en dos equipos: un solo registro, con el primer final'); }
+
+// Ayuno en curso: terminar tarde el viejo no cierra el nuevo; el terminado no vuelve; si lo cerró una versión anterior, vale lo más nuevo como siempre
+{ const eq = (...c) => { const x = { _t: 100, onb: true, fast: { st: 100, h: 16 } }; let s = sy.syMarca(x, null, 100); x._kt = {}; for (const [t, st] of c) { x.fast = st ? { st, h: 16 } : null; x._t = t; s = sy.syMarca(x, s, t); } return x; };
+  const une = (x, y) => { const r = [sy.syFusion(x, y), sy.syFusion(y, x)]; assert.deepEqual(r[0].fast, r[1].fast, 'los equipos no coinciden'); for (const u of r) assert.deepEqual([sy.syFusion(u, x).fast, sy.syFusion(y, u).fast, sy.syFusion(u, u).fast], [u.fast, u.fast, u.fast], 'cambia al volver a unir'); return (r[0].fast || {}).st || 0; };
+  const nuevo = eq([200, 0], [210, 210]), tarde = eq([300, 0]), fin2 = eq([200, 0], [210, 210], [250, 0]), viejo = eq(); assert.equal(une(nuevo, tarde), 210); assert.equal(une(viejo, tarde), 0); assert.equal(une(viejo, fin2), 0);
+  assert.equal(une(sy.syFusion(nuevo, tarde), fin2), 0); // el reloj del que lo terminó va atrasado
+  const ant = C(tarde); delete ant._kt; ant._del = {}; assert.equal(une(nuevo, ant), 0); const pub = C(fin2); pub._del = {}; assert.equal(sy.syFusion(pub, sy.syFusion(tarde, nuevo)).fast, null, 'vuelve el ayuno que una versión anterior terminó sin red');
+  ok1('ayuno nuevo en curso: no lo cierra el final tardío del viejo, y el terminado no vuelve'); }
+
 // ---------- 2) Dos equipos reales con la misma cuenta ----------
 const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); else ok1(m); };
