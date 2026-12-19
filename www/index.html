@@ -2182,8 +2182,8 @@ function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;
       s[k]=j;});
     var ms=snap._ms=snap._ms||{};a.forEach(function(r){if(r&&typeof r==='object')ms[L+':'+syKey(L,r)]=r._m||0;});
     if(p)for(var k in p)if(s[k]==null)del[L+':'+k]=Math.max(now,Math.floor(((prev._ms||{})[L+':'+k])||0)+1);}); // borrado aquí (gana aunque el reloj de otro equipo esté adelantado)
-  var ks=snap._k={},kt=x._kt&&typeof x._kt==='object'?x._kt:null;if(!kt&&prev)kt=x._kt={}; // sin _kt = estado escrito por una versión anterior
-  SY_AJ.forEach(function(k){var h=ks[k]=syHv(x[k]);if(prev&&prev._k&&prev._k[k]!==h)kt[k]={t:Math.max(now,((kt[k]||{}).t||0)+1),h:h};}); // cada ajuste lleva su hora y la huella de su valor
+  snap._f=+(x.fast||{}).st||0;var ks=snap._k={},kt=x._kt&&typeof x._kt==='object'?x._kt:null;if(!kt&&prev)kt=x._kt={}; // sin _kt = estado escrito por una versión anterior
+  SY_AJ.forEach(function(k){var h=ks[k]=syHv(x[k]);if(prev&&prev._k&&prev._k[k]!==h){kt[k]={t:Math.max(now,((kt[k]||{}).t||0)+1),h:h};if(k==='fast'&&prev._f&&prev._f!==snap._f)del['fast:'+prev._f]=kt[k].t;/* qué ayuno se terminó, con la hora de ese final */}}); // cada ajuste lleva su hora y la huella de su valor
   for(var q in del)if(!(del[q]>now-SY_VIDA))delete del[q]; // marcas viejas se olvidan
   sySupp(x,new Date(now-800*864e5).toISOString().slice(0,10));
   return snap;}
@@ -2210,7 +2210,11 @@ function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringi
   var w={},wt={},wk={};[o,r].forEach(function(x){var v=x.water||{},h=x.waterT||{};for(var d in v){var t=+h[d]||0,n=+v[d]||0,c=(x.waterX||{})[d]!=null;if(!(d in w)||t>wt[d]||(t===wt[d]&&n>w[d])){w[d]=n;wt[d]=t;wk[d]=c;}else if(t===wt[d]&&n===w[d])wk[d]=wk[d]||c;}});r.water=w; // el agua resta: gana el cambio más nuevo del día
   for(var d in wt)if(!wt[d])delete wt[d];r.waterT=wt;
   var ta=sySupp(a),tb=sySupp(b),sT={},tope=0;for(k in Object.assign({},ta,tb)){var p=+ta[k]||0,q=+tb[k]||0,dif=Math.abs(p)-Math.abs(q);sT[k]=dif?(dif>0?p:q):Math.max(p,q);if(sT[k]<0&&(p>0||q>0))tope=Math.max(tope,-sT[k],(+a._t||0)+1,(+b._t||0)+1);}r.suppT=sT;sySuppL(r);
-  var nk={};SY_AJ.forEach(function(k){var p=syKt(a,k),q=syKt(b,k),g=p>q?a:b;if(p!==q)r[k]=g[k]===undefined?null:g[k];if(p||q)nk[k]={t:Math.max(p,q),h:syHv(r[k])};});r._kt=nk;
+  var nk={};SY_AJ.forEach(function(k){var p=syKt(a,k),q=syKt(b,k),g=p>q?a:p<q?b:r,t=Math.max(p,q),gk=g[k];
+    if(k==='fast'){var v=(g===a?b:a).fast,fin=function(x){return x&&del['fast:'+x.st];},c=0;if(!gk)for(var j in del)if(del[j]===t&&!j.indexOf('fast:'))c=+j.slice(5); // c: el ayuno que cerró ese final (0: lo cerró una versión anterior y no se sabe)
+      if(fin(gk)){del['fast:'+gk.st]=++t;gk=fin(v)?null:v;} // el ayuno que ya se terminó en otro equipo no vuelve
+      else if(c&&v&&!fin(v)&&+v.st>c){gk=v;t++;}} // terminar tarde el ayuno viejo no cierra el nuevo que corre en otro equipo (queda más nuevo para que una versión anterior lo acepte)
+    if(p!==q||gk!==g[k])r[k]=gk===undefined?null:gk;if(p||q)nk[k]={t:t,h:syHv(r[k])};});r._kt=nk;
   var wx={};[a.waterX,b.waterX].forEach(function(x){for(var d in (x||{}))wx[d]=Math.max(wx[d]||0,+x[d]||0);});for(var d in wx)if(!wx[d]&&w[d]>0&&!wk[d])delete wx[d];/* el agua que ganó viene de una versión que no dice si ya contó la de Salud: mejor omitir que duplicar */r.waterX=wx; // agua de otras apps ya contada, por día
   var ha=(a.hc||{}).day,hb=(b.hc||{}).day;if(ha&&hb&&ha.date===hb.date&&ha.by!==hb.by&&r.hc&&r.hc.day){var hd=(ha.steps||0)-(hb.steps||0),hm=hd>0||(!hd&&String(ha.by)>String(hb.by))?ha:hb;/* empate: los dos equipos eligen el mismo o se suben en bucle */r.hc.day.steps=hm.steps;r.hc.day.by=hm.by;} // otro equipo atrasado no baja los pasos del día; el mismo equipo sí puede corregirlos
   // Permisos (IA, alerta de calorías): manda la última decisión de la persona, no el estado más reciente: un equipo atrasado no revive un permiso retirado
