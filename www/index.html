@@ -771,7 +771,7 @@ function voz(b){
 var MIC=function(inp,go,msg){return '<button class="btn sec sm mic" type="button" data-mic="'+inp+'" data-go="'+go+'"'+(msg?' data-msg="'+msg+'"':'')+' aria-label="'+T('Dictar con la voz')+'">🎤</button>';};
 var hcBusy=false, hcErr='';
 var lleno=0;function guarda(){try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){if(Date.now()-lleno<6e4)return;lleno=Date.now();toastNoUndo=true;toast=T('No se pudo guardar en este equipo: falta espacio o el navegador lo bloquea.');clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},8000);}}
-function persist(){S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();if(S.onb&&!syEscribe())render();}
+function persist(auto){var n=Date.now();if(auto!==true||!S._t)S._t=n;/* auto: lectura automática sin haber visto la nube; no hace pasar este estado por el más nuevo */sySnap=syMarca(S,sySnap,n);guarda();if(S.onb&&!syEscribe())render();}
 // IA de la app: el servidor de MokiFit (Cloudflare) guarda la clave; el usuario solo necesita su cuenta.
 // ponytail: pega aquí la URL del Worker al publicarlo (worker/LEEME.md); vacía = IA aún no disponible
 var MS_AI='https://michi-salud-ia.cardofan2.workers.dev/';
@@ -1014,7 +1014,7 @@ function hcSync(){
       if(h.avgBy===DEV||(nv&&!h.avgBy)||nv>=(h.avgActive||0)||(h.avgD=h.avgD||td)<addDays(td,-7)){h.avgActive=nv;if(nv){h.avgBy=DEV;h.avgD=td;}}}
     if(r[6]&&r[6].samples[0])S.hc.fat=Math.round(r[6].samples[0].value*10)/10;
     if(r[1]||!ios||hcSinPasos())S.hc.last=Date.now();hcErr=''; // si Apple Salud falló no se anota «justo ahora»: se reintenta al minuto
-  }).catch(function(e){hcErr=(e&&e.message)||'Error al sincronizar';}).then(function(){hcBusy=false;persist();wgSync();if(S.water[today()]!==ag0)scheduleReminders();});
+  }).catch(function(e){hcErr=(e&&e.message)||'Error al sincronizar';}).then(function(){hcBusy=false;persist(!!AU&&syUnida!==AU.uid);if(S.onb)sube();/* ya: la app puede cerrarse antes del minuto */wgSync();if(S.water[today()]!==ag0)scheduleReminders();});
 }
 function ago(t){if(!t)return'nunca';var m=Math.round((Date.now()-t)/6e4);return m<1?'justo ahora':m<60?'hace '+m+' min':'hace '+Math.round(m/60)+' h';}
 // Recordatorios locales: dosis y registro de comidas
@@ -4552,7 +4552,7 @@ if(NATIVE){
     if(tab!=='inicio'){goTab('inicio');history.replaceState(null,'','#inicio');render();window.scrollTo(0,0);return;}
     AppP.exitApp();
   });
-  hcSync();setInterval(function(){if(document.hidden)return;vvHora();vvArranca();prPide();if(Date.now()-((S.hc&&S.hc.last)||0)>=10*6e4&&!syEscribe())hcSync();else hcPasos();},6e4); // Health Connect no deja leer en segundo plano
+  hcVuelve();/* primero la nube: leer Salud antes dejaba el estado viejo de este equipo como el más nuevo y deshacía los ajustes y la meta cambiados en otro */setInterval(function(){if(document.hidden)return;vvHora();vvArranca();prPide();if(Date.now()-((S.hc&&S.hc.last)||0)>=10*6e4&&!syEscribe())hcSync();else hcPasos();},6e4); // Health Connect no deja leer en segundo plano
   if(LN&&!S.notif)scheduleReminders(); // quita los que dejó otra cuenta
   if(S.notif&&LN)LN.checkPermissions().then(function(p){if(p.display!=='granted')return LN.requestPermissions();}).then(scheduleReminders).catch(function(){});
   render();

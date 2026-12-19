@@ -21,13 +21,13 @@ const STUB = plat => {
   if (plat) window.Capacitor = { isNativePlatform: () => true, getPlatform: () => plat, registerPlugin: n => pl[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
   Object.defineProperty(navigator, 'webdriver', { get: () => true });
 };
-const nube = {}, ver = {}, ctl = { subidas: 0, cae: false }, cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+const nube = {}, ver = {}, ctl = { subidas: 0, cae: false, tarda: 0 }, cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 async function equipo({ plat = 'android', st = BASE, uid, html = ACT, ahora = '2026-12-16T15:00:00-05:00', tz = 'America/Bogota', con = true, d = {}, extra = {} } = {}) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-CO', timezoneId: tz });
-  await ctx.route('**/*', r => { const q = r.request(), u = new URL(q.url()), J = (o, s = 200) => r.fulfill({ status: s, contentType: 'application/json', headers: cors, body: JSON.stringify(o) });
+  await ctx.route('**/*', async r => { const q = r.request(), u = new URL(q.url()), J = (o, s = 200) => r.fulfill({ status: s, contentType: 'application/json', headers: cors, body: JSON.stringify(o) });
     if (u.href === 'http://localhost/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
-    if (!/firestore/.test(u.host) || ctl.cae) return r.abort(); const id = u.pathname.match(/users\/(\w+)/)[1];
+    if (!/firestore/.test(u.host) || ctl.cae) return r.abort(); if (ctl.tarda) await new Promise(x => setTimeout(x, ctl.tarda)); const id = u.pathname.match(/users\/(\w+)/)[1];
     if (q.method() === 'PATCH') { const c = u.searchParams.get('currentDocument.updateTime'); if (c && c !== 'v' + (ver[id] || 0)) return J({ error: { status: 'FAILED_PRECONDITION' } }, 400); ver[id] = (ver[id] || 0) + 1; ctl.subidas++; nube[id] = JSON.parse(JSON.parse(q.postData()).fields.state.stringValue); return J({ updateTime: 'v' + ver[id] }); }
     return nube[id] ? J({ updateTime: 'v' + (ver[id] || 0), fields: { state: { stringValue: JSON.stringify(nube[id]) } } }) : J({}, 404); });
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => { if (!/stub$/.test(e.message)) p.errs.push(e.message); }); await p.clock.install({ time: new Date(ahora) });
@@ -45,6 +45,25 @@ const quietos = async (m, ...P) => { for (let i = 0; i < 3; i++) for (const p of
 const dia = (a, n) => { const d = new Date(a + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }, HOY = '2026-12-16', AYER = dia(HOY, -1);
 const semana = (v, n = 7) => Array.from({ length: n }, (_, i) => ({ startDate: dia(HOY, -1 - i) + 'T17:00:00Z', value: v }));
 const agua = (d, h, l, id = 'com.otra.app') => ({ startDate: new Date(`${d}T${h}:00-05:00`).toISOString(), value: l, sourceId: id });
+
+/* 0) Abrir en frío: primero la nube, después Salud. Antes la lectura dejaba el estado viejo como el más nuevo y deshacía lo cambiado en otro equipo */
+{ const uid = 'u_frio', A = await equipo({ uid, d: { calories: semana(300) } }); await lee(A); await baja(A); const vieja = await ev(A, 'plan().kcal');
+  const B = await equipo({ uid, d: { calories: semana(900) } }); await baja(B); await lee(B); await toca(B, { theme: 'light' }); await ev(B, "S.menuPref={x:1};save();0"); await baja(B); const meta = await ev(B, 'plan().kcal'), avg = await ev(B, 'S.hc.avgActive');
+  ok(meta > vieja && nube[uid].theme === 'light', '0) preparación: lo cambiado en el otro equipo no llegó a la nube');
+  await A.evaluate(() => { const s = JSON.parse(localStorage.getItem('mt-state')); s.hc.last = 1; localStorage.setItem('mt-state', JSON.stringify(s)); }); await A.addInitScript(a => { H.d.weight = a; }, [{ startDate: AYER + 'T12:00:00Z', value: 70.4 }]);
+  const s0 = ctl.subidas; ctl.tarda = 300; await A.reload(); await A.waitForFunction(() => window.__ev && window.__ev('S.hc.last>1&&!hcBusy&&!fbPullP')); await A.waitForTimeout(3500); ctl.tarda = 0;
+  ok(await ev(A, 'S.theme') === 'light' && await A.evaluate(() => document.getElementById('dk').media) === 'not all', '0) abrir el teléfono en frío deshace la apariencia elegida en otro equipo');
+  ok(await ev(A, 'JSON.stringify(S.menuPref)') === '{"x":1}' && nube[uid].theme === 'light', '0) abrir en frío deshace las preferencias del menú, aquí o en la nube');
+  ok(avg > 800 && await ev(A, 'S.hc.avgActive') === avg && nube[uid].hc.avgActive === avg, `0) abrir en frío un equipo con un promedio viejo baja la meta: actividad ${avg} → ${await ev(A, 'S.hc.avgActive')}`);
+  ok(nube[uid].weights.some(w => w.kg === 70.4) && ctl.subidas > s0, '0) lo leído de Salud al abrir no sube si la app se cierra antes de un minuto');
+  await quietos('0)', A, B);
+  // Nube lenta (más de los 4 s que se espera): Salud se lee, pero ese estado no pasa por el más nuevo
+  await toca(B, { theme: 'auto' }); await baja(B); const vA = `(()=>{const s=JSON.parse(localStorage.getItem('mt-state'));s.hc.last=1;localStorage.setItem('mt-state',JSON.stringify(s));})()`; await A.evaluate(vA); await A.addInitScript(a => { H.d.weight = a; }, [{ startDate: AYER + 'T12:00:00Z', value: 70.2 }]);
+  ctl.tarda = 6000; await A.reload(); await A.waitForFunction(() => window.__ev && window.__ev('S.hc.last>1&&!hcBusy')); ok(await ev(A, '!!fbPullP'), '0) preparación: la nube contestó antes que Salud'); await A.waitForFunction(() => window.__ev('!fbPullP')); ctl.tarda = 0; await baja(A);
+  ok(await ev(A, 'S.theme') === 'auto' && nube[uid].theme === 'auto', '0) con la nube lenta, abrir el teléfono deshace la apariencia elegida en otro equipo'); ok(nube[uid].weights.some(w => w.kg === 70.2) && nube[uid].hc.avgActive === avg, '0) con la nube lenta se pierde el peso leído o baja la meta'); await quietos('0) lenta', A, B);
+  // Sin red (o nube caída) Salud se lee igual
+  ctl.cae = true; await A.evaluate(vA); await A.reload(); await A.waitForTimeout(1500); ok(await ev(A, 'S.hc.last>1'), '0) sin red, al abrir no se lee Salud'); ctl.cae = false; await cierra(A, B);
+  const C = await equipo({ d: { calories: semana(900) } }); ok(await ev(C, 'S.hc.last>1'), '0) sin cuenta, al abrir no se lee Salud'); await cierra(C); }
 
 /* 1 y 2) La meta es de la cuenta */
 for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) continue;
