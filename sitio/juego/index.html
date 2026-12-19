@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Moki Pasos · El juego de MokiFit</title>
+<meta name="description" content="Juega gratis con Moki en el navegador: toca para girar, junta gotas y frutas y supera tu récord. Moki mejora contigo.">
+<meta property="og:title" content="Moki Pasos · El juego de MokiFit">
+<meta property="og:description" content="Un toque, un giro. ¿Hasta dónde llegas con Moki?">
+<meta property="og:image" content="https://mokifit.com/moki.png">
+<meta property="og:url" content="https://mokifit.com/juego/">
+<link rel="canonical" href="https://mokifit.com/juego/">
+<link rel="icon" href="../icono.png"><link rel="apple-touch-icon" href="../icono.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<style>
+@font-face{font-family:'Plus Jakarta Sans';font-weight:700;font-display:swap;src:url(letra.woff2) format('woff2')}
+:root{--bg:#FAF7F2;--card:#FFFFFF;--ink:#1F1B2E;--sub:#6B6580;--pri:#5B3DF5;--moki:#FF8A5B;--agua:#2F80ED;--verde:#1E9E5A;--lima:#CCFF00;--line:#ECE7F5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17142A;--card:#241F3B;--ink:#F4F1FA;--sub:#A9A2C2;--pri:#8B78FF;--line:#342D52}}
+:root[data-theme="dark"]{--bg:#17142A;--card:#241F3B;--ink:#F4F1FA;--sub:#A9A2C2;--pri:#8B78FF;--line:#342D52}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 14px) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600;font-size:15px;display:flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums;box-shadow:0 2px 10px rgba(31,27,46,.06)}
+.score{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 56px);text-align:center;font:700 64px/1 'Plus Jakarta Sans',Inter,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;opacity:.92}
+.combo{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 128px);text-align:center;font-weight:700;font-size:18px;color:var(--pri);pointer-events:none;transition:transform .15s}
+.ov{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(env(safe-area-inset-bottom) + 20px);pointer-events:none}
+.ov.center{align-items:center}
+.card{pointer-events:auto;width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:0 10px 40px rgba(31,27,46,.14);position:relative}
+.hide{display:none!important}
+h1{font:700 28px/1.1 'Plus Jakarta Sans',Inter,sans-serif;margin:0}
+h1 b{color:var(--pri)}
+.firma{color:var(--sub);font-size:13px;font-weight:500;margin-top:4px}
+.row{display:flex;gap:10px;align-items:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.stat{background:var(--bg);border-radius:16px;padding:10px 12px}
+.stat small{display:block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
+.stat span{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.mision{background:var(--bg);border-radius:16px;padding:10px 12px;font-size:14px}
+.bar{height:8px;border-radius:8px;background:var(--line);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--agua);border-radius:8px;transition:width .4s}
+.ok{display:inline-block;background:#1F1B2E;color:var(--lima);font-weight:700;font-size:12px;padding:2px 8px;border-radius:999px;margin-left:6px}
+button{font:inherit;cursor:pointer;border:0}
+.btn{width:100%;background:#5B3DF5;color:#fff;font-weight:700;font-size:18px;padding:16px;border-radius:16px;margin-top:14px;min-height:56px}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--moki);outline-offset:2px}
+.btn2{background:transparent;color:var(--ink);border:1px solid var(--line);font-size:15px;padding:12px;margin-top:8px;min-height:48px}
+.x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;background:var(--bg);color:var(--ink);font-size:20px;line-height:44px;text-align:center}
+.ic{width:44px;height:44px;border-radius:50%;background:var(--bg);display:grid;place-items:center;color:var(--ink)}
+.ic.off{opacity:.4}
+.big{font:700 56px/1 'Plus Jakarta Sans',Inter,sans-serif;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0}
+.nuevo{text-align:center;color:var(--pri);font-weight:700}
+.msg{text-align:center;color:var(--sub);font-size:15px;margin-top:4px}
+.skins{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.skin{background:var(--bg);border:2px solid transparent;border-radius:16px;padding:8px 4px;text-align:center;font-size:13px;font-weight:600;color:var(--ink)}
+.skin.on{border-color:var(--pri)}
+.skin canvas{position:static;width:64px;height:64px}
+.skin em{display:block;font-style:normal;color:var(--sub);font-weight:500;font-size:12px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 168px);transform:translateX(-50%);background:#1F1B2E;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;pointer-events:none;transition:opacity .3s;max-width:90vw;text-align:center}
+.drop{width:12px;height:16px;display:inline-block}
+@media (max-height:600px){.big{font-size:44px}.card{padding:16px}}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Moki Pasos"></canvas>
+
+<div class="hud" id="hud">
+  <div class="pill"><svg class="drop" viewBox="0 0 12 16"><path d="M6 0C6 0 0 7 0 10.5A6 6 0 0 0 12 10.5C12 7 6 0 6 0Z" fill="#2F80ED"/></svg><span id="gems">0</span></div>
+  <div class="pill" id="shieldPill"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M7 0 14 3v5c0 4-3 7-7 8-4-1-7-4-7-8V3z" fill="#1E9E5A"/></svg><span id="shields">0</span></div>
+</div>
+<div class="score hide" id="score">0</div>
+<div class="combo hide" id="combo"></div>
+
+<!-- Inicio -->
+<div class="ov" id="start"><div class="card">
+  <div class="row" style="justify-content:space-between">
+    <div><h1>Moki <b>Pasos</b></h1><div class="firma">MokiFit · <span data-t="firma"></span></div></div>
+    <div class="row">
+      <button class="ic" id="bVib" data-a="aVib"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 8v8M21 8v8"/></svg></button>
+      <button class="ic" id="bSnd" data-a="aSnd"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg></button>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="stat"><small data-t="record"></small><span id="sBest">0</span></div>
+    <div class="stat"><small data-t="racha"></small><span id="sStreak">0</span></div>
+  </div>
+  <div class="mision" id="sMision"></div>
+  <button class="btn" id="bPlay" data-t="tocar"></button>
+  <button class="btn btn2" id="bSkins" data-t="trajes"></button>
+  <a class="btn btn2" id="bSalir" href="../" data-t="salir"></a>
+</div></div>
+
+<!-- Fin -->
+<div class="ov hide" id="over"><div class="card">
+  <button class="x" id="bOverX" data-a="aX">✕</button>
+  <div class="big" id="oScore">0</div>
+  <div class="nuevo" id="oNew"></div>
+  <div class="msg" id="oMsg"></div>
+  <div class="grid">
+    <div class="stat"><small data-t="record"></small><span id="oBest">0</span></div>
+    <div class="stat"><small data-t="gotasPartida"></small><span id="oGems">0</span></div>
+  </div>
+  <div class="mision" id="oMision"></div>
+  <button class="btn" id="bAgain" data-t="otra"></button>
+  <button class="btn btn2" id="bHome" data-t="inicio"></button>
+</div></div>
+
+<!-- Trajes -->
+<div class="ov center hide" id="skinsOv"><div class="card">
+  <button class="x" id="bSkinsX" data-a="aX">✕</button>
+  <h1 data-t="trajes"></h1>
+  <div class="firma" id="kGems"></div>
+  <div class="skins" id="skinList"></div>
+</div></div>
+
+<!-- Pausa amable -->
+<div class="ov center hide" id="pausa"><div class="card">
+  <button class="x" id="bPausaX" data-a="aX">✕</button>
+  <h1 data-t="siestaT"></h1>
+  <p class="msg" style="text-align:left" data-t="siestaM"></p>
+  <button class="btn" id="bPausaOk" data-t="siestaOk"></button>
+  <button class="btn btn2" id="bPausaSeguir" data-t="siestaSeguir"></button>
+</div></div>
+
+<div class="toast hide" id="toast" role="status" aria-live="polite"></div>
+
+<script src="juego.js"></script>
+</body>
+</html>

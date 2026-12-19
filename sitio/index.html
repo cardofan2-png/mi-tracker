@@ -82,6 +82,8 @@ h2{font-weight:800;font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 2
 .steps div{background:var(--card);border:1px solid var(--ln);border-radius:24px;padding:22px}
 .steps div::before{counter-increment:s;content:counter(s);display:inline-flex;width:36px;height:36px;border-radius:50%;background:var(--p);color:#fff;font-weight:800;align-items:center;justify-content:center;margin-bottom:10px}
 .steps b{display:block;font-weight:800}.steps p{margin:4px 0 0;color:var(--mu);font-size:15px}
+.juego{background:var(--p);color:#fff;border-radius:24px;padding:32px;margin-bottom:56px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.juego>div{flex:1 1 280px}.juego h2{margin-bottom:8px}.juego p{margin:0 0 20px;color:var(--li);max-width:480px}.juego .btn{margin:0}.juego img{width:180px;height:auto}
 .firma{display:flex;align-items:center;justify-content:center;gap:18px;font-weight:800;font-size:28px;margin:0 0 56px;text-align:center;flex-wrap:wrap}
 .firma img{width:120px;height:auto}
 .social{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:56px}
@@ -136,6 +138,11 @@ footer a{margin-right:16px}
     <div><b data-t="s2">Tómale foto a tu plato</b><p data-t="s2p">La IA estima las calorías y tú ajustas lo que quieras.</p></div>
     <div><b data-t="s3">Moki mejora contigo</b><p data-t="s3p">Cada hábito que cumples hace feliz a Moki y suma a tu progreso.</p></div>
   </div>
+
+  <section class="juego" id="juego">
+    <div><h2 data-t="jH">Juega con Moki</h2><p data-t="jP">Toca para girar, junta gotas y frutas y supera tu récord. Gratis, sin cuenta y sin publicidad.</p><a class="btn o" href="juego/" data-t="jB">Jugar Moki Pasos</a></div>
+    <img src="moki.png" alt="" width="180" height="169" loading="lazy">
+  </section>
 
   <p class="firma"><img src="moki.png" alt="" width="120" height="113"><span data-t="firma">Moki mejora contigo.</span></p>
 
