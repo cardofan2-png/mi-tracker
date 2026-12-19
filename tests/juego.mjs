@@ -17,6 +17,7 @@ for (const [lang, theme, volver] of [['es', 'dark', 'Volver a MokiFit'], ['en', 
   await p.reload(); await p.waitForSelector('[data-act=juego]'); const ult = await p.evaluate(() => [...document.querySelector('.wrap').children].filter(x => x.offsetHeight).pop().className);
   ok(/mjg/.test(ult), lang + ': la tarjeta del juego no va al final de Hoy (' + ult + ')');
   if (process.env.CAPTURA) { await p.locator('.mjg').scrollIntoViewIfNeeded(); await p.waitForTimeout(500); await p.screenshot({ path: process.env.CAPTURA + '/juego-tarjeta-' + lang + '.png' }); }
+  await p.locator('[data-act=juego]').scrollIntoViewIfNeeded(); await p.waitForTimeout(150);
   const y0 = await p.evaluate(() => scrollY); await p.click('[data-act=juego]'); const f = await (await p.waitForSelector('#jg')).contentFrame(); await f.waitForSelector('#bPlay'); await f.waitForFunction(() => S.bank === 1);
   ok(await f.textContent('#bSalir') === volver, lang + ': botón de volver'); ok(await f.evaluate(() => document.documentElement.dataset.theme || 'auto') === theme, lang + ': apariencia'); ok(await p.evaluate(() => document.body.inert), lang + ': la app sigue activa detrás');
   if (process.env.CAPTURA) { await p.waitForTimeout(400); await p.screenshot({ path: process.env.CAPTURA + '/juego-app-' + lang + '.png' }); }
