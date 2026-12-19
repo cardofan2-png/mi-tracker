@@ -3739,13 +3739,14 @@ function dLeeFoto(t){var o=[];(String(t||'').match(/\{[^{}]*\}/g)||[]).forEach(f
 function dPinta(){if(modal!=='despensa')return;var f=document.activeElement===$('dsp-in'),c=document.querySelector('.sheet'),y=c?c.scrollTop:0,i;render();i=$('dsp-in');if(i&&f){i.focus({preventScroll:true});i.setSelectionRange(i.value.length,i.value.length);}c=document.querySelector('.sheet');if(c)c.scrollTop=y;} // conserva foco y lugar; lo escrito lo guarda dspModal en tmp.dtx
 function dFoto(id,f){if(tmp.dfo&&tmp.dfo.st==='load')return;tmp.dBack=null;tmp.dmsg='';
   if(!S.iaOk2){tmp.iaF=[id,f];tmp.dBack='iaok';tmp.dtx=($('dsp-in')||{}).value||'';modal='iaok';render();return;} // primero el aviso; la foto se envía al aceptar
+  if(diaV&&diaV!==diaK())AIQ=null; // la ventana quedó abierta de ayer: el cupo es otro
   var lim=T('Ya usaste tus fotos gratis de hoy. Mientras, escribe o dicta tus ingredientes.');modal='despensa';
   if(!VENTA&&AIQ&&!AIQ.premium&&AIQ.fotos&&AIQ.fotos.usados>=AIQ.fotos.max){tmp.dmsg=lim;dPinta();return;}
   var src=URL.createObjectURL(f),yo=tmp.dfo={st:'load',src:src};dPinta();
   shrink(f,1400,.8).catch(function(){throw{code:'img',message:T('No pude abrir tus fotos.')};}).then(function(u){return aiCall([{role:'user',content:[{img:u.split(',')[1]},{text:'Foto de mi nevera, congelador, despensa o alacena. Lista los alimentos e ingredientes que se ven. Escribe los nombres en '+({es:'español',en:'inglés',pt:'portugués'}[S.lang]||'español')+' con el vocabulario de '+pais().n+', cortos y genéricos (sin marca, cantidad ni tamaño), p. ej. «yogur griego». «c» es tu confianza de 0 a 1. Responde SOLO JSON en una línea: {"ing":[{"n":"nombre","c":0.9}]}. Si no hay alimentos: {"ing":[]}.'}]}],1200,'despensa');})
    .then(function(t){if(tmp.dfo!==yo)return;var A=dLeeFoto(t),si=A.filter(function(x){return x[1]>=.6;}).map(function(x){return x[0];}),n;tmp.dIA=null;
      tmp.dfo={st:'ok',du:A.filter(function(x){return x[1]<.6&&nrm(x[0]).replace(/[^a-z]/g,'').length>1;}).map(function(x){return limpio(x[0]).replace(/[<>{}=]/g,'').trim().slice(0,40);}).filter(function(x){return dIdx(x)<0;}).slice(0,8)};
-     n=dPon(si);if(!tmp.dmsg)tmp.dmsg=n?Tf('Agregué {0} alimentos de tu foto. Quita los que no tengas.',[n]):T(A.length?(!tmp.dfo.du.length?'Todo lo que vi en la foto ya estaba en tu lista.':'No estoy seguro de lo que vi. Confirma abajo lo que sí tienes.'):'No reconocí alimentos en la foto. Acércate, busca buena luz o escríbelos.');if(n)persist();},
+     n=dPon(si);if(!tmp.dmsg)tmp.dmsg=n?Tf('Agregué {0} alimentos de tu foto. Quita los que no tengas.',[n]):T(A.some(function(x){return !/[<>{}=\\]/.test(x[0])&&nrm(x[0]).replace(/[^a-z]/g,'').length>1;})?(!tmp.dfo.du.length?'Todo lo que vi en la foto ya estaba en tu lista.':'No estoy seguro de lo que vi. Confirma abajo lo que sí tienes.'):'No reconocí alimentos en la foto. Acércate, busca buena luz o escríbelos.');if(n)persist();},
     function(e){if(tmp.dfo!==yo)return;tmp.dfo=null;if(VENTA&&isPW(e)&&modal==='despensa'){tmp.dBack='premium';paywall(e.code);return;}tmp.dmsg=e&&e.code==='limitf'?lim:(e&&e.message)||T('No pude conectar con Moki. Intenta de nuevo.');})
    .then(function(){URL.revokeObjectURL(src);dPinta();});}
 function dFotoH(){var F=tmp.dfo||{},ld=F.st==='load',du=(F.du||[]).map(function(s,i){return [s,i];}).filter(function(x){return dIdx(x[0])<0;});
@@ -3942,7 +3943,7 @@ document.addEventListener('click',function(e){
   if(d.tab){goTab(d.tab);modal=null;history.replaceState(null,'','#'+tab);render();window.scrollTo(0,0);return;}
   if(VENTA&&d.plan){payClick('payplan',d);return;}
   if(VENTA&&d.m==='premium'){paywall('');return;}
-  if(d.m){tmp.dtx='';if(d.rid)tmp.rid=d.rid;tmp.rback=modal==='despensa'&&d.m==='receta';modal=d.m;tmp.sym=[];tmp.symShow=null;tmp.bt=null;if(d.m==='sleep'){tmp.sq=null;tmp.sh=[];tmp.sd=null;}tmp.mw=tmp.md=null;tmp.am=d.am||'in';if(d.cam){render();pick('ai-file');return;}if(d.voz){render();var mb=document.querySelector('.sheet .mic');if(mb)voz(mb);return;}render();return;}
+  if(d.m){tmp.dtx=modal==='despensa'&&d.m==='receta'?($('dsp-in')||{}).value||'':'';if(d.rid)tmp.rid=d.rid;tmp.rback=modal==='despensa'&&d.m==='receta';modal=d.m;tmp.sym=[];tmp.symShow=null;tmp.bt=null;if(d.m==='sleep'){tmp.sq=null;tmp.sh=[];tmp.sd=null;}tmp.mw=tmp.md=null;tmp.am=d.am||'in';if(d.cam){render();pick('ai-file');return;}if(d.voz){render();var mb=document.querySelector('.sheet .mic');if(mb)voz(mb);return;}render();return;}
   if(d.q){ask(d.q,d.kind);return;}
   if(d.lv){lvlRange=+d.lv;render();return;}
   if(d.del||d.act==='delok'){if(d.act==='delok'&&tmp.del&&tmp.del.L==='fotos')leePH();var ok9=d.act==='delok',D9=ok9?tmp.del:{L:d.del,i:d.i,p:[].indexOf.call(document.querySelectorAll('[data-del='+d.del+']'),b),v:d.del==='supp'&&[$('sp-n').value,$('sp-t').value,b.closest('.sheet').scrollTop]},dx=D9&&delReg(D9);if(!D9)return;if(!dx){modal=D9.L==='supp'?'supp':null;tmp.del=D9;render();return;}/* ya lo borró otro equipo */
@@ -3971,7 +3972,7 @@ document.addEventListener('click',function(e){
   if(a==='dspclr'){S.despensa=[];tmp.dmsg='';tmp.dfo=null;tmp.dIA=null;save();return;}
   if(a==='dspcomi'){var dx=tmp.dIA&&tmp.dIA.L&&tmp.dIA.L[+d.i];if(dx)autoAdd({d:today(),t:nowT(),n:dx.n,k:dx.k,p:dx.p,c:dx.c,f:dx.g,fi:dx.fi});return;}
   if(a==='juego'){jgAbre();return;}
-  if(a==='dspcam'||a==='dspgal'){if(modal!=='despensa'){modal='despensa';render();}pick(a==='dspcam'?'dsp-cam':'dsp-gal');return;}
+  if(a==='dspcam'||a==='dspgal'){if(modal!=='despensa'){tmp.dtx='';modal='despensa';render();}pick(a==='dspcam'?'dsp-cam':'dsp-gal');return;}
   if(a==='dspia'){dIApide();return;}
   if(a==='recomi'){var rr=RECI[d.rid];if(!rr)return;var rv=rr.pl[mPlan()];if(rr.id.charAt(0)==='P')S.menuPrem=today();autoAdd({d:today(),t:nowT(),n:rN(rr),k:Math.round(rv[0]),p:Math.round(rv[1]),c:Math.round(rv[2]),f:Math.round(rv[3]),fi:Math.round(rv[4])});return;}
   if(/^al/.test(a||'')&&alClick(a,d))return;
@@ -4378,7 +4379,7 @@ function hcAgua(hw,dia){if(AU&&syUnida!==AU.uid){(aguaP=aguaP||{})[dia||today()]
 function wgWater(){if(!WG)return;WG.takeWater().then(function(r){var a=JSON.parse(r.items||'[]');if(!a.length)return;
   a.forEach(function(x){wAdd(x.d,+x.ml||0);});if(!syEscribe()){save();return;}S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();sube();scheduleReminders();}).catch(function(){});}
 // enlaces de los widgets: mokifit://foto abre la cámara de comidas; mokifit://<pestaña> abre esa pestaña
-function deep(u){var p=String(u||'').replace(/^mokifit:\/\//,'').replace(/\/$/,'');if(!p||!S.onb)return;jgCierra();
+function deep(u){var p=String(u||'').replace(/^mokifit:\/\//,'').replace(/\/$/,'');if(!p||!S.onb)return;jgCierra();tmp.iaQ=tmp.iaF=null;
   if(p==='mover'){alAbrir('mov');return;}
   if(p==='foto'){goTab('inicio');history.replaceState(null,'','#inicio');tmp.sym=[];tmp.mw=tmp.md=null;tmp.am='in';modal='meal';render();pick('ai-file');return;}
   if(TABS[p]||PSUB[p]){goTab(p);modal=null;history.replaceState(null,'','#'+tab);render();window.scrollTo(0,0);}}

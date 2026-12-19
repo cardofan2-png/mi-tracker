@@ -156,7 +156,7 @@ function drawTile(x,y,a){ctx.globalAlpha=a;const w=TW/2,h=TH/2;
 
 // ---------- UI ----------
 const $=id=>document.getElementById(id);
-let toastT;function toast(m){const e=$('toast');e.textContent=m;e.classList.toggle('alto',!G||G.state!=='run');e.classList.remove('hide');e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.classList.add('hide'),300)},2300)}
+let toastT;function toast(m){const e=$('toast');e.textContent=m;e.classList.toggle('alto',!G||G.state!=='run');e.classList.remove('hide');e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{if(G&&G.state==='pausa'){e.textContent=L.sigue;return}e.style.opacity=0;setTimeout(()=>e.classList.add('hide'),300)},2300)}
 function hud(){$('gems').textContent=S.gems;$('shields').textContent=G.shield;$('shieldPill').style.opacity=G.shield?1:.4;$('score').textContent=G.score;
   const cb=$('combo');if(G.combo>1&&G.state==='run'){cb.textContent=L.combo(G.combo);cb.classList.remove('hide')}else cb.classList.add('hide')}
 function showStart(){$('start').classList.remove('hide');$('over').classList.add('hide');$('score').classList.add('hide');
