@@ -108,7 +108,7 @@ const F = sy.syFusion(U1, U2); assert.equal(sy.syCan(sy.syFusion(F, F)), sy.syCa
 
 // El mismo ayuno terminado en dos equipos: vale el primer final, en cualquier orden, y queda más nuevo (si no, una versión anterior devuelve el otro en bucle)
 { const f = (h, d, _m) => ({ _t: _m, fastLog: [{ _id: 'f1', d, h, g: 16, _m }] });
-  for (const [p, q, h, d] of [[f(16, '2026-12-11', 100), f(18, '2026-12-11', 200), 16, '2026-12-11'], [f(16, '2026-12-11', 100), f(16, '2026-12-12', 200), 16, '2026-12-11']]) for (const u of [sy.syFusion(p, q), sy.syFusion(q, p)]) {
+  for (const [p, q, h, d] of [[f(16, '2026-12-11', 100), f(18, '2026-12-11', 200), 16, '2026-12-11'], [f(16, '2026-12-11', 100), f(16, '2026-12-12', 200), 16, '2026-12-11'], [f(16, '2026-12-11', 200), f(18, '2026-12-11', 200), 16, '2026-12-11']]) for (const u of [sy.syFusion(p, q), sy.syFusion(q, p)]) {
     assert.equal(u.fastLog.length, 1); assert.equal(u.fastLog[0].h, h); assert.equal(u.fastLog[0].d, d); assert.ok(u.fastLog[0]._m > 200); }
   for (const h of ['16', 'x', null, undefined, {}, []]) { const p = f(16, '2026-12-11', 100), q = f(h, '2026-12-11', 200); assert.equal(sy.syCan(sy.syFusion(p, q)), sy.syCan(sy.syFusion(q, p)), 'dato dañado: los equipos no coinciden'); const u = sy.syFusion(p, q); assert.equal(sy.syCan(sy.syFusion(u, u)), sy.syCan(u)); }
   ok1('ayuno terminado en dos equipos: un solo registro, con el primer final'); }
