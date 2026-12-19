@@ -662,7 +662,7 @@ body:not(:has(nav.nav5)){padding-left:0}
 <script>
 // La app web no se deja mostrar dentro de otra página (contra el secuestro de clics); el teléfono no se ve afectado
 if(/(^|\.)mokifit\.com$/.test(location.hostname)&&top!==self){try{top.location.replace(location.href);}catch(e){document.documentElement.style.display='none';}}
-function mtFail(msg){document.body.innerHTML='<div id="boot" style="padding:24px;font:15px sans-serif">MokiFit v__VERSION__ no pudo iniciar.<br><br><b id="mt-err"></b><br><br><button onclick="location.reload()" style="padding:14px 18px;border-radius:12px;border:0;background:#5b3df5;color:#fff;font-size:15px">Reintentar</button><br><br><button onclick="if(this.dataset.ok){try{localStorage.clear()}catch(e){};location.reload()}else{this.dataset.ok=1;this.textContent=\'Toca otra vez: se borrará todo lo guardado en este equipo\'}" style="padding:10px 0;border:0;background:none;color:#a3212e;font-size:13px;text-decoration:underline">Borrar datos guardados</button></div>';document.getElementById('mt-err').textContent=String(msg);}
+function mtFail(msg){document.body.innerHTML='<div id="boot" style="padding:24px;font:15px sans-serif">MokiFit v__VERSION__ no pudo iniciar.<br><br><b id="mt-err"></b><br><br><button onclick="location.reload()" style="padding:14px 18px;border-radius:12px;border:0;background:#5b3df5;color:#fff;font-size:15px">Reintentar</button><br><br><button onclick="if(this.dataset.ok){try{localStorage.clear();localStorage.setItem(\'mt-borr\',Math.random())}catch(e){};location.reload()}else{this.dataset.ok=1;this.textContent=\'Toca otra vez: se borrará todo lo guardado en este equipo\'}" style="padding:10px 0;border:0;background:none;color:#a3212e;font-size:13px;text-decoration:underline">Borrar datos guardados</button></div>';document.getElementById('mt-err').textContent=String(msg);}
 // Solo si la app aún no arrancó: un error de una extensión o del navegador no puede quitar la pantalla ni invitar a borrar los datos
 window.onerror=function(m,s,l){if(document.getElementById('boot'))mtFail(m+' (línea '+l+')');};
 setTimeout(function(){var b=document.getElementById('boot');if(b&&!document.getElementById('mt-err'))b.textContent='Sigue cargando MokiFit… La conexión está lenta.';},10000);
@@ -674,6 +674,9 @@ setTimeout(function(){var b=document.getElementById('boot');if(b&&!document.getE
 (function(){
 var CODE=document.getElementById('code').textContent, CSS=document.getElementById('css').textContent; // render() reemplaza el body
 var S=JSON.parse(document.getElementById('st').textContent), DEF=JSON.parse(JSON.stringify(S));
+// «Borrar mis datos» deja una marca al azar: otra pestaña abierta la ve cambiar, no vuelve a escribir lo suyo y arranca de cero
+function borrM(){try{return localStorage.getItem('mt-borr');}catch(e){return null;}}var borr0=borrM();
+function borrada(){if(borrM()===borr0)return false;syNo=true;guarda=function(){};savePH=function(){return true;};location.reload();return true;}
 try{ var ls=JSON.parse(localStorage.getItem('mt-state')||'null'); if(ls&&typeof ls==='object'&&ls._t>(S._t||0)) S=ls; }catch(e){}
 // Migración desde versiones anteriores
 if(S.dose&&!S.tr){ S.tr={stage:'using',med:S.dose.med||'',mg:S.dose.mg||'',freq:S.dose.freq||7}; }
@@ -770,7 +773,7 @@ function voz(b){
 }
 var MIC=function(inp,go,msg){return '<button class="btn sec sm mic" type="button" data-mic="'+inp+'" data-go="'+go+'"'+(msg?' data-msg="'+msg+'"':'')+' aria-label="'+T('Dictar con la voz')+'">🎤</button>';};
 var hcBusy=false, hcErr='';
-var lleno=0;function guarda(){try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){if(Date.now()-lleno<6e4)return;lleno=Date.now();toastNoUndo=true;toast=T('No se pudo guardar en este equipo: falta espacio o el navegador lo bloquea.');clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},8000);}}
+var lleno=0;function guarda(){if(borrada())return;try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){if(Date.now()-lleno<6e4)return;lleno=Date.now();toastNoUndo=true;toast=T('No se pudo guardar en este equipo: falta espacio o el navegador lo bloquea.');clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},8000);}}
 function persist(auto){var n=Date.now();if(auto!==true||!S._t)S._t=n;/* auto: lectura automática sin haber visto la nube; no hace pasar este estado por el más nuevo */sySnap=syMarca(S,sySnap,n);guarda();if(S.onb&&!syEscribe())render();}
 // IA de la app: el servidor de MokiFit (Cloudflare) guarda la clave; el usuario solo necesita su cuenta.
 // ponytail: pega aquí la URL del Worker al publicarlo (worker/LEEME.md); vacía = IA aún no disponible
@@ -2247,15 +2250,15 @@ function fbPush(){if(!AU||!FB.key||syNo)return Promise.resolve();if(!S.onb&&syLe
 // force=true al iniciar sesión: manda la cuenta. Nunca un perfil sin terminar pisa uno terminado.
 var fbPullP=null,syUlt=0;
 function fbPull(force){if(!AU||!FB.key||syNo)return Promise.resolve();if(fbPullP&&!force)return fbPullP;syUlt=Date.now();var u0=AU.uid;
-  return fbPullP=con401(function(t){return fT(fbDoc(),{headers:{authorization:'Bearer '+t}});}).then(function(r){if(!AU||AU.uid!==u0)return;/* respuesta de otra cuenta */if(r.ok||r.status===404)syLeida=u0;if(r.status===404){syUT=null;if(S.uid&&S.uid!==AU.uid){var lg=S.lang,un=S.units;S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;sySnap=syMarca(S,null,Date.now());tmp={};step=0;phase='ans';modal=null;try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}render();}return fbPush();}if(!r.ok)throw r.status; /* 403, 429, 503: no se leyó nada */return r.json().then(function(j){if(!AU||AU.uid!==u0)return;syUT=j.updateTime?{u:u0,t:j.updateTime}:null;
+  return fbPullP=con401(function(t){return fT(fbDoc(),{headers:{authorization:'Bearer '+t}});}).then(function(r){if(!AU||AU.uid!==u0)return;/* respuesta de otra cuenta */if(r.ok||r.status===404)syLeida=u0;if(r.status===404){syUT=null;if(S.uid&&S.uid!==AU.uid){var lg=S.lang,un=S.units;S=JSON.parse(JSON.stringify(DEF));S.lang=lg;S.units=un;sySnap=syMarca(S,null,Date.now());tmp={};step=0;phase='ans';modal=null;guarda();render();}return fbPush();}if(!r.ok)throw r.status; /* 403, 429, 503: no se leyó nada */return r.json().then(function(j){if(!AU||AU.uid!==u0)return;syUT=j.updateTime?{u:u0,t:j.updateTime}:null;
     var c=j.fields&&j.fields.state&&JSON.parse(j.fields.state.stringValue);if(!c)return;var mine=!S.uid||S.uid===AU.uid,both=!c.onb&&!S.onb,ahead=(((c.obd||{}).s)|0)>=(((S.obd||{}).s)|0),fuse=mine&&c.onb&&S.onb&&!(force&&S.uid!==AU.uid),take=!mine||(c.onb&&!S.onb)||(!(S.onb&&!c.onb)&&(force?(!both||ahead):(c._t||0)>(S._t||0)));/* dos bienvenidas a medias: gana la más avanzada */if(fuse)return syAplicar(c);/* ambos con plan: se unen los registros */if(take){sano(c);var ah=Date.now(),loc=mine&&c.onb&&!S.onb&&hayReg()?JSON.parse(JSON.stringify(S)):null,nub=syH(c);c.key=S.key;c.aik=S.aik;
-      if(loc){syMarca(loc,null,ah);loc._kt={};loc._t=0;syMarca(c,null,ah);var un=syFusion(loc,c);un.key=c.key;un.aik=c.aik;c=un;}/* rehacía el plan: el perfil es el de la nube, pero lo que no alcanzó a subir no se pierde */S=c;for(var k in DEF)if(S[k]==null)S[k]=DEF[k];S.uid=u0;sySnap=syMarca(S,null,Date.now());syNube=loc?nub:syH(S);if(loc)S._t=Math.max(Date.now(),(S._t||0)+1);wgSync();try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}modal=null;tab='inicio';if(!S.onb){tmp={};step=0;phase='ans';obResume();}render();if(loc&&syNube!==syH(S))return fbPush();}else fbPush();});}).then(function(){syFallo=false;},function(){syFallo=true;syUnida=null;}).then(function(){fbPullP=null;if(AU&&AU.uid===u0&&syLeida===u0&&!syFallo){syUnida=u0;if(!S.uid){S.uid=u0;guarda();}if(aguaP){var q=aguaP,w0=JSON.stringify(S.water);aguaP=null;for(var qd in q)hcAgua(q[qd],qd);/* al día en que se leyó */if(JSON.stringify(S.water)!==w0){S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();if(S.onb&&!syEscribe())render();sube();}}}syPinta();});}
+      if(loc){syMarca(loc,null,ah);loc._kt={};loc._t=0;syMarca(c,null,ah);var un=syFusion(loc,c);un.key=c.key;un.aik=c.aik;c=un;}/* rehacía el plan: el perfil es el de la nube, pero lo que no alcanzó a subir no se pierde */S=c;for(var k in DEF)if(S[k]==null)S[k]=DEF[k];S.uid=u0;sySnap=syMarca(S,null,Date.now());syNube=loc?nub:syH(S);if(loc)S._t=Math.max(Date.now(),(S._t||0)+1);wgSync();guarda();modal=null;tab='inicio';if(!S.onb){tmp={};step=0;phase='ans';obResume();}render();if(loc&&syNube!==syH(S))return fbPush();}else fbPush();});}).then(function(){syFallo=false;},function(){syFallo=true;syUnida=null;}).then(function(){fbPullP=null;if(AU&&AU.uid===u0&&syLeida===u0&&!syFallo){syUnida=u0;if(!S.uid){S.uid=u0;guarda();}if(aguaP){var q=aguaP,w0=JSON.stringify(S.water);aguaP=null;for(var qd in q)hcAgua(q[qd],qd);/* al día en que se leyó */if(JSON.stringify(S.water)!==w0){S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();if(S.onb&&!syEscribe())render();sube();}}}syPinta();});}
 // ¿El usuario está escribiendo? (ventana abierta o un campo con el foco): no se redibuja encima
 function syEscribe(){var e=document.activeElement;return !!(modal||(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)));}
 // Lo de la nube se une con lo de este equipo; si aquí había algo que la nube no tiene, se sube
 function syAplicar(c){sano(c);var now=Date.now();syMarca(c,null,now);var m=syFusion(S,c);m.key=S.key;m.aik=S.aik;m.uid=S.uid||AU.uid;for(var k in DEF)if(m[k]==null)m[k]=DEF[k];
   var mp=syPt(m),aqui=syCan(m)!==syCan(S)||mp!==syPt(S),alla=syCan(m)!==syCan(c)||(mp!==syPt(c)&&syPub()!==mp);
-  if(aqui){S=m;sySnap=syMarca(S,null,now);try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}if(S.onb&&!syEscribe())render();wgSync();try{kalCheck(1);}catch(e){}try{scheduleReminders();}catch(e){}}
+  if(aqui){S=m;sySnap=syMarca(S,null,now);guarda();if(S.onb&&!syEscribe())render();wgSync();try{kalCheck(1);}catch(e){}try{scheduleReminders();}catch(e){}}
   else{S._t=m._t;S.suppT=m.suppT;}
   if(alla){S._t=(S._t||0)+1;return fbPush();}syNube=syH(S);syErr=false;}
 // Bajar de la nube al volver a la app y cada minuto en primer plano (no mientras se escribe)
@@ -2532,7 +2535,7 @@ function obNav(dir,noRead){
 }
 /* Avance de la bienvenida: respuestas y paso quedan en S.obd (teléfono y nube). Así una recarga (Safari en iPhone
    recarga al cambiar de app), cerrar la app o entrar en otro teléfono con la misma cuenta retoma donde iba. */
-function obSave(){if(S.onb)return;S.obd={s:step,p:phase,v:STEPS.length,t:JSON.parse(JSON.stringify(tmp,function(k,v){return k==='am'||k==='sym'||k==='mw'||k==='md'?undefined:v;}))};S._t=Date.now();try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}
+function obSave(){if(S.onb||borrada())return;S.obd={s:step,p:phase,v:STEPS.length,t:JSON.parse(JSON.stringify(tmp,function(k,v){return k==='am'||k==='sym'||k==='mw'||k==='md'?undefined:v;}))};S._t=Date.now();try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){}
   if(AU){clearTimeout(pushT);pushT=setTimeout(fbPush,1500);}}
 function obResume(){if(S.onb||!S.obd||!S.obd.t)return;tmp=JSON.parse(JSON.stringify(S.obd.t));step=S.obd.v===STEPS.length?Math.max(0,Math.min(STEPS.length-1,S.obd.s|0)):0; /* si cambiaron los pasos, conserva respuestas y arranca */phase=S.obd.p==='ask'?'ask':'ans';
   if(STEPS[step].loading){step=STEPS.length-1;phase='ans';}}
@@ -3541,7 +3544,7 @@ function ask(q,kind){
   llm(msgs,{kind:kind,modelTier:'default',cache:false,onText:function(r){chat[chat.length-1].content=r.text;var el=$('last');if(el){el.innerHTML=mdLite(r.text);scrollChat();}}})
    .then(function(r){chat[chat.length-1].content=cierreMedico(q,r.text);})
    .catch(function(e){if(isPW(e))pw=e.code;chat[chat.length-1].content=e&&(e.code==='noauth'||e.code==='rate_limited'||e.code==='net'||e.code==='timeout'||isPW(e))&&e.message?e.message:T(e&&e.code==='rate_limited'?'Estoy recibiendo muchas preguntas. Intenta de nuevo en un momento.':'No pude responder ahora. Intenta de nuevo.');})
-   .then(function(){busy=false;try{localStorage.setItem('mt-chat',JSON.stringify(chat.slice(-30)));}catch(e){}if(pw&&pw!=='mes'){paywall(pw);return;}if(tab==='ia'){render();scrollChat();var i=$('q');if(i)i.focus();}});
+   .then(function(){busy=false;if(borrada())return;try{localStorage.setItem('mt-chat',JSON.stringify(chat.slice(-30)));}catch(e){}if(pw&&pw!=='mes'){paywall(pw);return;}if(tab==='ia'){render();scrollChat();var i=$('q');if(i)i.focus();}});
 }
 function scrollChat(){window.scrollTo(0,document.body.scrollHeight);}
 
@@ -3972,7 +3975,7 @@ document.addEventListener('click',function(e){
   if(VENTA&&/^pay/.test(a||'')&&payClick(a,d))return;
   if(a==='buy'){var pm=$('pw-msg');if(pm)pm.textContent=T('Muy pronto podrás suscribirte desde aquí. Te avisaremos cuando esté disponible.');return;}
   if(a==='iaok'){permiso('iaOk2',Date.now());save();modal=null;render();var pq=tmp.iaQ;tmp.iaQ=null;if(pq)ask(pq[0],pq[1]);var pf=tmp.iaF;tmp.iaF=null;if(pf)usarFoto(pf[0],pf[1]);if(tmp.dBack==='iaok'){tmp.dBack=null;modal='despensa';dIApide();}return;}
-  if(a==='delacc'){var dm=$('del-msg'),wipe=function(){savePH=function(){return true;};/* una foto tardía no las revive */try{movOff();}catch(e){}try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0&&k.indexOf('@')<0;}).forEach(function(k){localStorage.removeItem(k);});}catch(e){}prBorra(1);hcNo(1);/* la Salud de este equipo se vuelve a leer solo si tocan «Conectar» */location.reload();};
+  if(a==='delacc'){var dm=$('del-msg'),wipe=function(){savePH=function(){return true;};/* una foto tardía no las revive */try{movOff();}catch(e){}try{localStorage.setItem('mt-borr',Math.random());/* primero: avisa a las otras pestañas */}catch(e){}try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0&&k.indexOf('@')<0&&k!=='mt-borr';}).forEach(function(k){localStorage.removeItem(k);});if(borrM()===borr0)localStorage.setItem('mt-borr',Math.random());/* no cabía antes de borrar */}catch(e){}prBorra(1);hcNo(1);/* la Salud de este equipo se vuelve a leer solo si tocan «Conectar» */location.reload();};
     if(!AU){if(AN&&MS_AI){var bd=document.querySelector('[data-act=delacc]');if(bd)bd.disabled=true;aiTok(false).then(function(t){return Promise.all([fetch(MS_AI,{method:'DELETE',headers:{authorization:'Bearer '+t}}),fbPost('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:t})]);}).catch(function(){}).then(wipe);return;}wipe();return;}
     var pw=($('del-p')||{}).value||'';if(!pw){dm.textContent=T('Escribe tu contraseña para confirmar.');return;}
     b.disabled=syNo=true;dm.textContent=T('Eliminando…');
@@ -4488,7 +4491,7 @@ if(aiOn()){llm=makeLLM();ai=llm;}
 obResume();
 try{if(!NATIVE&&navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 // al salir o cambiar de app a mitad de la bienvenida, guardar lo que ya escribió en el paso actual
-document.addEventListener('visibilitychange',function(){if(document.hidden&&AU&&pushT)syYa(); // al salir, sube ya lo pendiente
+document.addEventListener('visibilitychange',function(){if(borrada())return;if(document.hidden&&AU&&pushT)syYa(); // al salir, sube ya lo pendiente
   if(!document.hidden||S.onb)return;
   try{var g=JSON.parse(localStorage.getItem('mt-state')||'{}');if((g._t||0)>(S._t||0))return;}catch(e){} // otra pestaña guardó algo más nuevo: no pisarlo
   try{if(STEPS[step].read&&phase==='ans')STEPS[step].read();}catch(e){}obSave();if(AU){clearTimeout(pushT);pushT=null;fbPush();}});
@@ -4522,7 +4525,7 @@ setInterval(avRevisa,60000);document.addEventListener('visibilitychange',avRevis
 if(VENTA)payInit(); // pagos: estado de la suscripción al abrir
 intro(); // video de inicio: SIEMPRE al abrir la app (y al rehacer el plan). Volver de segundo plano no lo repite
 // Otra pestaña guardó: se une en vez de pisarse
-window.addEventListener('storage',function(e){if(e.key==='mt-auth'){var na=null;try{na=JSON.parse(e.newValue);}catch(x){}if((na&&na.uid)!==(AU&&AU.uid))location.reload();return;} // en otra pestaña salió o entró otra cuenta
+window.addEventListener('storage',function(e){if(borrada())return;if(e.key==='mt-auth'){var na=null;try{na=JSON.parse(e.newValue);}catch(x){}if((na&&na.uid)!==(AU&&AU.uid))location.reload();return;} // en otra pestaña salió o entró otra cuenta
   if(e.key!=='mt-state'||!e.newValue||!S.onb)return;var c;try{c=JSON.parse(e.newValue);}catch(x){return;}if(!c||!c.onb||(c.uid||'')!==(S.uid||''))return;sano(c);S=syFusion(S,c);sySnap=syMarca(S,null,Date.now());if(!syEscribe())render();});
 // Una sola vez, al llegar esta versión: en un teléfono con varias cuentas, la que no es dueña de la Salud tampoco ve los pasos del reloj
 try{if(localStorage.getItem('mt-pr')==null)localStorage.setItem('mt-pr',hcNo()&&Object.keys(localStorage).some(function(k){return k.indexOf('mt-state@')===0;})?'{"no":1}':'{}');}catch(e){}
