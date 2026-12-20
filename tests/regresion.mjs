@@ -189,7 +189,7 @@ marcas.push(
   ['El APK del reloj instalado en un teléfono explica qué instalar', f('android/wear/src/main/java/com/ricardo/mitracker/Reloj.java'), 'PackageManager.FEATURE_WATCH'],
   ['Frase firma al subir de nivel', app, "LVLTXT)[L])+'</p>'+firma()"],
   ['Foto de cada plato en el menú y en la receta', app, "src=\"platos/'+r.id+'.webp\""],
-  ['Moki no cambia de cuerpo con el peso (sin estigma por peso)', app, 'function catK(){return .86;}'],
+  ['Moki no cambia de cuerpo con el peso (sin estigma por peso)', app, 'function catK(){return 1;}'],
   ['El ánimo de Moki sale de los hábitos, no del peso', app, 'function owl(sz){return cat(sz,animo());}'],
   ['Premium: tarjetas de tema neutras, el color solo en los datos', app, "if(tc)st.push('--tc:'+tc[0])"],
   ['Tarjetas con meta se llenan desde abajo; color crítico solo al pasarse de calorías', app, "{f:k/P.kcal,c:'#5b3df5',lim:1,t:'+'+kf(k-P.kcal)+' kcal'}"],
