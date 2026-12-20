@@ -26,7 +26,7 @@ ok(t.includes('4día') && t.includes('Fase Menstrual'), 'Tarjeta: no muestra dí
 ok(t.includes('No es un método anticonceptivo'), 'Tarjeta sin aviso');
 // fases por cálculo (ciclo 28, regla 5): 1-5 men, 6-12 fol, 13-15 ovu, 16-28 lut; 30 días después = día 3 del ciclo siguiente
 const fz = await ev(p, '[0,4,5,11,12,14,15,27,30].map(function(n){var e=cicEst({last:addDays(today(),-n),len:28,dur:5});return e.d+e.f+(e.tarde?"T":"");}).join(" ")');
-ok(fz === '1men 5men 6fol 12fol 13ovu 15ovu 16lut 28lut 3menT', 'Fases mal calculadas: ' + fz);
+ok(fz === '1men 5men 6fol 12fol 13fol 15ovu 16ovu 28lut 31lutT', 'Fases mal calculadas: ' + fz);
 ok((await ev(p, 'ctx()')).includes('Ciclo menstrual'), 'La IA no recibe la fase');
 // 2) Configuraciones: validación, guardar y desactivar
 await p.click('[data-tab=perfil]'); await p.click('[data-act=ajustes]');
@@ -45,11 +45,29 @@ ok(!p.errs.length, 'Errores (1-2): ' + p.errs.join(' | '));
 // 3) «Me llegó hoy» con la regla atrasada: aprende la duración real (28 y 30 → 29)
 p = await abre(base({ ciclo: { on: true, last: menos(30), len: 28, dur: 5 } }));
 t = await p.textContent('.tile.cic');
-ok(t.includes('debería haber llegado'), 'No avisa que la regla está atrasada');
+ok(t.includes('debería llegar por estos días') && !t.includes('Fase'), 'Con la regla del día esperado muestra una fase (' + t + ')');
 await p.click('[data-act=ciclohoy]');
 ok(await ev(p, 'S.ciclo.last===today()&&S.ciclo.len===29'), 'Me llegó hoy no actualiza fecha y duración');
 ok(await p.$('[data-act=ciclohoy]') === null || (await p.textContent('.tile.cic')).includes('1día'), 'Tras marcar no queda en el día 1');
 ok(!p.errs.length, 'Errores (3): ' + p.errs.join(' | '));
+
+// 3b) Retraso de 3+ días: aviso de prueba de embarazo; la IA no recibe fase. Tirzepatida + anticonceptivo: aviso
+p = await abre(base({ tr: { stage: 'using', med: 'Mounjaro', mg: '5', freq: 7 }, ciclo: { on: true, last: menos(33), len: 28, dur: 5, ho: false } }));
+t = await p.textContent('.tile.cic');
+ok(t.includes('34día') && t.includes('prueba') && !t.includes('Fase'), 'Retraso: falta el aviso o muestra fase (' + t + ')');
+ok(/no asumas fase/.test(await ev(p, 'ctx()')), 'Retraso: la IA recibe una fase');
+await ev(p, 'S.ciclo.ho=true;S.ciclo.last=addDays(today(),-10);save();0');
+t = await p.textContent('.tile.cic');
+ok(t.includes('tirzepatida') && t.includes('Días desde tu último sangrado') && !t.includes('Próxima regla'), 'Anticonceptivo + tirzepatida: textos mal (' + t + ')');
+// 3c) «Activar» desde apagado: la casilla abre marcada, guarda y pide de nuevo el aviso de la IA
+p = await abre(base({ iaOk2: 123, ciclo: { on: false } }));
+ok(await p.$('.tile.cic') === null, 'Tarjeta con el ciclo apagado');
+await p.click('[data-tab=perfil]'); await p.click('[data-act=ajustes]'); await p.click('.srow [data-m=ciclo]');
+ok(await p.isChecked('#cy-on'), '«Activar» abre con la casilla desmarcada');
+await p.fill('#cy-last', menos(5)); await p.click('[data-act=ciclo]');
+ok(await ev(p, 'S.ciclo.on===true&&S.ciclo.last===addDays(today(),-5)&&!S.iaOk2'), 'Activar no guarda o no vuelve a pedir el aviso de IA');
+ok(await ev(p, 'syKt({_t:9e12},"ciclo")===0&&syKt({_t:9e12,ciclo:{on:true}},"ciclo")===9e12'), 'Una versión sin _kt puede borrar el ciclo');
+ok(!p.errs.length, 'Errores (3b-3c): ' + p.errs.join(' | '));
 
 // 4) Hombres: ni tarjeta ni fila. Datos dañados: no tumban la app
 p = await abre(base({ prof: { h: 175, age: 40, sex: 'M', act: 1.2, goal: 'lose', rate: 0.5, target: 75 }, ciclo: { on: true, last: menos(3), len: 28, dur: 5 } }));
@@ -72,9 +90,12 @@ ok(await ev(p, 'step==='+idx), 'Avanzó con un ciclo de 19 días');
 await p.fill('#cy-len', '31'); await p.click('[data-ob="1"]');
 ok(await ev(p, 'step>'+idx+'&&!!tmp.cyc&&tmp.cyc.len===31'), 'No avanzó con datos válidos');
 await ev(p, 'finishOnb();0');
+
 ok(await ev(p, '!!(S.ciclo&&S.ciclo.on&&S.ciclo.len===31&&S.ciclo.last==="'+menos(10)+'")'), 'Al terminar la bienvenida no queda guardado el ciclo');
 await ev(p, 'startOnb();0');
 ok(await ev(p, 'tmp.cyon==="si"&&tmp.cyc.len===31'), 'Rehacer el plan no trae el ciclo guardado');
+await ev(p, 'tmp.cyon="na";finishOnb();0');
+ok(await ev(p, 'JSON.stringify(S.ciclo)===\'{"on":false}\''), '«No aplica» guarda un dato deducido: ' + await ev(p, 'JSON.stringify(S.ciclo)'));
 ok(!p.errs.length, 'Errores (5): ' + p.errs.join(' | '));
 
 // 6) Inglés y portugués: la tarjeta no queda en español
