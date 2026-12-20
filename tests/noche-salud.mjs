@@ -187,6 +187,19 @@ for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) conti
   await va(p); await p.waitForTimeout(300); ok(await W(p) === 250, '11c) sin cuenta: ' + await W(p)); ctl.cae = true; await va(q); await q.waitForTimeout(500); ok(await W(q) === 250, '11c) sin red: ' + await W(q)); ctl.cae = false;
   await q.evaluate(() => { window.fe = fetch; window.fetch = (...a) => new Promise(r => setTimeout(r, 8000)).then(() => fe(...a)); }); await va(q); await q.waitForTimeout(1000); ok(await q.evaluate(() => H.cola.length) === 1, '11c) con la nube lenta no espera: si la app se cierra, el vaso debe seguir en la cola'); await q.waitForTimeout(4000); ok(await W(q) === 500, '11c) con la nube lenta el vaso no entra: ' + await W(q)); await q.evaluate(() => { window.fetch = fe; }); await q.waitForFunction(() => window.__ev('!fbPullP'), null, { timeout: 30000 }); await baja(q); ok(nube.u_wgred.water[HOY] === 500, '11c) nube: ' + JSON.stringify(nube.u_wgred.water)); await cierra(p, q); }
 
+/* 12) Apariencia, menú y despensa: una lectura de Salud en un equipo atrasado (cada 10 min, o al tocar «Conectar») no deshace lo cambiado en otro */
+for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) continue;
+  for (const [m, va] of [['lectura de cada 10 min', A => lee(A)], ['«Conectar»', A => toca(A, { act: 'hc' })]]) for (const ini of [{}, { theme: 'dark', menuPref: { b: 'any', d: 'all', e: 0 }, menuSwap: { [HOY + ':l']: 1 }, despensa: ['arroz'] }]) {
+    const de = `12) ${n}, ${m}${ini.theme ? ', con valores previos' : ''}`, uid = 'u_aj' + n + m.length + !!ini.theme, st = { ...BASE, ...ini }, A = await equipo({ uid, st }), B = await equipo({ uid, st, plat: 'ios', html, con: false, ahora: HOY + 'T15:10:00-05:00' }); await baja(A); await baja(B); await baja(A);
+    await toca(B, { theme: 'light' }); await toca(B, { mp: 'd:veg' }); await toca(B, { mswap: HOY + ':l' }); await ev(B, "S.despensa=['huevo','papa'];save();0"); await baja(B); await baja(B); ok(nube[uid].theme === 'light' && nube[uid].despensa.length === 2, de + ': preparación');
+    const lo = "JSON.stringify([S.theme,(S.menuPref||{}).d,S.menuSwap,S.despensa])", q = await ev(B, lo);
+    await A.clock.setSystemTime(new Date(HOY + 'T15:20:00-05:00')); await ev(A, `H.d.weight=[{startDate:'${HOY}T12:00:00Z',value:70.4}];0`); await va(A); await A.waitForTimeout(300); await A.waitForFunction(() => window.__ev('!hcBusy&&!fbPullP')); await baja(A); await baja(B); await baja(A);
+    ok(await ev(A, 'S.weights.some(w=>w.kg===70.4)'), de + ': preparación: no leyó Salud'); ok(await ev(A, lo) === q && await ev(B, lo) === q, `${de}: se deshace lo cambiado en otro equipo: ${q} → ${await ev(A, lo)} / ${await ev(B, lo)}`);
+    await quietos(de, A, B);
+    // y al revés: lo que cambia después cualquiera de los dos llega al otro, también vaciar la despensa
+    await B.clock.setSystemTime(new Date(HOY + 'T15:30:00-05:00')); await ev(B, "S.despensa=[];save();0"); await toca(B, { theme: 'auto' }); await baja(B); await baja(B); await baja(A); ok(await ev(A, 'S.theme+(S.despensa||[0]).length') === 'auto0', de + ': no llega lo que cambió el otro: ' + await ev(A, 'S.theme+(S.despensa||[0]).length'));
+    await A.clock.setSystemTime(new Date(HOY + 'T15:40:00-05:00')); await toca(A, { theme: 'dark' }); await baja(A); await baja(A); await baja(B); ok(await ev(B, 'S.theme+(S.despensa||[0]).length') === 'dark0', de + ': no llega al otro: ' + await ev(B, 'S.theme')); await quietos(de + ' (fin)', A, B); await cierra(A, B); } }
+
 await b.close();
 if (fallas.length) { console.error('✘ Noche salud: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Salud: meta por cuenta, cambio de horario, agua de otras apps, sueño, plan sin déficit, último kilo, medicamento e IMC' + (PUB ? ', también con la versión publicada.' : '.'));

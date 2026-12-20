@@ -2159,11 +2159,12 @@ function fbDoc(){return 'https://firestore.googleapis.com/v1/projects/'+FB.proje
 /* SYNC-INICIO — Fusión entre equipos (celular, tableta, reloj vía celular, computador). En vez de «el último gana sobre todo»,
    cada registro lleva _id (o su día, en listas de uno por día) y _m (cuándo cambió); lo borrado deja una marca en _del
    para que no resucite. Agua por día = máximo; suplementos = el último cambio de cada uno por día (suppT); perfil y ajustes = el estado con _t más reciente. */
-var SY_ID=['meals','sym','doses','bowel','fastLog','supp'],SY_DIA=['weights','sleep','meas','body'],SY_VIDA=180*864e5,SY_AJ=['name','prof','tr','inv','fast','fastPlan','sleepGoal','vial','diet','dietOther','worries','notif','lang','units','metaPasos'],sySnap=null;
+var SY_ID=['meals','sym','doses','bowel','fastLog','supp'],SY_DIA=['weights','sleep','meas','body'],SY_VIDA=180*864e5,SY_AN=['theme','menuPref','menuSwap','despensa'],SY_AJ=['name','prof','tr','inv','fast','fastPlan','sleepGoal','vial','diet','dietOther','worries','notif','lang','units','metaPasos'].concat(SY_AN),sySnap=null;
 function syHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
 function syHv(v){return syHash(String(JSON.stringify(v,function(k,x){if(x&&typeof x==='object'&&!Array.isArray(x)){var o={};Object.keys(x).sort().forEach(function(q){o[q]=x[q];});return o;}return x;})));}
 // Cuándo cambió un ajuste. Si la huella no coincide (o no hay _kt), lo tocó una versión anterior: vale la hora de ese estado
-function syKt(x,k){if(!x._kt||typeof x._kt!=='object')return k==='metaPasos'&&x[k]==null?0:+x._t||0;/* una versión sin _kt tampoco conoce la meta de pasos: no la borra */var e=x._kt[k];return !e?0:e.h===syHv(x[k])?+e.t||0:+x._t||0;}
+// SY_AN: las versiones anteriores tienen estos ajustes pero no su hora. Sin valor, nunca le gana a uno elegido; con valor y sin hora, vale la del estado
+function syKt(x,k){var an=SY_AN.indexOf(k)>=0;if(an&&x[k]==null)return 0;if(!x._kt||typeof x._kt!=='object')return k==='metaPasos'&&x[k]==null?0:+x._t||0;/* una versión sin _kt tampoco conoce la meta de pasos: no la borra */var e=x._kt[k];return !e?(an?+x._t||0:0):e.h===syHv(x[k])?+e.t||0:+x._t||0;}
 function syJ(r){return JSON.stringify(r,function(k,v){return k==='_m'||k==='_id'||k==='img'?undefined:v;});}
 function syKey(L,r){return SY_DIA.indexOf(L)>=0?r.d:r._id;}
 // Suplementos: suppT['día nombre'] = hora del último cambio, + marcado / − desmarcado. Si no cuadra con suppLog, lo tocó una versión anterior: vale la hora de ese estado (como syKt)
@@ -2174,7 +2175,7 @@ function sySupp(x,lim){var T=x.suppT=x.suppT&&typeof x.suppT==='object'?x.suppT:
 function sySuppL(x){var o=x.suppLog={};Object.keys(x.suppT).sort().forEach(function(k){if(x.suppT[k]>0){var d=k.slice(0,10);(o[d]=o[d]||[]).push(k.slice(11));}});} // siempre en el mismo orden: si no, dos equipos se suben lo mismo sin fin
 // Pone _id/_m a lo nuevo o cambiado y anota en _del lo que desapareció desde la foto anterior (prev). prev=null: solo prepara.
 // El _id de un registro viejo sale de su contenido: dos equipos con la misma comida antigua le dan el mismo _id (no se duplica).
-function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;var del=x._del=(x._del&&typeof x._del==='object')?x._del:{};
+function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;snap._t=+x._t||0;var del=x._del=(x._del&&typeof x._del==='object')?x._del:{};
   SY_ID.concat(SY_DIA).forEach(function(L){var a=x[L];if(!Array.isArray(a))return;var s=snap[L]={},p=prev&&prev[L];
     a.forEach(function(r){if(!r||typeof r!=='object')return;var j=syJ(r);
       if(SY_ID.indexOf(L)>=0&&!r._id){var b='h'+syHash(j),id=b,n=1;while(s[id]!=null)id=b+'~'+(n++);r._id=id;}
@@ -2186,6 +2187,7 @@ function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;
   var ks=snap._k={},kt=x._kt&&typeof x._kt==='object'?x._kt:null;if(!kt&&prev)kt=x._kt={}; // sin _kt = estado escrito por una versión anterior
   SY_AJ.forEach(function(k){var h=ks[k]=syHv(x[k]);if(prev&&prev._k&&prev._k[k]!==h)kt[k]={t:Math.max(now,((kt[k]||{}).t||0)+1),h:h};}); // cada ajuste lleva su hora y la huella de su valor
   for(var q in del)if(!(del[q]>now-SY_VIDA))delete del[q]; // marcas viejas se olvidan
+  if(prev)SY_AN.forEach(function(k){if(x[k]!=null&&(kt[k]||{}).h!==ks[k])kt[k]={t:prev._t||0,h:ks[k]};}); // no cambió en este guardado: vale la hora del estado anterior. Así leer Salud no lo hace pasar por recién elegido
   sySupp(x,new Date(now-800*864e5).toISOString().slice(0,10));
   return snap;}
 // Une dos estados ya marcados. a = este equipo, b = la nube. Pura: no toca a ni b.
