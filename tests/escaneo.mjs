@@ -243,6 +243,35 @@ for (const [w, lang] of [[320, 'es'], [360, 'pt'], [390, 'es'], [390, 'en']]) {
   const m = await p.evaluate(() => { const w = [...document.querySelector('.wrap').children].filter(x => x.offsetHeight).pop().getBoundingClientRect(), k = document.querySelector('.mokib').getBoundingClientRect(); return [w.bottom, k.top]; }); ok(m[0] <= m[1], `Moki tapa el final de Perfil a ${w} px: ${m}`);
 }
 ok(!p.errs.length, 'Errores 18-dic: ' + p.errs.join(' | ')); await p.context().close();
+
+/* ---------- 19-dic-2026 ---------- */
+p = await abrir();
+for (const [lang, L] of Object.entries({
+  es: [['Café negro sin azúcar 250 g', 2, 4], ['1 helado de fresa', 150, 260], ['1 porción de torta de café', 200, 350], ['mermelada de fresa 1 cucharada', 30, 60], ['1 batido de fresa', 150, 350], ['1 taza de caldo de res', 5, 40],
+    ['100 g de arroz crudo', 350, 370], ['50 g de lentejas secas', 165, 185], ['80 g de pasta cruda', 270, 300], ['2 tortillas de maíz', 100, 130], ['3 tacos de carne', 450, 700], ['tortilla de 3 huevos', 200, 330], ['1 burrito de pollo', 350, 600],
+    ['medio pollo asado', 600, 900], ['1/4 de pollo a la brasa', 300, 500], ['1 pollo entero', 1200, 1700], ['1 ala de pollo', 60, 100], ['2 cucharadas de crema de leche', 55, 80], ['galletas de soda 4', 50, 110], ['1 paquete de maní', 150, 200],
+    ['tajadas de plátano maduro', 200, 300], ['1 plátano maduro asado', 170, 200], ['10 papas criollas', 180, 300], ['1 taza de queso rallado', 320, 460], ['1 taza de pollo desmechado', 200, 250],
+    // lo que no debe cambiar
+    ['arroz 100', 125, 135], ['pollo 200', 325, 335], ['media pechuga de pollo', 120, 128], ['medio kilo de pollo', 800, 850], ['1 tortilla', 145, 155], ['sopa de pollo', 80, 90], ['fresas 100 g', 31, 33], ['jugo de naranja', 100, 115], ['torta de zanahoria', 400, 430], ['1 galleta', 45, 50],
+    ['20 almendras de un paquete', 130, 150], ['4 galletas del paquete', 185, 200], ['1 muslo de pollo entero', 240, 300], ['arroz con pollo completo', 430, 460], ['1 tortilla de 3 huevos', 200, 230], ['medio pollo 400 g', 640, 970], ['1 paquete de galletas de soda', 100, 150], ['paquete de 4 galletas de soda', 90, 200], ['1 paquetico de maní', 150, 200], ['1 taza de queso crema', 700, 850], ['pasta seca 1 taza', 350, 420], ['ala de pollo', 60, 100]],
+  en: [['strawberry ice cream', 150, 260], ['beef broth 1 cup', 5, 40], ['chicken broth 1 cup', 5, 40], ['100 g raw rice', 350, 370], ['half chicken', 600, 900], ['whole chicken', 1200, 1700], ['1 bag of peanuts', 150, 200], ['2 corn tortillas', 100, 130], ['half chicken sandwich', 120, 250], ['half chicken quesadilla', 120, 350], ['half chicken noodle soup', 40, 50], ['10 almonds from a bag', 60, 75], ['chicken soup', 80, 90]],
+  pt: [['sorvete de morango', 150, 260], ['bolo de laranja', 200, 350], ['meio frango assado', 600, 900], ['80 g de macarrão cru', 270, 300], ['asa de frango 4', 250, 350], ['creme de leite 2 colheres', 55, 80]] })) {
+  const r = await ev(p, `S.lang='${lang}';${JSON.stringify(L.map(x => x[0]))}.map(function(x){var r=localEstimate(x);return r&&r.kcal;})`);
+  L.forEach((x, i) => ok(r[i] != null && r[i] >= x[1] && r[i] <= x[2], `«${x[0]}»: ${r[i]} kcal (esperado ${x[1]}–${x[2]})`));
+}
+await ev(p, "S.lang='es';0");
+// Despensa: el aguacate no es agua; se pide cuando falta
+ok((await ev(p, "['aguacate','agua','agua tibia'].map(function(x){return DBAS.test(x);})")).join() === 'false,true,true', 'Despensa: «aguacate» cuenta como básico');
+// Ayuno: el reloj grande avanza con la pantalla abierta, y al volver a la app Hoy se redibuja
+await ev(p, "S.fastPlan={h:0,eat:'12:00'};S.fast={st:Date.now()-60*6e4-3e4,h:16};goTab('ayuno');render()"); ok(!/Te recordamos/.test(await p.innerText('body')), 'Ayuno sin plan promete avisos');
+await ev(p, 'S.fast.st-=20*6e4;0'); await p.waitForTimeout(1300); { const t = (await p.innerText('.fhero')).replace(/\s+/g, ' '); ok(/1:20/.test(t) && /14 h (?:39|40)/.test(t), 'Ayuno: reloj congelado: ' + t); }
+await ev(p, "S.fast.st=Date.now()-30*36e5;render()"); ok(/(lun|mar|mié|jue|vie|sáb|dom)/.test(await p.innerText('.fmeta')), 'Ayuno de más de un día sin decir qué día');
+for (const [t, si] of [['inicio', true], ['perfil', false]]) { await ev(p, `goTab('${t}');render();minV='xx';document.querySelector('.wrap').id='viejo';document.dispatchEvent(new Event('visibilitychange'))`); ok(!!await p.$('#viejo') !== si, 'Volver a la app en ' + t + ': redibujó=' + !si); }
+await ev(p, "modal='meal';render();minV='xx';document.querySelector('.sheet').id='viejo';document.dispatchEvent(new Event('visibilitychange'))"); ok(!!await p.$('#viejo'), 'Volver a la app borra el formulario abierto'); await ev(p, 'modal=null;render()');
+// Error del servidor de IA: frase clara, el código solo en el detalle
+{ const e = await ev(p, "(function(){var f=window.fetch,a=AU;AU={uid:'u',tok:'x',ref:'r',exp:Date.now()+9e9};S.iaOk2=1;window.fetch=function(){return Promise.resolve(new Response(JSON.stringify({error:{message:'UPSTREAM'}}),{status:503}));};return aiCall([{role:'user',content:'x'}],10).then(function(){return {};},function(e){return e;}).then(function(e){window.fetch=f;AU=a;return e;});})()"); ok(/No pude conectar con Moki/.test(e.message) && e.det === 'UPSTREAM', 'Error de IA en crudo: ' + JSON.stringify(e)); }
+await ev(p, "S.fast=null;modal='fast';render()"); { const z = await p.evaluate(() => [...document.querySelectorAll('.act .mu')].map(x => parseFloat(getComputedStyle(x).fontSize))); ok(z.length && z.every(x => x <= 14), 'Ventana de ayuno: textos secundarios gigantes ' + z); }
+ok(!p.errs.length, 'Errores 19-dic: ' + p.errs.join(' | ')); await p.context().close();
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
