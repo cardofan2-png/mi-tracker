@@ -958,12 +958,13 @@ function hcImport(){
      if(h){im.h=Math.round(h.value<3?h.value*100:h.value);tmp.h=im.h;}
      if(ss.length){im.steps=Math.round(ss.reduce(function(a,x){return a+x.value;},0)/Math.min(14,ss.length));tmp.act=im.steps<5000?1.2:im.steps<7500?1.375:im.steps<10000?1.55:1.725;}
      S.hc.imp=im;if(!im.w&&!im.h&&!im.steps)hcErr=T('Conecté, pero no encontré datos todavía.');})
-   .catch(function(e){hcErr=(e&&e.message)||T('No se pudo conectar.');}).then(function(){hcBusy=false;pinta();hcSync();});
+   .catch(function(e){hcErr=(e&&e.message)||T('No se pudo conectar.');}).then(function(){hcBusy=false;pinta();S.onb?hcVuelve():hcSync();/* al volver de los ajustes este equipo puede estar atrasado */});
 }
 // Abre los permisos de MokiFit en Health Connect (Android 14+); si no se puede, la pantalla general
 function hcPerm(){return (WG&&Capacitor.getPlatform()==='android'?WG.permisosHC():Promise.reject()).catch(function(){return Health.openHealthConnectSettings();});}
 // Al volver a la app: primero la nube, pero sin esperarla más de 4 s (si se cuelga, los pasos no se quedan viejos)
-function hcVuelve(){syUnida=null;/* al volver, el agua de Salud espera a unir la nube */return Promise.race([fbPull(),new Promise(function(r){setTimeout(r,4000);})]).then(hcSync,hcSync);}
+function nubeYa(){return Promise.race([fbPull(),new Promise(function(r){setTimeout(r,4000);})]);}
+function hcVuelve(){syUnida=null;/* al volver, el agua de Salud espera a unir la nube */return nubeYa().then(hcSync,hcSync);}
 // Cada minuto con la app a la vista: solo los pasos de hoy. Lectura ligera: no toca la nube ni redibuja si está escribiendo.
 var hcTs=0; // última vez que Salud respondió con pasos, en esta sesión
 var hcVac=false; // iOS respondió sin pasos habiendo pasos previos hoy: casi siempre es el permiso retirado
@@ -4338,7 +4339,8 @@ function hcAgua(hw,dia){if(AU&&syUnida!==AU.uid){(aguaP=aguaP||{})[dia||today()]
   else if(hw>vis){X[d]=hw;wAdd(d,hw-vis,1);} // ponytail: Salud nunca resta
   for(var k in X)if(k<addDays(today(),-7))delete X[k];}
 // agua sumada desde el widget: entra al historial (y a Health Connect) como si se hubiera tocado en la app
-function wgWater(){if(!WG)return;WG.takeWater().then(function(r){var a=JSON.parse(r.items||'[]');if(!a.length)return;
+// Primero la nube: sumarla a un total atrasado borraba el agua de otro equipo. Mientras tanto sigue en la cola del widget, que ya la muestra
+function wgWater(){if(!WG)return;(S.onb?nubeYa():Promise.resolve()).then(function(){return WG.takeWater();}).then(function(r){var a=JSON.parse(r.items||'[]');if(!a.length)return;
   a.forEach(function(x){wAdd(x.d,+x.ml||0);});if(!syEscribe()){save();return;}S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();sube();scheduleReminders();}).catch(function(){});}
 // enlaces de los widgets: mokifit://foto abre la cámara de comidas; mokifit://<pestaña> abre esa pestaña
 function deep(u){var p=String(u||'').replace(/^mokifit:\/\//,'').replace(/\/$/,'');if(!p||!S.onb)return;
