@@ -1189,7 +1189,7 @@ function plan(pr,w,hc){
   var useHC=(!pr||hc)&&S.hc&&S.hc.on&&S.hc.avgActive>0&&!(S.hc.avgD<addDays(today(),-7))/* el equipo que medía ya no está */;
   pr=pr||S.prof; w=w||curW();
   var bmr=10*w+6.25*pr.h-5*pr.age+(pr.sex==='F'?-161:5), tdee=useHC?Math.max(bmr*pr.act,bmr*1.2+0.5*S.hc.avgActive):bmr*pr.act; // con reloj: reposo + la mitad de la actividad medida (los relojes sobreestiman)
-  var gain=pr.goal==='gain',keep=kG(pr.goal),rec=pr.goal==='recomp'; // superávit moderado: rate×1100, máx. +500 kcal/día
+  var gain=pr.goal==='gain',rec=pr.goal==='recomp',keep=rec||pr.goal==='keep'; // ponytail: sin kG() para que plan() siga siendo autónomo (las pruebas la extraen sola) // superávit moderado: rate×1100, máx. +500 kcal/día
   var stop=gain||keep&&!rec?'':w/Math.pow(pr.h/100,2)<18.5?'bajo':rec?'':w<=pr.target?'meta':''; // bajar, pero ya está en su meta o en bajo peso: sin déficit
   var lleno=rec&&!stop?Math.round(Math.min(tdee,Math.max(tdee*0.9,pr.sex==='F'?1200:1500))):keep||stop?Math.round(tdee):gain?Math.round(tdee+Math.min(pr.rate*1100,500)):Math.round(Math.min(tdee,Math.max(tdee-pr.rate*1100,tdee*0.75,pr.sex==='F'?1200:1500))); // piso sin supervisión médica: 1200 mujeres / 1500 hombres (Harvard Health)
   // Último kilo de bajar: el déficit se reduce en línea recta hasta 0 en la meta (o en el IMC 18,5, si la meta queda por debajo), para que las calorías suban poco a poco y no de golpe
@@ -1339,6 +1339,11 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 "Fuentes: National Weight Control Registry; Wilding y col., Diabetes Obes Metab 2022 (STEP 1, extensión).":["Sources: National Weight Control Registry; Wilding et al., Diabetes Obes Metab 2022 (STEP 1 extension).", "Fontes: National Weight Control Registry; Wilding et al., Diabetes Obes Metab 2022 (extensão STEP 1)."],
 "Mantener mi peso":["Maintain my weight", "Manter meu peso"],
 "Recomposición corporal":["Body recomposition", "Recomposição corporal"],
+"Con sobrepeso, bajar primero te da más beneficio para el corazón y el metabolismo; si prefieres recomposición, el déficit leve también te ayuda a perder grasa.":["If you’re overweight, losing it first does more for your heart and metabolism; if you prefer recomposition, the small deficit also helps you lose fat.", "Com sobrepeso, perder primeiro traz mais benefício para o coração e o metabolismo; se preferir a recomposição, o déficit leve também ajuda a perder gordura."],
+"Rango de peso estable":["Stable weight range", "Faixa de peso estável"],
+"Fuerza 3 días por semana · proteína {0} g al día":["Strength training 3 days a week · {0} g of protein a day", "Musculação 3 dias por semana · {0} g de proteína por dia"],
+"Recomposición corporal: perder grasa y ganar músculo a la vez (Barakat y col., 2020)":["Body recomposition: losing fat and building muscle at the same time (Barakat et al., 2020)", "Recomposição corporal: perder gordura e ganhar músculo ao mesmo tempo (Barakat e col., 2020)"],
+"Proteína y ejercicio (ISSN, 2017)":["Protein and exercise (ISSN, 2017)", "Proteína e exercício (ISSN, 2017)"],
 "Recomposición":["Recomposition", "Recomposição"],
 "Mismo peso: menos grasa y más músculo":["Same weight: less fat, more muscle", "Mesmo peso: menos gordura e mais músculo"],
 "Tu peso casi no cambia: lo que cambia es la composición. Comerás un poco menos de lo que gastas, mucha proteína y harás fuerza 3 días por semana. Toca Continuar.":["Your weight barely changes: your composition does. You’ll eat a little less than you burn, plenty of protein, and do strength training 3 days a week. Tap Continue.", "Seu peso quase não muda: o que muda é a composição. Você vai comer um pouco menos do que gasta, bastante proteína e fazer musculação 3 dias por semana. Toque em Continuar."],
@@ -1996,6 +2001,7 @@ var RULES=[
  [/^(.*?)¡tu plan para ganar (.+?)(?: con (.+))? está listo!$/,function(m){var s='your plan to gain '+m[2]+(m[3]?' with '+m[3]:'')+' is ready!';return m[1]?m[1]+s:'Y'+s.slice(1);},function(m){var s='seu plano para ganhar '+m[2]+(m[3]?' com '+m[3]:'')+' está pronto!';return m[1]?m[1]+s:'S'+s.slice(1);}],
  [/^(.*?)¡tu plan para mantener (.+?)(?: con (.+))? está listo!$/,function(m){var s='your plan to maintain '+m[2]+(m[3]?' with '+m[3]:'')+' is ready!';return m[1]?m[1]+s:'Y'+s.slice(1);},function(m){var s='seu plano para manter '+m[2]+(m[3]?' com '+m[3]:'')+' está pronto!';return m[1]?m[1]+s:'S'+s.slice(1);}],
  [/^(.*?)¡tu plan de recomposición corporal(?: con (.+))? está listo!$/,function(m){var s='your body recomposition plan'+(m[2]?' with '+m[2]:'')+' is ready!';return m[1]?m[1]+s:'Y'+s.slice(1);},function(m){var s='seu plano de recomposição corporal'+(m[2]?' com '+m[2]:'')+' está pronto!';return m[1]?m[1]+s:'S'+s.slice(1);}],
+ [/^Rango de peso estable: (.+)$/,function(m){return 'Stable weight range: '+m[1];},function(m){return 'Faixa de peso estável: '+m[1];}],
  [/^Rango de mantenimiento: (.+)$/,function(m){return 'Maintenance range: '+m[1];},function(m){return 'Faixa de manutenção: '+m[1];}],
  [/^Estás (.+) por encima$/,function(m){return m[1]+' above';},function(m){return m[1]+' acima';}],
  [/^Estás (.+) por debajo$/,function(m){return m[1]+' below';},function(m){return m[1]+' abaixo';}],
@@ -2374,12 +2380,12 @@ function tgCol(d){return gM()?(d<0?'var(--ok)':'var(--mu)'):(d>0?'var(--bad)':'v
 function wHealth(w,h){var h2=Math.pow(h/100,2),mn=Math.ceil(18.5*h2*10)/10,mx=Math.floor(24.9*h2*10)/10;return{mn:mn,mx:mx,opt:Math.round(22*h2),bmi:w/h2,over:w/h2<25?0:/* 24,9 a 25 todavía es normal */Math.round(Math.max(0,w-mx)*10)/10,under:Math.round(Math.max(0,mn-w)*10)/10};}
 function wAdvice(H,cta){ // cta: acción de los botones ('setgoal' en el registro, 'goal2' en el inicio)
   var rng='<p class="mu" style="font-size:13px;margin:8px 0 0">⚖️ '+T('Peso sano para tu estatura')+': <b>'+fW(H.mn)+' – '+fW(H.mx)+'</b> · '+T('peso de referencia')+' ≈ <b>'+fW(H.opt)+'</b> ('+T('IMC')+' 22, '+({en:'WHO'}[S.lang]||'OMS')+')</p>';
-  if(H.over>0)return '<div class="alert" style="margin:0">⚠️ <b>'+Tf('Tienes {0} por encima del peso sano para tu estatura',[fW(H.over)])+'</b> ('+T('IMC')+' '+nf(bmiN(H.bmi),1)+'). '+T('Te recomendamos bajarlos antes de pasar a mantener: así reduces el riesgo cardiovascular y metabólico.')+rng+'<button class="btn sm" style="display:block;margin-top:10px" data-act="'+cta+'" data-g="lose" data-kg="'+H.mx+'">⬇️ '+Tf('Mejor bajar {0}',[fW(H.over)])+'</button></div>';
+  if(H.over>0)return '<div class="alert" style="margin:0">⚠️ <b>'+Tf('Tienes {0} por encima del peso sano para tu estatura',[fW(H.over)])+'</b> ('+T('IMC')+' '+nf(bmiN(H.bmi),1)+'). '+T(rM()?'Con sobrepeso, bajar primero te da más beneficio para el corazón y el metabolismo; si prefieres recomposición, el déficit leve también te ayuda a perder grasa.':'Te recomendamos bajarlos antes de pasar a mantener: así reduces el riesgo cardiovascular y metabólico.')+rng+'<button class="btn sm" style="display:block;margin-top:10px" data-act="'+cta+'" data-g="lose" data-kg="'+H.mx+'">⬇️ '+Tf('Mejor bajar {0}',[fW(H.over)])+'</button></div>';
   if(H.under>0)return '<div class="alert" style="margin:0">⚠️ <b>'+Tf('Te faltan {0} para el peso sano de tu estatura',[fW(H.under)])+'</b> ('+T('IMC')+' '+nf(bmiN(H.bmi),1)+'). '+T('Te recomendamos subirlos de forma gradual y consultar a tu médico: el bajo peso aumenta el riesgo de perder músculo y de desnutrición.')+rng+'<button class="btn sm" style="display:block;margin-top:10px" data-act="'+cta+'" data-g="gain" data-kg="'+H.mn+'">⬆️ '+Tf('Mejor subir {0}',[fW(H.under)])+'</button></div>';
   return '<div class="okbox" style="margin:0">✅ '+T('Tu peso está dentro del rango sano para tu estatura. ¡Buen momento para mantenerlo!')+rng+'</div>';
 }
 function keepCheck(){
-  return '<div class="center fade" style="margin-top:3vh">'+owl(110)+'<h1 style="margin:12px 10px 14px;font-size:26px">'+(tmp.goal==='recomp'?T('Recomposición corporal')+' · '+fW(tmp.w):T('Mantener')+' '+fW(tmp.w))+'</h1></div>'+wAdvice(wHealth(tmp.w,tmp.h),'setgoal')+
+  return '<div class="center fade" style="margin-top:3vh">'+owl(110)+'<h1 style="margin:12px 10px 14px;font-size:26px">'+(tmp.goal==='recomp'?T('Recomposición corporal')+' <span style="white-space:nowrap">· '+fW(tmp.w)+'</span>':T('Mantener')+' '+fW(tmp.w))+'</h1></div>'+wAdvice(wHealth(tmp.w,tmp.h),'setgoal')+
    '<p class="mu center" style="font-size:13px;margin-top:12px">'+T(tmp.goal==='recomp'?'Tu peso casi no cambia: lo que cambia es la composición. Comerás un poco menos de lo que gastas, mucha proteína y harás fuerza 3 días por semana. Toca Continuar.':'Si prefieres mantener tu peso actual, toca Continuar.')+'</p>';
 }
 function keepCard(){ // Hábitos del National Weight Control Registry; recuperación tras suspender semaglutida: STEP 1 extensión
@@ -2593,13 +2599,14 @@ function planSummary(t){
   return '<h1 style="font-size:26px;line-height:1.2;margin:4px 0 12px">'+esc(t.name||'')+(t.name?', ¡':'¡')+(t.goal==='recomp'&&!P.stop?'tu plan de recomposición corporal':kG(t.goal)||P.stop?'tu plan para mantener '+fW(t.w):t.goal==='gain'?'tu plan para ganar '+fW(P.gain):'tu plan para perder '+fW(P.lose))+(m?' con '+esc(t.med):'')+' está listo!</h1>'+
    '<div class="row" style="gap:8px;margin-bottom:6px"><span class="pill">🛡️ Basado en tu perfil</span><span class="pill">📐 Fórmula Mifflin-St Jeor</span></div>'+
    '<h2>Tu recorrido</h2><div class="card"><div class="row" style="justify-content:space-between"><div><div class="mu">Peso actual</div><b style="font-size:24px">'+fW(t.w)+'</b></div><div style="text-align:right"><div class="mu">Meta</div><b style="font-size:24px">'+fW(t.target)+'</b>'+(P.stop||P.nof?'':'<div class="mu">'+fmtY(P.eta)+'</div>')+'</div></div>'+(P.stop||P.nof?'':projChart(t.w,t.target,P.eta))+
-   '<div class="mu" style="margin-top:6px">'+(kG(t.goal)?'Rango de mantenimiento: '+fW(t.w-KEEPB)+' – '+fW(t.w+KEEPB):P.stop?planStop(P):'Ritmo objetivo: '+fR(t.goal==='gain'?t.rate:P.rate)+' '+uW()+'/semana')+'</div>'+(P.sube?'<div class="mu" style="margin-top:6px">'+planSube(P)+'</div>':'')+'</div>'+
+   '<div class="mu" style="margin-top:6px">'+(kG(t.goal)?(t.goal==='recomp'?'Rango de peso estable: ':'Rango de mantenimiento: ')+fW(t.w-KEEPB)+' – '+fW(t.w+KEEPB):P.stop?planStop(P):'Ritmo objetivo: '+fR(t.goal==='gain'?t.rate:P.rate)+' '+uW()+'/semana')+'</div>'+(P.sube?'<div class="mu" style="margin-top:6px">'+planSube(P)+'</div>':'')+(t.goal==='recomp'&&!P.stop?'<div class="mu" style="margin-top:6px">💪 '+Tf('Fuerza 3 días por semana · proteína {0} g al día',[P.prot])+'</div>':'')+'</div>'+
    (m?'<h2>Tu tratamiento</h2><div class="card row"><div class="f"><div class="mu">Aplicación</div><h3>'+esc(t.med)+'</h3><div class="mu">'+freqTxt(t.freq)+(t.mg?' · '+dc(esc(t.mg))+' mg':'')+'</div></div>'+owl(64)+'</div>':'')+
    '<div class="card row" style="justify-content:space-around;text-align:center"><div>'+cat(90,2)+'<div class="mu">Hoy</div></div><div style="font-size:26px;color:var(--p)">→</div><div>'+cat(90,4)+'<div class="mu">Tu meta</div></div></div><p class="mu center" style="margin:-4px 10px 10px">'+(P.stop?'':t.goal==='recomp'?'Moki cambia contigo: menos grasa y más fuerza, aunque la báscula casi no se mueva.':t.goal==='keep'?Tf('Moki te acompaña a mantenerte: si te sales del rango de ±{0}, te avisa.',[fW(KEEPB)]):t.goal==='gain'?'Moki cambia contigo: cada kilo sano que ganes lo verás en él.':'Moki cambia contigo: cada kilo que bajes lo verás en él.')+'</p>'+
    '<h2>Tus metas diarias</h2>'+goalsGrid(P)+(P.hc?'<p class="mu" style="margin:8px 4px 0;font-size:13px">⌚ '+Tf('Calculado con tu reloj: reposo + la mitad de tus {0} kcal activas promedio de los últimos 7 días.',[S.hc.avgActive])+'</p>':'')+
    '<h2>Composición corporal</h2><div class="card">'+bmiBar(P.bmi,P.bmiT)+'</div>'+
    '<h2>Respaldado por la ciencia</h2><div class="card">'+
    '<a class="src" href="https://doi.org/10.1093/ajcn/51.2.241" target="_blank" rel="noopener">📐<span>Ecuación de gasto energético en reposo (Mifflin-St Jeor, 1990)<small>American Journal of Clinical Nutrition</small></span></a>'+
+   (t.goal==='recomp'?'<a class="src" href="https://doi.org/10.1519/SSC.0000000000000584" target="_blank" rel="noopener">💪<span>Recomposición corporal: perder grasa y ganar músculo a la vez (Barakat y col., 2020)<small>Strength and Conditioning Journal</small></span></a><a class="src" href="https://doi.org/10.1186/s12970-017-0177-8" target="_blank" rel="noopener">📐<span>Proteína y ejercicio (ISSN, 2017)<small>Journal of the International Society of Sports Nutrition</small></span></a>':'')+
    '<a class="src" href="https://www.nature.com/articles/s41591-024-03412-w" target="_blank" rel="noopener">💉<span>Eficacia y riesgos de los GLP-1 (2025)<small>Nature Medicine</small></span></a></div>'+
    '<p class="mu center" style="margin:16px 10px 30px">Estimaciones con fórmulas estándar. No reemplazan la indicación de tu médico.</p>';
 }
@@ -2656,7 +2663,7 @@ function mokiCard(k,pr,P,cw,pct,lazy,sed,expW){
   else if(!k)msg=T(hh<11?'¡Buen día! Anota tu primera comida y arrancamos.':'Aún no anotas comidas hoy. Cuéntame qué comiste.');
   else if(P.prot-pr>10&&hh>=11)msg=Tf('¡Vas muy bien! Te faltan {0} g de proteína.',[P.prot-pr]);
   else msg=Tf('¡Vas muy bien! Te quedan {0} kcal hoy.',[kf(P.kcal-k)]);
-  var line=kM()?T('Rango de mantenimiento')+': '+fW(S.prof.target-KEEPB)+' – '+fW(S.prof.target+KEEPB):P.stop==='bajo'?fW(cw):fW(cw)+' · '+Tf('{0}% del camino a {1}',[Math.round(pct),fW(S.prof.target)]);
+  var line=kM()?T(rM()?'Rango de peso estable':'Rango de mantenimiento')+': '+fW(S.prof.target-KEEPB)+' – '+fW(S.prof.target+KEEPB):P.stop==='bajo'?fW(cw):fW(cw)+' · '+Tf('{0}% del camino a {1}',[Math.round(pct),fW(S.prof.target)]);
   return '<div class="moki"><span class="mk-c">'+cat(150,animo(),mood)+'</span><div class="mk-l">'+T('Moki dice')+'</div><div class="mk-t">'+msg+'</div>'+(act?'<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">'+act+'</div>':'')+
    '<div class="bar" style="background:rgba(255,255,255,.25);height:8px;margin-top:14px"><i style="width:'+pct+'%;background:#fff"></i></div><div class="mk-s">'+line+'</div>'+
    (!kM()&&lvl()>=4?'<button class="btn sm wb" data-act="tokeep" style="margin-top:10px">🎉 '+T('Pasar al plan de mantenimiento')+'</button>':'')+'</div>';
@@ -4398,7 +4405,7 @@ function wgData(){
   d.kcal=sum('k');d.kcalGoal=P.kcal;d.p=sum('p');d.pGoal=P.prot;d.c=sum('c');d.cGoal=P.carb;d.f=sum('f');d.fGoal=P.fat;
   d.water=S.water[t]||0;d.waterGoal=Math.round(P.water*1000);
   var st=startW(),cw=curW(),L=lvl(),dl=cw-st;d.pct=Math.round(Math.max(0,Math.min(1,prog()))*100);
-  if(kM()){d.big=fW(cw);d.sub=T(rM()?'Recomposición':'Mantener');d.foot=T('Rango de mantenimiento')+': '+fW(S.prof.target-KEEPB)+' – '+fW(S.prof.target+KEEPB);}
+  if(kM()){d.big=fW(cw);d.sub=T(rM()?'Recomposición':'Mantener');d.foot=T(rM()?'Rango de peso estable':'Rango de mantenimiento')+': '+fW(S.prof.target-KEEPB)+' – '+fW(S.prof.target+KEEPB);}
   else{d.big=(Math.abs(dl)<0.05?'':dl<0?'−':'+')+fW(Math.abs(dl));d.sub=Tf('de {0}',[fW(Math.abs(st-S.prof.target))]);d.foot=L>=4?T('¡Meta lograda!'):Tf('Faltan {0} para el nivel {1}',[fW(toNext()),L+2]);}
   var sv=pasosSalud(),sp=vvSuma(sv);if(sv!=null||sp>0)d.steps=sp;
   d.t={pasos:T('pasos'),hoy:T('Hoy'),left:T('kcal restantes'),over:T('kcal de más'),foto:T('Foto de comida'),p:T('Proteína'),c:T('Carbohidratos'),f:T('Grasas'),agua:T('Agua de hoy'),de:T('de {0}'),lvl:Tf('Nivel {0}',[L+1])};
