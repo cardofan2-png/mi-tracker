@@ -24,7 +24,7 @@ let p = await abre(base({ ciclo: { on: true, last: menos(3), len: 28, dur: 5, ho
 let t = await p.textContent('.tile.cic');
 ok(t.includes('4día') && t.includes('Fase Menstrual'), 'Tarjeta: no muestra día 4 y fase menstrual (' + t + ')');
 ok(t.includes('No es un método anticonceptivo'), 'Tarjeta sin aviso');
-// fases por cálculo (ciclo 28, regla 5): 1-5 men, 6-12 fol, 13-15 ovu, 16-28 lut; 30 días después = día 3 del ciclo siguiente
+// fases por cálculo (ciclo 28, regla 5): 1-5 men, 6-12 fol, 14-16 ovu, 17-28 lut; 30 días después = regla atrasada (día 31, sin fase)
 const fz = await ev(p, '[0,4,5,11,12,14,15,27,30].map(function(n){var e=cicEst({last:addDays(today(),-n),len:28,dur:5});return e.d+e.f+(e.tarde?"T":"");}).join(" ")');
 ok(fz === '1men 5men 6fol 12fol 13fol 15ovu 16ovu 28lut 31lutT', 'Fases mal calculadas: ' + fz);
 ok((await ev(p, 'ctx()')).includes('Ciclo menstrual'), 'La IA no recibe la fase');
@@ -50,6 +50,15 @@ await p.click('[data-act=ciclohoy]');
 ok(await ev(p, 'S.ciclo.last===today()&&S.ciclo.len===29'), 'Me llegó hoy no actualiza fecha y duración');
 ok(await p.$('[data-act=ciclohoy]') === null || (await p.textContent('.tile.cic')).includes('1día'), 'Tras marcar no queda en el día 1');
 ok(!p.errs.length, 'Errores (3): ' + p.errs.join(' | '));
+// 3a) Deshacer «Me llegó hoy»
+await p.click('#toast [data-act=undo]');
+ok(await ev(p, 'S.ciclo.last===addDays(today(),-30)&&S.ciclo.len===28'), 'Deshacer no devuelve la fecha y la duración');
+// 3a-bis) Ciclo sin actualizar hace mucho: no insiste con el retraso; fecha imposible no da NaN
+await ev(p, 'S.ciclo.last=addDays(today(),-100);save();0');
+t = await p.textContent('.tile.cic');
+ok(t.includes('Hace tiempo') && !t.includes('prueba'), 'Ciclo viejo: sigue avisando retraso (' + t + ')');
+p = await abre(base({ ciclo: { on: true, last: '2026-00-10', len: 28, dur: 5 } }));
+ok(await ev(p, 'S.ciclo.on===false') && await p.$('.tile.cic') === null, 'Fecha imposible no se apaga');
 
 // 3b) Retraso de 3+ días: aviso de prueba de embarazo; la IA no recibe fase. Tirzepatida + anticonceptivo: aviso
 p = await abre(base({ tr: { stage: 'using', med: 'Mounjaro', mg: '5', freq: 7 }, ciclo: { on: true, last: menos(33), len: 28, dur: 5, ho: false } }));
@@ -84,7 +93,11 @@ ok(idx > 0 && await ev(p, 'STEPS['+(idx-1)+'].key==="sex"'), 'El paso del ciclo 
 await ev(p, 'startOnb();tmp.sex="M";0');
 ok(await ev(p, '!obVisible('+idx+')'), 'El paso sale para hombres');
 await ev(p, 'tmp.sex="F";step='+idx+';phase="ans";render();0');
-await p.click('[data-o=si]'); await p.fill('#cy-last', menos(10)); await p.fill('#cy-len', '19');
+await p.click('[data-o=si]'); await p.fill('#cy-last', menos(10)); await p.fill('#cy-len', '33');
+await p.click('[data-act=langmenu]'); await p.click('[data-lang=en]');
+ok(await p.inputValue('#cy-len') === '33' && await p.inputValue('#cy-last') === menos(10), 'Cambiar de idioma borra lo escrito');
+await p.click('[data-act=langmenu]'); await p.click('[data-lang=es]');
+await p.fill('#cy-last', menos(10)); await p.fill('#cy-len', '19');
 await p.click('[data-ob="1"]');
 ok(await ev(p, 'step==='+idx), 'Avanzó con un ciclo de 19 días');
 await p.fill('#cy-len', '31'); await p.click('[data-ob="1"]');
