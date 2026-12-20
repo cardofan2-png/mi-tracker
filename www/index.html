@@ -1181,7 +1181,7 @@ function plan(pr,w,hc){
   pr=pr||S.prof; w=w||curW();
   var bmr=10*w+6.25*pr.h-5*pr.age+(pr.sex==='F'?-161:5), tdee=useHC?Math.max(bmr*pr.act,bmr*1.2+0.5*S.hc.avgActive):bmr*pr.act; // con reloj: reposo + la mitad de la actividad medida (los relojes sobreestiman)
   var gain=pr.goal==='gain',keep=pr.goal==='keep'; // superávit moderado: rate×1100, máx. +500 kcal/día
-  var stop=gain||keep?'':w/Math.pow(pr.h/100,2)<18.5?'bajo':w<=pr.target?'meta':''; // bajar, pero ya está en su meta o en bajo peso: sin déficit
+  var stop=keep?'':gain?(w>=pr.target?'sobre':''):w/Math.pow(pr.h/100,2)<18.5?'bajo':w<=pr.target?'meta':''; // bajar, pero ya está en su meta o en bajo peso: sin déficit; ganar, y ya llegó o la pasó: sin superávit
   var lleno=keep||stop?Math.round(tdee):gain?Math.round(tdee+Math.min(pr.rate*1100,500)):Math.round(Math.min(tdee,Math.max(tdee-pr.rate*1100,tdee*0.75,pr.sex==='F'?1200:1500))); // piso sin supervisión médica: 1200 mujeres / 1500 hombres (Harvard Health)
   // Último kilo de bajar: el déficit se reduce en línea recta hasta 0 en la meta (o en el IMC 18,5, si la meta queda por debajo), para que las calorías suban poco a poco y no de golpe
   var fin=Math.max(pr.target,18.5*Math.pow(pr.h/100,2)), falta=w-fin, parte=gain||keep||stop?1:Math.min(1,Math.max(0,falta)), kcal=Math.round(lleno+(tdee-lleno)*(1-parte));
@@ -1191,7 +1191,7 @@ function plan(pr,w,hc){
     weeks=(u<=lim?u/.05:(1+Math.log(u/lim))/real)+(Math.max(0,falta-1)+fin-pr.target)/real;real=Math.max(.05,real*parte);}
   return {tdee:Math.round(tdee),kcal:kcal,prot:prot,fat:fat,carb:carb,fib:pr.sex==='F'?25:30,water:Math.round(w*35/100)/10,bmi:w/h2,bmiT:pr.target/h2,eta:addDays(today(),Math.round(weeks*7)),lose:Math.max(0,w-pr.target),gain:Math.max(0,pr.target-w),hc:useHC,rate:real,stop:stop,sube:parte<1&&tdee>lleno?(fin>pr.target?'sano':'meta'):'',nof:keep||!gain&&fin>pr.target};
 }
-function planStop(P){return T(P.stop==='bajo'?'Tu peso está por debajo del rango sano para tu estatura: este plan no busca bajar más. Consulta a tu médico.':'Ya estás en tu meta o por debajo: este plan es para mantener tu peso, sin déficit.');}
+function planStop(P){return T(P.stop==='bajo'?'Tu peso está por debajo del rango sano para tu estatura: este plan no busca bajar más. Consulta a tu médico.':P.stop==='sobre'?'Ya llegaste a tu meta o la pasaste: este plan es para mantener tu peso, sin superávit.':'Ya estás en tu meta o por debajo: este plan es para mantener tu peso, sin déficit.');}
 function planSube(P){return P.sube?Tf(P.sube==='sano'?'Estás a menos de {0} del peso mínimo sano para tu estatura: tus calorías suben poco a poco y el plan deja de buscar bajar ahí.':'Estás a menos de {0} de tu meta: tus calorías suben poco a poco hasta las de mantener tu peso.',[fW(1)]):'';}
 function bmiCat(b){return b<18.5?'Bajo peso':b<25?'Normal':b<30?'Sobrepeso':b<35?'Obesidad I':b<40?'Obesidad II':'Obesidad III';}
 // IMC a un decimal sin cambiar de categoría: 24,96 es normal y se muestra 24,9, no «25,0 Normal»
@@ -2273,7 +2273,7 @@ Object.assign(I18N,{'Esa noche ya tenía registro. Al guardar se actualiza con l
 'Ya estás en tu meta o por debajo: este plan es para mantener tu peso, sin déficit.':['You’re at or below your goal: this plan maintains your weight, with no deficit.','Você já está na sua meta ou abaixo dela: este plano é para manter seu peso, sem déficit.'],
 'Estás a menos de {0} de tu meta: tus calorías suben poco a poco hasta las de mantener tu peso.':['You’re less than {0} from your goal: your calories rise little by little up to your maintenance level.','Você está a menos de {0} da sua meta: suas calorias sobem aos poucos até as de manter seu peso.'],
 'Estás a menos de {0} del peso mínimo sano para tu estatura: tus calorías suben poco a poco y el plan deja de buscar bajar ahí.':['You’re less than {0} from the lowest healthy weight for your height: your calories rise little by little and the plan stops aiming for weight loss there.','Você está a menos de {0} do peso mínimo saudável para sua altura: suas calorias sobem aos poucos e o plano deixa de buscar emagrecer aí.'],
-'Sin déficit':['No deficit','Sem déficit'],'Gastas unas <b>{0} kcal</b> al día.':['You burn about <b>{0} kcal</b> a day.','Você gasta cerca de <b>{0} kcal</b> por dia.']});
+'Sin déficit':['No deficit','Sem déficit'],'Sin superávit':['No surplus','Sem superávit'],'Ya llegaste a tu meta o la pasaste: este plan es para mantener tu peso, sin superávit.':['You’ve reached or passed your goal: this plan maintains your weight, with no surplus.','Você já chegou à sua meta ou passou dela: este plano é para manter seu peso, sem superávit.'],'Gastas unas <b>{0} kcal</b> al día.':['You burn about <b>{0} kcal</b> a day.','Você gasta cerca de <b>{0} kcal</b> por dia.']});
 function lastDose(){return S.doses[S.doses.length-1];}
 function nextDoseAt(){var l=lastDose();if(!l)return null;var d=new Date(l.d+'T'+(l.t||'08:00')+':00');d.setDate(d.getDate()+(+S.tr.freq||7));return d;} // días de calendario, no de 24 h: con cambio de horario la dosis se corría una hora
 function nextSite(){var l=lastDose();if(!l||SITES.indexOf(l.site)<0)return SITES[0];return SITES[(SITES.indexOf(l.site)+1)%SITES.length];}
@@ -2748,7 +2748,7 @@ function vProg(){
 function srow(n,t,sub,right,extra,attr){return '<div class="srow"'+(attr?' '+attr:'')+'>'+ict(n,0,20)+'<div class="f"><b>'+t+'</b>'+(sub?'<div class="mu">'+sub+'</div>':'')+'</div>'+(right||'')+'</div>'+(extra?'<div class="sx">'+extra+'</div>':'');}
 function vPerfil(){
   var P=plan(),p=S.prof,a=ACT.filter(function(x){return x[0]===p.act;})[0]||ACT[0],prem=!!(AIQ&&AIQ.premium);
-  var rate=kM()?T('Mantener mi peso'):P.stop?T('Sin déficit'):(gM()?'+':'−')+fR(P.rate)+' '+uW()+' '+T('por semana'); // el ritmo real del plan, el mismo de la fecha de la meta
+  var rate=kM()?T('Mantener mi peso'):P.stop?T(P.stop==='sobre'?'Sin superávit':'Sin déficit'):(gM()?'+':'−')+fR(P.rate)+' '+uW()+' '+T('por semana'); // el ritmo real del plan, el mismo de la fecha de la meta
   return '<div class="top"><h1>Perfil</h1></div>'+
    '<div class="card ctile pfh" style="background:var(--grad)"><span class="pfa">'+mface(66)+'</span><div class="f"><h3>'+esc(S.name)+'</h3><div class="mu">'+T(p.sex==='F'?'Mujer':'Hombre')+' · '+Tf('{0} años',[p.age])+' · '+fH(p.h)+'</div><div class="mu">'+T(a[1])+'</div>'+
     '<div class="pfp"><span class="tpill">'+Tf('Nivel {0}/5',[lvl()+1])+'</span>'+(VENTA?'<span class="tpill">'+payTag()+'</span>':prem?'<span class="tpill">Premium</span>':'')+'</div></div></div>'+
@@ -3496,7 +3496,7 @@ function quickAdd(desc,msgEl,done){
 /* ---------- Asistente IA ---------- */
 function ctx(){
   var P=plan(),t=today(),ms=S.meals.filter(function(m){return m.d===t;}),sum=function(k){return ms.reduce(function(a,m){return a+(m[k]||0);},0);};
-  return 'Usuario: '+(S.prof.sex==='F'?'mujer':'hombre')+', '+S.prof.age+' años, '+S.prof.h+' cm. Peso actual '+curW()+' kg (inicial '+startW()+'), meta '+S.prof.target+' kg, ritmo '+(P.stop?'0 (sin déficit: '+(P.stop==='bajo'?'está en bajo peso':'ya está en su meta o por debajo')+')':kM()?0:Math.round(P.rate*100)/100)+' kg/sem'+(kM()||gM()||P.stop||P.nof?'':', fecha estimada de la meta '+P.eta)+(P.sube?' (está a menos de 1 kg '+(P.sube==='sano'?'del peso mínimo sano para su estatura':'de su meta')+': a propósito, las calorías suben poco a poco hasta las de mantener y el ritmo baja; no es un estancamiento)':'')+'.\n'+
+  return 'Usuario: '+(S.prof.sex==='F'?'mujer':'hombre')+', '+S.prof.age+' años, '+S.prof.h+' cm. Peso actual '+curW()+' kg (inicial '+startW()+'), meta '+S.prof.target+' kg, ritmo '+(P.stop?'0 ('+(P.stop==='sobre'?'sin superávit: ya está en su meta o por encima':'sin déficit: '+(P.stop==='bajo'?'está en bajo peso':'ya está en su meta o por debajo'))+')':kM()?0:Math.round(P.rate*100)/100)+' kg/sem'+(kM()||gM()||P.stop||P.nof?'':', fecha estimada de la meta '+P.eta)+(P.sube?' (está a menos de 1 kg '+(P.sube==='sano'?'del peso mínimo sano para su estatura':'de su meta')+': a propósito, las calorías suben poco a poco hasta las de mantener y el ritmo baja; no es un estancamiento)':'')+'.\n'+
    'Plan diario: '+P.kcal+' kcal, proteína '+P.prot+' g, carbohidratos '+P.carb+' g, grasas '+P.fat+' g, fibra '+P.fib+' g, agua '+P.water+' L. IMC '+bmiN(P.bmi).toFixed(1)+'.\n'+
    'Tratamiento: '+(S.tr.med?S.tr.med+' '+S.tr.mg+' mg, cada '+S.tr.freq+' días':'sin medicamento')+'. Últimas aplicaciones: '+(S.doses.slice(-4).map(function(x){return x.d+' '+x.site;}).join('; ')||'ninguna')+'.\n'+
    'Sueño: '+(lastSleep()?'anoche '+hm(lastSleep().min)+(lastSleep().q?', calidad '+lastSleep().q+'/5':''):'sin registro')+'; promedio 7 días '+(sleepAvg()?hm(sleepAvg()):'—')+'.\n'+

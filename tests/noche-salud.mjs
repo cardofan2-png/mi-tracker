@@ -138,6 +138,16 @@ for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) conti
   ok(/2,2 lb de tu meta/.test(await ev(p, "S.lang='es',S.units='imp',typeof planSube==='function'&&planSube(plan())")), '6b) en libras no dice 2,2 lb'); ok(/peso mínimo sano/.test(await ev(p, `typeof planSube==='function'&&planSube(plan({...S.prof,target:48},52.5))`)), '6b) meta en bajo peso: no explica dónde se detiene');
   await cierra(p); }
 
+/* 6c) Ganar peso: al llegar a la meta o pasarla, sin superávit ni fecha de llegada */
+{ const G = { ...BASE.prof, goal: 'gain', rate: .5, target: 60 }, p = await equipo({ plat: '', st: { ...BASE, prof: G, weights: [{ d: HOY, kg: 61 }] } }), P = w => ev(p, `plan(${JSON.stringify(G)},${w},1)`);
+  for (const w of [60, 61, 70]) { const r = await P(w); ok(r.kcal === r.tdee && !!r.stop, `6c) gana, ${w} kg con meta 60: ${r.kcal} de ${r.tdee} kcal`); }
+  for (const w of [55, 59.9]) { const r = await P(w); ok(r.kcal === r.tdee + 500 && !r.stop, `6c) gana, ${w} kg con meta 60: perdió el superávit (${r.kcal} de ${r.tdee})`); }
+  const malo = /llegarías|hacia el|por debajo|déficit|you’d reach|below|deficit|chegaria|abaixo/;
+  for (const L of ['es', 'en', 'pt']) { const t = await ev(p, `(function(){S.lang='${L}';var d=document.createElement('div');d.innerHTML=vPerfil()+progHero(plan(),startW(),curW());trDom(d);return d.textContent;})()`);
+    ok(!malo.test(t), `6c) ${L}: Perfil dice que llegaría o habla de déficit: ` + (t.match(new RegExp('.{40}(' + malo.source + ').{40}')) || [])[0]); ok({ es: /sin superávit/, en: /no surplus/, pt: /sem superávit/ }[L].test(t), `6c) ${L}: no explica por qué no hay superávit`); }
+  ok(/ritmo 0 \(sin superávit: ya está en su meta o por encima\)/.test(await ev(p, 'ctx()')), '6c) a Moki le dice que está por debajo de la meta: ' + (await ev(p, 'ctx()')).split('\n')[0]);
+  await cierra(p); }
+
 /* 7) Más de 1.000 pesos en 180 días */
 { const N = 1300, t0 = Date.parse(HOY + 'T12:00:00-05:00'), weight = Array.from({ length: N }, (_, i) => ({ startDate: new Date(t0 - i * 178 * 864e5 / N).toISOString(), value: i ? 80 : 69.4 })), p = await equipo({ d: { weight } }); await lee(p); ok(await ev(p, 'curW()') === 69.4, '7) con 1.300 pesos se pierde el de hoy: ' + await ev(p, 'curW()'));
   await ev(p, 'hcImport()'); await p.waitForTimeout(300); ok(await ev(p, 'S.hc.imp.w') === 69.4, '7) al conectar trae un peso viejo: ' + await ev(p, 'S.hc.imp.w')); await cierra(p); }
