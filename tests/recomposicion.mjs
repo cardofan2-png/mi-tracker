@@ -21,3 +21,12 @@ ok(mujer.kcal >= Math.min(mujer.tdee, 1200), 'piso 1200 ' + mujer.kcal);
 ok(ctx.kG('recomp') && ctx.kG('keep') && !ctx.kG('lose') && !ctx.kG('gain'), 'kG');
 ok(app.includes("['recomp','💪','Recomposición corporal'") && app.includes("['keep','↔️','Mantener mi peso'"), 'los 4 objetivos en el registro');
 console.log('recomposicion: OK', { keep: [keep.kcal, keep.prot], rec: [rec.kcal, rec.prot, rec.fat, rec.carb], obeso: obeso.prot, mujer: mujer.kcal });
+// Bajar del rango con déficit leve no es «salirse» en recomposición (IMC ≥ 18,5); en mantener sí.
+{
+  const src = grab('kOut') + grab('kOff') + grab('rM') + grab('kM') + grab('kG');
+  const f = (goal, w) => new Function('S', 'tmp', 'curW', 'KEEPB', src + 'return kOut();')({ onb: true, prof: { goal, target: 65, h: 165 } }, {}, () => w, 2);
+  ok(!f('recomp', 62.5) && f('keep', 62.5), 'recomposición bajo el rango con IMC sano = bien');
+  ok(f('recomp', 67.5) && f('recomp', 48), 'recomposición: sobre el rango o en bajo peso sí avisa');
+  ok(app.includes("rM()&&!P.stop?T('Recomposición corporal')"), 'Perfil en bajo peso dice sin déficit');
+  console.log('recomposicion: rango OK');
+}

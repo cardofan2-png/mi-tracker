@@ -1075,6 +1075,7 @@ var KEEPB=2;
 function kG(g){return g==='keep'||g==='recomp';} // recomposición también sostiene el peso (rango ±2 kg); cambia la dieta
 function kM(){return kG(S.onb?(S.prof||{}).goal:tmp.goal);}
 function rM(){return (S.onb?(S.prof||{}).goal:tmp.goal)==='recomp';}
+function kOut(){var o=kOff();return o>KEEPB||o<-KEEPB&&!(rM()&&curW()>=18.5*Math.pow(S.prof.h/100,2));} // recomposición: con el déficit leve, quedar por debajo del rango es lo esperado mientras el IMC siga ≥ 18,5
 function kOff(){return kM()?Math.round((curW()-S.prof.target)*10)/10:0;} // >0 encima, <0 debajo
 function gdir(){return gM()?-1:1;}
 function rList(){return gM()?GRATES:RATES;}
@@ -1144,7 +1145,7 @@ function startW(){var w=sortedW();return w.length?w[0].kg:curW();}
 function medInfo(name){for(var i=0;i<MEDS.length;i++) if(MEDS[i][0]===name) return MEDS[i]; return MEDS[MEDS.length-1];}
 
 // Mascota: gato "Moki". Etapa 0-4 según el avance hacia la meta (0 = peso inicial, 4 = meta)
-function lvl(){if(!S.onb)return 0;if(kM())return Math.abs(kOff())<=KEEPB?4:3;var st=startW(),cw=curW(),T=S.prof.target;if((st-T)*gdir()<=0)return 4;var k=(st-cw)/(st-T);return k>=1?4:Math.max(0,Math.floor(k*4));}
+function lvl(){if(!S.onb)return 0;if(kM())return kOut()?3:4;var st=startW(),cw=curW(),T=S.prof.target;if((st-T)*gdir()<=0)return 4;var k=(st-cw)/(st-T);return k>=1?4:Math.max(0,Math.floor(k*4));}
 // Ánimo de Moki (cara 0-4) según hábitos, nunca según el peso:
 // 0 = sin registros ayer ni hoy · 1 = día empezando · +1 comida registrada · +1 agua ≥50 % · +1 proteína ≥50 % · +1 racha ≥3 días
 function animo(){if(!S.onb)return 1;var t=today(),P=plan(),ms=S.meals.filter(function(m){return m.d===t;}),sk=streak();
@@ -1164,7 +1165,7 @@ function cat(sz,s,mood,f,sex){
 }
 function prog(){if(!S.onb)return 0;if(kM())return 1;var st=startW(),T=S.prof.target;return (st-T)*gdir()>0?(st-curW())/(st-T):0;}
 function mface(px){return '<img src="'+(isFem()?MOCHI.faceF:MOCHI.face)+'" alt="" style="width:'+px+'px;height:'+px+'px;object-fit:contain;vertical-align:middle">';}
-var LVLK=['','','','Moki se salió del rango: volvamos a él poco a poco.','¡Moki mantiene su peso contigo!'];
+var LVLK=['','','','Moki se salió del rango: volvamos a él poco a poco.','¡Moki mantiene su peso contigo!'],LVLR=['','','','Moki se salió del rango: volvamos a él poco a poco.','¡Moki mantiene su peso contigo: menos grasa, más fuerza!'];
 var LVLG=['Moki está empezando contigo.','¡Moki ya se siente más fuerte!','¡Moki tiene energía de sobra!','¡Moki está en forma y feliz!','¡Lo lograron! Moki llegó a la meta contigo.'];
 var LVLTXT=['Moki está empezando contigo.','¡Moki ya se siente con más ánimo!','¡Moki tiene energía de sobra!','¡Moki está en forma y feliz!','¡Lo lograron! Moki llegó a la meta contigo.'];
 // kg que faltan para la siguiente etapa
@@ -1339,6 +1340,8 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 "Fuentes: National Weight Control Registry; Wilding y col., Diabetes Obes Metab 2022 (STEP 1, extensión).":["Sources: National Weight Control Registry; Wilding et al., Diabetes Obes Metab 2022 (STEP 1 extension).", "Fontes: National Weight Control Registry; Wilding et al., Diabetes Obes Metab 2022 (extensão STEP 1)."],
 "Mantener mi peso":["Maintain my weight", "Manter meu peso"],
 "Recomposición corporal":["Body recomposition", "Recomposição corporal"],
+"Bajaste más de {0} desde tu peso de referencia: con el déficit leve es lo esperado. Si tu cintura baja y tu fuerza sube, vas bien.":["You’ve lost more than {0} from your reference weight: that’s expected with the small deficit. If your waist shrinks and your strength rises, you’re on track.", "Você perdeu mais de {0} desde seu peso de referência: com o déficit leve é o esperado. Se a cintura diminui e a força aumenta, você está no caminho certo."],
+"¡Moki mantiene su peso contigo: menos grasa, más fuerza!":["Moki holds his weight with you: less fat, more strength!", "O Moki mantém o peso com você: menos gordura, mais força!"],
 "Con sobrepeso, bajar primero te da más beneficio para el corazón y el metabolismo; si prefieres recomposición, el déficit leve también te ayuda a perder grasa.":["If you’re overweight, losing it first does more for your heart and metabolism; if you prefer recomposition, the small deficit also helps you lose fat.", "Com sobrepeso, perder primeiro traz mais benefício para o coração e o metabolismo; se preferir a recomposição, o déficit leve também ajuda a perder gordura."],
 "Rango de peso estable":["Stable weight range", "Faixa de peso estável"],
 "Fuerza 3 días por semana · proteína {0} g al día":["Strength training 3 days a week · {0} g of protein a day", "Musculação 3 dias por semana · {0} g de proteína por dia"],
@@ -2386,14 +2389,14 @@ function wAdvice(H,cta){ // cta: acción de los botones ('setgoal' en el registr
 }
 function keepCheck(){
   return '<div class="center fade" style="margin-top:3vh">'+owl(110)+'<h1 style="margin:12px 10px 14px;font-size:26px">'+(tmp.goal==='recomp'?T('Recomposición corporal')+' <span style="white-space:nowrap">· '+fW(tmp.w)+'</span>':T('Mantener')+' '+fW(tmp.w))+'</h1></div>'+wAdvice(wHealth(tmp.w,tmp.h),'setgoal')+
-   '<p class="mu center" style="font-size:13px;margin-top:12px">'+T(tmp.goal==='recomp'?'Tu peso casi no cambia: lo que cambia es la composición. Comerás un poco menos de lo que gastas, mucha proteína y harás fuerza 3 días por semana. Toca Continuar.':'Si prefieres mantener tu peso actual, toca Continuar.')+'</p>';
+   '<p class="mu center" style="font-size:13px;margin-top:12px">'+T(tmp.goal==='recomp'&&tmp.w/Math.pow(tmp.h/100,2)>=18.5?'Tu peso casi no cambia: lo que cambia es la composición. Comerás un poco menos de lo que gastas, mucha proteína y harás fuerza 3 días por semana. Toca Continuar.':'Si prefieres mantener tu peso actual, toca Continuar.')+'</p>';
 }
 function keepCard(){ // Hábitos del National Weight Control Registry; recuperación tras suspender semaglutida: STEP 1 extensión
-  var o=kOff(),out=Math.abs(o)>KEEPB,glp=S.tr.stage&&S.tr.stage!=='none';
+  var o=kOff(),out=kOut(),glp=S.tr.stage&&S.tr.stage!=='none';
   var H=wHealth(curW(),S.prof.h);
   var rc=rM();
   return '<div class="card"><h3 style="margin:0 0 6px">'+(rc?'💪 '+T('Tu plan de recomposición corporal'):'⚖️ '+T('Tu plan de mantenimiento'))+'</h3>'+((H.over>0||H.under>0)?'<div style="margin-bottom:10px">'+wAdvice(H,'goal2')+'</div>':'')+
-   (out?'<div class="alert" style="margin:0 0 10px">'+(o>0?Tf('Subiste más de {0} sobre tu peso de referencia. Vuelve unas semanas a un déficit suave (≈300 kcal/día) y más pasos hasta regresar al rango.',[fW(KEEPB)]):Tf('Bajaste más de {0} bajo tu peso de referencia. Suma una porción extra al día hasta regresar al rango.',[fW(KEEPB)]))+'</div>':'')+
+   (rc&&!out&&o<-KEEPB?'<p class="mu" style="margin:0 0 10px">'+Tf('Bajaste más de {0} desde tu peso de referencia: con el déficit leve es lo esperado. Si tu cintura baja y tu fuerza sube, vas bien.',[fW(KEEPB)])+'</p>':'')+(out?'<div class="alert" style="margin:0 0 10px">'+(o>0?Tf('Subiste más de {0} sobre tu peso de referencia. Vuelve unas semanas a un déficit suave (≈300 kcal/día) y más pasos hasta regresar al rango.',[fW(KEEPB)]):Tf('Bajaste más de {0} bajo tu peso de referencia. Suma una porción extra al día hasta regresar al rango.',[fW(KEEPB)]))+'</div>':'')+
    '<ul style="margin:0;padding-left:20px;list-style:disc;line-height:1.5;font-size:14px">'+
    (rc?['Haz fuerza 3 días por semana y sube poco a poco el peso o las repeticiones.','Reparte la proteína: 20–40 g en cada comida.','Duerme 7–9 horas: el músculo se construye en el descanso.','Pésate 1 vez por semana y mide tu cintura cada 2 semanas: si la cintura baja y la fuerza sube, vas bien aunque el peso no cambie.','Camina a diario: suma movimiento sin quitarle energía a la fuerza.']:['Pésate 1 vez por semana, el mismo día y a la misma hora.','Si subes {0} sobre tu referencia, actúa esa misma semana.','Muévete unos 60 minutos al día (caminar cuenta).','Proteína en cada comida y fuerza 2 días por semana para cuidar el músculo.','Desayuna y mantén horarios de comida parecidos los fines de semana.']).map(function(x){return '<li>'+Tf(x,[fW(1.5)])+'</li>';}).join('')+'</ul>'+
    (glp?'<p class="mu" style="font-size:13px;margin:10px 0 0">💉 '+T('Si piensas suspender o bajar tu medicamento, planéalo con tu médico: en el estudio STEP 1, un año después de suspender la semaglutida se recuperaron en promedio dos tercios del peso perdido.')+'</p>':'')+
@@ -2794,7 +2797,7 @@ function vProg(){
 function srow(n,t,sub,right,extra,attr){return '<div class="srow"'+(attr?' '+attr:'')+'>'+ict(n,0,20)+'<div class="f"><b>'+t+'</b>'+(sub?'<div class="mu">'+sub+'</div>':'')+'</div>'+(right||'')+'</div>'+(extra?'<div class="sx">'+extra+'</div>':'');}
 function vPerfil(){
   var P=plan(),p=S.prof,a=ACT.filter(function(x){return x[0]===p.act;})[0]||ACT[0],prem=!!(AIQ&&AIQ.premium);
-  var rate=rM()?T('Recomposición corporal'):kM()?T('Mantener mi peso'):P.stop?T('Sin déficit'):(gM()?'+':'−')+fR(P.rate)+' '+uW()+' '+T('por semana'); // el ritmo real del plan, el mismo de la fecha de la meta
+  var rate=rM()&&!P.stop?T('Recomposición corporal'):kM()?T('Mantener mi peso'):P.stop?T('Sin déficit'):(gM()?'+':'−')+fR(P.rate)+' '+uW()+' '+T('por semana'); // el ritmo real del plan, el mismo de la fecha de la meta
   return '<div class="top"><h1>Perfil</h1></div>'+
    '<div class="card ctile pfh" style="background:var(--grad)"><span class="pfa">'+mface(66)+'</span><div class="f"><h3>'+esc(S.name)+'</h3><div class="mu">'+T(p.sex==='F'?'Mujer':'Hombre')+' · '+Tf('{0} años',[p.age])+' · '+fH(p.h)+'</div><div class="mu">'+T(a[1])+'</div>'+
     '<div class="pfp"><span class="tpill">'+Tf('Nivel {0}/5',[lvl()+1])+'</span>'+(VENTA?'<span class="tpill">'+payTag()+'</span>':prem?'<span class="tpill">Premium</span>':'')+'</div></div></div>'+
@@ -2844,7 +2847,7 @@ function vModal(){
   if(m==='rep') h='<h3 style="margin:0 0 6px">'+T('Reportar respuesta de la IA')+'</h3><p class="mu" style="margin:0 0 12px">'+T('¿Qué problema tiene? Lo revisaremos para mejorar a Moki.')+'</p>'+[['incorrecta','Información incorrecta'],['peligrosa','Peligrosa o consejo médico inadecuado'],['ofensiva','Ofensiva o inapropiada'],['otra','Otro problema']].map(function(x){return '<button class="opt" data-repm="'+x[0]+'">'+T(x[1])+'</button>';}).join('')+'<button class="link2" data-close="1">'+T('Cancelar')+'</button>';
   if(m==='iaok') h='<div class="center">'+mface(64)+'<h3 style="font-size:20px;margin:8px 0 6px">'+T('Antes de hablar con Moki')+'</h3></div><p>'+T('Para responderte, MokiFit envía a Anthropic (la empresa que creó la IA Claude) lo que escribes o la foto que tomas, junto con datos de tu perfil para personalizar la respuesta: sexo, edad, estatura, peso y meta, tu plan diario, tu tratamiento y últimas dosis, sueño, síntomas recientes y comidas de hoy. Solo se envía cuando tú haces una consulta y no se usa para publicidad.')+'</p><p class="mu" style="font-size:13px">'+T('Puedes leer los detalles en la política de privacidad.')+' <a href="https://mokifit.com/privacidad.html" target="_blank" rel="noopener">'+T('Política de privacidad')+'</a></p><button class="btn" data-act="iaok">'+T('Acepto, usar la IA')+'</button><button class="link2" data-close="1">'+T('Ahora no')+'</button>';
   if(m==='borrar'){var dr=delReg(tmp.del);h='<h3 id="del-h" style="margin:0 44px 10px 0">'+T('¿Borrar este registro?')+'</h3><p class="notr" id="del-q" style="margin:0 0 6px"><b>'+esc(tmp.del.t)+'</b></p>'+(tmp.del.L==='fotos'&&dr?'<img src="'+dr.img+'" alt="" style="display:block;max-width:100%;height:160px;object-fit:contain;border-radius:12px;margin:0 0 10px">':'')+'<p class="mu" style="margin:0 0 14px">'+(tmp.del.L==='doses'&&dr&&dosisInv(dr)?T('La dosis vuelve al inventario.')+' ':'')+T('No se puede deshacer.')+'</p><button class="btn" data-act="delok" style="background:#c62f3b!important">'+T('Borrar')+'</button><button class="link2" data-close="1" style="min-height:44px;min-width:44px">'+T('Cancelar')+'</button>';}
-  if(m==='lvl'){var L=lvl();h='<div class="center fade">'+cat(170,4)+'<h3 style="font-size:24px;margin:6px 0">'+T('¡Moki subió al nivel')+' '+(L+1)+'!</h3><p class="mu" style="font-size:16px">'+T((kM()?LVLK:gM()?LVLG:LVLTXT)[L])+'</p>'+firma()+'<button class="btn" data-close="1">'+T('¡Vamos!')+'</button></div>';}
+  if(m==='lvl'){var L=lvl();h='<div class="center fade">'+cat(170,4)+'<h3 style="font-size:24px;margin:6px 0">'+T('¡Moki subió al nivel')+' '+(L+1)+'!</h3><p class="mu" style="font-size:16px">'+T((rM()?LVLR:kM()?LVLK:gM()?LVLG:LVLTXT)[L])+'</p>'+firma()+'<button class="btn" data-close="1">'+T('¡Vamos!')+'</button></div>';}
   if(m==='delacc'){h='<h3 style="margin-bottom:10px">'+T(AU?'Eliminar mi cuenta':'Borrar mis datos')+'</h3>'+
     '<p style="margin:0 0 10px">'+T(AU?'Se borran para siempre tu cuenta, tus datos guardados en la nube y todo lo que hay en este teléfono: perfil, pesos, comidas, dosis, medidas, ayunos y chats con Moki. No se puede deshacer.':'Se borra para siempre todo lo que la app guardó en este teléfono: perfil, pesos, comidas, dosis, medidas, ayunos y chats con Moki. No se puede deshacer.')+'</p>'+
     '<p class="mu" style="font-size:13px;margin:0 0 12px">'+T('Lo que la app escribió en Health Connect o Apple Salud (por ejemplo, el agua) queda allá; puedes borrarlo desde esas apps.')+'</p>'+
