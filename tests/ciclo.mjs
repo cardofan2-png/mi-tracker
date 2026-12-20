@@ -1,0 +1,122 @@
+// Prueba: ciclo menstrual (bienvenida, tarjeta en Hoy, Configuraciones, «Me llegó hoy», IA y datos dañados).
+// Uso: CHROME=/ruta/chrome node tests/ciclo.mjs   (requiere playwright con chromium)
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+
+const APP = 'http://localhost/';
+const HTML = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8').replace('\nfunction goalCheck(){', '\nwindow.__ev=function(c){return eval(c);};\nfunction goalCheck(){');
+const ev = (p, c) => p.evaluate(c => window.__ev(c), c);
+const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
+const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const menos = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const base = (extra) => ({ _t: Date.now(), onb: true, legal: true, lang: 'es', units: 'met', name: 'Ana', prof: { h: 165, age: 30, sex: 'F', act: 1.375, goal: 'lose', rate: 0.5, target: 60 }, weights: [{ d: '2026-11-01', kg: 70 }], tr: { stage: 'none' }, ...extra });
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+async function abre(estado, lang) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.addInitScript(s => { if (!sessionStorage.getItem('ini')) { sessionStorage.setItem('ini', 1); localStorage.setItem('mt-state', s); } }, JSON.stringify(estado));
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route('http://localhost/**', r => new URL(r.request().url()).pathname === '/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
+  await p.goto(APP); await p.waitForSelector('.tiles', { timeout: 15000 }); p.errs = errs; return p;
+}
+
+// 1) Tarjeta en Hoy: día 4 de 28 → fase menstrual
+let p = await abre(base({ ciclo: { on: true, last: menos(3), len: 28, dur: 5, ho: false } }));
+let t = await p.textContent('.tile.cic');
+ok(t.includes('4día') && t.includes('Fase Menstrual'), 'Tarjeta: no muestra día 4 y fase menstrual (' + t + ')');
+ok(t.includes('No es un método anticonceptivo'), 'Tarjeta sin aviso');
+// fases por cálculo (ciclo 28, regla 5): 1-5 men, 6-12 fol, 14-16 ovu, 17-28 lut; 30 días después = regla atrasada (día 31, sin fase)
+const fz = await ev(p, '[0,4,5,11,12,14,15,27,30].map(function(n){var e=cicEst({last:addDays(today(),-n),len:28,dur:5});return e.d+e.f+(e.tarde?"T":"");}).join(" ")');
+ok(fz === '1men 5men 6fol 12fol 13fol 15ovu 16ovu 28lut 31lutT', 'Fases mal calculadas: ' + fz);
+ok((await ev(p, 'ctx()')).includes('Ciclo menstrual'), 'La IA no recibe la fase');
+// 2) Configuraciones: validación, guardar y desactivar
+await p.click('[data-tab=perfil]'); await p.click('[data-act=ajustes]');
+ok(await p.$('[data-m=ciclo]') !== null, 'Configuraciones no tiene la fila del ciclo');
+await p.click('.srow [data-m=ciclo]'); await p.fill('#cy-len', '50'); await p.click('[data-act=ciclo]');
+ok(await p.$('#cy-len') !== null && await ev(p, 'S.ciclo.len') === 28, 'Aceptó un ciclo de 50 días');
+await p.fill('#cy-len', '30'); await p.check('#cy-ho'); await p.click('[data-act=ciclo]');
+ok(await ev(p, 'S.ciclo.len===30&&S.ciclo.ho===true&&!modal'), 'No guardó el ciclo editado');
+ok((await p.textContent('.slist')).includes('anticonceptivo hormonal'), 'La fila no refleja el cambio');
+await p.click('.srow [data-m=ciclo]'); await p.uncheck('#cy-on'); await p.click('[data-act=ciclo]');
+ok(await ev(p, 'S.ciclo.on===false&&!S.ciclo.last'), 'Desactivar no borra los datos');
+await p.click('[data-tab=inicio]');
+ok(await p.$('.tile.cic') === null, 'La tarjeta sigue con el ciclo apagado');
+ok(!p.errs.length, 'Errores (1-2): ' + p.errs.join(' | '));
+
+// 3) «Me llegó hoy» con la regla atrasada: aprende la duración real (28 y 30 → 29)
+p = await abre(base({ ciclo: { on: true, last: menos(30), len: 28, dur: 5 } }));
+t = await p.textContent('.tile.cic');
+ok(t.includes('debería llegar por estos días') && !t.includes('Fase'), 'Con la regla del día esperado muestra una fase (' + t + ')');
+await p.click('[data-act=ciclohoy]');
+ok(await ev(p, 'S.ciclo.last===today()&&S.ciclo.len===29'), 'Me llegó hoy no actualiza fecha y duración');
+ok(await p.$('[data-act=ciclohoy]') === null || (await p.textContent('.tile.cic')).includes('1día'), 'Tras marcar no queda en el día 1');
+ok(!p.errs.length, 'Errores (3): ' + p.errs.join(' | '));
+// 3a) Deshacer «Me llegó hoy»
+await p.click('#toast [data-act=undo]');
+ok(await ev(p, 'S.ciclo.last===addDays(today(),-30)&&S.ciclo.len===28'), 'Deshacer no devuelve la fecha y la duración');
+// 3a-bis) Ciclo sin actualizar hace mucho: no insiste con el retraso; fecha imposible no da NaN
+await ev(p, 'S.ciclo.last=addDays(today(),-100);save();0');
+t = await p.textContent('.tile.cic');
+ok(t.includes('Hace tiempo') && !t.includes('prueba'), 'Ciclo viejo: sigue avisando retraso (' + t + ')');
+p = await abre(base({ ciclo: { on: true, last: '2026-00-10', len: 28, dur: 5 } }));
+ok(await ev(p, 'S.ciclo.on===false') && await p.$('.tile.cic') === null, 'Fecha imposible no se apaga');
+
+// 3b) Retraso de 3+ días: aviso de prueba de embarazo; la IA no recibe fase. Tirzepatida + anticonceptivo: aviso
+p = await abre(base({ tr: { stage: 'using', med: 'Mounjaro', mg: '5', freq: 7 }, ciclo: { on: true, last: menos(33), len: 28, dur: 5, ho: false } }));
+t = await p.textContent('.tile.cic');
+ok(t.includes('34día') && t.includes('prueba') && !t.includes('Fase'), 'Retraso: falta el aviso o muestra fase (' + t + ')');
+ok(/no asumas fase/.test(await ev(p, 'ctx()')), 'Retraso: la IA recibe una fase');
+await ev(p, 'S.ciclo.ho=true;S.ciclo.last=addDays(today(),-10);save();0');
+t = await p.textContent('.tile.cic');
+ok(t.includes('tirzepatida') && t.includes('Días desde tu último sangrado') && !t.includes('Próxima regla'), 'Anticonceptivo + tirzepatida: textos mal (' + t + ')');
+// 3c) «Activar» desde apagado: la casilla abre marcada, guarda y pide de nuevo el aviso de la IA
+p = await abre(base({ iaOk2: 123, ciclo: { on: false } }));
+ok(await p.$('.tile.cic') === null, 'Tarjeta con el ciclo apagado');
+await p.click('[data-tab=perfil]'); await p.click('[data-act=ajustes]'); await p.click('.srow [data-m=ciclo]');
+ok(await p.isChecked('#cy-on'), '«Activar» abre con la casilla desmarcada');
+await p.fill('#cy-last', menos(5)); await p.click('[data-act=ciclo]');
+ok(await ev(p, 'S.ciclo.on===true&&S.ciclo.last===addDays(today(),-5)&&!S.iaOk2'), 'Activar no guarda o no vuelve a pedir el aviso de IA');
+ok(await ev(p, 'syKt({_t:9e12},"ciclo")===0&&syKt({_t:9e12,ciclo:{on:true}},"ciclo")===9e12'), 'Una versión sin _kt puede borrar el ciclo');
+ok(!p.errs.length, 'Errores (3b-3c): ' + p.errs.join(' | '));
+
+// 4) Hombres: ni tarjeta ni fila. Datos dañados: no tumban la app
+p = await abre(base({ prof: { h: 175, age: 40, sex: 'M', act: 1.2, goal: 'lose', rate: 0.5, target: 75 }, ciclo: { on: true, last: menos(3), len: 28, dur: 5 } }));
+ok(await p.$('.tile.cic') === null, 'Hombre ve la tarjeta del ciclo');
+await p.click('[data-tab=perfil]'); await p.click('[data-act=ajustes]');
+ok(await p.$('.srow [data-m=ciclo]') === null, 'Hombre ve la fila del ciclo');
+p = await abre(base({ ciclo: { on: true, last: 'ayer', len: 99 } }));
+ok(await ev(p, 'S.ciclo.on===false') && !p.errs.length, 'Ciclo dañado no se apaga o da error: ' + p.errs.join(' | '));
+
+// 5) Bienvenida: el paso sale solo para mujeres, valida y guarda
+p = await abre(base({}));
+const idx = await ev(p, 'STEPS.findIndex(function(s){return s.key==="cyon";})');
+ok(idx > 0 && await ev(p, 'STEPS['+(idx-1)+'].key==="sex"'), 'El paso del ciclo no va después de «¿Cómo te identificas?»');
+await ev(p, 'startOnb();tmp.sex="M";0');
+ok(await ev(p, '!obVisible('+idx+')'), 'El paso sale para hombres');
+await ev(p, 'tmp.sex="F";step='+idx+';phase="ans";render();0');
+await p.click('[data-o=si]'); await p.fill('#cy-last', menos(10)); await p.fill('#cy-len', '33');
+await p.click('[data-act=langmenu]'); await p.click('[data-lang=en]');
+ok(await p.inputValue('#cy-len') === '33' && await p.inputValue('#cy-last') === menos(10), 'Cambiar de idioma borra lo escrito');
+await p.click('[data-act=langmenu]'); await p.click('[data-lang=es]');
+await p.fill('#cy-last', menos(10)); await p.fill('#cy-len', '19');
+await p.click('[data-ob="1"]');
+ok(await ev(p, 'step==='+idx), 'Avanzó con un ciclo de 19 días');
+await p.fill('#cy-len', '31'); await p.click('[data-ob="1"]');
+ok(await ev(p, 'step>'+idx+'&&!!tmp.cyc&&tmp.cyc.len===31'), 'No avanzó con datos válidos');
+await ev(p, 'finishOnb();0');
+
+ok(await ev(p, '!!(S.ciclo&&S.ciclo.on&&S.ciclo.len===31&&S.ciclo.last==="'+menos(10)+'")'), 'Al terminar la bienvenida no queda guardado el ciclo');
+await ev(p, 'startOnb();0');
+ok(await ev(p, 'tmp.cyon==="si"&&tmp.cyc.len===31'), 'Rehacer el plan no trae el ciclo guardado');
+await ev(p, 'tmp.cyon="na";finishOnb();0');
+ok(await ev(p, 'JSON.stringify(S.ciclo)===\'{"on":false}\''), '«No aplica» guarda un dato deducido: ' + await ev(p, 'JSON.stringify(S.ciclo)'));
+ok(!p.errs.length, 'Errores (5): ' + p.errs.join(' | '));
+
+// 6) Inglés y portugués: la tarjeta no queda en español
+for (const [lg, w] of [['en', 'Your cycle'], ['pt', 'Seu ciclo']]) {
+  p = await abre(base({ lang: lg, ciclo: { on: true, last: menos(20), len: 28, dur: 5 } }));
+  t = await p.textContent('.tile.cic');
+  ok(t.includes(w) && !/Próxima regla|Muévete|Es normal retener/.test(t), lg + ': tarjeta sin traducir (' + t + ')');
+}
+await b.close();
+if (fallas.length) { console.error('FALLAS:\n- ' + fallas.join('\n- ')); process.exit(1); }
+console.log('ciclo: OK (tarjeta, fases, Configuraciones, Me llegó hoy, hombres, datos dañados, bienvenida, idiomas)');
