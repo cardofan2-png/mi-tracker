@@ -165,6 +165,11 @@ for (const [n, plat, prep] of [['iPad sin Salud conectada ahí', 'ios', "localSt
   await p.click('[data-act="dose"]'); await p.waitForTimeout(100); const z = await ev(p, 'S.doses[0]'); ok(z && z.d === AYER && z.t === '21:30' && z.site === 'Muslo der', `10) ${n}: se guardó otra dosis: ${JSON.stringify(z)}`);
   if (plat === 'ios') ok(/Conectar Apple Salud aquí/.test(await ev(p, "(modal=null,tab='inicio',render(),document.body.textContent)")), `10) ${n}: Hoy ya no ofrece conectar`); await cierra(p); }
 
+// «Permitir pasos» en Android: la dosis se abre mientras Salud termina de leer
+{ const p = await equipo({ st: { ...BASE, tr: { stage: 'using', med: 'Wegovy', mg: '1', freq: 7 } }, d: { steps: [{ startDate: HOY + 'T13:00:00Z', value: 4321 }] } }); await p.waitForFunction(() => window.__ev('!hcBusy')); await p.evaluate(() => { H.lento = 1; H.sigue = 0; }); await toca(p, { act: 'hcpasos' }); await p.waitForFunction(() => H.sigue);
+  await ev(p, "modal='dose';render();0"); await p.fill('#f-d', AYER); await p.fill('#f-t', '21:30'); await p.click('[data-site="Muslo der"]'); await p.evaluate(() => { H.lento = 0; H.sigue(); }); await p.waitForFunction(() => window.__ev('!hcBusy')); await p.waitForTimeout(200);
+  await p.click('[data-act="dose"]'); await p.waitForTimeout(100); const z = await ev(p, 'S.doses[0]'); ok(z && z.d === AYER && z.t === '21:30' && z.site === 'Muslo der', `10) «Permitir pasos»: se guardó otra dosis: ${JSON.stringify(z)}`); ok(/4[.,]?321/.test(await ev(p, "(modal=null,tab='inicio',render(),document.body.textContent)")), '10) «Permitir pasos»: Hoy no muestra los pasos'); await cierra(p); }
+
 await b.close();
 if (fallas.length) { console.error('✘ Noche salud: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Salud: meta por cuenta, cambio de horario, agua de otras apps, sueño, plan sin déficit, último kilo, medicamento e IMC' + (PUB ? ', también con la versión publicada.' : '.'));
