@@ -29,6 +29,10 @@ ok(s2.join() === '200,429,429', 'misma IP, UID nuevo: tope por IP (7) ' + s2);
 ok(await pedir(B, '2001:db8:1:2:aaaa::1') === 200, 'otra IP (IPv6) sí responde');
 const R = await tok('real', 'password'); const s3 = []; for (let i = 0; i < 9; i++) s3.push(await pedir(R, '1.1.1.1'));
 ok(s3.slice(0,8).every(x => x === 200), 'registrado no sufre el tope por IP ni el cupo anónimo ' + s3);
+{ const D = await tok('nevera', 'password'), img = { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AAAA' } }, pd = body => W.default.fetch(new Request('https://w/', { method: 'POST', headers: { authorization: 'Bearer ' + D, 'cf-connecting-ip': '7.7.7.7', 'content-type': 'application/json' }, body: JSON.stringify(body) }), env);
+  const r1 = await pd({ kind: 'despensa', messages: [{ role: 'user', content: [img, { type: 'text', text: 'nevera' }] }] }), j1 = await r1.json();
+  ok(r1.status === 200 && /sonnet/.test(ultimo.model) && /neveras/.test(ultimo.system) && j1.cupo.fotos.usados === 1, 'foto de nevera: Sonnet, instrucciones propias y gasta 1 foto');
+  await pd({ kind: 'despensa', messages: [{ role: 'user', content: 'hola' }] }); ok(/haiku/.test(ultimo.model) && !/neveras/.test(ultimo.system), 'kind despensa sin foto: no cambia de modelo'); }
 // bolsa anónima (USD 2 = 20 llamadas) agotada no afecta a registrados
 for (let i = 0; i < 30; i++) await pedir(await tok('a' + i, 'anonymous'), '9.9.' + i + '.1');
 ok(await pedir(await tok('z', 'anonymous'), '8.8.8.8') === 503, 'bolsa anónima agotada → 503 BUDGET');

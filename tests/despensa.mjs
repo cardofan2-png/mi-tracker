@@ -32,6 +32,8 @@ async function abrir(extra = {}, ancho, grande) {
       const cupo = { premium: false, usados: 1, max: 5, fotos: { usados: 0, max: 1 } };
       if (r.request().method() !== 'POST') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ cupo, disponible: true }) });
       IA.pedidos.push(JSON.parse(r.request().postData()));
+      if (IA.modo === 'foto') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: IA.foto }], stop_reason: 'end_turn', cupo: { ...cupo, fotos: { usados: IA.fu || 0, max: 2 } } }) });
+      if (IA.modo === 'limitefoto') return r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: { message: 'LIMIT_FOTO' }, cupo: { ...cupo, fotos: { usados: 2, max: 2 } } }) });
       if (IA.modo === 'limite') return r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: { message: 'LIMIT' }, cupo }) });
       if (IA.modo === 'alergia') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ recetas: [
         { n: 'Arroz con camarones', ing: [['camarón', 120], ['arroz', 100]], pasos: ['a'], kcal: 450, p: 30, c: 50, g: 12, fib: 2 }, { n: 'Arroz con tomate', ing: [['arroz', 120], ['tomate', 100]], pasos: ['a'], kcal: 300, p: 6, c: 60, g: 4, fib: 3 }] }) }], stop_reason: 'end_turn', cupo }) });
@@ -251,6 +253,38 @@ IA.modo = 'limite';
 ok(!p.errs.length, 'errores de la página: ' + p.errs);
 
 IA.modo = 'ok';
+// 14) Foto de la nevera: permiso, pedido a la IA, suma sin repetir, dudosos, texto a medio escribir, respuesta cortada, límite y cancelar
+{ const JPG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=', 'base64');
+  const v = await abrir({ despensa: ['tomate'], iaOk2: 0, diet: ['nuts'] }), sube = id => v.setInputFiles('#' + id, { name: 'nevera.jpg', mimeType: 'image/jpeg', buffer: JPG });
+  IA.modo = 'foto'; IA.foto = '```json\n{"ing":[{"n":"Tomates","c":0.98},{"n":"Huevos","c":0.95},{"n":"mantequilla de maní","c":0.9},{"n":"<img src=x onerror=alert(1)>","c":0.9},{"n":"Queso (campesino)","c":0.8},{"n":"🥚","c":0.9},{"n":"suero <b>costeño</b>","c":0.4}]}\n```';
+  const n14 = IA.pedidos.length; ok(await v.isVisible('.mdsp [data-act=dspcam]'), '14) la tarjeta del Menú no ofrece la foto');
+  await v.click('.mdsp .btn[data-m=despensa]'); await v.fill('#dsp-in', 'lente'); await sube('dsp-cam'); await v.waitForTimeout(250);
+  ok(await ev(v, () => modal) === 'iaok' && IA.pedidos.length === n14, '14) manda la foto sin permiso de IA');
+  await ev(v, () => { tmp.iaQ = ['vieja']; }); await v.click('.sheet .mx'); await v.waitForTimeout(150); ok(await ev(v, () => modal + '|' + (tmp.iaF || tmp.iaQ)) === 'despensa|null', '14) al decir que no, la foto queda pendiente: ' + await ev(v, () => modal + '|' + tmp.iaF));
+  ok(await v.inputValue('#dsp-in') === 'lente', '14) decir que no al aviso borra lo escrito');
+  await sube('dsp-cam'); await v.waitForTimeout(150); await v.click('[data-act=iaok]'); await v.waitForFunction(() => /Agregué/.test(document.querySelector('#dsp-msg')?.textContent || ''), null, { timeout: 8000 });
+  const q = IA.pedidos.at(-1); ok(IA.pedidos.length === n14 + 1 && q.kind === 'despensa' && q.messages[0].content[0].type === 'image' && /nevera/.test(q.messages[0].content[1].text), '14) pedido de la foto: ' + JSON.stringify(q).slice(0, 200));
+  const L = (await estado(v)).despensa; ok(L[0] === 'tomate' && L.includes('huevos') && L.includes('queso campesino') && !L.includes('tomates') && !L.some(x => /[<>🥚]/u.test(x)) && L.length === 4, '14) lista tras la foto: ' + JSON.stringify(L));
+  ok(/Agregué 3 alimentos/.test(await v.innerText('#dsp-msg')) && !await v.$('.sheet img[src=x]') && !await v.$('.sheet .chips b'), '14) aviso o HTML sin escapar');
+  await foto(v, '8-foto-nevera', true);
+  ok(await v.$$eval('[data-ddud]', x => x.length) === 1, '14) no pregunta por lo dudoso'); await v.fill('#dsp-in', 'qui'); await v.click('[data-ddud]'); await v.waitForTimeout(100); ok(await v.inputValue('#dsp-in') === 'qui', '14) confirmar lo dudoso borra lo escrito'); ok((await estado(v)).despensa.length === 5 && !await v.$('[data-ddud]'), '14) confirmar lo dudoso no lo agrega');
+  // lo que se está escribiendo no se borra; respuesta cortada a la mitad
+  IA.foto = '{"ing":[{"n":"brócoli","c":0.9},{"n":"zanah'; await v.fill('#dsp-in', 'arro'); await sube('dsp-gal'); await v.waitForFunction(() => /Agregué 1 alimento de/.test(document.querySelector('#dsp-msg')?.textContent || ''));
+  ok(await v.inputValue('#dsp-in') === 'arro' && (await estado(v)).despensa.includes('brócoli'), '14) se borra lo escrito o falla con respuesta cortada');
+  // cerrar mientras analiza: se guarda y no reabre nada
+  IA.foto = '{"ing":[{"n":"pepino","c":0.9}]}'; await sube('dsp-gal'); await ev(v, () => { modal = null; render(); }); await v.waitForFunction(() => JSON.parse(localStorage.getItem('mt-state')).despensa.includes('pepino'), null, { timeout: 5000 }); ok(await ev(v, () => modal) === null, '14) reabre la ventana sola');
+  await ev(v, () => { modal = 'despensa'; render(); });
+  IA.foto = '{"ing":[{"c":0.9,"n":"pan"},{"n":"cuajada","c":"0.2"},{"n":"pepino","c":0.3}]}'; await sube('dsp-gal'); await v.waitForFunction(() => /Agregué 1/.test(document.querySelector('#dsp-msg')?.textContent || '')); ok((await estado(v)).despensa.includes('pan') && !(await estado(v)).despensa.includes('cuajada') && await v.$$eval('[data-ddud]', x => x.map(y => y.innerText).join()) === 'cuajada +', '14) orden de campos, confianza en texto o dudoso ya en la lista');
+  await ev(v, () => { S.despensa = Array.from({ length: 40 }, (_, i) => 'cosa' + String.fromCharCode(97 + i % 26, 97 + (i / 26 | 0))); render(); }); await v.click('[data-ddud]'); ok(/máximo de 40/.test(await v.innerText('#dsp-msg')) && await v.$('[data-ddud]'), '14) con 40 ingredientes, lo dudoso desaparece sin aviso'); await ev(v, () => { S.despensa = ['tomate']; render(); });
+  IA.foto = '{"ing":[]}'; await sube('dsp-gal'); await v.waitForFunction(() => /No reconocí/.test(document.querySelector('#dsp-msg')?.textContent || ''));
+  await v.setInputFiles('#dsp-gal', { name: 'x.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('no es foto') }); await v.waitForFunction(() => /No pude abrir/.test(document.querySelector('#dsp-msg')?.textContent || '')); ok(!await v.$('.dfot [disabled]'), '14) tras un error los botones quedan bloqueados');
+  IA.modo = 'limitefoto'; const n15 = IA.pedidos.length; await sube('dsp-gal'); await v.waitForFunction(() => /Ya usaste tus fotos/.test(document.querySelector('#dsp-msg')?.textContent || '')); await sube('dsp-gal'); await v.waitForTimeout(200); ok(IA.pedidos.length === n15 + 1, '14) sin cupo de fotos vuelve a llamar al servidor');
+  await ev(v, () => { diaV = 'ayer'; }); await sube('dsp-gal'); await v.waitForTimeout(300); ok(IA.pedidos.length === n15 + 2, '14) al día siguiente, con la ventana abierta, sigue diciendo que no hay cupo');
+  IA.modo = 'foto'; IA.foto = '{"ing":[{"n":"<b>","c":0.3}]}'; await ev(v, () => { AIQ = null; }); await sube('dsp-gal'); await v.waitForFunction(() => /No reconocí/.test(document.querySelector('#dsp-msg')?.textContent || ''), null, { timeout: 5000 });
+  await v.fill('#dsp-in', 'lech'); await ev(v, () => { S.despensa = ['pollo', 'tomate', 'arroz', 'cebolla', 'huevo', 'lechuga', 'aguacate']; tmp.dty = '*'; render(); }); await v.click('.sheet [data-m=receta]'); await v.click('.sheet .mx'); await v.waitForTimeout(150); ok(await v.inputValue('#dsp-in') === 'lech', '14) abrir una receta borra lo escrito');
+  await v.click('.sheet .mx'); await v.waitForTimeout(100); await v.click('.mdsp [data-act=dspcam]'); await v.waitForTimeout(150); ok(await v.inputValue('#dsp-in') === '', '14) reaparece texto viejo al abrir con la foto');
+  ok(!v.errs.length, '14) errores: ' + v.errs); await v.context().close(); IA.modo = 'ok';
+  const g = await abrir({}, 320, true); await g.click('.mdsp .btn[data-m=despensa]'); await g.waitForSelector('.dfot'); ok(await g.evaluate(() => { const s = document.querySelector('.sheet'); return s.scrollWidth <= s.clientWidth + 1 && [...document.querySelectorAll('.dfot .btn')].every(b => b.scrollWidth <= b.clientWidth + 1 && b.offsetHeight >= 40); }), '14) los botones de foto no caben a 320 px'); await foto(g, '9-foto-320', true); await g.context().close(); }
 // 7) Inglés y portugués: textos traducidos y el usuario puede escribir en su idioma
 for (const lang of ['en', 'pt']) {
   const q7 = await abrir({ lang, despensa: [lang === 'en' ? 'chicken' : 'frango', lang === 'en' ? 'eggs' : 'ovos', 'tomato'] });

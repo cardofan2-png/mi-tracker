@@ -1,7 +1,7 @@
 'use strict';
 // ---------- Textos es/en/pt ----------
 const T={
-es:{salir:'Conoce MokiFit',volver:'Volver a MokiFit',firma:'Moki mejora contigo.',record:'Récord',racha:'Racha (días)',tocar:'Toca para empezar',trajes:'Trajes de Moki',otra:'Otra vez',inicio:'Inicio',gotasPartida:'Premio (gotas)',
+es:{sigue:'En pausa. Toca para seguir',salir:'Conoce MokiFit',volver:'Volver a MokiFit',firma:'Moki mejora contigo.',record:'Récord',racha:'Racha (días)',tocar:'Toca para empezar',trajes:'Trajes de Moki',otra:'Otra vez',inicio:'Inicio',gotasPartida:'Premio (gotas)',
  nuevo:'¡Nuevo récord!',cerca:n=>`¡A ${n} de tu récord!`,pasos:n=>`Moki avanzó ${n} baldosas contigo.`,perfecto:'¡Perfecto!',combo:n=>`Combo x${n}`,
  misiones:['Junta {n} gotas de agua','Haz {n} giros perfectos','Llega a {n} puntos en una partida','Recoge {n} frutas','Avanza {n} baldosas con Moki'],
  mision:'Misión del día',hecha:'Meta ✓',premioM:n=>`Misión cumplida: +${n} gotas`,diario:(d,n)=>`Día ${d} de racha: +${n} gotas`,
@@ -9,7 +9,7 @@ es:{salir:'Conoce MokiFit',volver:'Volver a MokiFit',firma:'Moki mejora contigo.
  siestaT:'Moki se toma una siesta',siestaM:'Ya jugaste 5 partidas con premio hoy. Mañana Moki te espera con gotas nuevas. ¿Un vaso de agua mientras tanto?',
  siestaOk:'Listo, hasta mañana',siestaSeguir:'Seguir jugando (sin gotas)',sinGotas:'Hoy ya no suma gotas; mañana sí',escudo:'Escudo: Moki se salvó',iman:'Imán activado',bono:n=>n===1?'Tus hábitos de hoy: +1 escudo':`Tus hábitos de hoy: +${n} escudos`,aVib:'Vibración',aSnd:'Sonido',aX:'Cerrar',
  skins:{base:'Moki',gorra:'Gorra',banda:'Banda',bufanda:'Bufanda',gafas:'Gafas',capa:'Capa'}},
-en:{salir:'Discover MokiFit',volver:'Back to MokiFit',firma:'Moki gets better with you.',record:'Best',racha:'Streak (days)',tocar:'Tap to start',trajes:"Moki's outfits",otra:'Play again',inicio:'Home',gotasPartida:'Reward (drops)',
+en:{sigue:'Paused. Tap to continue',salir:'Discover MokiFit',volver:'Back to MokiFit',firma:'Moki gets better with you.',record:'Best',racha:'Streak (days)',tocar:'Tap to start',trajes:"Moki's outfits",otra:'Play again',inicio:'Home',gotasPartida:'Reward (drops)',
  nuevo:'New best!',cerca:n=>`${n} away from your best!`,pasos:n=>`Moki crossed ${n} tiles with you.`,perfecto:'Perfect!',combo:n=>`Combo x${n}`,
  misiones:['Collect {n} water drops','Make {n} perfect turns','Reach {n} points in one run','Pick up {n} fruits','Cross {n} tiles with Moki'],
  mision:"Today's mission",hecha:'Goal ✓',premioM:n=>`Mission done: +${n} drops`,diario:(d,n)=>`Day ${d} streak: +${n} drops`,
@@ -17,7 +17,7 @@ en:{salir:'Discover MokiFit',volver:'Back to MokiFit',firma:'Moki gets better wi
  siestaT:'Moki is taking a nap',siestaM:'You played 5 rewarded runs today. Tomorrow Moki has new drops for you. How about a glass of water in the meantime?',
  siestaOk:'OK, see you tomorrow',siestaSeguir:'Keep playing (no drops)',sinGotas:'No more drops today — back tomorrow',escudo:'Shield: Moki is safe',iman:'Magnet on',bono:n=>n===1?"Today's habits: +1 shield":`Today's habits: +${n} shields`,aVib:'Vibration',aSnd:'Sound',aX:'Close',
  skins:{base:'Moki',gorra:'Cap',banda:'Headband',bufanda:'Scarf',gafas:'Glasses',capa:'Cape'}},
-pt:{salir:'Conheça o MokiFit',volver:'Voltar ao MokiFit',firma:'O Moki melhora com você.',record:'Recorde',racha:'Sequência (dias)',tocar:'Toque para começar',trajes:'Roupas do Moki',otra:'De novo',inicio:'Início',gotasPartida:'Prêmio (gotas)',
+pt:{sigue:'Em pausa. Toque para continuar',salir:'Conheça o MokiFit',volver:'Voltar ao MokiFit',firma:'O Moki melhora com você.',record:'Recorde',racha:'Sequência (dias)',tocar:'Toque para começar',trajes:'Roupas do Moki',otra:'De novo',inicio:'Início',gotasPartida:'Prêmio (gotas)',
  nuevo:'Novo recorde!',cerca:n=>`Faltam ${n} para o seu recorde!`,pasos:n=>`O Moki avançou ${n} blocos com você.`,perfecto:'Perfeito!',combo:n=>`Combo x${n}`,
  misiones:['Junte {n} gotas de água','Faça {n} curvas perfeitas','Chegue a {n} pontos numa partida','Pegue {n} frutas','Avance {n} blocos com o Moki'],
  mision:'Missão do dia',hecha:'Meta ✓',premioM:n=>`Missão cumprida: +${n} gotas`,diario:(d,n)=>`Dia ${d} de sequência: +${n} gotas`,
@@ -30,7 +30,7 @@ const Q=new URLSearchParams(location.search),APP=Q.get('app')==='1'&&parent!==wi
 let guardado='';try{guardado=localStorage.getItem('mf-lang')}catch(e){}
 const LG=[Q.get('lang'),APP?'':guardado,(navigator.language||'').slice(0,2)].find(tiene)||'es',L=T[LG];
 document.documentElement.lang=LG;document.title='Moki Pasos · '+{es:'El juego de MokiFit',en:'The MokiFit game',pt:'O jogo do MokiFit'}[LG];if(/^(dark|light)$/.test(Q.get('tema')))document.documentElement.dataset.theme=Q.get('tema');
-if(APP){L.salir=L.volver;document.getElementById('bSalir').onclick=e=>{e.preventDefault();try{parent.dispatchEvent(new Event('mokijuego'))}catch(x){}}}
+if(APP){document.documentElement.style.setProperty('--st','0px');document.documentElement.style.setProperty('--sb','0px');/* la app ya deja el margen de la muesca */L.salir=L.volver;document.getElementById('bSalir').onclick=e=>{e.preventDefault();try{parent.dispatchEvent(new Event('mokijuego'))}catch(x){}}}
 if(!navigator.vibrate)document.getElementById('bVib').classList.add('hide'); // iPhone: la web no puede vibrar
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L[e.dataset.t]);document.querySelectorAll('[data-a]').forEach(e=>e.setAttribute('aria-label',L[e.dataset.a]));
 
@@ -39,7 +39,7 @@ const KEY='mt-juego';
 const DEF={best:0,gems:0,skins:['base'],skin:'base',streak:{n:0,last:''},naps:{week:'',used:0},mission:{date:'',p:0,done:false},rewarded:{date:'',n:0},set:{vib:true,snd:true}};
 const clone=o=>JSON.parse(JSON.stringify(o));let S;try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){S={}}
 if(!S||typeof S!=='object'||Array.isArray(S))S={};for(const k in DEF)if(S[k]===null||typeof S[k]!==typeof DEF[k]||Array.isArray(DEF[k])!==Array.isArray(S[k]))S[k]=clone(DEF[k]);
-S.best=+S.best||0;S.gems=Math.max(0,+S.gems||0);S.bank=Math.min(4,Math.max(0,+S.bank||0));if(!S.bono||typeof S.bono!=='object')S.bono=null;else S.bono.n=Math.min(4,Math.max(0,+S.bono.n||0));if(!S.skins.includes(S.skin))S.skin='base';S.mission.p=+S.mission.p||0;S.streak.n=+S.streak.n||0;S.naps.used=+S.naps.used||0;S.rewarded.n=+S.rewarded.n||0;
+const num=x=>Number.isFinite(+x)?Math.max(0,+x):0;S.best=num(S.best);S.gems=num(S.gems);S.bank=Math.min(4,Math.max(0,+S.bank||0));if(!S.bono||typeof S.bono!=='object')S.bono=null;else S.bono.n=Math.min(4,Math.max(0,+S.bono.n||0));if(!S.skins.includes(S.skin))S.skin='base';S.mission.p=+S.mission.p||0;S.streak.n=+S.streak.n||0;S.naps.used=+S.naps.used||0;S.rewarded.n=+S.rewarded.n||0;
 // mt-: «Borrar mis datos» de la app también borra el juego
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -156,8 +156,8 @@ function drawTile(x,y,a){ctx.globalAlpha=a;const w=TW/2,h=TH/2;
 
 // ---------- UI ----------
 const $=id=>document.getElementById(id);
-let toastT;function toast(m){const e=$('toast');e.textContent=m;e.classList.remove('hide');e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.classList.add('hide'),300)},2300)}
-function hud(){$('gems').textContent=S.gems;$('shields').textContent=G.shield;$('shieldPill').style.opacity=G.shield?1:.4;$('score').textContent=G.score;
+let toastT;function toast(m){const e=$('toast');e.textContent=m;e.classList.toggle('alto',!G||G.state!=='run');e.classList.remove('hide');e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{if(G&&G.state==='pausa'){e.textContent=L.sigue;return}e.style.opacity=0;setTimeout(()=>e.classList.add('hide'),300)},2300)}
+function hud(){$('gems').textContent=S.gems;const es=G.shield+(G.state==='ready'?S.bank||0:0);$('shields').textContent=es;$('shieldPill').style.opacity=es?1:.4;$('score').textContent=G.score;
   const cb=$('combo');if(G.combo>1&&G.state==='run'){cb.textContent=L.combo(G.combo);cb.classList.remove('hide')}else cb.classList.add('hide')}
 function showStart(){$('start').classList.remove('hide');$('over').classList.add('hide');$('score').classList.add('hide');
   $('sBest').textContent=S.best;$('sStreak').textContent=streakShown();$('sMision').innerHTML=misionTxt();
@@ -197,14 +197,14 @@ function fall(){
   if(G.shield>0){G.shield--;const t=path.find(x=>x.k===G.lastK);const nx=path.find(x=>x.k===G.lastK+1);
     G.p.i=t.i;G.p.j=t.j;G.dir=nx&&nx.i>t.i?0:1;G.combo=1;toast(L.escudo);vib([30,30,30]);beep(500,.12,'triangle');hud();return}
   G.state='fall';G.fallV=-260;G.fallY=0;G.fallT=0;G.shake=.2;vib(120);beep(220,.25,'sawtooth',.05)}
-function gameOver(){G.state='over';const prev=S.best;const nuevo=G.score>prev;if(nuevo)S.best=G.score;
+function gameOver(){G.state='over';$('toast').classList.add('hide');const prev=S.best;const nuevo=G.score>prev;if(nuevo)S.best=G.score;
   let ganadas=0;if(G.rewarded){ganadas=G.gotas+G.frutas;S.gems+=ganadas;S.rewarded.n++}
   misAdd('pts',G.score);misAdd('pasos',G.tilesRun);save();
   $('oScore').textContent=G.score;$('oNew').textContent=nuevo&&prev>0?L.nuevo:'';
   $('oMsg').textContent=(!nuevo&&prev-G.score<=10&&prev-G.score>0?L.cerca(prev-G.score)+' ':'')+L.pasos(G.tilesRun);
   $('oBest').textContent=S.best;$('oGems').textContent=ganadas;$('oMision').innerHTML=misionTxt();
   $('score').classList.add('hide');$('combo').classList.add('hide');
-  S.played=(S.played&&S.played.date===today())?S.played:{date:today(),n:0};S.played.n++;save();
+  S.played={date:today(),n:S.played&&S.played.date===today()?num(S.played.n):0};S.played.n++;save();
   overT=setTimeout(()=>{if(S.played.n>=5&&S.played.n%5===0)$('pausa').classList.remove('hide');else $('over').classList.remove('hide')},350);hud()}
 
 let last=performance.now();
@@ -244,9 +244,12 @@ function render(time){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0
 // ---------- Entrada ----------
 function tap(e){if(e.target.closest('button,a,.card'))return;e.preventDefault?.();
   if(G.state==='ready'&&!$('start').classList.contains('hide')){start();return}
-  if(G.state==='run')turn()}
+  if(G.state==='pausa')sigue();else if(G.state==='run')turn()}
+// Al salir de la app a mitad de partida, queda en pausa hasta el próximo toque
+function sigue(){G.state='run';$('toast').classList.add('hide');hud()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.state==='run')G.state='pausa'}else if(G.state==='pausa'){toast(L.sigue);clearTimeout(toastT)}});
 addEventListener('pointerdown',tap,{passive:false});
-addEventListener('keydown',e=>{if(G.state!=='run'&&e.target.closest&&e.target.closest('button,a'))return;if(e.repeat)return;if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(G.state==='run')turn();else if(G.state==='ready'&&!$('start').classList.contains('hide'))start();else if(G.state==='over'&&!$('over').classList.contains('hide')){again()}}});
+addEventListener('keydown',e=>{if(G.state!=='run'&&e.target.closest&&e.target.closest('button,a'))return;if(e.repeat)return;if(e.code==='Escape'&&APP){$('bSalir').click();return}if(G.state==='pausa'&&/^(Space|Enter)$/.test(e.code)){e.preventDefault();sigue();return}if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(G.state==='run')turn();else if(G.state==='ready'&&!$('start').classList.contains('hide'))start();else if(G.state==='over'&&!$('over').classList.contains('hide')){again()}}});
 function again(){newWorld();start()}
 $('bPlay').onclick=start;
 $('bAgain').onclick=again;
@@ -262,6 +265,6 @@ $('bPausaOk').onclick=()=>{$('pausa').classList.add('hide');newWorld();showStart
 
 // Puente con la app: 1 escudo por cada 1.000 pasos del día (máx. 3) y 1 si hay agua registrada. Se puede llamar varias veces: solo entrega la diferencia
 window.mokiBonus=o=>{const {pasos=0,vasos=0}=o||{};if(!S.bono||S.bono.d!==today())S.bono={d:today(),n:0};
-  const n=Math.max(0,Math.min(3,Math.floor((+pasos||0)/1000)))+((+vasos||0)>0?1:0)-(+S.bono.n||0);if(n<=0)return 0;S.bono.n=(+S.bono.n||0)+n;S.bank=(S.bank||0)+n;save();toast(L.bono(n));return n};
+  const n=Math.max(0,Math.min(3,Math.floor((+pasos||0)/1000)))+((+vasos||0)>0?1:0)-(+S.bono.n||0);if(n<=0)return 0;S.bono.n=(+S.bono.n||0)+n;S.bank=(S.bank||0)+n;save();hud();toast(L.bono(n));return n};
 
 newWorld();showStart();requestAnimationFrame(frame);
