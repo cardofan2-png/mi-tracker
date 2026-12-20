@@ -77,6 +77,14 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
   { const x = { _t: 1, meals: [{ d: D, n: 'a', _id: 'q', _m: 'basura' }] }; sy.syMarca(x, null, 5); assert.ok(x.meals[0]._m > 0); }
   // Peso a mano contra el de Salud: gana el manual en cualquier orden y queda más nuevo (si no, una versión anterior lo devolvía en bucle)
   { const m = { _t: 5, weights: [{ d: D, kg: 70.5, _m: 100 }] }, h = { _t: 9, weights: [{ d: D, kg: 72, src: 'hc', _m: 900 }] }; for (const u of [sy.syFusion(m, h), sy.syFusion(h, m)]) { assert.equal(u.weights[0].kg, 70.5); assert.ok(u.weights[0]._m > 900); } }
+  // Apariencia, menú y despensa al estrenar esta versión: lo guardado por la anterior no trae la hora de cada uno, y una lectura de Salud no los hace pasar por recién elegidos
+  for (const [k, viejo, elegido] of [['theme', 'dark', 'light'], ['menuPref', { d: 'all' }, { d: 'veg' }], ['menuSwap', { a: 1 }, { a: 2 }], ['despensa', ['arroz'], []]]) {
+    const est = (v, t, o) => ({ _t: t, _kt: {}, meals: [], water: {}, ...(v === undefined ? {} : { [k]: v }), ...o }), lee = (x, t) => { const p = sy.syMarca(x, null, x._t); x.hc = { last: t }; x._t = t; sy.syMarca(x, p, t); return x; };
+    const dos = (x, y, m) => { for (const u of [sy.syFusion(x, y), sy.syFusion(y, x)]) assert.deepEqual(u[k], elegido, k + ': ' + m); };
+    dos(lee(est(viejo, 100), 900), est(elegido, 500), 'leer Salud tras actualizar pisa lo de otro equipo'); // el otro lo cambió a las 500; este, atrasado, guarda a las 900
+    dos(est(undefined, 900), est(elegido, 500), 'un equipo que nunca lo eligió lo borra');
+    dos(lee(est(elegido, 500), 900), lee(est(viejo, 100), 1100), 'se pierde lo elegido sin red antes de actualizar'); }
+  ok1('apariencia, menú y despensa: vale la última elección, no el último guardado');
   // Comparación: ni el orden de dos comidas del mismo minuto ni la marca _kt cuentan como cambio (subían sin fin)
   { const can = new Function(src.slice(src.indexOf('function syCan('), src.indexOf('\n', src.indexOf('function syCan('))) + ';return syCan')(); const q = [{ _id: 'a', n: 1 }, { _id: 'b', n: 2 }];
     assert.equal(can({ meals: q, _kt: { tr: { t: 1 } }, waterX: {} }), can({ meals: q.slice().reverse() })); assert.notEqual(can({ meals: q }), can({ meals: q.slice(1) })); }

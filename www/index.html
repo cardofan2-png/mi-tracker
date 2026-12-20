@@ -940,7 +940,7 @@ var DEV=(function(){try{var d=localStorage.getItem('mt-dev');if(!d){d=Math.rando
 function hcConnect(){
   if(!Health)return;hcErr='';prSi();
   Health.isAvailable().then(function(a){if(!a.available)throw{message:'Health Connect no está disponible en este teléfono'+(a.reason?' ('+a.reason+')':'')+'. Instálalo desde la Play Store.'};return Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true});})
-   .then(function(st){hkMarca();S.hc=S.hc||{};S.hc.on=(st.readAuthorized||[]).length>0;hcGSet(st.readAuthorized);if(!S.hc.on)hcErr='No diste permisos. Puedes activarlos en Ajustes de Health Connect.';persist();return hcSync();})
+   .then(function(st){hkMarca();S.hc=S.hc||{};S.hc.on=(st.readAuthorized||[]).length>0;hcGSet(st.readAuthorized);if(!S.hc.on)hcErr='No diste permisos. Puedes activarlos en Ajustes de Health Connect.';persist();return hcVuelve();})
    .catch(function(e){hcErr=(e&&e.message)||'No se pudo conectar.';persist();});
 }
 // Resultado de la conexión: error claro y salida a los Ajustes de Health Connect (Android deja de mostrar el permiso tras dos rechazos)
@@ -954,7 +954,7 @@ function hcHelp(){
 }
 function hcImpTxt(){var im=(S.hc&&S.hc.imp)||{},a=[];if(im.w)a.push((U()?Math.round(im.w*LB*10)/10:im.w)+' '+uW());if(im.h)a.push(im.h+' cm');if(im.steps)a.push(im.steps+' '+T('pasos/día'));return a.length?'<div class="mu" style="margin-top:4px">'+T('Traje')+': '+a.join(' · ')+'</div>':'';}
 function hcImport(){
-  if(!Health)return;hcErr='';hcBusy=true;render();
+  if(!Health)return;hcErr='';hcBusy=true;var pinta=function(){if(!(S.onb&&syEscribe()))render();};/* al volver de otra app puede haber una dosis a medio llenar */pinta();
   var now=new Date(),far=new Date(now-5*365*864e5),safe=function(p){return Promise.race([p,new Promise(function(r){setTimeout(r,20000,null);})]).then(function(x){return x;},function(){return null;});};
   Health.isAvailable().then(function(a){if(!a.available)throw{message:T('Health Connect no está disponible en este teléfono. Instálalo desde la Play Store.')};return Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true});})
    .then(function(st){hkMarca();S.hc=S.hc||{};hcGSet(st.readAuthorized);S.hc.on=(st.readAuthorized||[]).length>0;if(!S.hc.on)throw{message:T('Health Connect no mostró el permiso o no lo aceptaste.')};
@@ -965,12 +965,13 @@ function hcImport(){
      if(h){im.h=Math.round(h.value<3?h.value*100:h.value);tmp.h=im.h;}
      if(ss.length){im.steps=Math.round(ss.reduce(function(a,x){return a+x.value;},0)/Math.min(14,ss.length));tmp.act=im.steps<5000?1.2:im.steps<7500?1.375:im.steps<10000?1.55:1.725;}
      S.hc.imp=im;if(!im.w&&!im.h&&!im.steps)hcErr=T('Conecté, pero no encontré datos todavía.');})
-   .catch(function(e){hcErr=(e&&e.message)||T('No se pudo conectar.');}).then(function(){hcBusy=false;render();hcSync();});
+   .catch(function(e){hcErr=(e&&e.message)||T('No se pudo conectar.');}).then(function(){hcBusy=false;pinta();S.onb?hcVuelve():hcSync();/* al volver de los ajustes este equipo puede estar atrasado */});
 }
 // Abre los permisos de MokiFit en Health Connect (Android 14+); si no se puede, la pantalla general
 function hcPerm(){return (WG&&Capacitor.getPlatform()==='android'?WG.permisosHC():Promise.reject()).catch(function(){return Health.openHealthConnectSettings();});}
 // Al volver a la app: primero la nube, pero sin esperarla más de 4 s (si se cuelga, los pasos no se quedan viejos)
-function hcVuelve(){syUnida=null;/* al volver, el agua de Salud espera a unir la nube */return Promise.race([fbPull(),new Promise(function(r){setTimeout(r,4000);})]).then(hcSync,hcSync);}
+function nubeYa(){return Promise.race([fbPull(),new Promise(function(r){setTimeout(r,4000);})]);}
+function hcVuelve(){syUnida=null;/* al volver, el agua de Salud espera a unir la nube */return nubeYa().then(hcSync,hcSync);}
 // Cada minuto con la app a la vista: solo los pasos de hoy. Lectura ligera: no toca la nube ni redibuja si está escribiendo.
 var hcTs=0; // última vez que Salud respondió con pasos, en esta sesión
 var hcVac=false; // iOS respondió sin pasos habiendo pasos previos hoy: casi siempre es el permiso retirado
@@ -984,7 +985,7 @@ function hcPasos(){
     if(S.onb&&!syEscribe())render();},function(){});}
 function hcSync(){
   if(!Health||!hcOn()||hcBusy)return Promise.resolve();
-  if(!hkAqui())return Promise.race([Health.checkAuthorization({read:HC_READ,write:['dietaryWater']}),new Promise(function(r,j){setTimeout(j,20000);})]).then(function(st){if(hcNo())return;if((st.readAuthorized||[]).length){hkMarca();return hcSync();}render();},function(){render();}); // iOS dice sin ventana si ESTE equipo ya respondió; si no, se espera a que toque «Conectar Apple Salud aquí»
+  if(!hkAqui())return Promise.race([Health.checkAuthorization({read:HC_READ,write:['dietaryWater']}),new Promise(function(r,j){setTimeout(j,20000);})]).then(function(st){if(hcNo())return;if((st.readAuthorized||[]).length){hkMarca();return hcSync();}if(S.onb&&!syEscribe())render();},function(){if(S.onb&&!syEscribe())render();}); // iOS dice sin ventana si ESTE equipo ya respondió; si no, se espera a que toque «Conectar Apple Salud aquí»
   hcBusy=true;var td=today(),ag0=S.water[td],now=new Date(),d0=dayStart(),d1=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+1),since=new Date(now-180*864e5),w0=new Date(addDays(td,-7)+'T00:00:00'),a0=agDesde(td); // días de calendario: con cambio de horario, 7×24 h empieza una hora corrida
   var safe=function(p){return Promise.race([p,new Promise(function(r){setTimeout(r,20000,null);})]).then(function(x){return x;},function(){return null;});}; // 20 s: si Health Connect no responde, no se queda «ocupado» para siempre
   return Promise.resolve().then(function(){return Promise.all([
@@ -2166,11 +2167,12 @@ function fbDoc(){return 'https://firestore.googleapis.com/v1/projects/'+FB.proje
 /* SYNC-INICIO — Fusión entre equipos (celular, tableta, reloj vía celular, computador). En vez de «el último gana sobre todo»,
    cada registro lleva _id (o su día, en listas de uno por día) y _m (cuándo cambió); lo borrado deja una marca en _del
    para que no resucite. Agua por día = máximo; suplementos = el último cambio de cada uno por día (suppT); perfil y ajustes = el estado con _t más reciente. */
-var SY_ID=['meals','sym','doses','bowel','fastLog','supp'],SY_DIA=['weights','sleep','meas','body'],SY_VIDA=180*864e5,SY_AJ=['name','prof','tr','inv','fast','fastPlan','sleepGoal','vial','diet','dietOther','worries','notif','lang','units','metaPasos'],sySnap=null;
+var SY_ID=['meals','sym','doses','bowel','fastLog','supp'],SY_DIA=['weights','sleep','meas','body'],SY_VIDA=180*864e5,SY_AN=['theme','menuPref','menuSwap','despensa'],SY_AJ=['name','prof','tr','inv','fast','fastPlan','sleepGoal','vial','diet','dietOther','worries','notif','lang','units','metaPasos'].concat(SY_AN),sySnap=null;
 function syHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
 function syHv(v){return syHash(String(JSON.stringify(v,function(k,x){if(x&&typeof x==='object'&&!Array.isArray(x)){var o={};Object.keys(x).sort().forEach(function(q){o[q]=x[q];});return o;}return x;})));}
 // Cuándo cambió un ajuste. Si la huella no coincide (o no hay _kt), lo tocó una versión anterior: vale la hora de ese estado
-function syKt(x,k){if(!x._kt||typeof x._kt!=='object')return k==='metaPasos'&&x[k]==null?0:+x._t||0;/* una versión sin _kt tampoco conoce la meta de pasos: no la borra */var e=x._kt[k];return !e?0:e.h===syHv(x[k])?+e.t||0:+x._t||0;}
+// SY_AN: las versiones anteriores tienen estos ajustes pero no su hora. Sin valor, nunca le gana a uno elegido; con valor y sin hora, vale la del estado
+function syKt(x,k){var an=SY_AN.indexOf(k)>=0;if(an&&x[k]==null)return 0;if(!x._kt||typeof x._kt!=='object')return k==='metaPasos'&&x[k]==null?0:+x._t||0;/* una versión sin _kt tampoco conoce la meta de pasos: no la borra */var e=x._kt[k];return !e?(an?+x._t||0:0):e.h===syHv(x[k])?+e.t||0:+x._t||0;}
 function syJ(r){return JSON.stringify(r,function(k,v){return k==='_m'||k==='_id'||k==='img'?undefined:v;});}
 function syKey(L,r){return SY_DIA.indexOf(L)>=0?r.d:r._id;}
 // Suplementos: suppT['día nombre'] = hora del último cambio, + marcado / − desmarcado. Si no cuadra con suppLog, lo tocó una versión anterior: vale la hora de ese estado (como syKt)
@@ -2181,7 +2183,7 @@ function sySupp(x,lim){var T=x.suppT=x.suppT&&typeof x.suppT==='object'?x.suppT:
 function sySuppL(x){var o=x.suppLog={};Object.keys(x.suppT).sort().forEach(function(k){if(x.suppT[k]>0){var d=k.slice(0,10);(o[d]=o[d]||[]).push(k.slice(11));}});} // siempre en el mismo orden: si no, dos equipos se suben lo mismo sin fin
 // Pone _id/_m a lo nuevo o cambiado y anota en _del lo que desapareció desde la foto anterior (prev). prev=null: solo prepara.
 // El _id de un registro viejo sale de su contenido: dos equipos con la misma comida antigua le dan el mismo _id (no se duplica).
-function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;var del=x._del=(x._del&&typeof x._del==='object')?x._del:{};
+function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;snap._t=+x._t||0;var del=x._del=(x._del&&typeof x._del==='object')?x._del:{};
   SY_ID.concat(SY_DIA).forEach(function(L){var a=x[L];if(!Array.isArray(a))return;var s=snap[L]={},p=prev&&prev[L];
     a.forEach(function(r){if(!r||typeof r!=='object')return;var j=syJ(r);
       if(SY_ID.indexOf(L)>=0&&!r._id){var b='h'+syHash(j),id=b,n=1;while(s[id]!=null)id=b+'~'+(n++);r._id=id;}
@@ -2193,6 +2195,7 @@ function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;
   snap._f=+(x.fast||{}).st||0;var ks=snap._k={},kt=x._kt&&typeof x._kt==='object'?x._kt:null;if(!kt&&prev)kt=x._kt={}; // sin _kt = estado escrito por una versión anterior
   SY_AJ.forEach(function(k){var h=ks[k]=syHv(x[k]);if(prev&&prev._k&&prev._k[k]!==h){kt[k]={t:Math.max(now,((kt[k]||{}).t||0)+1),h:h};if(k==='fast'&&prev._f&&prev._f!==snap._f)del['fast:'+prev._f]=kt[k].t;/* qué ayuno se terminó, con la hora de ese final */}}); // cada ajuste lleva su hora y la huella de su valor
   for(var q in del)if(!(del[q]>now-SY_VIDA))delete del[q]; // marcas viejas se olvidan
+  if(prev)SY_AN.forEach(function(k){if(x[k]!=null&&(kt[k]||{}).h!==ks[k])kt[k]={t:prev._t||0,h:ks[k]};}); // no cambió en este guardado: vale la hora del estado anterior. Así leer Salud no lo hace pasar por recién elegido
   sySupp(x,new Date(now-800*864e5).toISOString().slice(0,10));
   return snap;}
 // Une dos estados ya marcados. a = este equipo, b = la nube. Pura: no toca a ni b.
@@ -4070,7 +4073,7 @@ document.addEventListener('click',function(e){
   if(a==='hcimp'){if(!NATIVE){hcErr=T('Esto pide el permiso de Health Connect y solo funciona en la app instalada en Android. En iPhone llegará con Apple Salud en la app nativa.');if(!S.onb&&STEPS[step]&&STEPS[step].read)STEPS[step].read();render();return;}if(!S.onb&&STEPS[step]&&STEPS[step].read)STEPS[step].read();tmp.dev=true;hcImport();return;}
   if(a==='hcstore'){window.open('https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata','_system');return;}
   if(a==='hcsync'){prPide(1);hcSync();persist();return;}
-  if(a==='hcpasos'){Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true}).then(function(st){hcGSet(st.readAuthorized);if((st.readAuthorized||[]).indexOf('steps')<0)throw 0;return hcSync();}).catch(function(){return hcPerm();}).catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');}).then(render);return;} // primero la ventana de Android; si ya la negó dos veces, directo a los permisos de MokiFit
+  if(a==='hcpasos'){Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true}).then(function(st){hcGSet(st.readAuthorized);if((st.readAuthorized||[]).indexOf('steps')<0)throw 0;return hcSync();}).catch(function(){return hcPerm();}).catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');}).then(function(){if(!syEscribe())render();});return;} // primero la ventana de Android; si ya la negó dos veces, directo a los permisos de MokiFit
   if(a==='hcset'){hcPerm().catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');render();});return;}
   if(a==='vivo'){vvArranca(1);return;}
   if(a==='hcoff'){vvPara();VV={};if(!(S.hc&&S.hc.on&&S.hc.avgActive>0&&S.hc.avgBy&&S.hc.avgBy!==DEV))S.hc={on:false};/* lo que mide otro equipo de la cuenta no se borra */try{localStorage.removeItem('mt-vivo');localStorage.removeItem('mt-hcg');localStorage.removeItem('mt-hcp');}catch(e){}prBorra();hcNo(1);hcErr='';save();return;}
@@ -4410,7 +4413,8 @@ function hcAgua(hw,dia){if(AU&&syUnida!==AU.uid){(aguaP=aguaP||{})[dia||today()]
   else if(hw>vis){X[d]=hw;wAdd(d,hw-vis,1);} // ponytail: Salud nunca resta
   for(var k in X)if(k<addDays(today(),-7))delete X[k];}
 // agua sumada desde el widget: entra al historial (y a Health Connect) como si se hubiera tocado en la app
-function wgWater(){if(!WG)return;WG.takeWater().then(function(r){var a=JSON.parse(r.items||'[]');if(!a.length)return;
+// Primero la nube: sumarla a un total atrasado borraba el agua de otro equipo. Mientras tanto sigue en la cola del widget, que ya la muestra
+function wgWater(){if(!WG)return;(S.onb?nubeYa():Promise.resolve()).then(function(){return WG.takeWater();}).then(function(r){var a=JSON.parse(r.items||'[]');if(!a.length)return;
   a.forEach(function(x){wAdd(x.d,+x.ml||0);});if(!syEscribe()){save();return;}S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();sube();scheduleReminders();}).catch(function(){});}
 // enlaces de los widgets: mokifit://foto abre la cámara de comidas; mokifit://<pestaña> abre esa pestaña
 function deep(u){var p=String(u||'').replace(/^mokifit:\/\//,'').replace(/\/$/,'');if(!p||!S.onb)return;jgCierra();tmp.iaQ=tmp.iaF=null;

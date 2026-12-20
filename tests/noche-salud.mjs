@@ -17,7 +17,7 @@ const STUB = plat => {
     readSamples: async o => { H.req.push(o); const s = en(o).slice(0, o.limit || 100); if (H.lento && o.dataType === 'dietaryWater') await new Promise(x => { H.sigue = x; }); return { samples: o.ascending ? s : s.reverse() }; }, queryWorkouts: () => r({ workouts: [] }),
     queryAggregated: o => { H.req.push(o); const out = []; for (let t = T(o.startDate); t < T(o.endDate); t += 864e5) { const z = Math.min(t + 864e5, T(o.endDate)), v = en({ ...o, startDate: t, endDate: z }).reduce((a, x) => a + x.value, 0); if (v) out.push({ startDate: new Date(t).toISOString(), endDate: new Date(z).toISOString(), value: v }); } return r({ samples: out }); } };
   const lis = (e, f) => { (H.L[e] = H.L[e] || []).push(f); return Promise.resolve({ remove() {} }); };
-  const pl = { Health, App: { addListener: lis, getLaunchUrl: () => Promise.resolve({ url: '' }) } };
+  const pl = { Health, App: { addListener: lis, getLaunchUrl: () => Promise.resolve({ url: '' }) }, MokiWidgets: { addListener: lis, update: () => r({}), pasosReloj: () => r({}), takeWater: () => { const i = H.cola; H.cola = []; return r({ items: JSON.stringify(i) }); } } }; H.cola = JSON.parse(sessionStorage.getItem('cola') || '[]'); sessionStorage.removeItem('cola');
   if (plat) window.Capacitor = { isNativePlatform: () => true, getPlatform: () => plat, registerPlugin: n => pl[n] || new Proxy({}, { get: () => () => Promise.reject(new Error('stub')) }) };
   Object.defineProperty(navigator, 'webdriver', { get: () => true });
 };
@@ -180,6 +180,52 @@ for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) conti
   await ev(p, `S.weights=[{d:today(),kg:${24.96 * h2}}];0`); const t = await ev(p, 'progTiles(plan())'); ok(/24,9/.test(t) && !/25,0/.test(t), '9) Progreso muestra 25,0 Normal'); ok(await ev(p, 'wHealth(70.5,168).over===0&&wHealth(70.6,168).over>0'), '9) IMC 24,98: «Normal» y a la vez «por encima del peso sano»');
   await ev(p, `S.weights=[{d:today(),kg:50}];S.prof.target=48;tab='inicio';modal=null;render();0`); ok(!/% del camino/.test(await p.innerText('body')), '6) bajo peso: Hoy sigue animando a bajar');
  await cierra(p); }
+
+/* 10) Volver de otra app con la dosis a medio llenar: Salud no redibuja encima (antes volvían la fecha, la hora y el sitio sugeridos, y así se guardaba) */
+for (const [n, plat, prep] of [['iPad sin Salud conectada ahí', 'ios', "localStorage.removeItem('mt-hk');H.perm=[];0"], ['iPad, Salud no contesta bien', 'ios', "localStorage.removeItem('mt-hk');Health.checkAuthorization=function(){return Promise.reject(new Error('x'));};0"], ['Android, permiso dado al volver', 'android', "localStorage.setItem('mt-hcg','[]');hcErr='x';H.perm=['steps','weight'];0"]]) {
+  const p = await equipo({ plat, st: { ...BASE, hc: { on: true }, tr: { stage: 'using', med: 'Wegovy', mg: '1', freq: 7 } }, d: { weight: [{ startDate: HOY + 'T12:00:00Z', value: 70.1 }] } });
+  await p.waitForFunction(() => window.__ev('!hcBusy')); await ev(p, prep); await ev(p, "window.nAut=0;var ca=Health.checkAuthorization;Health.checkAuthorization=function(o){nAut++;return ca(o);};modal='dose';render();0");
+  await p.fill('#f-d', AYER); await p.fill('#f-t', '21:30'); await p.click('[data-site="Muslo der"]'); await p.evaluate(() => document.activeElement.blur());
+  await p.evaluate(() => H.L.resume.forEach(f => f())); await p.waitForTimeout(500); await p.waitForFunction(() => window.__ev('!hcBusy'));
+  ok(await ev(p, 'nAut>0'), `10) ${n}: preparación: no se consultó Salud`); if (plat === 'android') ok(await ev(p, "S.weights.some(function(w){return w.kg===70.1;})"), `10) ${n}: no leyó Salud`);
+  ok(await p.inputValue('#f-d') === AYER && await p.inputValue('#f-t') === '21:30', `10) ${n}: el formulario volvió a ${await p.inputValue('#f-d')} ${await p.inputValue('#f-t')}`);
+  await p.click('[data-act="dose"]'); await p.waitForTimeout(100); const z = await ev(p, 'S.doses[0]'); ok(z && z.d === AYER && z.t === '21:30' && z.site === 'Muslo der', `10) ${n}: se guardó otra dosis: ${JSON.stringify(z)}`);
+  if (plat === 'ios') ok(/Conectar Apple Salud aquí/.test(await ev(p, "(modal=null,tab='inicio',render(),document.body.textContent)")), `10) ${n}: Hoy ya no ofrece conectar`); await cierra(p); }
+
+// «Permitir pasos» en Android: la dosis se abre mientras Salud termina de leer
+{ const p = await equipo({ st: { ...BASE, tr: { stage: 'using', med: 'Wegovy', mg: '1', freq: 7 } }, d: { steps: [{ startDate: HOY + 'T13:00:00Z', value: 4321 }] } }); await p.waitForFunction(() => window.__ev('!hcBusy')); await p.evaluate(() => { H.lento = 1; H.sigue = 0; }); await toca(p, { act: 'hcpasos' }); await p.waitForFunction(() => H.sigue);
+  await ev(p, "modal='dose';render();0"); await p.fill('#f-d', AYER); await p.fill('#f-t', '21:30'); await p.click('[data-site="Muslo der"]'); await p.evaluate(() => { H.lento = 0; H.sigue(); }); await p.waitForFunction(() => window.__ev('!hcBusy')); await p.waitForTimeout(200);
+  await p.click('[data-act="dose"]'); await p.waitForTimeout(100); const z = await ev(p, 'S.doses[0]'); ok(z && z.d === AYER && z.t === '21:30' && z.site === 'Muslo der', `10) «Permitir pasos»: se guardó otra dosis: ${JSON.stringify(z)}`); ok(/4[.,]?321/.test(await ev(p, "(modal=null,tab='inicio',render(),document.body.textContent)")), '10) «Permitir pasos»: Hoy no muestra los pasos'); await cierra(p); }
+
+/* 11) Agua que llega a un teléfono atrasado: primero la nube, luego se suma. Antes ganaba «300» o «500» y se perdía la de otro equipo */
+for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) continue;
+  // a) Android vuelve con el permiso recién dado tras un error de Salud, o toca «Conectar»; el iPad anotó 250 ml. La nube tarda un poco: si no, la bajada del widget lo taparía
+  for (const [m, va] of [['permiso recién dado', A => A.evaluate(() => H.L.resume.forEach(f => f()))], ['«Conectar»', A => toca(A, { act: 'hc' })]]) {
+    const uid = 'u_perm' + n + m.length, A = await equipo({ uid }), B = await equipo({ uid, plat: 'ios', html, con: false }); await baja(A); await baja(B); await ev(A, "localStorage.setItem('mt-hcg','[]');hcErr='x';0"); await vaso(B); await baja(B); await baja(B); ok(nube[uid].water[HOY] === 250, '11a) preparación: ' + JSON.stringify(nube[uid].water));
+    await A.evaluate(() => { const f = fetch; window.fetch = (...a) => new Promise(r => setTimeout(r, 400)).then(() => f(...a)); }); await ev(A, `H.d.dietaryWater=${JSON.stringify([agua(HOY, '09:00', .3)])};0`); await va(A); await A.waitForTimeout(3000); await A.waitForFunction(() => window.__ev('!hcBusy&&!fbPullP')); for (let i = 0; i < 2; i++) { await ev(A, 'fbPull()'); await baja(B); }
+    ok(await W(A) === 550 && await W(B) === 550 && nube[uid].water[HOY] === 550, `11a) ${n}, ${m}: se pierde el agua de otro equipo: ` + [await W(A), await W(B), nube[uid].water[HOY]]); await quietos(`11a) ${n}, ${m}`, A, B); await cierra(A, B); }
+  // b) vaso del widget: al volver, al abrir en frío y con la app a la vista
+  for (const [m, va] of [['al volver', async A => A.evaluate(() => H.L.resume.forEach(f => f()))], ['Centro de Control', async A => A.evaluate(() => H.L.appStateChange.forEach(f => f({ isActive: true })))], ['al abrir', async A => { await A.evaluate(() => { document.activeElement.blur(); sessionStorage.setItem('cola', JSON.stringify(H.cola)); }); await A.reload(); await A.waitForFunction(() => window.__ev); }]]) {
+    const uid = 'u_wg' + n + m.length, A = await equipo({ uid }), B = await equipo({ uid, plat: 'ios', html, con: false }); await baja(A); await vaso(A); await baja(A); await baja(A); await baja(B); for (let i = 0; i < 2; i++) await vaso(B, 750); await baja(B); await baja(B); ok(nube[uid].water[HOY] === 1750 && await W(A) === 250, '11b) preparación: ' + [nube[uid].water[HOY], await W(A)]);
+    await A.evaluate(d => { H.cola = [{ d, ml: 250 }]; }, HOY); await va(A); await A.waitForTimeout(900); ok(!(await A.evaluate(() => H.cola.length)), `11b) ${m}: el vaso del widget no se recogió`); await baja(A); await baja(B); await baja(A);
+    ok(await W(A) === 2000 && await W(B) === 2000, `11b) ${n}, ${m}: el vaso del widget borra el agua de otro equipo: ` + [await W(A), await W(B)]); await quietos(`11b) ${n}, ${m}`, A, B); await cierra(A, B); } }
+// c) sin cuenta, sin red o con la nube lenta, el vaso del widget entra igual
+{ const p = await equipo(), q = await equipo({ uid: 'u_wgred' }), va = async x => { await x.evaluate(d => { H.cola = [{ d, ml: 250 }]; H.L.resume.forEach(f => f()); }, HOY); }; await baja(q);
+  await va(p); await p.waitForTimeout(300); ok(await W(p) === 250, '11c) sin cuenta: ' + await W(p)); ctl.cae = true; await va(q); await q.waitForTimeout(500); ok(await W(q) === 250, '11c) sin red: ' + await W(q)); ctl.cae = false;
+  await q.evaluate(() => { window.fe = fetch; window.fetch = (...a) => new Promise(r => setTimeout(r, 8000)).then(() => fe(...a)); }); await va(q); await q.waitForTimeout(1000); ok(await q.evaluate(() => H.cola.length) === 1, '11c) con la nube lenta no espera: si la app se cierra, el vaso debe seguir en la cola'); await q.waitForTimeout(4000); ok(await W(q) === 500, '11c) con la nube lenta el vaso no entra: ' + await W(q)); await q.evaluate(() => { window.fetch = fe; }); await q.waitForFunction(() => window.__ev('!fbPullP'), null, { timeout: 30000 }); await baja(q); ok(nube.u_wgred.water[HOY] === 500, '11c) nube: ' + JSON.stringify(nube.u_wgred.water)); await cierra(p, q); }
+
+/* 12) Apariencia, menú y despensa: una lectura de Salud en un equipo atrasado (cada 10 min, o al tocar «Conectar») no deshace lo cambiado en otro */
+for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) continue;
+  for (const [m, va] of [['lectura de cada 10 min', A => lee(A)], ['«Conectar»', A => toca(A, { act: 'hc' })]]) for (const ini of [{}, { theme: 'dark', menuPref: { b: 'any', d: 'all', e: 0 }, menuSwap: { [HOY + ':l']: 1 }, despensa: ['arroz'] }]) {
+    const de = `12) ${n}, ${m}${ini.theme ? ', con valores previos' : ''}`, uid = 'u_aj' + n + m.length + !!ini.theme, st = { ...BASE, ...ini }, A = await equipo({ uid, st }), B = await equipo({ uid, st, plat: 'ios', html, con: false, ahora: HOY + 'T15:10:00-05:00' }); await baja(A); await baja(B); await baja(A);
+    await toca(B, { theme: 'light' }); await toca(B, { mp: 'd:veg' }); await toca(B, { mswap: HOY + ':l' }); await ev(B, "S.despensa=['huevo','papa'];save();0"); await baja(B); await baja(B); ok(nube[uid].theme === 'light' && nube[uid].despensa.length === 2, de + ': preparación');
+    const lo = "JSON.stringify([S.theme,(S.menuPref||{}).d,S.menuSwap,S.despensa])", q = await ev(B, lo);
+    await A.clock.setSystemTime(new Date(HOY + 'T15:20:00-05:00')); await ev(A, `H.d.weight=[{startDate:'${HOY}T12:00:00Z',value:70.4}];0`); await va(A); await A.waitForTimeout(300); await A.waitForFunction(() => window.__ev('!hcBusy&&!fbPullP')); await baja(A); await baja(B); await baja(A);
+    ok(await ev(A, 'S.weights.some(w=>w.kg===70.4)'), de + ': preparación: no leyó Salud'); ok(await ev(A, lo) === q && await ev(B, lo) === q, `${de}: se deshace lo cambiado en otro equipo: ${q} → ${await ev(A, lo)} / ${await ev(B, lo)}`);
+    await quietos(de, A, B);
+    // y al revés: lo que cambia después cualquiera de los dos llega al otro, también vaciar la despensa
+    await B.clock.setSystemTime(new Date(HOY + 'T15:30:00-05:00')); await ev(B, "S.despensa=[];save();0"); await toca(B, { theme: 'auto' }); await baja(B); await baja(B); await baja(A); ok(await ev(A, 'S.theme+(S.despensa||[0]).length') === 'auto0', de + ': no llega lo que cambió el otro: ' + await ev(A, 'S.theme+(S.despensa||[0]).length'));
+    await A.clock.setSystemTime(new Date(HOY + 'T15:40:00-05:00')); await toca(A, { theme: 'dark' }); await baja(A); await baja(A); await baja(B); ok(await ev(B, 'S.theme+(S.despensa||[0]).length') === 'dark0', de + ': no llega al otro: ' + await ev(B, 'S.theme')); await quietos(de + ' (fin)', A, B); await cierra(A, B); } }
 
 await b.close();
 if (fallas.length) { console.error('✘ Noche salud: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
