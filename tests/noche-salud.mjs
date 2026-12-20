@@ -141,7 +141,7 @@ for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) conti
 /* 6c) Ganar peso: al llegar a la meta o pasarla, sin superávit ni fecha de llegada */
 { const G = { ...BASE.prof, goal: 'gain', rate: .5, target: 60 }, p = await equipo({ plat: '', st: { ...BASE, prof: G, weights: [{ d: HOY, kg: 61 }] } }), P = w => ev(p, `plan(${JSON.stringify(G)},${w},1)`);
   for (const w of [60, 61, 70]) { const r = await P(w); ok(r.kcal === r.tdee && !!r.stop, `6c) gana, ${w} kg con meta 60: ${r.kcal} de ${r.tdee} kcal`); }
-  for (const [w, u, t] of [[59.98, 'met', 60], [131.9 / 2.20462, 'imp', 132 / 2.20462]]) { const r = await ev(p, `S.units='${u}';plan(${JSON.stringify({ ...G, target: t })},${w},1)`); ok(r.kcal === r.tdee && r.stop === 'sobre', `6c) gana, ${w} kg (${u}) se ve igual a la meta y sigue con superávit (${r.kcal} de ${r.tdee})`); } await ev(p, "S.units='met';0");
+  for (const [w, u, t] of [[59.98, 'met', 60], [131.9 / 2.20462, 'imp', 132 / 2.20462]]) { const r = await ev(p, `S.units='${u}';plan(${JSON.stringify({ ...G, target: t })},${w},1)`); ok(r.kcal === r.tdee && r.stop === 'sobre', `6c) gana, ${w} kg (${u}) a una décima (o dos centésimas) de la meta sigue con superávit (${r.kcal} de ${r.tdee})`); } await ev(p, "S.units='met';0");
   for (const w of [55, 59.9]) { const r = await P(w); ok(r.kcal === r.tdee + 500 && !r.stop, `6c) gana, ${w} kg con meta 60: perdió el superávit (${r.kcal} de ${r.tdee})`); }
   const malo = /llegarías|hacia el|por debajo|déficit|you’d reach|below|deficit|chegaria|abaixo/;
   for (const L of ['es', 'en', 'pt']) { const t = await ev(p, `(function(){S.lang='${L}';var d=document.createElement('div');d.innerHTML=vPerfil()+progHero(plan(),startW(),curW());trDom(d);return d.textContent;})()`);
