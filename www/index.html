@@ -933,7 +933,7 @@ var DEV=(function(){try{var d=localStorage.getItem('mt-dev');if(!d){d=Math.rando
 function hcConnect(){
   if(!Health)return;hcErr='';prSi();
   Health.isAvailable().then(function(a){if(!a.available)throw{message:'Health Connect no está disponible en este teléfono'+(a.reason?' ('+a.reason+')':'')+'. Instálalo desde la Play Store.'};return Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true});})
-   .then(function(st){hkMarca();S.hc=S.hc||{};S.hc.on=(st.readAuthorized||[]).length>0;hcGSet(st.readAuthorized);if(!S.hc.on)hcErr='No diste permisos. Puedes activarlos en Ajustes de Health Connect.';persist();return hcSync();})
+   .then(function(st){hkMarca();S.hc=S.hc||{};S.hc.on=(st.readAuthorized||[]).length>0;hcGSet(st.readAuthorized);if(!S.hc.on)hcErr='No diste permisos. Puedes activarlos en Ajustes de Health Connect.';persist();return hcVuelve();})
    .catch(function(e){hcErr=(e&&e.message)||'No se pudo conectar.';persist();});
 }
 // Resultado de la conexión: error claro y salida a los Ajustes de Health Connect (Android deja de mostrar el permiso tras dos rechazos)
