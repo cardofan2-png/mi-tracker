@@ -947,7 +947,7 @@ function hcHelp(){
 }
 function hcImpTxt(){var im=(S.hc&&S.hc.imp)||{},a=[];if(im.w)a.push((U()?Math.round(im.w*LB*10)/10:im.w)+' '+uW());if(im.h)a.push(im.h+' cm');if(im.steps)a.push(im.steps+' '+T('pasos/día'));return a.length?'<div class="mu" style="margin-top:4px">'+T('Traje')+': '+a.join(' · ')+'</div>':'';}
 function hcImport(){
-  if(!Health)return;hcErr='';hcBusy=true;render();
+  if(!Health)return;hcErr='';hcBusy=true;var pinta=function(){if(!(S.onb&&syEscribe()))render();};/* al volver de otra app puede haber una dosis a medio llenar */pinta();
   var now=new Date(),far=new Date(now-5*365*864e5),safe=function(p){return Promise.race([p,new Promise(function(r){setTimeout(r,20000,null);})]).then(function(x){return x;},function(){return null;});};
   Health.isAvailable().then(function(a){if(!a.available)throw{message:T('Health Connect no está disponible en este teléfono. Instálalo desde la Play Store.')};return Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true});})
    .then(function(st){hkMarca();S.hc=S.hc||{};hcGSet(st.readAuthorized);S.hc.on=(st.readAuthorized||[]).length>0;if(!S.hc.on)throw{message:T('Health Connect no mostró el permiso o no lo aceptaste.')};
@@ -958,7 +958,7 @@ function hcImport(){
      if(h){im.h=Math.round(h.value<3?h.value*100:h.value);tmp.h=im.h;}
      if(ss.length){im.steps=Math.round(ss.reduce(function(a,x){return a+x.value;},0)/Math.min(14,ss.length));tmp.act=im.steps<5000?1.2:im.steps<7500?1.375:im.steps<10000?1.55:1.725;}
      S.hc.imp=im;if(!im.w&&!im.h&&!im.steps)hcErr=T('Conecté, pero no encontré datos todavía.');})
-   .catch(function(e){hcErr=(e&&e.message)||T('No se pudo conectar.');}).then(function(){hcBusy=false;render();hcSync();});
+   .catch(function(e){hcErr=(e&&e.message)||T('No se pudo conectar.');}).then(function(){hcBusy=false;pinta();hcSync();});
 }
 // Abre los permisos de MokiFit en Health Connect (Android 14+); si no se puede, la pantalla general
 function hcPerm(){return (WG&&Capacitor.getPlatform()==='android'?WG.permisosHC():Promise.reject()).catch(function(){return Health.openHealthConnectSettings();});}
@@ -977,7 +977,7 @@ function hcPasos(){
     if(S.onb&&!syEscribe())render();},function(){});}
 function hcSync(){
   if(!Health||!hcOn()||hcBusy)return Promise.resolve();
-  if(!hkAqui())return Promise.race([Health.checkAuthorization({read:HC_READ,write:['dietaryWater']}),new Promise(function(r,j){setTimeout(j,20000);})]).then(function(st){if(hcNo())return;if((st.readAuthorized||[]).length){hkMarca();return hcSync();}render();},function(){render();}); // iOS dice sin ventana si ESTE equipo ya respondió; si no, se espera a que toque «Conectar Apple Salud aquí»
+  if(!hkAqui())return Promise.race([Health.checkAuthorization({read:HC_READ,write:['dietaryWater']}),new Promise(function(r,j){setTimeout(j,20000);})]).then(function(st){if(hcNo())return;if((st.readAuthorized||[]).length){hkMarca();return hcSync();}if(S.onb&&!syEscribe())render();},function(){if(S.onb&&!syEscribe())render();}); // iOS dice sin ventana si ESTE equipo ya respondió; si no, se espera a que toque «Conectar Apple Salud aquí»
   hcBusy=true;var td=today(),ag0=S.water[td],now=new Date(),d0=dayStart(),d1=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+1),since=new Date(now-180*864e5),w0=new Date(addDays(td,-7)+'T00:00:00'),a0=agDesde(td); // días de calendario: con cambio de horario, 7×24 h empieza una hora corrida
   var safe=function(p){return Promise.race([p,new Promise(function(r){setTimeout(r,20000,null);})]).then(function(x){return x;},function(){return null;});}; // 20 s: si Health Connect no responde, no se queda «ocupado» para siempre
   return Promise.resolve().then(function(){return Promise.all([

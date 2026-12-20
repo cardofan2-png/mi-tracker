@@ -154,6 +154,17 @@ for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) conti
   await ev(p, `S.weights=[{d:today(),kg:50}];S.prof.target=48;tab='inicio';modal=null;render();0`); ok(!/% del camino/.test(await p.innerText('body')), '6) bajo peso: Hoy sigue animando a bajar');
  await cierra(p); }
 
+/* 10) Volver de otra app con la dosis a medio llenar: Salud no redibuja encima (antes volvían la fecha, la hora y el sitio sugeridos, y así se guardaba) */
+for (const [n, plat, prep] of [['iPad sin Salud conectada ahí', 'ios', "localStorage.removeItem('mt-hk');H.perm=[];0"], ['iPad, Salud no contesta bien', 'ios', "localStorage.removeItem('mt-hk');Health.checkAuthorization=function(){return Promise.reject(new Error('x'));};0"], ['Android, permiso dado al volver', 'android', "localStorage.setItem('mt-hcg','[]');hcErr='x';H.perm=['steps','weight'];0"]]) {
+  const p = await equipo({ plat, st: { ...BASE, hc: { on: true }, tr: { stage: 'using', med: 'Wegovy', mg: '1', freq: 7 } }, d: { weight: [{ startDate: HOY + 'T12:00:00Z', value: 70.1 }] } });
+  await p.waitForFunction(() => window.__ev('!hcBusy')); await ev(p, prep); await ev(p, "window.nAut=0;var ca=Health.checkAuthorization;Health.checkAuthorization=function(o){nAut++;return ca(o);};modal='dose';render();0");
+  await p.fill('#f-d', AYER); await p.fill('#f-t', '21:30'); await p.click('[data-site="Muslo der"]'); await p.evaluate(() => document.activeElement.blur());
+  await p.evaluate(() => H.L.resume.forEach(f => f())); await p.waitForTimeout(500); await p.waitForFunction(() => window.__ev('!hcBusy'));
+  ok(await ev(p, 'nAut>0'), `10) ${n}: preparación: no se consultó Salud`); if (plat === 'android') ok(await ev(p, "S.weights.some(function(w){return w.kg===70.1;})"), `10) ${n}: no leyó Salud`);
+  ok(await p.inputValue('#f-d') === AYER && await p.inputValue('#f-t') === '21:30', `10) ${n}: el formulario volvió a ${await p.inputValue('#f-d')} ${await p.inputValue('#f-t')}`);
+  await p.click('[data-act="dose"]'); await p.waitForTimeout(100); const z = await ev(p, 'S.doses[0]'); ok(z && z.d === AYER && z.t === '21:30' && z.site === 'Muslo der', `10) ${n}: se guardó otra dosis: ${JSON.stringify(z)}`);
+  if (plat === 'ios') ok(/Conectar Apple Salud aquí/.test(await ev(p, "(modal=null,tab='inicio',render(),document.body.textContent)")), `10) ${n}: Hoy ya no ofrece conectar`); await cierra(p); }
+
 await b.close();
 if (fallas.length) { console.error('✘ Noche salud: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Salud: meta por cuenta, cambio de horario, agua de otras apps, sueño, plan sin déficit, último kilo, medicamento e IMC' + (PUB ? ', también con la versión publicada.' : '.'));
