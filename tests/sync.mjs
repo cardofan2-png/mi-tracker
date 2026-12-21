@@ -106,8 +106,14 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
     const z = { _t: 3, weights: [{ d: D, kg: 77, _m: 3000, _mm: 'abc' }] }, y = { _t: 4, weights: [{ d: D, kg: 75, _m: 100 }] };
     for (const u of [sy.syFusion(z, y), sy.syFusion(y, z)]) assert.equal(u.weights.find(w => w.d === D).kg, 77, 'un _mm ilegible hizo perder a un peso más nuevo');
     const vie = { _t: 5, weights: [{ d: D, kg: 72, _m: 1601, _mm: 1100 }] }, reesc = { _t: 6, weights: [{ d: D, kg: 72, _m: 1500 }] };
-    for (const u of [sy.syFusion(vie, reesc), sy.syFusion(reesc, vie)]) { const w = u.weights.find(w => w.d === D); assert.equal(w._mm, 1500, 'el mismo valor reescrito perdió su hora real'); assert.equal(w._m, 1601);
+    for (const u of [sy.syFusion(vie, reesc), sy.syFusion(reesc, vie)]) { const w = u.weights.find(w => w.d === D); assert.equal(w._mm, 1500, 'el mismo valor reescrito perdió su hora real'); assert.equal(w._m, 1602);
       const otro = { _t: 7, weights: [{ d: D, kg: 73, _m: 1300 }] }; for (const v of [sy.syFusion(u, otro), sy.syFusion(otro, u)]) assert.equal(v.weights.find(w => w.d === D).kg, 72, 'un 73 escrito antes le ganó al 72 reescrito después'); } }
+  // Mismo valor, distinto _mm: al unir de nuevo no cambia nada (si no, dos equipos se suben sin fin); y un borrado anterior a la hora real no se lleva el peso
+  for (const [p, q] of [[{ kg: 75, _m: 900 }, { kg: 75, _m: 900, _mm: 900 }], [{ kg: 77, _m: 2601, _mm: 1942 }, { kg: 77, _m: 2602, _mm: 1374 }], [{ kg: 72, _m: 1601, _mm: 1100 }, { kg: 72, _m: 1500 }], [{ kg: 70, _m: 50, _mm: 'x' }, { kg: 70, _m: 50 }]]) {
+    let a = { _t: 1, weights: [{ d: D, ...p }] }, b = { _t: 2, weights: [{ d: D, ...q }] };
+    for (let i = 0; i < 6; i++) { const m = sy.syFusion(a, b); if (i >= 2) assert.equal(sy.syCan(m.weights), sy.syCan(b.weights), 'mismo peso con distinto _mm se sube sin fin: ' + JSON.stringify([p, q, m.weights])); a = b; b = m; } }
+  for (const mm of [0, -5]) { const a = { _t: 3, weights: [{ d: D, kg: 75, _m: 3000, _mm: mm }] }, b = { _t: 4, _del: { ['weights:' + D]: 2500, ['hc:' + D + ':75']: 2500 }, weights: [] };
+    for (const u of [sy.syFusion(a, b), sy.syFusion(b, a)]) assert.equal((u.weights.find(w => w.d === D) || {}).kg, 75, 'un borrado anterior se llevó el 75 escrito a las 3000 (_mm dañado)'); }
   // Apariencia, menú y despensa al estrenar esta versión: lo guardado por la anterior no trae la hora de cada uno, y una lectura de Salud no los hace pasar por recién elegidos
   for (const [k, viejo, elegido] of [['theme', 'dark', 'light'], ['menuPref', { d: 'all' }, { d: 'veg' }], ['menuSwap', { a: 1 }, { a: 2 }], ['despensa', ['arroz'], []]]) {
     const est = (v, t, o) => ({ _t: t, _kt: {}, meals: [], water: {}, ...(v === undefined ? {} : { [k]: v }), ...o }), lee = (x, t) => { const p = sy.syMarca(x, null, x._t); x.hc = { last: t }; x._t = t; sy.syMarca(x, p, t); return x; };
