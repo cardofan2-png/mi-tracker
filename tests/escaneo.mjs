@@ -219,7 +219,7 @@ for (const [lang, casos] of Object.entries({
   es: [['arroz 150, pollo 120, aceite 10', 481], ['mantequilla 10', 72], ['queso 20', 60], ['arroz 25', 33], ['queso 2', 180], ['huevos 2', 143], ['galletas 5', 240], ['la mitad de una arepa', 92], ['tres cuartos de arepa', 138], ['un cuarto de aguacate', 40], ['1 taza y cuarto de arroz', 390],
     ['pasta de maní 15 g', 88], ['pasta 200 g', 316], ['avena 250 ml', 200], ['avena 40 g', 156], ['galletas 500 kJ', 120], ['galletas 1.200 kj', 287], ['arroz chino', 435], ['ensalada rusa', 215], ['palitos de queso 8', 720], ['cubos de azúcar 5', 97], ['aceite de oliva 10', 88], ['Café negro sin azúcar 250 g', 3]],
   en: [['quarter of an avocado', 40], ['three quarters of an apple', 70], ['orange chicken', 421], ['2 rice cakes', 70], ['french toast', 298], ['sweet tea', 119], ['bubble tea', 280], ['grilled cheese', 398], ['orange', 71], ['rice 100', 130], ['2 x egg', 143], ['rice balls 6', 1170], ['cheese sticks 6', 540], ['2 slices of french toast', 298], ['oat flour 100 ml', 389]],
-  pt: [['metade de um pão', 40], ['1 colher de pasta de amendoim', 82], ['x-salada', 565], ['2 x-salada', 1131], ['x egg', 565], ['2 x frango', 495], ['pastéis de queijo 5', 450], ['salmão 100 g', 208], ['salada', 20]] })) {
+  pt: [['metade de um pão', 40], ['1 colher de pasta de amendoim', 82], ['x-salada', 565], ['2 x-salada', 1131], ['x egg', 565], ['2 x frango', 495], ['pastéis de queijo 5', 1232], ['salmão 100 g', 208], ['salada', 20]] })) {
   p = await abrir({ lang }); for (const [t, k] of casos) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `«${t}» (${lang}): ${r} kcal; esperado ${k}`); }
   await p.context().close();
 }
@@ -272,6 +272,15 @@ await ev(p, "modal='meal';render();minV='xx';document.querySelector('.sheet').id
 { const e = await ev(p, "(function(){var f=window.fetch,a=AU;AU={uid:'u',tok:'x',ref:'r',exp:Date.now()+9e9};S.iaOk2=1;window.fetch=function(){return Promise.resolve(new Response(JSON.stringify({error:{message:'UPSTREAM'}}),{status:503}));};return aiCall([{role:'user',content:'x'}],10).then(function(){return {};},function(e){return e;}).then(function(e){window.fetch=f;AU=a;return e;});})()"); ok(/No pude conectar con Moki/.test(e.message) && e.det === 'UPSTREAM', 'Error de IA en crudo: ' + JSON.stringify(e)); }
 await ev(p, "S.fast=null;modal='fast';render()"); { const z = await p.evaluate(() => [...document.querySelectorAll('.act .mu')].map(x => parseFloat(getComputedStyle(x).fontSize))); ok(z.length && z.every(x => x <= 14), 'Ventana de ayuno: textos secundarios gigantes ' + z); }
 ok(!p.errs.length, 'Errores 19-dic: ' + p.errs.join(' | ')); await p.context().close();
+/* ---------- 20-dic-2026 ---------- */
+// Platos que se contaban como su ingrediente suelto (ensalada césar = lechuga, piña colada = piña, pandeyuca = pan francés…)
+for (const [lang, casos] of Object.entries({
+  es: [['ensalada césar', 300], ['un plato de sopa de verduras', 105], ['una sopa de pasta', 135], ['una piña colada', 245], ['pan de yuca', 190], ['dos panes de yuca', 379], ['ensaladas cesar 3', 900], ['sopita de fideos', 135], ['sopa verduras', 105], ['una piña', 75], ['ensalada de frutas', 120], ['pastel de queso', 321], ['Café negro sin azúcar 250 g', 3]],
+  en: [['caesar salad', 300], ['vegetable soup', 105], ['ceasar salad', 300], ['pinacolada', 245]],
+  pt: [['salada caesar', 300], ['um pastel de queijo', 246], ['salada', 20]] })) {
+  p = await abrir({ lang }); for (const [t, k] of casos) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `20-dic: «${t}» (${lang}): ${r} kcal; esperado ${k}`); }
+  ok(!p.errs.length, 'Errores 20-dic: ' + p.errs.join(' | ')); await p.context().close();
+}
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
