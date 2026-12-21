@@ -52,7 +52,8 @@ ok(await titulo(28) === 'Tu regla debería llegar por estos días', 'Regla del d
 ok(await titulo(29) === 'Tu regla lleva 1 día de retraso', 'Retraso de 1 día sin singular: ' + await titulo(29));
 await titulo(32);
 const an = await ev(p, '(function(){var c=document.querySelector(".tile.cic .cicr circle"),s=document.querySelector(".tile.cic .row .f>div"),k=getComputedStyle(s),m=getComputedStyle(document.querySelector(".tile.cic .cicr span"));return [c.getAttribute("stroke"),!!c.getAttribute("stroke-dasharray"),getComputedStyle(c).stroke===m.color,document.querySelector(".tile.cic .cicr>div").textContent,k.fontWeight,k.color===m.color].join("|");})()');
-ok(an === 'var(--mu)|true|true|Día33|400|true', 'Regla atrasada: anillo, «Día» o subtítulo mal: ' + an);
+// El aviso de retraso va en color de texto normal (no gris) para que se vea: pedido de Florence, 20-dic
+ok(an === 'var(--mu)|true|true|Día33|400|false', 'Regla atrasada: anillo, «Día» o subtítulo mal: ' + an);
 await ev(p, 'S.ciclo.last=addDays(today(),-30);save();0');
 await p.click('[data-act=ciclohoy]');
 ok(await ev(p, 'S.ciclo.last===today()&&S.ciclo.len===29'), 'Me llegó hoy no actualiza fecha y duración');
@@ -132,7 +133,7 @@ for (const [lg, t4, t1, emb, tz, tz2, nota] of [['es', 'Tu regla lleva 4 días d
   p = await abre(base({ lang: lg, ciclo: { on: true, last: menos(32), len: 28, dur: 5 } }));
   t = await p.textContent('.tile.cic');
   const st = await ev(p, 'var s=document.querySelector(".tile.cic .row .f>div"),k=getComputedStyle(s);k.fontWeight+"|"+(k.color===getComputedStyle(document.querySelector(".tile.cic .cicr span")).color)');
-  ok(t.includes(t4) && t.includes(emb) && st === '400|true', lg + ': retraso de 4 días mal (' + st + ') ' + t);
+  ok(t.includes(t4) && t.includes(emb) && st === '400|false', lg + ': retraso de 4 días mal (' + st + ') ' + t);
   ok(await ev(p, 'S.ciclo.last=addDays(today(),-29);save();document.querySelector(".tile.cic .row>.f>b").textContent') === t1, lg + ': retraso de 1 día sin singular');
   await ev(p, 'S.tr={stage:"using",med:"Mounjaro",mg:"5",freq:7};S.ciclo.ho=true;S.ciclo.last=addDays(today(),-10);save();0'); t = await p.textContent('.tile.cic');
   ok(t.includes(tz) && t.includes(tz2) && t.includes(nota), lg + ': aviso de tirzepatida o nota hormonal mal (' + t + ')');
