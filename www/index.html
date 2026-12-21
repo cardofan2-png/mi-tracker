@@ -205,7 +205,7 @@ nav button.on{background:var(--grad);color:#fff;box-shadow:0 6px 16px rgba(91,61
 /* halo: color fuerte y desenfoque en los bordes, se disuelve hacia el centro */
 .dest{--g:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 0 22%,rgba(0,0,0,.06) 38%,rgba(0,0,0,.2) 54%,rgba(0,0,0,.45) 70%,rgba(0,0,0,.78) 86%,#000 100%);position:fixed;inset:0;z-index:59;pointer-events:none;opacity:0;background:var(--ac);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask-image:var(--g);mask-image:var(--g);animation:dest 2.4s ease-in-out both}@keyframes dest{0%,100%{opacity:0}22%{opacity:.92}48%{opacity:.25}70%{opacity:.85}}
 @media (prefers-reduced-motion:reduce){.dest{animation:destq 2.4s linear both}@keyframes destq{0%,100%{opacity:0}15%,85%{opacity:.8}}}
-.sqn{font:700 64px/1 'Plus Jakarta Sans',Inter,sans-serif;font-variant-numeric:tabular-nums}.sqd{display:flex;gap:10px;justify-content:center;margin:16px 0}.sqd i{width:22px;height:22px;border-radius:50%;background:var(--ln);border:2px solid var(--mu)}.sqd i.on{background:#1e9e5a;border-color:#1e9e5a}
+.sqn{font:700 64px/1 'Plus Jakarta Sans',Inter,sans-serif;font-variant-numeric:tabular-nums}.sqd{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px 0}.sqd.sqp{gap:6px}.sqd.sqp i{width:14px;height:14px}.btn.sqb{flex:none;min-width:44px;min-height:44px;font-size:22px;line-height:1;padding:0}.sqv{min-width:2.2ch;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}.sqd i{width:22px;height:22px;border-radius:50%;background:var(--ln);border:2px solid var(--mu)}.sqd i.on{background:#1e9e5a;border-color:#1e9e5a}
 .upd{margin:0 0 14px;background:var(--p);color:#fff;border-radius:18px;padding:10px 10px 10px 16px;display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;box-shadow:0 12px 30px rgba(52,32,140,.3);animation:up .25s}.upd>span{flex:1}.upd button{color:#fff;background:none;font-weight:700;min-height:44px;min-width:44px;padding:0 12px;border-radius:12px}.upd button[data-act=upd]{background:#fff;color:var(--p)}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:20;max-width:520px;margin:0 auto;background:#16132b;color:#fff;border-radius:18px;padding:14px 16px;display:flex;gap:10px;align-items:center;font-weight:600;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.25);animation:up .25s}
 .toast span{flex:1;min-width:0}.toast button{background:none;color:#ffb26b;font-weight:800;font-size:14px;padding:4px}
@@ -4548,18 +4548,18 @@ Object.assign(I18N,{
 'Cerca de tu meta de calorías':['Close to your calorie goal','Perto da sua meta de calorias'],'Te quedan {0} kcal para hoy.':['You have {0} kcal left today.','Restam {0} kcal para hoje.'],
 'Pasaste tu meta de calorías':['You went over your calorie goal','Você passou da sua meta de calorias'],'Hoy llevas {0} kcal de más. Un día no define tu progreso: sigue con tu plan normal.':['You’re {0} kcal over today. One day doesn’t define your progress: just go on with your usual plan.','Hoje você está {0} kcal acima. Um dia não define seu progresso: siga seu plano normal.'],
 'Hora de tomar agua':['Time to drink water','Hora de beber água'],'Registrar agua':['Log water','Registrar água'],
-'Hora de moverte':['Time to move','Hora de se mexer'],'Llevas un buen rato sin moverte. Levántate, camina un poco y haz mínimo 5 sentadillas: es por tu salud y bienestar.':['You haven’t moved for a good while. Get up, walk a little and do at least 5 squats: it’s for your health and well-being.','Você está há um bom tempo sem se mexer. Levante-se, caminhe um pouco e faça no mínimo 5 agachamentos: é pela sua saúde e bem-estar.'],
-'Hacer 5 sentadillas':['Do 5 squats','Fazer 5 agachamentos'],
+'Hora de moverte':['Time to move','Hora de se mexer'],'Llevas un buen rato sin moverte. Levántate, camina un poco y haz {0} sentadillas: es por tu salud y bienestar.':['You haven’t moved for a good while. Get up, walk a little and do {0} squats: it’s for your health and well-being.','Você está há um bom tempo sem se mexer. Levante-se, caminhe um pouco e faça {0} agachamentos: é pela sua saúde e bem-estar.'],
+'Hacer {0} sentadillas':['Do {0} squats','Fazer {0} agachamentos'],'Sentadillas por vez':['Squats each time','Agachamentos por vez'],'Menos sentadillas':['Fewer squats','Menos agachamentos'],'Más sentadillas':['More squats','Mais agachamentos'],
 'Alerta de calorías':['Calorie alert','Alerta de calorias'],'Vibra y destella en rojo al llegar al 90 % de tu meta y al pasarla.':['Vibrates and flashes red when you reach 90% of your goal and when you pass it.','Vibra e pisca em vermelho ao chegar a 90% da sua meta e ao passar dela.'],
 'Alerta de movimiento':['Movement alert','Alerta de movimento'],'Vibra si pasas este tiempo despierto y sin moverte. No avisa en tu horario de sueño.':['Vibrates if you spend this long awake without moving. It stays quiet during your sleep hours.','Vibra se você passar esse tempo acordado sem se mexer. Não avisa no seu horário de sono.'],
 'MokiFit usa los datos de actividad física de tu teléfono (pasos, si caminas, corres, vas en bicicleta o en un vehículo, y si duermes), también con la app cerrada, solo para saber cuándo avisarte. No salen de tu teléfono.':['MokiFit uses your phone’s physical activity data (steps, whether you’re walking, running, cycling or in a vehicle, and whether you’re asleep), even when the app is closed, only to know when to alert you. It never leaves your phone.','O MokiFit usa os dados de atividade física do seu telefone (passos, se você está caminhando, correndo, de bicicleta ou em um veículo, e se está dormindo), mesmo com o app fechado, só para saber quando avisar. Eles não saem do seu telefone.'],
 'En iPhone se usan tus pasos de Apple Salud (da el permiso de Pasos y no cierres la app a la fuerza), que pueden llegar hasta una hora tarde: por eso el tiempo mínimo es de 45 minutos. El iPhone no deja detectar siestas: toca «Pausar 2 h» antes de dormir.':['On iPhone we use your Apple Health steps (allow Steps and don’t force-quit the app), which can arrive up to an hour late: that’s why the shortest time is 45 minutes. iPhone doesn’t allow nap detection: tap “Pause 2 h” before you sleep.','No iPhone usamos seus passos do Apple Saúde (permita Passos e não force o fechamento do app), que podem chegar até uma hora depois: por isso o tempo mínimo é de 45 minutos. O iPhone não permite detectar cochilos: toque em “Pausar 2 h” antes de dormir.'],'Configuraciones':['Settings','Configurações'],
 'Aceptar y activar':['Accept and turn on','Aceitar e ativar'],'Pausar 2 h':['Pause 2 h','Pausar 2 h'],'En pausa hasta las {0}':['Paused until {0}','Em pausa até {0}'],'Reanudar':['Resume','Retomar'],'Activada':['On','Ativado'],
 'Para avisarte, permite las notificaciones y la actividad física de MokiFit en los ajustes del teléfono.':['To alert you, allow MokiFit’s notifications and physical activity in your phone settings.','Para avisar, permita as notificações e a atividade física do MokiFit nos ajustes do telefone.'],
-'5 sentadillas':['5 squats','5 agachamentos'],'Sostén el celular con las dos manos contra el pecho, con la pantalla hacia ti. Baja como si te fueras a sentar y, sin quedarte abajo, sube por completo.':['Hold your phone with both hands against your chest, screen facing you. Lower as if sitting down and, without staying down, stand all the way up.','Segure o celular com as duas mãos contra o peito, com a tela virada para você. Desça como se fosse sentar e, sem ficar embaixo, suba por completo.'],
+'{0} sentadillas':['{0} squats','{0} agachamentos'],'Sostén el celular con las dos manos contra el pecho, con la pantalla hacia ti. Baja como si te fueras a sentar y, sin quedarte abajo, sube por completo.':['Hold your phone with both hands against your chest, screen facing you. Lower as if sitting down and, without staying down, stand all the way up.','Segure o celular com as duas mãos contra o peito, com a tela virada para você. Desça como se fosse sentar e, sem ficar embaixo, suba por completo.'],
 'El celular mide si subes y bajas; no puede ver tu postura. Si tienes dolor de rodilla, espalda o mareo, o estás embarazada, mejor camina 2 minutos.':['Your phone measures the up-and-down motion; it can’t see your posture. If you have knee or back pain, feel dizzy or are pregnant, walk for 2 minutes instead.','O celular mede a subida e a descida; ele não vê sua postura. Se tiver dor no joelho ou nas costas, tontura ou estiver grávida, prefira caminhar 2 minutos.'],
-'Baja y sube':['Down and up','Desça e suba'],'¡Esa contó!':['That one counted!','Essa contou!'],'Baja un poco más':['Go a little lower','Desça um pouco mais'],'Mantén el celular firme contra el pecho':['Keep the phone steady against your chest','Mantenha o celular firme contra o peito'],'¡Lograste tus 5 sentadillas!':['You did your 5 squats!','Você fez seus 5 agachamentos!'],
-'No pude leer el sensor de movimiento de este equipo. Haz las 5 a tu ritmo o camina un poco.':['I couldn’t read this device’s motion sensor. Do the 5 at your own pace or walk a little.','Não consegui ler o sensor de movimento deste aparelho. Faça os 5 no seu ritmo ou caminhe um pouco.'],'Prefiero caminar':['I’d rather walk','Prefiro caminhar'],'Listo':['Done','Pronto'],'Moki mejora contigo.':['Moki gets better with you.','O Moki melhora com você.']});
+'Baja y sube':['Down and up','Desça e suba'],'¡Esa contó!':['That one counted!','Essa contou!'],'Baja un poco más':['Go a little lower','Desça um pouco mais'],'Mantén el celular firme contra el pecho':['Keep the phone steady against your chest','Mantenha o celular firme contra o peito'],'¡Lograste tus {0} sentadillas!':['You did your {0} squats!','Você fez seus {0} agachamentos!'],
+'No pude leer el sensor de movimiento de este equipo. Haz las {0} a tu ritmo o camina un poco.':['I couldn’t read this device’s motion sensor. Do the {0} at your own pace or walk a little.','Não consegui ler o sensor de movimento deste aparelho. Faça os {0} no seu ritmo ou caminhe um pouco.'],'Prefiero caminar':['I’d rather walk','Prefiro caminhar'],'Listo':['Done','Pronto'],'Moki mejora contigo.':['Moki gets better with you.','O Moki melhora com você.']});
 var IOSN=NATIVE&&Capacitor.getPlatform()==='ios',ALR=null,alrT=null,ALC={kal:'#c9303a',agua:'#1f6fd6',mov:'#157a45'}; // tonos con contraste AA sobre texto blanco
 // Patrón en ms: vibra, pausa, vibra… En la app instalada vibra el puente nativo (iOS no tiene navigator.vibrate)
 function vibra(p){try{if(WG)WG.vibrar({patron:p}).catch(function(){});else if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
@@ -4590,7 +4590,7 @@ var movK='';
 function movG(){try{return JSON.parse(localStorage.getItem('mt-mov')||'{}')||{};}catch(e){return{};}}
 function movS(o){var m=Object.assign(movG(),o);try{localStorage.setItem('mt-mov',JSON.stringify(m));}catch(e){}return m;}
 function movCfg(m){var g=S.sleepGoal,a=g?tmin(g.wake)+60:480,b=g?tmin(g.bed)-60:1260;
-  return{on:!!m.on,min:m.min||(IOSN?75:45),desde:(a+1440)%1440,hasta:(b+1440)%1440,pausa:m.pausa||0,titulo:T('Hora de moverte'),cuerpo:T('Llevas un buen rato sin moverte. Levántate, camina un poco y haz mínimo 5 sentadillas: es por tu salud y bienestar.')};}
+  return{on:!!m.on,min:m.min||(IOSN?75:45),desde:(a+1440)%1440,hasta:(b+1440)%1440,pausa:m.pausa||0,titulo:T('Hora de moverte'),cuerpo:Tf('Llevas un buen rato sin moverte. Levántate, camina un poco y haz {0} sentadillas: es por tu salud y bienestar.',[sqN()])};}
 function movSync(){if(!WG)return;var m=movG(),c=movCfg(m),k=JSON.stringify(c);if(k===movK||(!m.on&&!movK))return;movK=k;
   WG.mover(c).then(function(r){if(m.on&&r&&r.ok===false){movS({on:false});movK='';if(!syEscribe())render();}}).catch(function(){movK='';});}
 function movOff(){movS({on:false,pausa:0});movK='';if(WG)WG.mover({on:false}).catch(function(){});}
@@ -4599,13 +4599,14 @@ function movOn(){return LN.requestPermissions().then(function(p){if(p.display!==
 function alBt(on,a){return '<button class="btn '+(on?'':'sec ')+'sm" data-act="'+a+'" aria-pressed="'+!!on+'">'+T(on?'Activada':'Activar')+'</button>';}
 function alKal(){return srow('Calorías',T('Alerta de calorías'),T('Vibra y destella en rojo al llegar al 90 % de tu meta y al pasarla.'),alBt(!S.noKal,'alkal'));}
 function alCard(){
-  var m=movG(),ps=(m.pausa||0)>Date.now(),op=IOSN?[45,60,75]:[30,45,60],mi=op.indexOf(m.min)<0?op[IOSN?2:1]:m.min;
+  var m=movG(),n=sqN(),ps=(m.pausa||0)>Date.now(),op=IOSN?[45,60,75]:[30,45,60],mi=op.indexOf(m.min)<0?op[IOSN?2:1]:m.min;
   return alKal()+
    srow('Actividad',T('Alerta de movimiento'),T('Vibra si pasas este tiempo despierto y sin moverte. No avisa en tu horario de sueño.'),alBt(m.on,'almov'),
     '<div class="mu" style="font-size:12px">'+T(IOSN?'En iPhone se usan tus pasos de Apple Salud (da el permiso de Pasos y no cierres la app a la fuerza), que pueden llegar hasta una hora tarde: por eso el tiempo mínimo es de 45 minutos. El iPhone no deja detectar siestas: toca «Pausar 2 h» antes de dormir.':'MokiFit usa los datos de actividad física de tu teléfono (pasos, si caminas, corres, vas en bicicleta o en un vehículo, y si duermes), también con la app cerrada, solo para saber cuándo avisarte. No salen de tu teléfono.')+'</div>'+
     (m.on?'<div class="seg seg3" role="radiogroup" aria-label="'+T('Alerta de movimiento')+'">'+op.map(function(x){return '<button data-act="almin" data-min="'+x+'" role="radio" aria-checked="'+(x===mi)+'" class="'+(x===mi?'on':'')+'">'+x+' min</button>';}).join('')+'</div>':'')+
     (ps?'<div class="mu" style="margin-top:8px">'+Tf('En pausa hasta las {0}',[new Date(m.pausa).toLocaleTimeString(LOC(),{hour:'numeric',minute:'2-digit'})])+'</div>':'')+
-    '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sec sm f" data-m="squat">'+T('Hacer 5 sentadillas')+'</button>'+(m.on?'<button class="btn sec sm f" data-act="alpausa" data-p="'+(ps?1:0)+'">'+T(ps?'Reanudar':'Pausar 2 h')+'</button>':'')+'</div>');
+    '<div class="row" style="gap:8px;margin-top:10px"><span class="f">'+T('Sentadillas por vez')+'</span><button class="btn sec sm sqb" data-act="alsqn" data-d="-5" aria-label="'+T('Menos sentadillas')+'"'+(n<=5?' disabled':'')+'>−</button><b class="sqv" id="sq-v" aria-live="polite">'+n+'</b><button class="btn sec sm sqb" data-act="alsqn" data-d="5" aria-label="'+T('Más sentadillas')+'"'+(n>=50?' disabled':'')+'>+</button></div>'+
+    '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sec sm f" data-m="squat" id="sq-go">'+Tf('Hacer {0} sentadillas',[n])+'</button>'+(m.on?'<button class="btn sec sm f" data-act="alpausa" data-p="'+(ps?1:0)+'">'+T(ps?'Reanudar':'Pausar 2 h')+'</button>':'')+'</div>');
 }
 function alAbrir(k){if(!S.onb)return;jgCierra();var v=k==='mov'?'squat':'water';if(modal&&modal!==v){alVer(k);return;}alFin();modal=k==='mov'?'squat':'water';render();destello(k);}
 function alClick(a,d){
@@ -4617,6 +4618,8 @@ function alClick(a,d){
   if(a==='almin'){movS({min:+d.min});movSync();render();return true;}
   if(a==='alpausa'){movS({pausa:Date.now()+(d.p==='1'?0:72e5)});movSync();render();return true;}
   if(a==='alsq'){sqStart();return true;}
+  if(a==='alsqn'){var n=sqN(sqN()+(+d.d));movS({sq:n});movSync();$('sq-v').textContent=n;$('sq-go').textContent=Tf('Hacer {0} sentadillas',[n]); // sin render: el foco y el anuncio se quedan
+    var b=document.querySelectorAll('[data-act=alsqn]');b[0].disabled=n<=5;b[1].disabled=n>=50;if(document.activeElement&&document.activeElement.disabled)b[n<=5?1:0].focus();return true;}
   return false;
 }
 // Con la app abierta la notificación se ve como alerta de color; al tocarla, abre agua o sentadillas
@@ -4625,17 +4628,18 @@ function alVer(k){if(document.hidden||!S.onb||!k||modal==='squat')return;
   if(ALR&&ALR.k!==k){setTimeout(function(){alVer(k);},12500);return;} // una a la vez
   var bt=!modal; // con una ventana abierta no se ofrece el botón: se perdería lo escrito
   if(k==='agua')alerta(k,T('Hora de tomar agua'),T('Toma un vaso de agua y regístralo en MokiFit.'),bt&&T('Registrar agua'));
-  else alerta(k,T('Hora de moverte'),movCfg({}).cuerpo,bt&&T('Hacer 5 sentadillas'));}
+  else alerta(k,T('Hora de moverte'),movCfg({}).cuerpo,bt&&Tf('Hacer {0} sentadillas',[sqN()]));}
 function alInit(){
   var oye=function(e,f){Promise.resolve(LN.addListener(e,f)).catch(function(){});};
   oye('localNotificationReceived',function(n){alVer(alTipo(n));});
   oye('localNotificationActionPerformed',function(r){var k=alTipo(r&&r.notification);if(k&&(!r.actionId||r.actionId==='tap'))alAbrir(k);});
   if(WG)WG.addListener('mover',function(){alVer('mov');});
 }
-/* ---------- 5 sentadillas con el acelerómetro ----------
+/* ---------- N sentadillas (5 a 50, de 5 en 5; las elige el usuario) con el acelerómetro ----------
    Con el celular en el pecho, una sentadilla es: velocidad vertical hacia abajo y luego hacia arriba, con recorrido real. Se integra la aceleración vertical (con fuga, para que el error del sensor no se acumule).
    Agitar el celular o caminar no cuenta: el recorrido es de pocos centímetros. ponytail: subir y bajar solo los brazos sí puede engañarlo; verlo exigiría la cámara. SQD = recorrido mínimo medido (el filtro lo reduce: ~0,1 equivale a bajar unos 25 cm), para calibrar */
-var SQN=5,SQD=.1,SQ=null;
+var SQD=.1,SQ=null;
+function sqN(v){v=Math.round((arguments.length?v:+movG().sq)/5)*5;return v>=5?Math.min(50,v):5;} // guardado dañado o de otra versión: queda entre 5 y 50
 function sqDet(){
   var a=0,m=0,v=0,y=0,mn=0,st=0,t=0,TT=0,fr=0,q=0,u0=null,mal=false;
   return function(av,dt,u){ // av: aceleración vertical sin gravedad (m/s², + hacia arriba); u: vector «arriba» unitario
@@ -4648,29 +4652,29 @@ function sqDet(){
     if(t>8)st=0;
     return r;};
 }
-function sqHtml(){var q=SQ||{n:0,msg:''},fin=q.n>=SQN,on=SQ&&SQ.on;
-  return '<h3 style="margin-bottom:10px">'+T('5 sentadillas')+'</h3><div class="center" style="text-align:center"><div class="sqn" id="sq-n">'+q.n+'/'+SQN+'</div><div class="sqd" id="sq-d" aria-hidden="true">'+Array.from({length:SQN},function(_,i){return '<i'+(i<q.n?' class="on"':'')+'></i>';}).join('')+'</div><p id="sq-m" role="status" style="font-size:18px;font-weight:700;min-height:26px;margin:0 0 12px">'+(fin?T('¡Lograste tus 5 sentadillas!'):on?T('Baja y sube'):q.msg||'')+'</p></div>'+
+function sqHtml(){var SQN=sqN(),q=SQ||{n:0,msg:''},fin=q.n>=SQN,on=SQ&&SQ.on;
+  return '<h3 style="margin-bottom:10px">'+Tf('{0} sentadillas',[SQN])+'</h3><div class="center" style="text-align:center"><div class="sqn" id="sq-n">'+q.n+'/'+SQN+'</div><div class="sqd'+(SQN>10?' sqp':'')+'" id="sq-d" aria-hidden="true">'+Array.from({length:SQN},function(_,i){return '<i'+(i<q.n?' class="on"':'')+'></i>';}).join('')+'</div><p id="sq-m" role="status" style="font-size:18px;font-weight:700;min-height:26px;margin:0 0 12px">'+(fin?Tf('¡Lograste tus {0} sentadillas!',[SQN]):on?T('Baja y sube'):q.msg||'')+'</p></div>'+
    (fin?'<p class="center" style="text-align:center;margin:0 0 14px">'+T('Moki mejora contigo.')+'</p><button class="btn" data-close="1">'+T('Listo')+'</button>':
    '<p style="line-height:1.5;margin:0 0 10px">'+T('Sostén el celular con las dos manos contra el pecho, con la pantalla hacia ti. Baja como si te fueras a sentar y, sin quedarte abajo, sube por completo.')+'</p>'+(on?'':'<button class="btn" data-act="alsq">'+T('Empezar')+'</button>')+
    '<button class="link" data-close="1" style="display:block;margin:6px auto;min-height:44px">'+T('Prefiero caminar')+'</button><p class="mu" style="font-size:13px;line-height:1.45;margin:0">'+T('El celular mide si subes y bajas; no puede ver tu postura. Si tienes dolor de rodilla, espalda o mareo, o estás embarazada, mejor camina 2 minutos.')+'</p>');
 }
-function sqPinta(m){var n=$('sq-n');if(!n)return;n.textContent=SQ.n+'/'+SQN;[].forEach.call($('sq-d').children,function(x,i){x.className=i<SQ.n?'on':'';});if(m)$('sq-m').textContent=T(m);}
+function sqPinta(m){var n=$('sq-n');if(!n)return;n.textContent=SQ.n+'/'+sqN();[].forEach.call($('sq-d').children,function(x,i){x.className=i<SQ.n?'on':'';});if(m)$('sq-m').textContent=T(m);}
 function sqStop(){if(SQ){window.removeEventListener('devicemotion',SQ.f);clearInterval(SQ.w);}SQ=null;}
 var sqEsp=false; // esperando el permiso del iPhone: un doble toque no abre dos escuchas
 function sqStart(){
   if(sqEsp)return;var DM=window.DeviceMotionEvent;sqStop();
   var ios=IOSN||/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),g=null,t0=0,det=sqDet(),vio=false,ini=Date.now(),q;
-  var no=function(){sqStop();if(modal==='squat'){render();if($('sq-m'))$('sq-m').textContent=T('No pude leer el sensor de movimiento de este equipo. Haz las 5 a tu ritmo o camina un poco.');}};
+  var no=function(){sqStop();if(modal==='squat'){render();if($('sq-m'))$('sq-m').textContent=Tf('No pude leer el sensor de movimiento de este equipo. Haz las {0} a tu ritmo o camina un poco.',[sqN()]);}};
   var go=function(){
     if(modal!=='squat')return;
-    q=SQ={n:0,on:true,f:function(e){
+    q=SQ={n:0,N:sqN(),on:true,f:function(e){
       var G=e.accelerationIncludingGravity,A=e.acceleration;if(!G||G.x==null)return;vio=true;
       var now=e.timeStamp||performance.now(),dt=t0?(now-t0)/1000:0;t0=now;
       var s=ios?-1:1,r=A&&A.x!=null?[(G.x-A.x)*s,(G.y-A.y)*s,(G.z-A.z)*s]:null; // «arriba»: iOS entrega gravedad y aceleración con signo contrario a Android
       if(!r){g=g||[G.x,G.y,G.z];var c=Math.min(1,dt);g=[g[0]+(G.x-g[0])*c,g[1]+(G.y-g[1])*c,g[2]+(G.z-g[2])*c];r=[g[0]*s,g[1]*s,g[2]*s];A={x:G.x-g[0],y:G.y-g[1],z:G.z-g[2]};}
       var L=Math.hypot(r[0],r[1],r[2]);if(L<5)return;var u=[r[0]/L,r[1]/L,r[2]/L],x=det((A.x*u[0]+A.y*u[1]+A.z*u[2])*s,dt,u);
       if(!x||SQ!==q)return;
-      if(x==='si'){q.n++;vibra(q.n>=SQN?[200,100,200,100,500]:[120]);sqPinta('¡Esa contó!');if(q.n>=SQN){window.removeEventListener('devicemotion',q.f);q.on=false;if(movG().on){movS({pausa:Math.max(movG().pausa||0,Date.now())});movSync();}/* las sentadillas cuentan como movimiento: el tiempo quieto empieza de nuevo */render();destello('mov');}}
+      if(x==='si'){q.n++;vibra(q.n>=q.N?[200,100,200,100,500]:[120]);sqPinta('¡Esa contó!');if(q.n>=q.N){window.removeEventListener('devicemotion',q.f);q.on=false;if(movG().on){movS({pausa:Math.max(movG().pausa||0,Date.now())});movSync();}/* las sentadillas cuentan como movimiento: el tiempo quieto empieza de nuevo */render();destello('mov');}}
       else sqPinta(x==='gira'?'Mantén el celular firme contra el pecho':'Baja un poco más');}};
     q.w=setInterval(function(){if(modal!=='squat'){if(SQ===q)sqStop();else clearInterval(q.w);}else if(!vio&&Date.now()-ini>3000)no();else if(q.on)sqPinta();},500);
     window.addEventListener('devicemotion',q.f);render();};

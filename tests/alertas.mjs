@@ -2,7 +2,7 @@
 // Uso: node tests/alertas.mjs   (requiere playwright con chromium)
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
-const APP = 'http://localhost/', VARS = 'S plan today save ALR modal render goTab movS movG sqDet SQ'.split(' ');
+const APP = 'http://localhost/', VARS = 'S plan today save ALR modal render goTab movS movG sqDet SQ sqN movCfg'.split(' ');
 // La app vive dentro de una función: solo para la prueba se asoman estas variables
 const HTML = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8').replace(/\}\)\(\);\s*<\/script>\s*<\/body>/, () => VARS.map(v => `Object.defineProperty(window,'${v}',{configurable:true,get:function(){return ${v};},set:function(x){${v}=x;}});`).join('') + '})();</script></body>');
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
@@ -104,6 +104,28 @@ for (const pl of ['android', 'ios']) {
 pg = await abrir('android'); await pg.evaluate(() => { modal = 'squat'; render(); }); await pg.click('[data-act=alsq]'); await pg.waitForTimeout(3700);
 ok(/No pude leer el sensor/.test(await pg.evaluate(() => document.body.innerText)), 'sin sensor no se explica');
 
+// 5b) Cantidad elegida: de 5 a 50 de 5 en 5; por defecto 5; un valor dañado o de otra versión se ajusta
+{
+  const p = await abrir('android');
+  const r = await p.evaluate(() => { const v = [sqN()]; movS({ sq: 4 }); v.push(sqN()); movS({ sq: 55 }); v.push(sqN()); movS({ sq: 'x' }); v.push(sqN()); movS({ sq: -20 }); v.push(sqN()); movS({ sq: 1e9 }); v.push(sqN()); movS({ sq: 12 }); v.push(sqN()); localStorage.removeItem('mt-mov'); return v; });
+  ok(r.join() === '5,5,50,5,5,50,10', 'sentadillas: por defecto o ajuste fuera de rango mal ' + r);
+  await p.evaluate(() => { movS({ on: true }); goTab('perfil'); render(); document.querySelector('[data-act=ajustes][aria-expanded=false]')?.click(); });
+  const est = () => p.evaluate(() => { const b = [...document.querySelectorAll('[data-act=alsqn]')]; return { v: document.querySelector('#sq-v').textContent, go: document.querySelector('#sq-go').textContent, men: b[0].disabled, mas: b[1].disabled, g: movG().sq, live: document.querySelector('#sq-v').getAttribute('aria-live'), al: b.map(x => x.getAttribute('aria-label')).join('|'), tam: b.every(x => { const q = x.getBoundingClientRect(); return q.width >= 44 && q.height >= 44; }) }; });
+  let e = await est(); ok(e.v === '5' && /Hacer 5 sentadillas/.test(e.go) && e.men && !e.mas && e.live === 'polite' && e.al === 'Menos sentadillas|Más sentadillas' && e.tam, 'sentadillas: control inicial mal ' + JSON.stringify(e));
+  await p.evaluate(() => document.querySelector('[data-act=alsqn][data-d="-5"]').click()); e = await est(); ok(e.v === '5' && e.g === undefined, 'sentadillas: se pudo bajar de 5 ' + JSON.stringify(e));
+  for (let i = 0; i < 12; i++) await p.click('[data-act=alsqn][data-d="5"]:not([disabled])').catch(() => {});
+  e = await est(); ok(e.v === '50' && e.g === 50 && /Hacer 50 sentadillas/.test(e.go) && !e.men && e.mas && (await p.evaluate(() => document.activeElement.dataset.d)) === '-5', 'sentadillas: no llega/pasa de 50 o el foco se perdió ' + JSON.stringify(e));
+  ok(/haz 50 sentadillas/.test(await p.evaluate(() => __N.mover.at(-1)?.cuerpo || movCfg(movG()).cuerpo)), 'sentadillas: la notificación no usa la cantidad elegida');
+  await p.evaluate(() => { movS({ sq: 10 }); modal = 'squat'; render(); });
+  const t = await p.evaluate(() => ({ h: document.querySelector('.sheet h3').textContent, n: document.querySelector('#sq-n').textContent, d: document.querySelectorAll('.sqd i').length }));
+  ok(t.h === '10 sentadillas' && t.n === '0/10' && t.d === 10, 'sentadillas: la pantalla no usa N=10 ' + JSON.stringify(t));
+  await p.click('[data-act=alsq]'); await p.waitForFunction(() => SQ);
+  const f = await p.evaluate(() => { const h = 1 / 60, per = 2.6, y = t => { t -= 1; if (t < 0 || t > 10 * 3.4) return 0; const f = t % 3.4; return f > per ? 0 : -.2 * (1 - Math.cos(2 * Math.PI * f / per)); };
+    let i = 0; for (let t = 0; t < 37; t += h) { const a = (y(t + h) - 2 * y(t) + y(t - h)) / h / h, e = new Event('devicemotion'); Object.defineProperties(e, { timeStamp: { value: 1000 + (++i) * h * 1000 }, acceleration: { value: { x: 0, y: a, z: 0 } }, accelerationIncludingGravity: { value: { x: 0, y: a + 9.8, z: 0 } } }); window.dispatchEvent(e); }
+    return { n: SQ.n, txt: document.querySelector('.sheet').innerText }; });
+  ok(f.n === 10 && /10\/10/.test(f.txt) && /Lograste tus 10 sentadillas/.test(f.txt), 'sentadillas: con N=10 no cuenta hasta 10 ' + JSON.stringify(f));
+  await p.context().close();
+}
 // 6) Idiomas, textos completos y reducción de movimiento
 for (const l of ['en', 'pt']) { pg = await abrir('android', { lang: l }); const t = await pg.evaluate(() => { movS({ on: true }); goTab('perfil'); render(); document.querySelector('[data-act=ajustes][aria-expanded=false]')?.click(); const a = document.body.innerText; modal = 'squat'; render(); return a + document.querySelector('.sheet').innerText; });
   ok(!/Alerta de movimiento|sentadillas|Sostén|Vibra y destella/.test(t), l + ': quedaron textos en español'); }
@@ -142,4 +164,4 @@ for (const pl of ['android', 'ios']) for (const hz of [15, 50, 100, 200]) for (c
 if (errores.length) fallas.push('errores de JavaScript: ' + [...new Set(errores)].join(' | '));
 await b.close();
 if (fallas.length) { console.error('✘ Alertas:\n  - ' + fallas.join('\n  - ')); process.exit(1); }
-console.log('✔ Alertas: calorías, agua y movimiento vibran y destellan en su color; las 5 sentadillas se cuentan bien.');
+console.log('✔ Alertas: calorías, agua y movimiento vibran y destellan en su color; las sentadillas (5 a 50) se cuentan bien.');
