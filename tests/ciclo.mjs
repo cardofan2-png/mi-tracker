@@ -145,6 +145,27 @@ for (const [lg, w] of [['en', 'Your cycle'], ['pt', 'Seu ciclo']]) {
   t = await p.textContent('.tile.cic');
   ok(t.includes(w) && !/Próxima regla|Muévete|Es normal retener/.test(t), lg + ': tarjeta sin traducir (' + t + ')');
 }
+// 7) Reloj atrasado: un equipo con la fecha 2 días atrás no apaga ni borra el ciclo marcado hoy en otro equipo (nube simulada)
+{ let doc = null; const ini = { ...base({ ciclo: { on: true, last: menos(10), len: 28, dur: 5, ho: false } }), uid: 'u1', _t: Date.now() - 6e4 };
+  const eq = async off => { const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx.addInitScript(([s, off]) => { if (off) { const RD = Date; class D extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + off); } static now() { return RD.now() + off; } } window.Date = D; }
+      if (!localStorage.getItem('mt-state')) { localStorage.setItem('mt-state', s); localStorage.setItem('mt-auth', JSON.stringify({ email: 'a@b.co', uid: 'u1', tok: 't', ref: 'r', exp: Date.now() + 36e5 })); } }, [JSON.stringify(ini), off]);
+    await ctx.route('**/*.googleapis.com/**', r => r.fulfill({ contentType: 'application/json', body: '{}' })); await ctx.route('**/*.workers.dev/**', r => r.abort());
+    await ctx.route('**/firestore.googleapis.com/**', r => { if (r.request().method() === 'PATCH') { doc = JSON.parse(r.request().postData()); return r.fulfill({ contentType: 'application/json', body: '{}' }); }
+      return doc ? r.fulfill({ contentType: 'application/json', body: JSON.stringify(doc) }) : r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }); });
+    const q = await ctx.newPage(); q.errs = []; q.on('pageerror', e => q.errs.push(e.message));
+    await q.route('http://localhost/**', r => new URL(r.request().url()).pathname === '/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' }));
+    await q.goto(APP); await q.waitForSelector('.tiles', { timeout: 15000 }); await q.waitForTimeout(1500); return q; };
+  const nube = () => doc && JSON.parse(doc.fields.state.stringValue).ciclo;
+  const A = await eq(0);
+  await ev(A, 'S.ciclo.last=today();save();0'); await A.waitForTimeout(2500); // «Me llegó hoy» en el teléfono (en hora); sube a los 1,5 s
+  ok((nube() || {}).last === hoy(), 'Reloj atrasado: la nube no recibió la fecha de hoy ' + JSON.stringify(nube()));
+  const B = await eq(-2 * 864e5); await B.waitForTimeout(2500); // la tableta con la fecha 2 días atrás abre, baja, une y sube
+  ok(await ev(B, '!!(S.ciclo&&S.ciclo.on&&S.ciclo.last==="' + hoy() + '")'), 'Reloj atrasado: la tableta apagó o cambió el ciclo ' + await ev(B, 'JSON.stringify(S.ciclo)'));
+  await ev(B, 'S.water[today()]=250;save();0'); await B.waitForTimeout(2500); // la tableta guarda otra cosa y sube
+  ok((nube() || {}).on === true && (nube() || {}).last === hoy(), 'Reloj atrasado: la nube perdió el ciclo ' + JSON.stringify(nube()));
+  const tc = await B.$('.tile.cic') && await B.textContent('.tile.cic'); ok(tc && !/NaN|undefined|-\d/.test(tc), 'Reloj atrasado: sin tarjeta o con NaN: ' + tc);
+  ok(!A.errs.length && !B.errs.length, 'Errores (7): ' + A.errs.concat(B.errs).join(' | ')); }
 await b.close();
 if (fallas.length) { console.error('FALLAS:\n- ' + fallas.join('\n- ')); process.exit(1); }
 console.log('ciclo: OK (tarjeta, fases, Configuraciones, Me llegó hoy, hombres, datos dañados, bienvenida, idiomas)');
