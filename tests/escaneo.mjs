@@ -281,6 +281,15 @@ for (const [lang, casos] of Object.entries({
   p = await abrir({ lang }); for (const [t, k] of casos) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `20-dic: «${t}» (${lang}): ${r} kcal; esperado ${k}`); }
   ok(!p.errs.length, 'Errores 20-dic: ' + p.errs.join(' | ')); await p.context().close();
 }
+/* ---------- 21-dic-2026 ---------- */
+// Postres en plural: «2 pasteles de zanahoria» daba 49 kcal (zanahoria suelta) y «pasteles de queso» 90 (queso suelto)
+for (const [lang, casos] of Object.entries({
+  es: [['pastel de queso', 321], ['pasteles de queso', 321], ['2 pasteles de queso', 642], ['2 tortas de queso', 642], ['tartas de queso', 321], ['2 pasteles de zanahoria', 830], ['tortas de zanahoria', 415], ['2 ponqués de zanahoria', 830], ['2 tartas de manzana', 593], ['2 pies de manzana', 593], ['2 cheesecakes', 642], ['queso', 90], ['zanahoria', 25], ['manzana', 94]],
+  en: [['2 cheesecakes', 642], ['2 carrot cakes', 830], ['2 apple pies', 593]],
+  pt: [['2 bolos de cenoura', 830], ['2 tortas de maçã', 593], ['bolo de cenoura', 415]] })) {
+  p = await abrir({ lang }); for (const [t, k] of casos) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `21-dic: «${t}» (${lang}): ${r} kcal; esperado ${k}`); }
+  ok(!p.errs.length, 'Errores 21-dic: ' + p.errs.join(' | ')); await p.context().close();
+}
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
