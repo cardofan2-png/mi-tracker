@@ -34,5 +34,33 @@ for (const [lang, theme, volver] of [['es', 'dark', 'Volver a MokiFit'], ['en', 
   await p.evaluate(() => window.__ev("deep('mokifit://mover')")); ok(await p.evaluate(() => !document.getElementById('jg') && !document.body.inert && !!document.querySelector('.sheet')), lang + ': un enlace con el juego abierto queda tapado');
   ok(await p.evaluate(() => !!localStorage.getItem('mt-juego')), lang + ': clave sin mt- («Borrar mis datos» no lo borraría)'); ok(!errs.length, lang + ': errores ' + errs); ok(!fuera.length, lang + ': el juego sale a internet ' + fuera); await ctx.close();
 }
+
+// Tarjeta: racha con la misma regla del juego (siestas), singular, datos dañados, escudos con nombre accesible y para qué sirven (es/en/pt)
+{
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 } }); await ctx.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => true }));
+  await ctx.route('**/*', r => { const u = new URL(r.request().url()); if (u.origin !== 'http://localhost') return r.abort(); if (u.pathname === '/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
+    const f = new URL(u.pathname.slice(1), WWW); return existsSync(f) ? r.fulfill({ body: readFileSync(f), contentType: { html: 'text/html; charset=utf-8', js: 'text/javascript', woff2: 'font/woff2' }[u.pathname.split('.').pop()] }) : r.fulfill({ status: 404, body: '' }); });
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); const ev = c => p.evaluate(c => window.__ev(c), c);
+  await p.goto('http://localhost/'); await p.evaluate(s => { localStorage.clear(); localStorage.setItem('mt-state', JSON.stringify({ ...s, lang: 'es', water: {} })); }, DEMO); await p.reload(); await p.waitForSelector('[data-act=juego]');
+  await p.click('[data-act=juego]'); const g = await (await p.waitForSelector('#jg')).contentFrame(); await g.waitForSelector('#bPlay');
+  // [días desde la última partida, racha, siestas usadas, misma semana]
+  const casos = [[0, 5, 0, 1], [1, 5, 0, 1], [2, 5, 0, 1], [3, 5, 0, 1], [3, 5, 1, 1], [4, 5, 0, 1], [2, 5, 2, 1], [3, 7, 0, 0], [4, 7, 0, 0], [1, 1, 0, 1], [0, 0, 0, 1]];
+  for (const [gap, n, used, misma] of casos) {
+    const juego = await g.evaluate(([gap, n, used, misma]) => { const d = new Date(); d.setDate(d.getDate() - gap); S.streak = { n, last: dk(d) }; S.naps = { week: misma ? weekKey() : 'otra', used }; save(); return streakShown(); }, [gap, n, used, misma]);
+    const tarjeta = await ev('jgRacha(jgDat())'); ok(tarjeta === juego, `racha: la tarjeta (${tarjeta}) no coincide con el juego (${juego}) en ${JSON.stringify([gap, n, used, misma])}`);
+  }
+  await ev('jgCierra();0'); await p.waitForFunction(() => !document.getElementById('jg'));
+  const tarj = (st, pasos, agua) => ev(`localStorage.setItem('mt-juego',${JSON.stringify(JSON.stringify(st))});pasosSalud=function(){return ${JSON.stringify(pasos)}};S.water[today()]=${agua};render();var t=document.querySelector('.mjg');[t.innerText.replace(/\\s+/g,' '),t.querySelector('.jsh').getAttribute('aria-label')].join('|')`);
+  let t = await tarj({ best: 1200, streak: { n: 1, last: await ev('today()') } }, 999, 0);
+  ok(/1 paso más = \+1 escudo/.test(t) && !/1 pasos/.test(t) && /1 día de racha/.test(t) && /\|0 de 4 escudos de hoy$/.test(t) && /Cada escudo te salva de una caída\./.test(t), 'tarjeta es: singular, escudos o racha mal: ' + t);
+  t = await tarj({ best: -5, streak: { n: -3, last: await ev('today()') } }, -800, 250); ok(/1\.000 pasos más/.test(t) && !/Récord|-5|-3|racha/.test(t) && /\|1 de 4 escudos de hoy$/.test(t), 'tarjeta: datos negativos se muestran: ' + t);
+  t = await tarj({ best: 1e21, streak: { n: 1e21, last: await ev('today()') } }, 2500, 0); ok(/999\.999/.test(t) && /9\.999 días de racha/.test(t) && !/e\+|Infinity|NaN/.test(t) && /500 pasos más/.test(t) && /\|2 de 4 escudos de hoy$/.test(t), 'tarjeta: récord o racha enormes sin tope: ' + t);
+  t = await tarj({ best: 'x', streak: 'y' }, 'z', 0); ok(!/NaN|undefined|Récord/.test(t) && /\|0 de 4 escudos de hoy$/.test(t), 'tarjeta: datos que no son números: ' + t);
+  for (const [lg, uno, n4, es] of [['en', '1 more step = +1 shield', '4 of 4 shields today', 'Each shield saves you from one fall.'], ['pt', 'Mais 1 passo = +1 escudo', '4 de 4 escudos de hoje', 'Cada escudo salva você de uma queda.']]) {
+    await ev(`S.lang='${lg}';0`); t = await tarj({ best: 10 }, 999, 0); ok(t.includes(uno) && t.includes(es), lg + ': singular o para qué sirve el escudo: ' + t);
+    t = await tarj({ best: 10, streak: { n: 1, last: await ev('today()') } }, 5000, 250); ok(t.endsWith('|' + n4) && /1-day streak|1 dia de sequência/.test(t), lg + ': nombre de los escudos o racha de 1: ' + t);
+  }
+  ok(!errs.length, 'tarjeta: errores ' + errs); await ctx.close();
+}
 ok(/backButton',function\(\)\{\n    if\(jgCierra\(\)\)return;/.test(HTML), 'el botón Atrás de Android no cierra el juego');
 await b.close(); if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); } console.log('juego: OK');

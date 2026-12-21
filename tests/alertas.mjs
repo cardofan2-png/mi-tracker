@@ -2,7 +2,7 @@
 // Uso: node tests/alertas.mjs   (requiere playwright con chromium)
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
-const APP = 'http://localhost/', VARS = 'S plan today save ALR modal render goTab movS movG sqDet SQ sqN movCfg'.split(' ');
+const APP = 'http://localhost/', VARS = 'S plan today save ALR modal render goTab movS movG sqDet SQ sqN movCfg sqStop sqPinta'.split(' ');
 // La app vive dentro de una función: solo para la prueba se asoman estas variables
 const HTML = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8').replace(/\}\)\(\);\s*<\/script>\s*<\/body>/, () => VARS.map(v => `Object.defineProperty(window,'${v}',{configurable:true,get:function(){return ${v};},set:function(x){${v}=x;}});`).join('') + '})();</script></body>');
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
@@ -110,12 +110,23 @@ ok(/No pude leer el sensor/.test(await pg.evaluate(() => document.body.innerText
   const r = await p.evaluate(() => { const v = [sqN()]; movS({ sq: 4 }); v.push(sqN()); movS({ sq: 55 }); v.push(sqN()); movS({ sq: 'x' }); v.push(sqN()); movS({ sq: -20 }); v.push(sqN()); movS({ sq: 1e9 }); v.push(sqN()); movS({ sq: 12 }); v.push(sqN()); localStorage.removeItem('mt-mov'); return v; });
   ok(r.join() === '5,5,50,5,5,50,10', 'sentadillas: por defecto o ajuste fuera de rango mal ' + r);
   await p.evaluate(() => { movS({ on: true }); goTab('perfil'); render(); document.querySelector('[data-act=ajustes][aria-expanded=false]')?.click(); });
-  const est = () => p.evaluate(() => { const b = [...document.querySelectorAll('[data-act=alsqn]')]; return { v: document.querySelector('#sq-v').textContent, go: document.querySelector('#sq-go').textContent, men: b[0].disabled, mas: b[1].disabled, g: movG().sq, live: document.querySelector('#sq-v').getAttribute('aria-live'), al: b.map(x => x.getAttribute('aria-label')).join('|'), tam: b.every(x => { const q = x.getBoundingClientRect(); return q.width >= 44 && q.height >= 44; }) }; });
-  let e = await est(); ok(e.v === '5' && /Hacer 5 sentadillas/.test(e.go) && e.men && !e.mas && e.live === 'polite' && e.al === 'Menos sentadillas|Más sentadillas' && e.tam, 'sentadillas: control inicial mal ' + JSON.stringify(e));
+  const est = () => p.evaluate(() => { const b = [...document.querySelectorAll('[data-act=alsqn]')]; return { v: document.querySelector('#sq-v').textContent, go: document.querySelector('#sq-go').textContent, men: b[0].getAttribute('aria-disabled') === 'true' && !b[0].disabled, mas: b[1].getAttribute('aria-disabled') === 'true' && !b[1].disabled, mm: document.querySelector('.sqmm')?.textContent, g: movG().sq, live: document.querySelector('#sq-v').getAttribute('aria-live'), al: b.map(x => x.getAttribute('aria-label')).join('|'), tam: b.every(x => { const q = x.getBoundingClientRect(); return q.width >= 44 && q.height >= 44; }) }; });
+  let e = await est(); ok(e.v === '5' && /Hacer 5 sentadillas/.test(e.go) && e.men && !e.mas && e.live === 'polite' && e.al === 'Restar 5 sentadillas|Sumar 5 sentadillas' && e.mm === 'Mín. 5 · Máx. 50' && e.tam, 'sentadillas: control inicial mal ' + JSON.stringify(e));
   await p.evaluate(() => document.querySelector('[data-act=alsqn][data-d="-5"]').click()); e = await est(); ok(e.v === '5' && e.g === undefined, 'sentadillas: se pudo bajar de 5 ' + JSON.stringify(e));
-  for (let i = 0; i < 12; i++) await p.click('[data-act=alsqn][data-d="5"]:not([disabled])').catch(() => {});
-  e = await est(); ok(e.v === '50' && e.g === 50 && /Hacer 50 sentadillas/.test(e.go) && !e.men && e.mas && (await p.evaluate(() => document.activeElement.dataset.d)) === '-5', 'sentadillas: no llega/pasa de 50 o el foco se perdió ' + JSON.stringify(e));
+  // con teclado: el foco se queda en «+» al llegar a 50 y Enter en el tope no hace nada (antes saltaba a «−» y Enter devolvía el valor)
+  await p.focus('[data-act=alsqn][data-d="5"]'); for (let i = 0; i < 12; i++) await p.keyboard.press('Enter');
+  e = await est(); ok(e.v === '50' && e.g === 50 && /Hacer 50 sentadillas/.test(e.go) && !e.men && e.mas && (await p.evaluate(() => document.activeElement.dataset.d)) === '5', 'sentadillas: no llega/pasa de 50 o el foco saltó ' + JSON.stringify(e));
+  await p.click('[data-act=alsqn][data-d="5"]', { force: true }); ok((await est()).v === '50', 'sentadillas: el clic en «+» con 50 cambió el valor');
   ok(/haz 50 sentadillas/.test(await p.evaluate(() => __N.mover.at(-1)?.cuerpo || movCfg(movG()).cuerpo)), 'sentadillas: la notificación no usa la cantidad elegida');
+  await p.focus('[data-act=alsqn][data-d="-5"]'); for (let i = 0; i < 10; i++) await p.keyboard.press('Space');
+  e = await est(); ok(e.v === '5' && e.men && !e.mas && (await p.evaluate(() => document.activeElement.dataset.d)) === '-5', 'sentadillas: al bajar a 5 con teclado el foco saltó o pasó de 5 ' + JSON.stringify(e));
+  // −, número y + en la misma línea (antes el «+» bajaba de línea a 320 y 390 px), en es/en/pt
+  for (const lg of ['es', 'en', 'pt']) for (const w of [320, 360, 375, 390, 412]) {
+    await p.setViewportSize({ width: w, height: 740 }); const l = await p.evaluate(lg => { S.lang = lg; render(); const q = ['[data-act=alsqn][data-d="-5"]', '#sq-v', '[data-act=alsqn][data-d="5"]'].map(x => document.querySelector(x).getBoundingClientRect()), et = document.querySelector('.sqr>.f').getBoundingClientRect();
+      return { misma: Math.abs(q[0].top + q[0].height / 2 - (q[2].top + q[2].height / 2)) < 2 && Math.abs(q[1].top + q[1].height / 2 - (q[2].top + q[2].height / 2)) < 4 && q[0].right <= q[1].left && q[1].right <= q[2].left, dentro: q[2].right <= innerWidth, et: Math.abs(et.top + et.height / 2 - (q[0].top + q[0].height / 2)) < 12 }; }, lg);
+    ok(l.misma && l.dentro && l.et, `sentadillas ${lg} ${w} px: −, número y + no quedan en la misma línea ` + JSON.stringify(l));
+  }
+  await p.setViewportSize({ width: 360, height: 740 }); await p.evaluate(() => { S.lang = 'es'; render(); });
   await p.evaluate(() => { movS({ sq: 10 }); modal = 'squat'; render(); });
   const t = await p.evaluate(() => ({ h: document.querySelector('.sheet h3').textContent, n: document.querySelector('#sq-n').textContent, d: document.querySelectorAll('.sqd i').length }));
   ok(t.h === '10 sentadillas' && t.n === '0/10' && t.d === 10, 'sentadillas: la pantalla no usa N=10 ' + JSON.stringify(t));
@@ -124,6 +135,13 @@ ok(/No pude leer el sensor/.test(await pg.evaluate(() => document.body.innerText
     let i = 0; for (let t = 0; t < 37; t += h) { const a = (y(t + h) - 2 * y(t) + y(t - h)) / h / h, e = new Event('devicemotion'); Object.defineProperties(e, { timeStamp: { value: 1000 + (++i) * h * 1000 }, acceleration: { value: { x: 0, y: a, z: 0 } }, accelerationIncludingGravity: { value: { x: 0, y: a + 9.8, z: 0 } } }); window.dispatchEvent(e); }
     return { n: SQ.n, txt: document.querySelector('.sheet').innerText }; });
   ok(f.n === 10 && /10\/10/.test(f.txt) && /Lograste tus 10 sentadillas/.test(f.txt), 'sentadillas: con N=10 no cuenta hasta 10 ' + JSON.stringify(f));
+  // hasta 20: un punto por sentadilla; desde 21: barra de progreso accesible que avanza
+  const pinta = n => p.evaluate(n => { sqStop(); movS({ sq: n }); modal = 'squat'; render(); const d = document.querySelector('#sq-d'); return { pb: d.getAttribute('role'), max: d.getAttribute('aria-valuemax'), now: d.getAttribute('aria-valuenow'), pts: document.querySelectorAll('.sqd i').length }; }, n);
+  let q = await pinta(20); ok(q.pb === null && q.pts === 20, 'sentadillas: con 20 no hay 20 puntos ' + JSON.stringify(q));
+  q = await pinta(30); ok(q.pb === 'progressbar' && q.max === '30' && q.now === '0' && q.pts === 0, 'sentadillas: con 30 no hay barra de progreso ' + JSON.stringify(q));
+  await p.click('[data-act=alsq]'); await p.waitForFunction(() => SQ);
+  q = await p.evaluate(() => { SQ.n = 12; sqPinta(); const d = document.querySelector('#sq-d'); return { now: d.getAttribute('aria-valuenow'), w: d.firstChild.style.width, t: document.querySelector('#sq-n').textContent }; });
+  ok(q.now === '12' && q.w === '40%' && q.t === '12/30', 'sentadillas: la barra no avanza ' + JSON.stringify(q));
   await p.context().close();
 }
 // 6) Idiomas, textos completos y reducción de movimiento

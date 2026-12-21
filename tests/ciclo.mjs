@@ -22,7 +22,7 @@ async function abre(estado, lang) {
 // 1) Tarjeta en Hoy: día 4 de 28 → fase menstrual
 let p = await abre(base({ ciclo: { on: true, last: menos(3), len: 28, dur: 5, ho: false } }));
 let t = await p.textContent('.tile.cic');
-ok(t.includes('4día') && t.includes('Fase Menstrual'), 'Tarjeta: no muestra día 4 y fase menstrual (' + t + ')');
+ok(t.includes('Día4') && t.includes('Fase Menstrual'), 'Tarjeta: no muestra día 4 y fase menstrual (' + t + ')');
 ok(t.includes('No es un método anticonceptivo'), 'Tarjeta sin aviso');
 // fases por cálculo (ciclo 28, regla 5): 1-5 men, 6-12 fol, 14-16 ovu, 17-28 lut; 30 días después = regla atrasada (día 31, sin fase)
 const fz = await ev(p, '[0,4,5,11,12,14,15,27,30].map(function(n){var e=cicEst({last:addDays(today(),-n),len:28,dur:5});return e.d+e.f+(e.tarde?"T":"");}).join(" ")');
@@ -45,10 +45,18 @@ ok(!p.errs.length, 'Errores (1-2): ' + p.errs.join(' | '));
 // 3) «Me llegó hoy» con la regla atrasada: aprende la duración real (28 y 30 → 29)
 p = await abre(base({ ciclo: { on: true, last: menos(30), len: 28, dur: 5 } }));
 t = await p.textContent('.tile.cic');
-ok(t.includes('debería llegar por estos días') && !t.includes('Fase'), 'Con la regla del día esperado muestra una fase (' + t + ')');
+ok(t.includes('Tu regla lleva 2 días de retraso') && !t.includes('Fase') && !t.includes('prueba'), 'Regla 2 días tarde: título sin N o muestra fase (' + t + ')');
+// 9) Título con los días reales de retraso: 0 → «debería llegar», 1 → singular; 11) «Día» encima del número; 12) anillo gris y discontinuo; subtítulo gris normal
+const titulo = n => ev(p, 'S.ciclo.last=addDays(today(),-' + n + ');save();document.querySelector(".tile.cic .row>.f>b").textContent');
+ok(await titulo(28) === 'Tu regla debería llegar por estos días', 'Regla del día esperado (N=0): ' + await titulo(28));
+ok(await titulo(29) === 'Tu regla lleva 1 día de retraso', 'Retraso de 1 día sin singular: ' + await titulo(29));
+await titulo(32);
+const an = await ev(p, '(function(){var c=document.querySelector(".tile.cic .cicr circle"),s=document.querySelector(".tile.cic .row .f>div"),k=getComputedStyle(s),m=getComputedStyle(document.querySelector(".tile.cic .cicr span"));return [c.getAttribute("stroke"),!!c.getAttribute("stroke-dasharray"),getComputedStyle(c).stroke===m.color,document.querySelector(".tile.cic .cicr>div").textContent,k.fontWeight,k.color===m.color].join("|");})()');
+ok(an === 'var(--mu)|true|true|Día33|400|true', 'Regla atrasada: anillo, «Día» o subtítulo mal: ' + an);
+await ev(p, 'S.ciclo.last=addDays(today(),-30);save();0');
 await p.click('[data-act=ciclohoy]');
 ok(await ev(p, 'S.ciclo.last===today()&&S.ciclo.len===29'), 'Me llegó hoy no actualiza fecha y duración');
-ok(await p.$('[data-act=ciclohoy]') === null || (await p.textContent('.tile.cic')).includes('1día'), 'Tras marcar no queda en el día 1');
+ok(await p.$('[data-act=ciclohoy]') === null || (await p.textContent('.tile.cic')).includes('Día1'), 'Tras marcar no queda en el día 1');
 ok(!p.errs.length, 'Errores (3): ' + p.errs.join(' | '));
 // 3a) Deshacer «Me llegó hoy»
 await p.click('#toast [data-act=undo]');
@@ -63,11 +71,17 @@ ok(await ev(p, 'S.ciclo.on===false') && await p.$('.tile.cic') === null, 'Fecha 
 // 3b) Retraso de 3+ días: aviso de prueba de embarazo; la IA no recibe fase. Tirzepatida + anticonceptivo: aviso
 p = await abre(base({ tr: { stage: 'using', med: 'Mounjaro', mg: '5', freq: 7 }, ciclo: { on: true, last: menos(33), len: 28, dur: 5, ho: false } }));
 t = await p.textContent('.tile.cic');
-ok(t.includes('34día') && t.includes('prueba') && !t.includes('Fase'), 'Retraso: falta el aviso o muestra fase (' + t + ')');
+ok(t.includes('Día34') && t.includes('Tu regla lleva 5 días de retraso') && t.includes('Si existe la posibilidad de embarazo, haz una prueba y habla con tu médico antes de tu próxima dosis.') && !/Si podrías|unos días de retraso/.test(t) && !t.includes('Fase'), 'Retraso: falta el aviso, la gramática o muestra fase (' + t + ')');
+await ev(p, 'S.tr={stage:"none"};save();0'); t = await p.textContent('.tile.cic');
+ok(t.includes('Si existe la posibilidad de embarazo, haz una prueba y habla con tu médico.') && !t.includes('próxima dosis'), 'Retraso sin tratamiento: aviso mal (' + t + ')'); await ev(p, 'S.tr={stage:"using",med:"Mounjaro",mg:"5",freq:7};save();0');
 ok(/no asumas fase/.test(await ev(p, 'ctx()')), 'Retraso: la IA recibe una fase');
 await ev(p, 'S.ciclo.ho=true;S.ciclo.last=addDays(today(),-10);save();0');
 t = await p.textContent('.tile.cic');
 ok(t.includes('tirzepatida') && t.includes('Días desde tu último sangrado') && !t.includes('Próxima regla'), 'Anticonceptivo + tirzepatida: textos mal (' + t + ')');
+ok(t.includes('11días') && t.includes('Seguimiento informativo. No es un método anticonceptivo ni un consejo médico.') && !t.includes('Estimación por calendario'), 'Hormonal: «días» bajo el número o nota final mal (' + t + ')');
+ok(await ev(p, 'var c=document.querySelector(".tile.cic .cicr circle");c.getAttribute("stroke")==="var(--mu)"&&!c.getAttribute("stroke-dasharray")'), 'Hormonal: el anillo no es gris continuo');
+ok(await ev(p, 'var a=document.querySelector(".tile.cic .alert"),b=a.querySelectorAll("b");b.length===1&&/^Si tu anticonceptivo es la pastilla.*subida de dosis\.$/.test(b[0].textContent)&&/o cambiar a un método que no sea la pastilla\.$/.test(a.textContent)&&getComputedStyle(a).fontWeight==="400"'), 'Tirzepatida: negrita o texto del aviso mal');
+await ev(p, 'S.ciclo.last=today();save();0'); ok((await p.textContent('.tile.cic .cicr')).trim() === '1día', 'Hormonal: 1 día no concuerda: ' + await p.textContent('.tile.cic .cicr'));
 // 3c) «Activar» desde apagado: la casilla abre marcada, guarda y pide de nuevo el aviso de la IA
 p = await abre(base({ iaOk2: 123, ciclo: { on: false } }));
 ok(await p.$('.tile.cic') === null, 'Tarjeta con el ciclo apagado');
@@ -111,6 +125,19 @@ await ev(p, 'tmp.cyon="na";finishOnb();0');
 ok(await ev(p, 'JSON.stringify(S.ciclo)===\'{"on":false}\''), '«No aplica» guarda un dato deducido: ' + await ev(p, 'JSON.stringify(S.ciclo)'));
 ok(!p.errs.length, 'Errores (5): ' + p.errs.join(' | '));
 
+// 6b) Retraso, tirzepatida y nota en inglés y portugués; subtítulo gris normal en los tres idiomas
+for (const [lg, t4, t1, emb, tz, tz2, nota] of [['es', 'Tu regla lleva 4 días de retraso', 'Tu regla lleva 1 día de retraso', 'Si existe la posibilidad de embarazo', 'durante 4 semanas al empezar y tras cada subida de dosis', 'que no sea la pastilla', 'Seguimiento informativo'],
+  ['en', 'Your period is 4 days late', 'Your period is 1 day late', 'If there is any chance you are pregnant', 'for 4 weeks when you start and after each dose increase', 'a method that is not the pill', 'For information only'],
+  ['pt', 'Sua menstruação está 4 dias atrasada', 'Sua menstruação está 1 dia atrasada', 'Se houver chance de gravidez', 'durante 4 semanas ao começar e após cada aumento de dose', 'um método que não seja a pílula', 'Acompanhamento informativo']]) {
+  p = await abre(base({ lang: lg, ciclo: { on: true, last: menos(32), len: 28, dur: 5 } }));
+  t = await p.textContent('.tile.cic');
+  const st = await ev(p, 'var s=document.querySelector(".tile.cic .row .f>div"),k=getComputedStyle(s);k.fontWeight+"|"+(k.color===getComputedStyle(document.querySelector(".tile.cic .cicr span")).color)');
+  ok(t.includes(t4) && t.includes(emb) && st === '400|true', lg + ': retraso de 4 días mal (' + st + ') ' + t);
+  ok(await ev(p, 'S.ciclo.last=addDays(today(),-29);save();document.querySelector(".tile.cic .row>.f>b").textContent') === t1, lg + ': retraso de 1 día sin singular');
+  await ev(p, 'S.tr={stage:"using",med:"Mounjaro",mg:"5",freq:7};S.ciclo.ho=true;S.ciclo.last=addDays(today(),-10);save();0'); t = await p.textContent('.tile.cic');
+  ok(t.includes(tz) && t.includes(tz2) && t.includes(nota), lg + ': aviso de tirzepatida o nota hormonal mal (' + t + ')');
+  ok(!p.errs.length, lg + ': errores ' + p.errs.join(' | '));
+}
 // 6) Inglés y portugués: la tarjeta no queda en español
 for (const [lg, w] of [['en', 'Your cycle'], ['pt', 'Seu ciclo']]) {
   p = await abre(base({ lang: lg, ciclo: { on: true, last: menos(20), len: 28, dur: 5 } }));

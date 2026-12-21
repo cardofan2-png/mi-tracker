@@ -324,7 +324,7 @@ marcas.push(
   ['Movimiento iPhone: recrea el observador al volver', f('ios/App/App/SceneDelegate.swift'), 'func sceneDidBecomeActive(_ scene: UIScene) { Mover.shared.arrancar() }'],
   ['Movimiento: no avisa dormido ni sin certeza de que esté despierto', f('android/app/src/main/java/com/ricardo/mitracker/Mover.java'), 'p.getInt("suenoC", 100) < DORMIDO'],
   ['Movimiento: política de privacidad declara la actividad física', pv, 'Actividad física (alerta de movimiento)'],
-  ['iPhone: el permiso de movimiento explica pasos en vivo y sentadillas', ipl, 'tus pasos en vivo mientras tienes la app abierta y para contar las 5 sentadillas guiadas.'],
+  ['iPhone: el permiso de movimiento explica pasos en vivo y sentadillas', ipl, 'tus pasos en vivo mientras tienes la app abierta y para contar tus sentadillas guiadas.'],
   ['Movimiento: aviso previo exacto en inglés', app, 'whether you’re walking, running, cycling or in a vehicle, and whether you’re asleep'],
   ['Movimiento: aviso previo exacto en portugués', app, 'se você está caminhando, correndo, de bicicleta ou em um veículo, e se está dormindo'],
 );
