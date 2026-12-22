@@ -142,6 +142,16 @@ for (const plat of ['android', 'ios']) {
   await pg.evaluate(() => { const t = document.getElementById('toast'); if (t) t.remove(); });
   await pg.setInputFiles('#ph-file', { name: 'rota.heic', mimeType: 'image/heic', buffer: Buffer.from('no es una imagen') }); await pg.waitForFunction(() => document.getElementById('toast'), null, { timeout: 8000 }).catch(() => {});
   ok(/No pude abrir tus fotos/.test(await aviso()) && await fotos() === n0 + 3, plat + ': una foto de progreso ilegible no avisó');
+  // 8d) Imagen sin tamaño útil: un SVG de 0×0 antes se guardaba «data:,» (foto rota que desaparecía al reabrir, sin aviso): ahora avisa y no se guarda. Una muy ancha (5000×1) al achicarla quedaba de 0 px de alto, igual de rota: ahora se guarda válida
+  const png = (w, h) => pg.evaluate(([w, h]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').fillRect(0, 0, w, h); return c.toDataURL('image/png').split(',')[1]; }, [w, h]).then(x => Buffer.from(x, 'base64'));
+  const bien = () => pg.evaluate(() => JSON.parse(localStorage.getItem('mt-photos') || '[]').every(f => /^data:image\/[a-z]+;base64,./.test(f.img)));
+  await pg.evaluate(() => { const t = document.getElementById('toast'); if (t) t.remove(); });
+  await pg.setInputFiles('#ph-file', { name: 'vacia.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>') }); await pg.waitForFunction(() => document.getElementById('toast'), null, { timeout: 8000 }).catch(() => {});
+  ok(/No pude abrir tus fotos/.test(await aviso()) && await fotos() === n0 + 3 && await bien(), plat + ': una imagen de 0×0 se guardó como foto rota o no avisó');
+  for (const [name, w, h, n] of [['ancha.png', 5000, 1, 4], ['alta.png', 1, 5000, 5], ['fina.png', 3000, 4, 6]]) {
+    await pg.setInputFiles('#ph-file', { name, mimeType: 'image/png', buffer: await png(w, h) }); await pg.waitForFunction(n => JSON.parse(localStorage.getItem('mt-photos') || '[]').length >= n, n0 + n, { timeout: 8000 }).catch(() => {});
+    ok(await fotos() === n0 + n && await bien(), plat + ': ' + name + ' (' + w + '×' + h + ') no se guardó como foto válida');
+  }
   // 9) Código de barras: en iOS no existe el chequeo del módulo de Google; debe escanear igual
   await abrirComida(pg);
   await pg.$eval('button[data-act="bc"]', e => e.click()); await pg.waitForTimeout(700);
