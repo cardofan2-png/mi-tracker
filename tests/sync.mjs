@@ -113,6 +113,11 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
     // y si la persona escribe otro peso después del borrado, se conserva
     const A2 = C(A); let s2 = sy.syMarca(A2, null, 1600); A2.weights.push({ d: D, kg: 76 }); A2._t = 1700; s2 = sy.syMarca(A2, s2, 1700);
     for (const u of [sy.syFusion(A2, n1), sy.syFusion(n1, A2)]) { const m = sy.syFusion(n1, u); assert.equal((m.weights.find(w => w.d === D && !w.src) || {}).kg, 76, 'el peso escrito tras el borrado se perdió: ' + JSON.stringify(m.weights)); } }
+  // Auditoría: una marca hc: vieja del mismo valor no tapa un escr: más nuevo; y un escr: dañado o enorme no anula la regla «borrar el de Salud no se lleva lo escrito en otro equipo»
+  { const B0 = { _t: 2001, weights: [{ d: D, kg: 75, _m: 701, _mm: 400 }] }, A0 = { _t: 600, _del: { ['weights:' + D]: 600, ['hc:' + D + ':75']: 300, ['hc:' + D + ':77']: 600, ['escr:' + D]: 600 }, weights: [] };
+    for (const u of [sy.syFusion(A0, B0), sy.syFusion(B0, A0)]) assert.ok(!u.weights.some(w => w.d === D && !w.src), 'una marca hc: vieja tapó el borrado más nuevo (escr:): ' + JSON.stringify(u.weights));
+    for (const X of [9e15, '9e15', '1e3', -5, 'abc']) { const vieja = { _t: 1, _del: { ['weights:' + D]: 93, ['hc:' + D + ':70']: 93, ['escr:' + D]: X }, weights: [] }, otro = { _t: 2, weights: [{ d: D, kg: 76, _m: 111, _mm: 90 }] };
+      for (const u of [sy.syFusion(vieja, otro), sy.syFusion(otro, vieja)]) assert.equal((u.weights.find(w => w.d === D) || {}).kg, 76, 'un escr: dañado (' + X + ') se llevó el 76 escrito a mano en otro equipo'); } }
   // Hallazgos de la auditoría: un _mm dañado no manda; el mismo valor reescrito conserva su hora real
   { const nube = { _t: 3, weights: [{ d: D, kg: 75, _m: 2001, _mm: 1e15 }] }, A = { _t: 4, weights: [{ d: D, kg: 77, _m: 3000 }] };
     for (const u of [sy.syFusion(A, nube), sy.syFusion(nube, A)]) assert.equal(u.weights.find(w => w.d === D).kg, 77, 'un _mm dañado y enorme le ganó a un peso escrito después');
