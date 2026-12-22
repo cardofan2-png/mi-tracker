@@ -852,7 +852,7 @@ function aiCall(msgs,max,kind,sys){
 function aiStatus(){
   if(!MS_AI||!(AU||AN))return;
   aiTok().then(function(t){return fetch(MS_AI,{headers:{authorization:'Bearer '+t},cache:'no-store'});}).then(function(r){return r.json();})
-   .then(function(j){if(!j.cupo)return;AIQ=j.cupo;AIQ.ok=j.disponible;AIQ.sem=j.cupo.periodo==='semana';AIQ.hasta=j.cupo.hasta||'';if(VENTA&&PAY.act)AIQ.premium=true;if(tab==='ia'&&!busy&&!modal)render();}).catch(function(){});
+   .then(function(j){if(!j.cupo)return;AIQ=j.cupo;AIQ.ok=j.disponible;AIQ.sem=j.cupo.periodo==='semana';AIQ.hasta=j.cupo.hasta||'';if(VENTA&&PAY.act)AIQ.premium=true;if(tab==='ia'&&!busy&&!modal)render();else if(tab==='perfil'&&!syEscribe()){var y=scrollY;render();scrollTo(0,y);}/* Perfil muestra el plan de IA: sin redibujar, al cambiar el día quedaba en «Plan gratis» */}).catch(function(){});
 }
 var PBTN=VENTA?'<button class="link2 pwl2" type="button" data-m="premium">⭐ Premium</button>':'';
 // ---------- Pagos: suscripción con RevenueCat (compras dentro de la app de Apple y Google Play) ----------
