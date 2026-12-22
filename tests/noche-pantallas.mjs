@@ -114,6 +114,16 @@ for (const [lang, units, mal, bien, kg, rango] of [['es', 'met', '7', '70', 70, 
     ok(await ev(p, 'step') !== antes && J(await ev(p, `tmp.${campo}`)) === J(val), `14 bienvenida «${q}» con «${bien}» no avanzó: ${J(await ev(p, `tmp.${campo}`))}`);
   }
 }
+{ // iPhone: tocar Guardar no quita el foco del campo y `change` llega después del clic; y un texto que no es número tampoco guarda el peso viejo
+  for (const [mal, m] of [['7', 'iphone'], ['725', 'iphone'], ['abc', 'texto']]) {
+    p = await nueva(); await ev(p, "modal='weight';render()"); await p.clock.runFor(600); await p.fill('#rv', mal);
+    if (m === 'iphone') await p.evaluate(() => { document.getElementById('rv').focus(); document.querySelector('[data-act=weight]').click(); }); else await p.click('[data-act=weight]');
+    await p.clock.runFor(600); ok(J(await ev(p, 'S.weights.map(function(x){return x.kg;})')) === '[72.5]' && await ev(p, 'modal') === 'weight' && /30.*250 kg/.test(await txt(p, '#falta')), `14 «${mal}» (${m}) guardó o no avisó: ` + J(await ev(p, 'S.weights')) + ' ' + await txt(p, '#falta'));
+  }
+  p = await nueva({ st: { units: 'imp' } }); await ev(p, "startOnb()"); await p.clock.runFor(600); await ev(p, "step=STEPS.findIndex(function(s){return s.q==='¿Cuál es tu estatura?';});phase='ans';render()"); await p.clock.runFor(600);
+  const e0 = await ev(p, 'step'); await p.fill('#rv', '5'); await p.click('.foot [data-ob="1"]'); await p.clock.runFor(600); ok(await ev(p, 'step') === e0 && /4′ 0″.*7′ 6″/.test(await txt(p, '#falta')), '14 estatura «5» en pies avanzó: ' + await txt(p, '#falta'));
+  await p.fill('#rv', "5'6"); await p.click('.foot [data-ob="1"]'); await p.clock.runFor(600); ok(await ev(p, 'step') !== e0 && await ev(p, 'tmp.h') === 168, '14 estatura «5\'6» no avanzó: ' + await ev(p, 'tmp.h'));
+}
 for (const x of paginas) ok(!x.errs.length, 'errores de página: ' + x.errs.join(' | '));
 await b.close();
 if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); }

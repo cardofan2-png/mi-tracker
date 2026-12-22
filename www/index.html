@@ -1155,6 +1155,7 @@ function rPos(){var r=$('rl');return r?Math.round(Math.min(RC.max,Math.max(RC.mi
 function rVal(){return RC?RC.cur:0;}
 function rScroll(){var r=$('rl');if(!r||!RC)return;if(!RC.touched&&Math.abs(r.scrollLeft-Math.round((RC.cur-RC.min)/RC.step)*TW)>TW)return;RC.cur=rPos();RC.bad=0;}
 // número escrito fuera de la regla: no se recorta («7» no es 30 kg ni «25» son 20 mg); se avisa y no se guarda ni se avanza (RC.bad)
+function rBad(){var i=$('rv');if(!i||!RC)return 0;var t=i.value.trim(),v=RC.parse?RC.parse(t):num(t,NaN);return t&&isNaN(v)||v<RC.min||v>RC.max?1:0;} // se lee el texto: en iPhone tocar Guardar no quita el foco y `change` llega después del clic
 function rMal(b){var f=RC.parse?RC.show:function(v){return dc(String(v));};faltaX();b=b||document.querySelector('[data-act="weight"],.foot [data-ob="1"]');if(b)falta(b,Tf('Escribe un número entre {0} y {1}.',[f(RC.min),f(RC.max)+(RC.unit?' '+T(RC.unit):'')]));}
 function rGo(v,smooth){var r=$('rl');if(r)r.scrollTo({left:Math.round((v-RC.min)/RC.step)*TW,behavior:smooth?'smooth':'auto'});}
 function rInit(){if(!$('rl'))return;var c=RC,fix=function(){if(RC!==c||c.touched)return;rGo(c.cur);rShow();};fix();requestAnimationFrame(fix);setTimeout(fix,120);setTimeout(fix,450);}
@@ -4092,7 +4093,7 @@ document.addEventListener('keydown',function(e){var k=e.target;if(e.key==='Tab')
 ['pointerdown','touchstart','wheel'].forEach(function(ev){document.addEventListener(ev,function(e){if(RC&&e.target.closest&&e.target.closest('#rl'))RC.touched=true;},{passive:true,capture:true});});
 document.addEventListener('scroll',function(e){if(e.target.id!=='rl')return;rScroll();rShow();if(!S.onb&&!modal&&STEPS[step].live)STEPS[step].live();},true);
 // escribir el número a mano: mueve la regla
-document.addEventListener('change',function(e){if(e.target.id!=='rv'||!RC)return;var v=RC.parse?RC.parse(e.target.value):num(e.target.value,NaN);RC.bad=v<RC.min||v>RC.max?1:0;if(RC.bad){e.target.blur();rMal();return;}if(!isNaN(v)){v=Math.round(v/RC.step)*RC.step;RC.cur=Math.round(v*100)/100;RC.touched=false;rGo(RC.cur,true);}e.target.blur();setTimeout(rShow,400);});
+document.addEventListener('change',function(e){if(e.target.id!=='rv'||!RC)return;var v=RC.parse?RC.parse(e.target.value):num(e.target.value,NaN);RC.bad=rBad();if(RC.bad){e.target.blur();rMal();return;}if(!isNaN(v)){v=Math.round(v/RC.step)*RC.step;RC.cur=Math.round(v*100)/100;RC.touched=false;rGo(RC.cur,true);}e.target.blur();setTimeout(rShow,400);});
 document.addEventListener('input',function(e){
   var sc=SC&&e.target.dataset&&SC.items[+e.target.dataset.i],sk=e.target.dataset&&e.target.dataset.k;
   if(sc&&e.target.classList.contains('sc-g')){var gv=sc.u?num(e.target.value,0)*100:ent(e.target.value,0);sc.g=Math.max(0,Math.min(3000,gv));sc.ed=1;if(gv>3000||gv<0)e.target.value=scG(sc);scBase();scNom();scRef(+e.target.dataset.i,e.target);return;}
@@ -4117,7 +4118,7 @@ document.addEventListener('click',function(e){
   faltaX();if(e.target.classList&&e.target.classList.contains('ov')){modal=trasDel();pend=null;phSt=null;tmp.sym=[];render();return;}
   var b=e.target.closest('button,[data-tab],[data-m]');if(!b)return;focoB=b;setTimeout(function(){focoB=null;},0); // iPhone no da el foco al botón que se toca
   var d=b.dataset;
-  if(RC&&RC.bad&&$('rv')&&(+d.ob>0||d.act==='weight')){rMal(b);return;}
+  if(RC&&$('rv')&&(+d.ob>0||d.act==='weight')&&(RC.bad=rBad())){rMal(b);return;}
   if(d.act==='eye'){var pi=b.previousElementSibling,sh=pi.type==='password';pi.type=sh?'text':'password';b.setAttribute('aria-pressed',sh);b.innerHTML=eyeSvg(sh);pi.focus({preventScroll:true});return;}
   if(/^(signup|signin|delacc)$/.test(d.act||''))[].forEach.call(document.querySelectorAll('.pw input'),function(i){i.type='password';}); // el gestor de contraseñas guarda solo campos ocultos
   if(d.mic){voz(b);return;}
