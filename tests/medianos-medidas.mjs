@@ -42,12 +42,13 @@ for (const [L, m, act, uno, dos, esp] of [['meas', 'meas', 'meas', { 'ms-cin': '
 // Se borra el registro que se tocó, aunque la lista haya cambiado desde que se dibujó (sincronización)
 const tocar = L => p.evaluate(L => { window.__ev(L === 'weights' ? "S.weights.unshift({d:'2026-09-01',kg:80})" : "S.doses.unshift({_id:'x0',d:'2026-09-01',t:'08:00',med:'Wegovy',mg:'1'})"); document.querySelector(`[data-del=${L}]`).click(); document.querySelector('[data-act=delok]').click(); }, L);
 await ev(p, `S.weights=[{d:'2026-10-01',kg:75}];S.doses=[{_id:'x1',d:'2026-10-01',t:'08:00',med:'Wegovy',mg:'1'}];modal=null;tab='progreso';render()`); await tocar('weights'); ok(await ev(p, 'S.weights.map(function(x){return x.kg;}).join()') === '80', 'Borró otro peso');
+ok(await ev(p, "S._del['escr:2026-10-01']>0&&!S._del['escr:2026-09-01']"), 'Borrar un peso escrito a mano no dejó la marca escr: de ese día');
 await ev(p, `S.tr.stage='using';planSub='trat';tab='plan';render()`); await tocar('doses'); ok(await ev(p, 'S.doses.map(function(x){return x._id;}).join()') === 'x0', 'Borró otra dosis');
 ok(!p.errs.length, 'Errores: ' + p.errs); await p.context().close();
 
 /* 2) Peso de Salud borrado: no vuelve aquí, ni al reabrir, ni desde otro equipo */
 const A = await equipo(); await lee(A); ok(await kg(A) === '72', 'preparación: no importó el peso'); await espera(A); await baja(A); const B = await equipo(); await baja(B); ok(await kg(B) === '72', 'preparación: B sin el peso');
-await borra(A); ok(await kg(A) === '', 'preparación: no se borró'); await lee(A); ok(await kg(A) === '', 'Salud: el peso borrado volvió en la siguiente lectura: ' + await kg(A));
+await borra(A); ok(await kg(A) === '', 'preparación: no se borró'); ok(await ev(A, `!S._del['escr:${dia}']`), 'Borrar un peso de Salud dejó la marca escr: (es solo para lo escrito a mano)'); await lee(A); ok(await kg(A) === '', 'Salud: el peso borrado volvió en la siguiente lectura: ' + await kg(A));
 await espera(A); await lee(B); await baja(B); await lee(B); await baja(B); ok(await kg(B) === '', 'Salud: volvió en el otro equipo: ' + await kg(B));
 // C lo leyó de Salud DESPUÉS del borrado y sin haber visto la nube: tampoco lo revive
 const C = await equipo({ weights: [{ d: '2026-10-01', kg: 75 }, { d: dia, kg: 72, src: 'hc', _m: Date.now() + 5000 }] }); await baja(C); ok(await kg(C) === '', 'Salud: lo revivió un equipo que no sabía del borrado: ' + await kg(C));

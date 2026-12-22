@@ -100,6 +100,19 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
     const n1 = sy.syFusion(B, nube); n1._t = 2001; sy.syMarca(n1, null, 2001); assert.equal(n1.weights.find(w => w.d === D).kg, 75);
     for (const u of [sy.syFusion(A, n1), sy.syFusion(n1, A)]) { const w = u.weights.find(w => w.d === D) || {}; assert.equal(w.kg, 77, 'el 77 escrito a mano sin red perdió contra el 75 que subió su hora al ganarle a Salud: ' + JSON.stringify(u.weights)); assert.ok(w._m > 2001, 'el 77 debe quedar por encima para que una versión anterior lo acepte');
       for (const v of [sy.syFusion(B, u), sy.syFusion(u, B), sy.syFusion(n1, u)]) assert.equal((v.weights.find(w => w.d === D) || {}).kg, 77, 'el 75 volvió al unir otra vez'); } }
+  // Peso a mano cambiado sin red en A (75 → 77) y luego borrado, mientras B, atrasado, lee Salud (74): en B el 75 le gana a Salud y sube su hora,
+  // pero el borrado de A (posterior a cuando se escribió el 75 de verdad) debe llevárselo, aunque la marca hc: sea del 77 y no del 75
+  { const nube = { _t: 100, weights: [{ d: '2026-12-01', kg: 80 }, { d: D, kg: 75 }] }; sy.syMarca(nube, null, 100);
+    const A = C(nube); let sa = sy.syMarca(A, null, 100); const B = { _t: 50, weights: [{ d: '2026-12-01', kg: 80 }] }; let sb = sy.syMarca(B, null, 50);
+    A.weights = A.weights.map(w => w.d === D ? { d: D, kg: 77 } : w); A._t = 1500; sa = sy.syMarca(A, sa, 1500);
+    A.weights = A.weights.filter(w => w.d !== D); A._del['hc:' + D + ':77'] = 1600; A._del['escr:' + D] = 1600; A._t = 1600; sa = sy.syMarca(A, sa, 1600);
+    B.weights.push({ d: D, kg: 74, src: 'hc' }); B._t = 2000; sb = sy.syMarca(B, sb, 2000);
+    const n1 = sy.syFusion(B, nube); n1._t = 2001; sy.syMarca(n1, null, 2001); assert.equal(n1.weights.find(w => w.d === D).kg, 75);
+    for (const u of [sy.syFusion(A, n1), sy.syFusion(n1, A)]) { assert.ok(!u.weights.some(w => w.d === D && !w.src), 'el peso a mano cambiado y borrado en A volvió porque B leyó Salud: ' + JSON.stringify(u.weights));
+      for (const v of [sy.syFusion(B, u), sy.syFusion(u, B), sy.syFusion(n1, u), sy.syFusion(u, n1)]) assert.ok(!v.weights.some(w => w.d === D && !w.src), 'el 75 volvió al unir otra vez: ' + JSON.stringify(v.weights)); }
+    // y si la persona escribe otro peso después del borrado, se conserva
+    const A2 = C(A); let s2 = sy.syMarca(A2, null, 1600); A2.weights.push({ d: D, kg: 76 }); A2._t = 1700; s2 = sy.syMarca(A2, s2, 1700);
+    for (const u of [sy.syFusion(A2, n1), sy.syFusion(n1, A2)]) { const m = sy.syFusion(n1, u); assert.equal((m.weights.find(w => w.d === D && !w.src) || {}).kg, 76, 'el peso escrito tras el borrado se perdió: ' + JSON.stringify(m.weights)); } }
   // Hallazgos de la auditoría: un _mm dañado no manda; el mismo valor reescrito conserva su hora real
   { const nube = { _t: 3, weights: [{ d: D, kg: 75, _m: 2001, _mm: 1e15 }] }, A = { _t: 4, weights: [{ d: D, kg: 77, _m: 3000 }] };
     for (const u of [sy.syFusion(A, nube), sy.syFusion(nube, A)]) assert.equal(u.weights.find(w => w.d === D).kg, 77, 'un _mm dañado y enorme le ganó a un peso escrito después');
