@@ -94,6 +94,26 @@ const pasos = leer('android/wear/src/main/java/com/ricardo/mitracker/Pasos.java'
 ok(/boolean reintentar\(Context c\) \{\s*if \(!Estado\.prefs\(c\)\.getBoolean\("pasosMal", false\) \|\| !permiso\(c\) \|\| !hace\(c, "pasosReg", 5 \* 60_000\)\) return false;\s*registrar\(c\);/.test(pasos) && /enviar\(c, true\);\s*if \(reintentar\(c\)\) return;/.test(pasos), '11 un registro fallido no se repite a los 5 min');
 ok(/if \(mal != antes\) try \{ TileService\.getUpdater\(c\)\.requestUpdate\(Tile\.class\)/.test(pasos) && leer('android/wear/src/main/java/com/ricardo/mitracker/Tile.java').includes('Pasos.reintentar(this);'), '11 el Tile no se entera del fallo');
 ok(/date\(byAdding: \.day, value: 1, to: hoy0\)/.test(swift) && !/addingTimeInterval\(86400\)/.test(swift), '13 el widget de iPhone calcula «mañana» con 24 h fijas');
+// 14: un número fuera de la regla no se recorta en silencio («7» guardaba 30 kg, «725» 250, «16» lb 66 lb, «25» mg 20): avisa y no guarda ni avanza
+for (const [lang, units, mal, bien, kg, rango] of [['es', 'met', '7', '70', 70, /30.*250 kg/], ['es', 'met', '725', '72,5', 72.5, /30.*250 kg/], ['en', 'imp', '16', '160', 72.575, /66.*550 lb/], ['pt', 'met', '0', '80', 80, /30.*250 kg/]]) {
+  p = await nueva({ lang, st: { units } }); await ev(p, "modal='weight';render()"); await p.clock.runFor(600);
+  await p.fill('#rv', mal); await p.click('[data-act=weight]'); await p.clock.runFor(900);
+  ok(J(await ev(p, 'S.weights.map(function(x){return x.kg;})')) === '[72.5]' && await ev(p, 'modal') === 'weight', `14 «${mal}» (${lang}) se guardó: ` + J(await ev(p, 'S.weights')));
+  const av = await txt(p, '#falta'); ok(rango.test(av) && (lang === 'es' || !/Escribe/.test(av)), `14 sin aviso o sin traducir con «${mal}» (${lang}): ${av}`);
+  ok(await p.evaluate(() => document.getElementById('rv')?.value) === mal, `14 se borró lo escrito «${mal}»: ` + await p.evaluate(() => document.getElementById('rv')?.value));
+  if (!(await p.$('#rv'))) continue; await p.fill('#rv', bien); ok(!(await txt(p, '#falta')), '14 el aviso sigue al corregir'); await p.click('[data-act=weight]');
+  ok(Math.abs(await ev(p, 'curW()') - kg) < .01 && await ev(p, 'modal') == null, `14 al corregir a «${bien}» no guardó: ` + await ev(p, 'curW()'));
+}
+{ // bienvenida: peso, edad y dosis fuera de rango no dejan avanzar; dentro del rango sí
+  p = await nueva({ st: { tr: { stage: 'using', med: 'Mounjaro', mg: '5', freq: 7 } } }); await ev(p, "startOnb()"); await p.clock.runFor(600);
+  for (const [q, mal, rango, campo, bien, val] of [['¿Cuál es tu peso actual?', '7', /30.*250 kg/, 'w', '68', 68], ['¿Cuántos años tienes?', '120', /16.*90 años/, 'age', '40', 40], ['¿Con qué dosis?', '25', /0.*20 mg/, 'mg', '7,5', '7.5']]) {
+    await ev(p, `step=STEPS.findIndex(function(s){return s.q==='${q}';});phase='ans';render()`); await p.clock.runFor(600); const antes = await ev(p, 'step'), v0 = await ev(p, `tmp.${campo}`);
+    if (!(await p.$('#rv'))) { ok(0, `14 bienvenida «${q}» sin regla: paso ${antes}`); continue; } await p.fill('#rv', mal); await p.click('.foot [data-ob="1"]'); await p.clock.runFor(600);
+    ok(await ev(p, 'step') === antes && J(await ev(p, `tmp.${campo}`)) === J(v0) && rango.test(await txt(p, '#falta')), `14 bienvenida «${q}» con «${mal}» avanzó o no avisó: ${await ev(p, 'step')} ${J(await ev(p, `tmp.${campo}`))} ${await txt(p, '#falta')}`);
+    if (!(await p.$('#rv'))) continue; if (await ev(p, 'step') !== antes) continue; await p.fill('#rv', bien); await p.click('.foot [data-ob="1"]'); await p.clock.runFor(600);
+    ok(await ev(p, 'step') !== antes && J(await ev(p, `tmp.${campo}`)) === J(val), `14 bienvenida «${q}» con «${bien}» no avanzó: ${J(await ev(p, `tmp.${campo}`))}`);
+  }
+}
 for (const x of paginas) ok(!x.errs.length, 'errores de página: ' + x.errs.join(' | '));
 await b.close();
 if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); }
