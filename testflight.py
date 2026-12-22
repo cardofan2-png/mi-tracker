@@ -23,28 +23,26 @@ b = bs['data'][0]; ver = bs['included'][0]['attributes']['version']
 print('BUILD', BUILD, 'versión', ver, 'cifrado', b['attributes'].get('usesNonExemptEncryption'))
 assert ver == os.environ['VER_ESPERADA'], f'La compilación {BUILD} es {ver}, no la esperada'
 # 5) TestFlight: la misma compilación al grupo externo (con notas de qué probar) y a revisión beta
-QUE = {'es-MX': '''Qué probar:
-1. Calorías: registra comida hasta pasar el 90 % de tu meta. Debe salir el aviso rojo, y otro al pasarla.
-2. Movimiento: Perfil › Ajustes › Alerta de movimiento › Activar. Da los permisos, no cierres la app a la fuerza y quédate 75 minutos o más sin caminar. Dinos a qué hora llegó. Camina y confirma que se aplaza.
-3. Haz las 5 sentadillas: ¿contó las que hiciste?
-4. Pasos en vivo: Hoy › Actividad. Camina con la app abierta y compara con Salud.
-5. Agua: suma y resta, cierra y vuelve a abrir. El valor no debe cambiar.
-6. Escáner: cambia los gramos y revisa que cambien las calorías.
-7. Cierra sesión y entra con otra cuenta: no deben mezclarse los registros.
-8. Escribe una comida con la hora, por ejemplo «siete y media arroz con huevo»: las calorías deben ser de una porción normal.
-9. Si tomas suplementos, márcalos desde Hoy.
+QUE = {'es-MX': '''Qué probar en esta versión:
+1. Moki nuevo: el gato entrenador en Hoy, el chat, los widgets y el video de bienvenida.
+2. Tarjeta del juego en Hoy: escudos por pasos y agua, récord y botón Jugar.
+3. Ciclo menstrual (mujeres): Perfil › Configuraciones › Ciclo. Revisa la tarjeta «Tu ciclo» y el botón «Me llegó hoy».
+4. Sentadillas: Perfil › Configuraciones › Alerta de movimiento. Cambia la cantidad con − y + (de 5 a 50) y haz la prueba.
+5. Recomposición corporal: si rehaces el plan, elige ese objetivo y revisa las calorías y la meta.
+6. «¿Qué tienes en tu cocina?» (Plan › Menú): escribe ingredientes o toma foto de la nevera.
+7. Escribe comidas en plural, por ejemplo «2 pasteles de zanahoria», y revisa las calorías.
+8. Agua y peso: cambia un valor, cierra y vuelve a abrir. No debe volver al valor anterior.
 Cuéntanos tu modelo de iPhone y la versión de iOS.''',
-       'en-US': """What to test:
-1. Calories: log food until you pass 90% of your goal. You should see the red alert, and another when you go over.
-2. Movement: Profile › Settings › Movement alert › Turn on. Allow the permissions, don't force-quit the app, and stay 75 minutes or more without walking. Tell us when it arrived. Then walk and check that it is postponed.
-3. Do the 5 squats: did it count the ones you did?
-4. Live steps: Today › Activity. Walk with the app open and compare with Health.
-5. Water: add and subtract, close and reopen. The value should not change.
-6. Scanner: change the grams and check that the calories change.
-7. Log out and sign in with another account: entries should not mix.
-8. Type a meal with the time, for example "seven thirty eggs and toast": the calories should be for a normal portion.
-9. If you take supplements, check them off from Today.
-Tell us your iPhone model and iOS version."""}
+       'en-US': '''What to test in this version:
+1. New Moki: the coach cat on Today, chat, widgets and the welcome video.
+2. Game card on Today: shields from steps and water, best score and Play button.
+3. Menstrual cycle (women): Profile › Settings › Cycle. Check the "Your cycle" card and the "It started today" button.
+4. Squats: Profile › Settings › Movement alert. Change the number with − and + (5 to 50) and try it.
+5. Body recomposition: if you redo your plan, choose that goal and check calories and the goal.
+6. "What's in your kitchen?" (Plan › Menu): type ingredients or take a photo of your fridge.
+7. Type meals in plural, for example "2 carrot cakes", and check the calories.
+8. Water and weight: change a value, close and reopen. It should not go back.
+Tell us your iPhone model and iOS version.'''}
 locs = {x['attributes']['locale']: x['id'] for x in api('GET', f'/v1/builds/{b["id"]}/betaBuildLocalizations')['data']}
 for loc, txt in QUE.items():
     if loc in locs: api('PATCH', f'/v1/betaBuildLocalizations/{locs[loc]}', {'data': {'type': 'betaBuildLocalizations', 'id': locs[loc], 'attributes': {'whatsNew': txt}}})
