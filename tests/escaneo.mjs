@@ -290,6 +290,15 @@ for (const [lang, casos] of Object.entries({
   p = await abrir({ lang }); for (const [t, k] of casos) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `21-dic: «${t}» (${lang}): ${r} kcal; esperado ${k}`); }
   ok(!p.errs.length, 'Errores 21-dic: ' + p.errs.join(' | ')); await p.context().close();
 }
+// Escaneo 21-dic: eggnog contado como huevo (343), «1 y 1/2 arepa» = media arepa (92), quart/gallon/pint/stick como porción genérica, muslo con valores de pechuga
+p = await abrir({ lang: 'es' });
+for (const [t, k] of [['1 cup of eggnog', 211], ['1 taza de eggnog', 211], ['2 eggs', 143], ['1 y 1/2 arepa', 276], ['2 y 1/2 huevos', 179], ['1 y ½ pan', 119], ['1 1/2 arepa', 276], ['1 y 1/2 taza de arroz', 468],
+  ['1 quart of milk', 577], ['1/2 gallon of milk', 1155], ['1 pint of beer', 203], ['1 stick of butter', 810], ['1 muslo de pollo', 255], ['uma coxa de frango', 255], ['2 chicken thighs', 510], ['1 pechuga de pollo', 248], ['1 cup egg nog', 211], ['a pint of beer', 203], ['half gallon of milk', 1155], ['1/2 stick of butter', 409]]) {
+  const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `escaneo 21-dic: «${t}»: ${r} kcal; esperado ${k}`);
+}
+for (const t of ['as 12 e 1/2 almocei arroz', 'a 1 e 1/2 comi pão', '2 sticks de zanahoria', '1 stick of string cheese', '1 pint of strawberries']) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(r < 200, `escaneo 21-dic: «${t}» no debe inflarse: ${r} kcal`); }
+ok(!/\by\b/i.test(await ev(p, `(localEstimate('1 y ½ pan')||{}).name||''`)), 'escaneo 21-dic: «1 y ½ pan» no debe guardar «Y0»');
+ok(!p.errs.length, 'Errores escaneo 21-dic: ' + p.errs.join(' | ')); await p.context().close();
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
