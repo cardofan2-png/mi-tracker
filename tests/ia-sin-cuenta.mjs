@@ -14,7 +14,7 @@ const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 
 // ---------- Firebase y worker simulados: nada sale a la red real ----------
-const n = { signUp: 0, refresh: 0, chat: 0 }, tokens = []; let modo = 'ok';
+const n = { signUp: 0, refresh: 0, chat: 0, cupo: 0 }, tokens = []; let modo = 'ok', prem = false, cupoCae = false, cupoTarda = 0;
 async function red(ctx) {
   await ctx.route('**/firestore.googleapis.com/**', r => r.abort()); // nunca la nube real: con un token falso responde 401 y la app, con razón, renueva la sesión
   await ctx.route('**/identitytoolkit.googleapis.com/**', r => {
@@ -23,9 +23,9 @@ async function red(ctx) {
   });
   await ctx.route('**/securetoken.googleapis.com/**', r => { n.refresh++;
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ user_id: 'anon1', id_token: 't2', refresh_token: 'r2', expires_in: '3600' }) }); });
-  await ctx.route(MS_AI + '**', r => {
-    const cupo = { premium: false, usados: n.chat, max: 5, fotos: { usados: 0, max: 1 } };
-    if (r.request().method() !== 'POST') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ cupo, disponible: true }) });
+  await ctx.route(MS_AI + '**', async r => {
+    const cupo = { premium: prem, usados: n.chat, max: prem ? 28 : 5, fotos: { usados: 0, max: 1 } };
+    if (r.request().method() !== 'POST') { n.cupo++; if (cupoCae) return r.abort('failed'); if (cupoTarda) await new Promise(f => setTimeout(f, cupoTarda)); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ cupo, disponible: true }) }); }
     n.chat++; tokens.push(r.request().headers().authorization);
     if (modo === 'caida') return r.abort('failed'); // sin red / servidor caído (iPhone: «Load failed»; Android: «Failed to fetch»)
     if (modo === 'colgado') return; // nunca responde (CapacitorHttp no corta solo: iOS espera 600 s, Android sin límite)
@@ -38,7 +38,7 @@ async function telefono(auth, reloj) {
   await ctx.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => true }));
   await red(ctx);
   const pg = await ctx.newPage(); pg.__err = []; pg.on('pageerror', e => pg.__err.push(e.message));
-  if (reloj) await pg.clock.install(); // el tiempo corre normal; fastForward salta el tiempo límite de la IA
+  if (reloj) await pg.clock.install(reloj === true ? undefined : { time: reloj }); // el tiempo corre normal; fastForward salta el tiempo límite de la IA
   await pg.goto(APP);
   await pg.evaluate(([s, a]) => { localStorage.clear(); localStorage.setItem('mt-state', s); if (a) localStorage.setItem('mt-auth', JSON.stringify(a)); }, [DEMO, auth]);
   await pg.reload(); await pg.waitForTimeout(600);
@@ -131,6 +131,39 @@ await pg.waitForFunction(() => document.body.innerText.includes('Moki está tard
 ok((await texto(pg)).includes('Moki está tardando demasiado. Revisa tu conexión e intenta de nuevo.'), '7) sin respuesta del servidor el chat quedó esperando para siempre');
 ok(await pg.evaluate(() => !document.querySelector('#q')?.disabled), '7) tras el tiempo límite el chat quedó bloqueado');
 modo = 'ok';
+errs = errs.concat(pg.__err); await pg.context().close();
+
+// ===== 8) Premium en Perfil al cambiar el día (o al vencer la dosis): no pasa a «Plan gratis» =====
+// render() borra el cupo al cambiar diaK() y lo pide otra vez; la respuesta solo redibujaba la pestaña de Moki.
+prem = true;
+const m8 = new Date(); m8.setHours(23, 59, 30, 0); // medio minuto antes de la medianoche, hora del equipo
+pg = await telefono({ email: 'ana@correo.com', uid: 'u_ana', tok: 'ta', ref: 'ra', exp: Date.now() + 3600e3 }, m8);
+await pg.evaluate(() => { document.querySelector('[data-tab=perfil]')?.click(); document.querySelector('[data-act=ajustes]')?.click(); }); // Configuraciones › IA de Moki
+await pg.waitForFunction(() => document.body.innerText.includes('Premium activo'), null, { timeout: 5000 }).catch(() => {});
+ok((await texto(pg)).includes('Premium activo'), '8) Perfil no mostró «Premium activo» con una cuenta Premium');
+const c8 = n.cupo;
+const y8 = await pg.evaluate(() => { scrollTo(0, 400); return scrollY; });
+await pg.clock.fastForward(46000); // pasa la medianoche: diaNuevo() (cada 15 s) redibuja con el día nuevo y borra el cupo
+await pg.waitForFunction(() => document.body.innerText.includes('Premium activo'), null, { timeout: 5000 }).catch(() => {});
+ok(n.cupo > c8, '8) al cambiar el día no se volvió a pedir el cupo');
+const t8 = await texto(pg);
+ok(t8.includes('Premium activo') && !t8.includes('Plan gratis'), '8) al cambiar el día, Perfil dijo «Plan gratis» a una cuenta Premium');
+ok(y8 > 0 && await pg.evaluate(y => scrollY === y, y8), '8) al volver el cupo, Perfil cambió el desplazamiento');
+// sin red al cambiar el día (o al vencer la dosis): el Premium no pasa a «Plan gratis» mientras no conteste el servidor
+cupoCae = true; const c8b = n.cupo;
+await pg.clock.fastForward(24 * 3600e3);
+await pg.waitForTimeout(300);
+const t8b = await texto(pg);
+ok(n.cupo > c8b, '8) al cambiar otra vez el día no se pidió el cupo');
+ok(t8b.includes('Premium activo') && !t8b.includes('Plan gratis'), '8) sin red al cambiar el día, Perfil dijo «Plan gratis» a una cuenta Premium');
+cupoCae = false;
+// Progreso: «Leer báscula» (solo Premium mientras no se vende) vuelve al llegar el cupo de un Premium que abrió en Progreso
+cupoTarda = 1500; const pr8 = await pg.context().newPage(); pr8.on('pageerror', e => pg.__err.push(e.message));
+await pr8.goto(APP); await pr8.evaluate(() => document.querySelector('[data-tab=progreso]')?.click());
+await pr8.waitForFunction(() => document.body.innerText.includes('Leer báscula'), null, { timeout: 5000 }).catch(() => {});
+ok((await texto(pr8)).includes('Leer báscula'), '8) en Progreso, un Premium no vio «Leer báscula» al llegar el cupo');
+await pr8.close(); cupoTarda = 0;
+prem = false;
 errs = errs.concat(pg.__err); await pg.context().close();
 
 ok(!errs.length, 'errores de la app: ' + errs.join(' | '));
