@@ -45,7 +45,7 @@ for (const lang of ['es', 'en', 'pt']) for (const sex of ['F', 'M']) for (const 
   if (k === 'sed') {
     const f = await pg.evaluate(() => __ev('firma()')); ok(/Moki mejora contigo|Moki gets better with you|O Moki melhora com você/.test(f), `${lang} ${sex}: cambió la frase firma`);
     // Widgets y relojes reciben la misma imagen
-    const w = await pg.evaluate(async () => { const wgImg = __ev('wgImg'), S = __ev('S'), a = await wgImg(null), s = await wgImg('sed'), p = S.prof.sex; S.prof.sex = p === 'F' ? 'M' : 'F'; const o = await wgImg('sed'); S.prof.sex = p; return [a.length, s.length, s !== o]; });
+    const w = await pg.evaluate(async () => { const wgImg = __ev('wgImg'), S = __ev('S'), a = await wgImg(null), s = await wgImg('sed'), p = S.prof.sex; S.prof.sex = p === 'F' ? 'M' : 'F'; const o = await wgImg('sed'); S.prof.sex = p; return [a.length, s.length, s !== o && await wgImg('ok') !== a]; });
     ok(w[0] > 5000 && w[1] > 5000 && w[2], `${lang} ${sex}: imágenes de los widgets ${w}`);
     ok(await pg.evaluate(() => /una gata/.test(__ev('sys()')) === __ev('isFem()')), `${lang} ${sex}: la IA no sabe si es gata`);
     if (F) await pg.waitForTimeout(700), await pg.screenshot({ path: `${F}/${lang}-${sex}-oscuro.png` });

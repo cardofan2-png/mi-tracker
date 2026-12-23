@@ -27,7 +27,7 @@ public class MokiWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("Sin grupo compartido"); return
         }
         ud.set(call.getString("data") ?? "{}", forKey: "data")
-        for (k, f) in [("moki", "moki.png"), ("mokiSed", "moki_sed.png")] {
+        for (k, f) in [("moki", "moki.png"), ("mokiSed", "moki_sed.png"), ("mokiOk", "moki_ok.png")] {
             if let s = call.getString(k), let i = s.firstIndex(of: ","),
                let d = Data(base64Encoded: String(s[s.index(after: i)...])) { try? d.write(to: dir.appendingPathComponent(f)) }
         }

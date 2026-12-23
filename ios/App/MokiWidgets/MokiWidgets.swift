@@ -42,8 +42,9 @@ func litros(_ ml: Int, _ d: [String: Any]) -> String {
     return s(d, "lang") == "en" ? x : x.replacingOccurrences(of: ".", with: ",")
 }
 func imagen(_ archivo: String, _ respaldo: String) -> Image {
+    // moki_ok.png: agua cumplida (Moki sin sed). Recién actualizada la app aún no existe: se usa moki.png
     if let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: GRUPO),
-       let ui = UIImage(contentsOfFile: dir.appendingPathComponent(archivo).path) { return Image(uiImage: ui) }
+       let ui = UIImage(contentsOfFile: dir.appendingPathComponent(archivo).path) ?? (archivo == "moki_ok.png" ? UIImage(contentsOfFile: dir.appendingPathComponent("moki.png").path) : nil) { return Image(uiImage: ui) }
     return Image(uiImage: UIImage(named: respaldo) ?? UIImage())
 }
 
@@ -145,7 +146,7 @@ struct AguaView: View {
         let a1 = n(d, "w1", 250), a2 = n(d, "w2", 500)
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 2) {
-                (ml >= goal ? imagen("moki.png", "moki_widget") : imagen("moki_sed.png", "moki_sed_widget")).resizable().scaledToFit().frame(width: 56, height: 56)
+                (ml >= goal ? imagen("moki_ok.png", "moki_widget") : imagen("moki_sed.png", "moki_sed_widget")).resizable().scaledToFit().frame(width: 56, height: 56)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(t(d, "agua", tx("Agua de hoy", "Today's water", "Água de hoje"))).font(.system(size: 11, weight: .bold)).foregroundColor(morado).lineLimit(1)
                     Text("\(litros(ml, d)) L").font(.system(size: 22, weight: .black)).foregroundColor(tinta).lineLimit(1).minimumScaleFactor(0.7)

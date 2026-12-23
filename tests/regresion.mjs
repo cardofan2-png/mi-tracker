@@ -32,7 +32,7 @@ const marcas = [
   ['Recomposición: déficit leve 10 % y proteína 2 g/kg (tope IMC 25)', app, 'rec?2*Math.min(w,25*Math.pow(pr.h/100,2))'],
   ['Recomposición: bajar del rango con IMC sano no es salirse', app, 'function kOut()'],
   ['Bajar de peso con flecha propia (sin emoji ⬇️)', app, '"⬇":"BajarFlecha"'],
-  ['Recomposición: la meta muestra a Moki entrenador', app, "t.goal==='recomp'&&P.rdef?catFit(90)"],
+  ['Recomposición: la meta muestra a Moki entrenador', app, "t.goal==='recomp'&&P.rdef&&!isFem()?catFit(90):cat(90,4)"],
   ['Medidas con ícono propio (cinta)', app, "['meas','Medidas','Medidas']"],
   ['Emojis → íconos propios en toda la app', app, 'function emIcons(root)'],
   ['Báscula de baño en Peso (ícono propio)', app, "['weight','Peso','Peso']"],
@@ -128,7 +128,7 @@ marcas.push(
 marcas.push(
   ['Nombre de la app: MokiFit', app, '<title>MokiFit</title>'],
   ['Moki para todos: la mascota se llama Moki en hombres y mujeres', app, "T('Moki dice')"],
-  ['Moki para todos: la IA se presenta como Moki', app, "'Eres Moki, un gato simpático y el asistente"],
+  ['Moki para todos: la IA se presenta como Moki', app, "'Eres Moki, '+(isFem()?'una gata simpática y la':'un gato simpático y el')+' asistente"],
 );
 marcas.push(
   ['Navegación Mi día: 5 pestañas con ＋ central', app, "var NAV=[['inicio','home','Hoy'],['plan','syr','Plan'],null,['progreso','chart','Progreso'],['perfil','user','Perfil']]"],

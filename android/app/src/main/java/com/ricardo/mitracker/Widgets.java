@@ -49,13 +49,14 @@ public class Widgets {
     public static class Bridge extends com.getcapacitor.Plugin {
         @Override public void load() { puente = new WeakReference<>(this); RelojPuente.recoger(getContext().getApplicationContext()); }
 
-        /** data: JSON con los valores del día; moki / mokiSed: PNG en base64 (solo cuando cambian). */
+        /** data: JSON con los valores del día; moki / mokiSed / mokiOk (agua cumplida): PNG en base64 (solo cuando cambian). */
         @PluginMethod public void update(PluginCall call) {
             Context c = getContext();
             try {
                 prefs(c).edit().putString("data", call.getString("data", "{}")).apply();
                 savePng(c, "moki.png", call.getString("moki"));
                 savePng(c, "moki_sed.png", call.getString("mokiSed"));
+                savePng(c, "moki_ok.png", call.getString("mokiOk"));
                 refreshAll(c);
                 call.resolve();
             } catch (Exception e) { call.reject(e.getMessage()); }
@@ -215,7 +216,8 @@ public class Widgets {
         v.setTextViewText(R.id.wg_w2, "+" + a2);
         v.setContentDescription(R.id.wg_w2, "+" + a2 + " ml");
         v.setProgressBar(R.id.wg_water_bar, Math.max(1, goal), Math.min(ml, goal), false);
-        Bitmap b = png(c, ml >= goal ? "moki.png" : "moki_sed.png");
+        Bitmap b = png(c, ml >= goal ? "moki_ok.png" : "moki_sed.png");
+        if (b == null && ml >= goal) b = png(c, "moki.png"); // recién actualizada, aún sin abrir
         if (b != null) v.setImageViewBitmap(R.id.wg_moki, b);
         return v;
     }

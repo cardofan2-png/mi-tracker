@@ -24,6 +24,8 @@ const b = await chromium.launch(process.env.CHROME ? { executablePath: process.e
 const pg = await b.newPage({ viewport: { width: 412, height: 915 } });
 const errores = []; pg.on('pageerror', e => errores.push(e.message));
 await pg.addInitScript(STUB);
+// Hora fija: el ánimo de Moki depende de la hora (a las 9 no hay comida ni agua atrasada)
+const hora = (h) => { const d = new Date(); d.setHours(h, 0, 0, 0); return pg.clock.setFixedTime(d); }; await hora(9);
 await pg.goto(APP); await pg.waitForTimeout(500);
 
 // 1) Antes de la bienvenida: el widget recibe onb:false (muestra «Abre MokiFit»)
@@ -68,11 +70,12 @@ ok(agua === 1000, 'el agua del widget no entró al historial: ' + agua);
 u = await pg.evaluate(() => window.__W.updates.at(-1));
 ok(JSON.parse(u.data).water === 1000 && JSON.parse(u.data).waterGoal / 2 > 1000, 'el widget no recibió el agua nueva');
 ok(!u.moki, 'se volvieron a mandar las imágenes de Moki sin que cambiara');
-// 4b) Al pasar la mitad de la meta de agua Moki se anima: sus imágenes sí se actualizan en el widget
+// 4b) Al cambiar el ánimo (a las 15 falta el almuerzo) sus imágenes sí se actualizan en el widget
+await hora(15);
 await pg.evaluate(t => { window.__W.pend = JSON.stringify([{ d: t, ml: 1500 }]); window.__W.L.agua(); }, t);
 await pg.waitForTimeout(1500);
 u = await pg.evaluate(() => window.__W.updates.at(-1));
-ok(!!u.moki, 'Moki no cambió de ánimo en el widget al cumplir el agua');
+ok(!!u.moki && !!u.mokiOk, 'Moki no cambió de ánimo en el widget al faltar el almuerzo');
 
 // 5) «Foto de comida» desde el widget abre la ventana de comida
 await pg.evaluate(() => { location.hash = '#progreso'; window.__L.appUrlOpen({ url: 'mokifit://foto' }); }); await pg.waitForTimeout(300);
