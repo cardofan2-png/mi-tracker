@@ -333,6 +333,12 @@ marcas.push(
   ['Movimiento: aviso previo exacto en inglés', app, 'whether you’re walking, running, cycling or in a vehicle, and whether you’re asleep'],
   ['Movimiento: aviso previo exacto en portugués', app, 'se você está caminhando, correndo, de bicicleta ou em um veículo, e se está dormindo'],
 );
+marcas.push(
+  ['IA (Apple 5.1.2): el aviso nombra agua, restricciones, ayuno, sitio de la dosis y país que van en ctx()', app, 'comidas y agua de hoy, tus restricciones de alimentación y tu horario de ayuno (si los tienes), tu país aproximado (para usar tus palabras)'],
+  ['IA (Apple 5.1.2): lo mismo en inglés', app, 'today’s meals and water, your dietary restrictions and fasting schedule (if you have them), your approximate country'],
+  ['IA (Apple 5.1.2): lo mismo en portugués', app, 'refeições e água de hoje, suas restrições alimentares e seu horário de jejum (se tiver), seu país aproximado'],
+  ['IA: la política dice lo mismo que el aviso', pv, 'comidas y agua de hoy, restricciones de alimentación y horario de ayuno (si los tienes), país aproximado'],
+);
 // El mismo aviso va en la ventana previa, en la tarjeta de Alertas y como clave de traducción: si uno cambia solo, en/pt saldrían en español
 if (app.split('MokiFit usa los datos de actividad física de tu teléfono (pasos, si caminas, corres, vas en bicicleta o en un vehículo, y si duermes), también con la app cerrada, solo para saber cuándo avisarte. No salen de tu teléfono.').length !== 4) { console.error('✘ Movimiento: el aviso previo no coincide en la ventana, la tarjeta y la traducción'); process.exit(1); }
 const faltan = marcas.filter(([, src, m]) => !src.includes(m));
