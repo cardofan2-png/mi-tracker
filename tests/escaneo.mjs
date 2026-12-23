@@ -330,6 +330,13 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
   for (const [t, k] of [['a las 2 y 1/2 tazas de arroz', 156], ['a la 1 y 1/2 kg de papa', 435], ['as 7 e 1/2 pedaço de pão', 40], ['a las 7 y 1/2 rebanada de pan', 40], ['a las 7 y 1/2 plato de arroz', 98]]) {
     const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `23-dic (5): «${t}»: ${r} kcal; esperado ${k} (igual que antes)`); }
   ok(!p.errs.length, 'Errores 23-dic (5): ' + p.errs.join(' | ')); await p.context().close(); }
+/* ---------- 23-dic-2026 (turno de la 1 p. m.) ---------- */
+// «las 7 y media» sin «a» al comienzo se contaba como 7,5 porciones: «las 7 y media desayuné huevos» = 536 kcal, «las 12 y media almuerzo pollo» = 3.094. Ahora es la hora, como «7 y media» sin artículo; «las 2 y media arepas» sigue siendo cantidad
+{ p = await abrir({ lang: 'es' });
+  for (const [t, k] of [['las 7 y media desayuné huevos', 72], ['las 12 y media almuerzo pollo', 248], ['a eso de las 7 y media desayuné huevos', 72], ['la 7 y media comí 2 huevos', 143], ['hoy las 8 y cuarto desayuné 2 huevos', 143],
+    ['las 2 y media arepas', 460], ['comí las 2 y media arepas', 460], ['las dos y media tazas de arroz', 780], ['las 2 y media kg de papa', 2175], ['2 y media kg de papa', 2175]]) {
+    const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `23-dic (13): «${t}»: ${r} kcal; esperado ${k}`); }
+  ok(!p.errs.length, 'Errores 23-dic (13): ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
