@@ -324,10 +324,10 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
 // La hora con fracción en número dejaba media porción: «desayuné a las 7 y 1/2 dos huevos» = 36 kcal (horaNum quitaba «a las 7 y» y quedaba «1/2»). Con «y media» en letras ya daba 143
 { p = await abrir({ lang: 'es' });
   for (const [t, k] of [['desayuné a las 7 y 1/2 dos huevos', 143], ['a las 12 y 1/2 almorcé arroz', 195], ['a las 7 y 1/4 comí 2 huevos', 143], ['desayuné a las 8 y ½ una arepa', 184], ['a la 1 y 1/2 almorcé arroz', 195],
-    ['às 12 e 1/2 almocei arroz', 195], ['as 7 e ¼ comi 2 ovos', 143], ['at 7 and 1/2 i ate two eggs', 143], ['a las 7 y 1 / 2 de la mañana comí pan', 80]]) {
+    ['às 12 e 1/2 almocei arroz', 195], ['as 7 e ¼ comi 2 ovos', 143], ['at 7 and 1/2 i ate two eggs', 143], ['a las 7 y 1 / 2 comí 2 huevos', 143]]) {
     const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `23-dic (5): «${t}»: ${r} kcal; esperado ${k}`); }
   // con una unidad detrás, la fracción puede ser de la medida: no se toca (igual que antes)
-  for (const [t, k] of [['a las 2 y 1/2 tazas de arroz', 156], ['a la 1 y 1/2 kg de papa', 435]]) {
+  for (const [t, k] of [['a las 2 y 1/2 tazas de arroz', 156], ['a la 1 y 1/2 kg de papa', 435], ['as 7 e 1/2 pedaço de pão', 40], ['a las 7 y 1/2 rebanada de pan', 40], ['a las 7 y 1/2 plato de arroz', 98]]) {
     const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `23-dic (5): «${t}»: ${r} kcal; esperado ${k} (igual que antes)`); }
   ok(!p.errs.length, 'Errores 23-dic (5): ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
