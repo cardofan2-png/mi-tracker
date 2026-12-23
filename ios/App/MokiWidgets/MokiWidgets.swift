@@ -206,7 +206,7 @@ struct MokiWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "Moki", provider: Prov()) { MokiView(e: $0) }
             .configurationDisplayName(tx("Moki hoy", "Moki today", "Moki hoje"))
-            .description(tx("Moki crece contigo a medida que avanzas hacia tu meta", "Moki grows with you as you move toward your goal", "O Moki cresce com você enquanto avança rumo à meta"))
+            .description(tx("Moki crece contigo a medida que avanzas hacia tu meta", "Moki grows with you as you move toward your goal", "Moki cresce com você enquanto avança rumo à meta"))
             .supportedFamilies([.systemSmall])
     }
 }
