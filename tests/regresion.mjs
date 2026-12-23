@@ -32,7 +32,7 @@ const marcas = [
   ['Recomposición: déficit leve 10 % y proteína 2 g/kg (tope IMC 25)', app, 'rec?2*Math.min(w,25*Math.pow(pr.h/100,2))'],
   ['Recomposición: bajar del rango con IMC sano no es salirse', app, 'function kOut()'],
   ['Bajar de peso con flecha propia (sin emoji ⬇️)', app, '"⬇":"BajarFlecha"'],
-  ['Recomposición: la meta muestra a Moki entrenador', app, "t.goal==='recomp'&&P.rdef?catFit(90)"],
+  ['Recomposición: la meta muestra a Moki entrenador', app, "t.goal==='recomp'&&P.rdef&&!isFem()?catFit(90):cat(90,4)"],
   ['Medidas con ícono propio (cinta)', app, "['meas','Medidas','Medidas']"],
   ['Emojis → íconos propios en toda la app', app, 'function emIcons(root)'],
   ['Báscula de baño en Peso (ícono propio)', app, "['weight','Peso','Peso']"],
@@ -128,7 +128,7 @@ marcas.push(
 marcas.push(
   ['Nombre de la app: MokiFit', app, '<title>MokiFit</title>'],
   ['Moki para todos: la mascota se llama Moki en hombres y mujeres', app, "T('Moki dice')"],
-  ['Moki para todos: la IA se presenta como Moki', app, "'Eres Moki, un gato simpático y el asistente"],
+  ['Moki para todos: la IA se presenta como Moki', app, "'Eres Moki, '+(isFem()?'una gata simpática y la':'un gato simpático y el')+' asistente"],
 );
 marcas.push(
   ['Navegación Mi día: 5 pestañas con ＋ central', app, "var NAV=[['inicio','home','Hoy'],['plan','syr','Plan'],null,['progreso','chart','Progreso'],['perfil','user','Perfil']]"],
@@ -195,7 +195,7 @@ marcas.push(
   ['Frase firma al subir de nivel', app, "LVLTXT)[L])+'</p>'+firma()"],
   ['Foto de cada plato en el menú y en la receta', app, "src=\"platos/'+r.id+'.webp\""],
   ['Moki no cambia de cuerpo con el peso (sin estigma por peso)', app, 'function catK(){return 1;}'],
-  ['El ánimo de Moki sale de los hábitos, no del peso', app, 'function owl(sz){return sz<=64?mface(sz):cat(sz,animo());}'],
+  ['El ánimo de Moki sale de los hábitos, no del peso', app, 'function owl(sz){return sz<=64?mface(sz):cat(sz,animo(),mokiMood());}'],
   ['Premium: tarjetas de tema neutras, el color solo en los datos', app, "if(tc)st.push('--tc:'+tc[0])"],
   ['Tarjetas con meta se llenan desde abajo; color crítico solo al pasarse de calorías', app, "{f:k/P.kcal,c:'#5b3df5',lim:1,t:'+'+kf(k-P.kcal)+' kcal'}"],
   ['Premium: lienzo crema y morado solo para la acción', app, ':root{--bg:#faf7f2;--card:#fff;--c2:#f3eee6;'],
