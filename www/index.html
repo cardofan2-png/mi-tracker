@@ -2770,6 +2770,7 @@ function vInicio(){
   var sum=function(k){return ms.reduce(function(a,m){return a+(m[k]||0);},0);},k=sum('k'),pr=sum('p'),wl=(S.water[t]||0)/1000;
   var cw=curW(),pct=Math.max(0,Math.min(100,prog()*100));
   var now=new Date(),H=hoyMoki(),lazy=H.lazy,sed=H.sed,expW=H.expW;
+  hmV=H.mood+'|'+(H.s>=4); // lo que se ve: diaNuevo solo redibuja si la hora lo cambia
   var hr=now.getHours(),greet=hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches',sk=streak(),D=now.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long'});
   return '<div class="top"><div><div class="mu">'+D.charAt(0).toUpperCase()+D.slice(1)+'</div><h1>'+(S.name?Tf('Hola, {0}',[esc(S.name)]):T(greet))+'</h1></div>'+
     '<div class="hpill">'+(sk>0?'<span class="hsk" title="'+Tf('{0} días seguidos registrando',[sk])+'">'+ico('Calorías',20,'#ff8a5b','solid')+'<b>'+sk+'</b></span>':'')+'<button class="hav" data-tab="perfil" aria-label="'+T('Perfil')+'">'+mface(34)+'</button><button class="hmo" data-tab="perfil" aria-label="'+T('Ajustes')+'">⋮</button></div></div>'+alerts(1)+
@@ -4791,7 +4792,7 @@ window.addEventListener('focus',syBajar);setInterval(syBajar,60000);
 render();
 // Medianoche con la app abierta: «Hoy» pasa al día nuevo (si está escribiendo, espera a que termine)
 function diaK(){var n=nextDoseAt();return today()+(n&&n<=new Date()?' vencida':'');} // también al vencer la dosis: cambian la fecha, la tarjeta de Hoy y el aviso
-var diaV=diaK(),hmV='';function diaNuevo(){if(document.hidden||!S.onb||syEscribe())return;if(diaK()!==diaV)return render();if(tab!=='inicio')return;var H=hoyMoki(),k=H.mood+'|'+(H.s>=4);if(hmV&&k!==hmV)render();hmV=k;} // el ánimo de Moki cambia con la hora (sed desde las 10)
+var diaV=diaK(),hmV='';function diaNuevo(){if(document.hidden||!S.onb||syEscribe())return;if(diaK()!==diaV)return render();if(tab!=='inicio'||$('jg'))return;var H=hoyMoki(),k=H.mood+'|'+(H.s>=4);if(hmV&&k!==hmV)render();hmV=k;} // el ánimo de Moki cambia con la hora (sed desde las 10)
 // Al volver a la app el mismo día, Hoy y Ayuno ponen al día la hora, el saludo y las cuentas
 var minV=nowT();function horaVuelta(){if(document.hidden||nowT()===minV||!S.onb||syEscribe()||$('jg')||!(tab==='inicio'||document.querySelector('.fhero')))return;var y=scrollY;render();scrollTo(0,y);}
 setInterval(diaNuevo,15000);document.addEventListener('visibilitychange',function(){diaNuevo();horaVuelta();});
