@@ -299,6 +299,16 @@ for (const [t, k] of [['1 cup of eggnog', 211], ['1 taza de eggnog', 211], ['2 e
 for (const t of ['as 12 e 1/2 almocei arroz', 'a 1 e 1/2 comi pão', '2 sticks de zanahoria', '1 stick of string cheese', '1 pint of strawberries']) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(r < 200, `escaneo 21-dic: «${t}» no debe inflarse: ${r} kcal`); }
 ok(!/\by\b/i.test(await ev(p, `(localEstimate('1 y ½ pan')||{}).name||''`)), 'escaneo 21-dic: «1 y ½ pan» no debe guardar «Y0»');
 ok(!p.errs.length, 'Errores escaneo 21-dic: ' + p.errs.join(' | ')); await p.context().close();
+/* ---------- 22-dic-2026 ---------- */
+// Paquetes de cerveza (142 = una sola), «1 pizza de 8 porciones» (293 = una tajada), panes por pieza (80 = una tajada de pan), «mil» como 1000
+for (const [lang, casos] of Object.entries({
+  es: [['1 six pack de cerveza', 851], ['una canasta de cerveza', 4257], ['comí canasta de cerveza', 4257], ['1 pizza de 8 porciones', 2341], ['2 pizzas de 8 porciones', 4682], ['un pan francés', 150], ['1 pan de hamburguesa', 140], ['1 pan de queso', 145], ['mil gramos de papa', 870], ['mil quinientos gramos de arroz', 1950],
+    ['2 cervezas', 284], ['2 tajadas de pizza de 8 porciones', 585], ['media pizza de 8 porciones', 1170], ['una pizza', 293], ['1 pan', 80], ['1 pan hamburguesa', 638], ['café negro sin azúcar 250 g', 3], ['dos mil gramos de arroz', 2600], ['garrafa de cerveja 1 litro', 430], ['tomé de la canasta de cerveza 2 cervezas', 284], ['um pãozinho', 150], ['arroz 1000 200 g pollo', 1630], ['1 pizza de 8 porciones 3 tajadas', 293]],
+  en: [['a six-pack of beer', 851], ['a case of beer', 3406], ['one thousand ml of milk', 610], ['2 hamburger buns', 279], ['in case of beer', 142]],
+  pt: [['um engradado de cerveja', 6192], ['uma garrafa de cerveja', 258], ['um litrão de cerveja', 430], ['um pão francês', 150], ['2 pãezinhos', 300]] })) {
+  p = await abrir({ lang }); for (const [t, k] of casos) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `escaneo 22-dic: «${t}» (${lang}): ${r} kcal; esperado ${k}`); }
+ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.context().close();
+}
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');

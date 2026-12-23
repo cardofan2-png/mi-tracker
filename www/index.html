@@ -1153,10 +1153,10 @@ function ruler(c){RC=c;c.cur=c.val;c.touched=false;var n=Math.round((c.max-c.min
 // ponytail: el valor vive en RC.cur; la regla solo lo mueve cuando el usuario la toca (en Android el scroll inicial a veces no se aplica y quedaba en el mínimo)
 function rPos(){var r=$('rl');return r?Math.round(Math.min(RC.max,Math.max(RC.min,RC.min+Math.round(r.scrollLeft/TW)*RC.step))*100)/100:RC.cur;}
 function rVal(){return RC?RC.cur:0;}
-function rScroll(){var r=$('rl');if(!r||!RC)return;if(!RC.touched&&Math.abs(r.scrollLeft-Math.round((RC.cur-RC.min)/RC.step)*TW)>TW)return;RC.cur=rPos();RC.bad=0;}
+function rScroll(){var r=$('rl');if(!r||!RC)return;if(!RC.touched&&Math.abs(r.scrollLeft-Math.round((RC.cur-RC.min)/RC.step)*TW)>TW)return;RC.cur=rPos();if(RC.bad){RC.bad=0;faltaX();}}
 // número escrito fuera de la regla: no se recorta («7» no es 30 kg ni «25» son 20 mg); se avisa y no se guarda ni se avanza (RC.bad)
 function rBad(){var i=$('rv');if(!i||!RC)return 0;var t=i.value.trim(),v=RC.parse?RC.parse(t):num(t,NaN);return t&&isNaN(v)||v<RC.min||v>RC.max?1:0;} // se lee el texto: en iPhone tocar Guardar no quita el foco y `change` llega después del clic
-function rMal(b){var f=RC.parse?RC.show:function(v){return dc(String(v));};faltaX();b=b||document.querySelector('[data-act="weight"],.foot [data-ob="1"]');if(b)falta(b,Tf('Escribe un número entre {0} y {1}.',[f(RC.min),f(RC.max)+(RC.unit?' '+T(RC.unit):'')]));}
+function rMal(b){var f=RC.parse?RC.show:function(v){return dc(String(v));};faltaX();b=b||document.querySelector('[data-act="weight"],.foot [data-ob="1"]');if(b)falta(b,Tf('Escribe un número entre {0} y {1}.',[f(RC.min),f(RC.max)+(RC.unit?'\u00a0'+T(RC.unit):'')]));}
 function rGo(v,smooth){var r=$('rl');if(r)r.scrollTo({left:Math.round((v-RC.min)/RC.step)*TW,behavior:smooth?'smooth':'auto'});}
 function rInit(){if(!$('rl'))return;var c=RC,fix=function(){if(RC!==c||c.touched)return;rGo(c.cur);rShow();};fix();requestAnimationFrame(fix);setTimeout(fix,120);setTimeout(fix,450);}
 function rShow(){var i=$('rv');if(!i||document.activeElement===i)return;var t=RC.show(rVal());i.value=t;i.style.width=(t.length+0.4)+'ch';}
@@ -3338,7 +3338,7 @@ var FOODS=[
  [/(?:crema|creme) de (?:leche|leite)(?! (?:condensad|de coco))/,240,2.5,4,24,0,15],[/saltine(?: crackers?|s)/,420,9.5,74,9,3,15,3],[/galletas? (?:saltinas?|saladas?|de soda)/,425,9.5,74,10,3,24,6],
  [/(?:platanos?|bananas? da terra) (?:(?:maduros?|madura) )?frit[oa]s?|tajadas? (?:de )?(?:platanos? )?maduros?(?: frit[oa]s?)?|maduros? frit[oa]s?/,267,1.5,48,9.2,2,100],[/papas? criollas?/,87,1.9,20,0.1,1.8,150,25],
  [/(?:ensaladas?|saladas?) de frutas?|fruit salad/,50,0.6,12.5,0.2,1.8,240],[/coffee ?cake/,418,6.8,46.7,23.3,2,57],[/(?:huevos?|ovos?) de codorn\w+|quail eggs?/,158,13.1,0.4,11.1,0,9],[/tomat(?:e|es|itos?) (?:cherry|cereja)|cherry tomato(?:es)?/,18,0.9,3.9,0.2,1.2,120,15],[/(?:sugar )?snap peas?/,42,2.8,7.6,0.2,2.6,100],
- [/\b(?:pao|paes) de queijo/,363,5.1,34.2,24.6,0.6,40],[/buttermilk(?! (?:pancake|biscuit|waffle|ranch|chicken))/,40,3.3,4.8,0.9,0,240],[/butter chicken/,187,11.5,5.2,13,1,240],
+ [/\b(?:pao|paes) de queijo|\bpan(?:es)? de queso|pandequesos?/,363,5.1,34.2,24.6,0.6,40],[/\b(?:pao|paes) frances(?:es)?|\bpan(?:es)? frances(?:es)?|\bpa[oe]?zinhos?\b|bolillos?|(?:french|dinner) rolls?/,300,8,58.6,3.1,2.3,50],[/\bpan(?:es)? de (?:hamburguesa|perro)s?(?! con)|(?:hamburger|hot ?dog) buns?/,279,9.5,50,4.3,2.2,50],[/buttermilk(?! (?:pancake|biscuit|waffle|ranch|chicken))/,40,3.3,4.8,0.9,0,240],[/butter chicken/,187,11.5,5.2,13,1,240],
  // platos (USDA FDC): sándwich de helado, perro caliente 21118, lasaña 169850, malteada 170883 y chocolate de leche
  [/(?:ice cream|helado) sandwich(?:es)?|(?:sandwich|sanduiche)(?:es|s)? de (?:helado|sorvete)/,237,4.3,37.1,8.6,0,70],
  [/cheese pizza/,266,11,33,10,2.3,110],[/(?:peanut butter (?:~and|¤) (?:jelly|jam)|pb ?¤ ?j) sandwich(?:es)?/,361,11.4,45.2,16.6,2.8,112],[/hot[ -]?dogs?(?! (?:buns?|sausages?|wieners?))|perr(?:it)?os? calientes?|cachorros?[ -]quentes?/,247,10.6,18.4,14.8,0,98],[/(?:(?:chicken|beef|meat|cheese|vegetable|veggie|spinach) )?lasagn[ae]s?(?! (?:noodle|sheet|soup))|lasan(?:as?|has?)\b/,185,10.8,11.4,10.7,1.5,200],
@@ -3437,7 +3437,9 @@ function horaNum(t){
   t=t.replace(CIEN,function(a,c,d,u){return NUMW[c]*100+NUMW[d]+(NUMW[u]||0);}).replace(HMIN,horaMin).replace(HUMA,horaSep).replace(HNUM,horaSep).replace(HINI,horaIni).replace(HDIEZ,horaSep).replace(HCINCO,horaSep).replace(HEN,horaSep).replace(new RegExp('\\b(?:(?:a las?|as|at)\\s+)?'+sg(NN).replace('(?:','(?:diez|dez|ten|once|doce|onze|doze|eleven|twelve|\\d{1,2}|')+'\\s+(?:thirty|fifteen|forty[ -]five|treinta|quince|cuarenta y cinco)\\b(?:\\s*[ap]\\.?\\s?m\\b\\.?)?(?!\\s*(?:gr?|gram\\w*|ml|k?cal\\w*)\\b)','g'),horaSep)
     .replace(new RegExp('\\b(?:(?:(?:a las?|as)\\s+)?'+NH+MI+'?\\s+(?:de la|da)\\s+(?:manana|manha|tarde|noche|noite)|(?:ao\\s+)?meio[ -]dia'+MI+'?)\\b','g'),' ')
     .replace(/\b(?:cien|cem)\s+(?=de\b)/g,'100 ').replace(new RegExp('\\bhundred and (?='+sg(NN)+'\\s+(?:g|gr|gram\\w*|ml)\\b)','g'),'hundred ').replace(HORA[0],horaSep).replace(HORA[1],horaSep).replace(/\bveinti(un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)\b/g,function(_,w){return 20+NUMW[w];})
+    .replace(/\b(?:([a-z]+|\d+)\s+)?(?:mil|thousand)\b(?=\s+(?:(?:y|e|and)\s+)?(?:[a-z]+\s+){0,3}(?:g|gr|gramos?|gramas?|grams?|ml|mililitros?|cc)\b)/g,function(a,w){var q=w==null?1:+w||NUMW[w];return q?'\u0001'+q:w+' \u00011';})
     .replace(NUMP,function(a,c,d,u,v,d2,u2){return c&&!numW(c)?a:numW(c)+numW(d)+numW(u)+numW(v)+numW(d2)+numW(u2);})
+    .replace(/\u0001(\d+)(?:\s+(?:(?:y|e|and)\s+)?(\d{1,3})\b)?/g,function(_,q,n){return q*1000+(+n||0);})
     .replace(new RegExp('\\b('+UM+')\\s+(?=(?:y|e|and)\\s+(?:medi[oa]|mei[oa]|cuarto|a half|a quarter)\\b)','g'),function(a,u,i,s){return new RegExp('\\b'+NUMS+'\\s*$').test(s.slice(0,i))?a:'1 '+a;}) // «taza y media» es 1 y media
     .replace(new RegExp('\\b('+NUMS+')\\s+('+UM+')\\s+(?:and a quarter|(?:y|e)\\s+(?:uno?\\s+|um\\s+)?(?:cuarto|quarto))\\b(?!\\s+(?:de\\s+|of\\s+)?(?:a\\s+)?'+UM+')','g'),function(a,w,u){return (NUMW[w]||+w)+.25+' '+u;})
     .replace(/\b(\w+) (?:and a quarter|y cuarto)\b/g,function(a,w,i,s){var q=+w||NUMW[w];return q?horaFin(q,s,i,a.length,w)||(q<4&&/cuarto/.test(a)&&comida2(s,i,a.length)&&new RegExp('^\\s+(?!(?:de|'+UNI+')\\b)[a-z]*[a-rt-z]\\b').test(s.slice(i+a.length))?' , ':(q<30&&comida2(s,i,a.length)?', ':'')+(q+.25)):a;})
@@ -3493,6 +3495,7 @@ var PZTAJ=/\b(?:slices?|tajad(?:it)?as?|fatias?|rebanadas?|porcion(?:es|cita)?|p
 var PIZQ=new RegExp('\\b(pizzas?)( de (?:'+RELLENO+') (?:y|e) (?:'+RELLENO+') (?:enter|inteir|complet)as?\\b)','g'); // «pizza de jamón y queso entera»: la «y» no aparta la entera
 function pizza(part,n){
   var P=(part.match(/\b(\d{3,4})\s*g\b/)||[])[1],ent=PZENT.test(part)&&!(S.lang==='pt'?/\bnao\b/:/\b(?:no|not|nunca|never|less than)\b|\bdid ?n/).test(part),T=0,r;if(n>=1&&/~h/.test(part))n+=.5;
+  var L=part.match(/^(\d+(?:\.\d+)?|[a-z]+)\s+pizzas?\b.*?\bde\s+(\d{1,2})\s+(?:slice|tajada|fatia|porc|pedac|pedaz)/);if(L&&(+L[1]||NUMW[L[1]])&&!/\b(?:\d+|[a-z]+)\s+(?:slice|tajada|fatia|porc|pedac|pedaz)/.test(part.slice(L[0].length)))return {n:+L[1]||NUMW[L[1]],g:(+L[1]||NUMW[L[1]])*110*L[2]};
   if(PZTAJ.test(part)){r=n<1&&part.match(/\bpizzas?\b.*\b(?:de|com)\s+(\d{1,2})\s+(?:slice|tajada|fatia|porc|pedac|pedaz)/);return {n:n,g:n*110*(r?r[1]:1)};} // «media pizza de 8 porciones» son 4
   if(P)return n<1?{g:+P}:ent?{g:n*P}:{}; // «2 whole 12 inch pizzas»: ya viene en gramos
   PZTAM.some(function(x){if(x[1].test(part))T=x[0];return T;});
@@ -3506,6 +3509,7 @@ function pizTxt(L){var A={},o=[];L.forEach(function(x){A[x[0]]=(A[x[0]]||0)+x[1]
 function frac(b,c,n,d){return Math.round((n?n/d:FRAC[c]*({dos:2,dois:2,two:2,tres:3,three:3}[b]||+b||1))*100)/100;}
 var MASA=/^(?:arroz|rice|pasta|avena|oats?|aveia|queso|cheese|queijo|mantequilla(?: de mani)?|butter|manteiga|aceite|azeite|oleo|(?:olive )?oil|azucar|sugar|acucar|whey|peanut butter|pasta de (?:mani|amendoim))(?: (?:de oliva|blanc[oa]|branc[oa]|integral|cocid[oa]|cozid[oa]|rallado|ralado))? \d+$/; // no se cuentan por unidades: «aceite 10» son 10 g; «palitos de queso 8» sí son 8
 function cant(t){
+  t=t.replace(/(?:\b(\d+|[a-z]+)\s+)?\b(six[ -]?packs?|sixpacks?|canastas?|cases?|engradados?|garrafas?|litr(?:ao|oes))\s+(?:de|of)\s+(?=(?:cervezas?|beers?|cervejas?)\b)/g,function(a,w,u,i,s){if(w==='in'||/\d\s*(?:ml|cc|cl|l|litros?|oz)\b|long ?neck|\blatas?\b|\d+\s+(?:cervezas|beers|cervejas)\b/.test(s)||/\b(?:de la|from(?: a| the)?|da|do|of the)\s*$/.test(s.slice(0,i)+a.slice(0,a.indexOf(u))))return a;var q=w==null?1:+w||NUMW[w],pre='';if(!q){q=1;pre=w+' ';}var ml=/^six/.test(u)?6*330:/^canast/.test(u)?30*330:/^case/.test(u)?24*330:/^engrad/.test(u)?24*600:/^garraf/.test(u)?600:1000;return ' '+pre+q*ml+' ml de ';});
   t=t.replace(/(\d)\s*x\s+(?=[a-z])/g,'$1 ').replace(/(\d+(?:[.,]\d+)*)\s*(?:kj|kilojulios?|kilojoules?)\b/g,function(_,n){return Math.round(parseFloat(n.replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.'))/4.184)+' kcal';}); // «galletas 500 kJ» no son 500 g
   t=t.replace(/\bhalf and half\b(?=.*\bpizza)/g,' ').replace(PZYM,function(a,n,u){return (+n||NUMW[n]||1)+.5+' '+u;});
   t=t.replace(FRP,function(a,b,c,n,d,x,z,i,s){if(HORAY.test(s.slice(0,i))||/\d\s*$/.test(s.slice(0,i).replace(/\b(?:a las?|as|at)\s+\d{1,2}\s*$/,''))||/^\s*[a-z]/.test(a)&&/^(?:dos|dois|two|tres|three|2|3)$/.test(b||'')&&!/s$/.test(c))return a;

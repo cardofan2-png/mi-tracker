@@ -95,7 +95,7 @@ ok(/boolean reintentar\(Context c\) \{\s*if \(!Estado\.prefs\(c\)\.getBoolean\("
 ok(/if \(mal != antes\) try \{ TileService\.getUpdater\(c\)\.requestUpdate\(Tile\.class\)/.test(pasos) && leer('android/wear/src/main/java/com/ricardo/mitracker/Tile.java').includes('Pasos.reintentar(this);'), '11 el Tile no se entera del fallo');
 ok(/date\(byAdding: \.day, value: 1, to: hoy0\)/.test(swift) && !/addingTimeInterval\(86400\)/.test(swift), '13 el widget de iPhone calcula «mañana» con 24 h fijas');
 // 14: un número fuera de la regla no se recorta en silencio («7» guardaba 30 kg, «725» 250, «16» lb 66 lb, «25» mg 20): avisa y no guarda ni avanza
-for (const [lang, units, mal, bien, kg, rango] of [['es', 'met', '7', '70', 70, /30.*250 kg/], ['es', 'met', '725', '72,5', 72.5, /30.*250 kg/], ['en', 'imp', '16', '160', 72.575, /66.*550 lb/], ['pt', 'met', '0', '80', 80, /30.*250 kg/]]) {
+for (const [lang, units, mal, bien, kg, rango] of [['es', 'met', '7', '70', 70, /30.*250\skg/], ['es', 'met', '725', '72,5', 72.5, /30.*250\skg/], ['en', 'imp', '16', '160', 72.575, /66.*550\slb/], ['pt', 'met', '0', '80', 80, /30.*250\skg/]]) {
   p = await nueva({ lang, st: { units } }); await ev(p, "modal='weight';render()"); await p.clock.runFor(600);
   await p.fill('#rv', mal); await p.click('[data-act=weight]'); await p.clock.runFor(900);
   ok(J(await ev(p, 'S.weights.map(function(x){return x.kg;})')) === '[72.5]' && await ev(p, 'modal') === 'weight', `14 «${mal}» (${lang}) se guardó: ` + J(await ev(p, 'S.weights')));
@@ -104,9 +104,14 @@ for (const [lang, units, mal, bien, kg, rango] of [['es', 'met', '7', '70', 70, 
   if (!(await p.$('#rv'))) continue; await p.fill('#rv', bien); ok(!(await txt(p, '#falta')), '14 el aviso sigue al corregir'); await p.click('[data-act=weight]');
   ok(Math.abs(await ev(p, 'curW()') - kg) < .01 && await ev(p, 'modal') == null, `14 al corregir a «${bien}» no guardó: ` + await ev(p, 'curW()'));
 }
+// 14b (escaneo 22-dic): al corregir con la regla, el aviso se va; y la unidad no queda sola en otro renglón (espacio duro)
+p = await nueva({ lang: 'pt', st: { units: 'imp' } }); await ev(p, "modal='weight';render()"); await p.clock.runFor(600);
+await p.fill('#rv', '7'); await p.click('[data-act=weight]'); await p.clock.runFor(900); ok(/550\u00a0lb/.test(await txt(p, '#falta')), '14b el aviso no une «550 lb» con espacio duro: ' + JSON.stringify(await txt(p, '#falta')));
+await ev(p, "RC.touched=true;rGo(165.6);document.getElementById('rl').dispatchEvent(new Event('scroll'));0"); await p.clock.runFor(300);
+ok(!(await txt(p, '#falta')) && !(await ev(p, 'RC.bad')), '14b el aviso sigue tras mover la regla: ' + await txt(p, '#falta'));
 { // bienvenida: peso, edad y dosis fuera de rango no dejan avanzar; dentro del rango sí
   p = await nueva({ st: { tr: { stage: 'using', med: 'Mounjaro', mg: '5', freq: 7 } } }); await ev(p, "startOnb()"); await p.clock.runFor(600);
-  for (const [q, mal, rango, campo, bien, val] of [['¿Cuál es tu peso actual?', '7', /30.*250 kg/, 'w', '68', 68], ['¿Cuántos años tienes?', '120', /16.*90 años/, 'age', '40', 40], ['¿Con qué dosis?', '25', /0.*20 mg/, 'mg', '7,5', '7.5']]) {
+  for (const [q, mal, rango, campo, bien, val] of [['¿Cuál es tu peso actual?', '7', /30.*250\skg/, 'w', '68', 68], ['¿Cuántos años tienes?', '120', /16.*90\saños/, 'age', '40', 40], ['¿Con qué dosis?', '25', /0.*20\smg/, 'mg', '7,5', '7.5']]) {
     await ev(p, `step=STEPS.findIndex(function(s){return s.q==='${q}';});phase='ans';render()`); await p.clock.runFor(600); const antes = await ev(p, 'step'), v0 = await ev(p, `tmp.${campo}`);
     if (!(await p.$('#rv'))) { ok(0, `14 bienvenida «${q}» sin regla: paso ${antes}`); continue; } await p.fill('#rv', mal); await p.click('.foot [data-ob="1"]'); await p.clock.runFor(600);
     ok(await ev(p, 'step') === antes && J(await ev(p, `tmp.${campo}`)) === J(v0) && rango.test(await txt(p, '#falta')), `14 bienvenida «${q}» con «${mal}» avanzó o no avisó: ${await ev(p, 'step')} ${J(await ev(p, `tmp.${campo}`))} ${await txt(p, '#falta')}`);
@@ -118,7 +123,7 @@ for (const [lang, units, mal, bien, kg, rango] of [['es', 'met', '7', '70', 70, 
   for (const [mal, m] of [['7', 'iphone'], ['725', 'iphone'], ['abc', 'texto']]) {
     p = await nueva(); await ev(p, "modal='weight';render()"); await p.clock.runFor(600); await p.fill('#rv', mal);
     if (m === 'iphone') await p.evaluate(() => { document.getElementById('rv').focus(); document.querySelector('[data-act=weight]').click(); }); else await p.click('[data-act=weight]');
-    await p.clock.runFor(600); ok(J(await ev(p, 'S.weights.map(function(x){return x.kg;})')) === '[72.5]' && await ev(p, 'modal') === 'weight' && /30.*250 kg/.test(await txt(p, '#falta')), `14 «${mal}» (${m}) guardó o no avisó: ` + J(await ev(p, 'S.weights')) + ' ' + await txt(p, '#falta'));
+    await p.clock.runFor(600); ok(J(await ev(p, 'S.weights.map(function(x){return x.kg;})')) === '[72.5]' && await ev(p, 'modal') === 'weight' && /30.*250\skg/.test(await txt(p, '#falta')), `14 «${mal}» (${m}) guardó o no avisó: ` + J(await ev(p, 'S.weights')) + ' ' + await txt(p, '#falta'));
   }
   p = await nueva({ st: { units: 'imp' } }); await ev(p, "startOnb()"); await p.clock.runFor(600); await ev(p, "step=STEPS.findIndex(function(s){return s.q==='¿Cuál es tu estatura?';});phase='ans';render()"); await p.clock.runFor(600);
   const e0 = await ev(p, 'step'); await p.fill('#rv', '5'); await p.click('.foot [data-ob="1"]'); await p.clock.runFor(600); ok(await ev(p, 'step') === e0 && /4′ 0″.*7′ 6″/.test(await txt(p, '#falta')), '14 estatura «5» en pies avanzó: ' + await txt(p, '#falta'));
