@@ -309,6 +309,14 @@ for (const [lang, casos] of Object.entries({
   p = await abrir({ lang }); for (const [t, k] of casos) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `escaneo 22-dic: «${t}» (${lang}): ${r} kcal; esperado ${k}`); }
 ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.context().close();
 }
+/* ---------- 23-dic-2026 (turno) ---------- */
+// «comí las 2 y 1/2 arepas» contaba media arepa (92): la guardia de hora tomaba el artículo «las» como «a las». Con «y media» ya daba 460
+{ p = await abrir({ lang: 'es' });
+  for (const [t, k] of [['comí las 2 y 1/2 arepas', 460], ['las 2 y 1/2 arepas', 460], ['comí las 1 y 1/2 arepas', 276], ['me comí las 3 y 1/2 empanadas', 882], ['las 2 y media arepas', 460], ['las 2 y 1/2 tazas de arroz', 780]]) {
+    const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `23-dic: «${t}»: ${r} kcal; esperado ${k}`); }
+  // «las 12 y 1/2» sin alimento detrás sigue siendo la hora: no son 12,5 porciones
+  for (const t of ['las 12 y 1/2 almorcé arroz', 'a las 12 y 1/2 almorcé arroz']) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(r > 0 && r < 300, `23-dic: «${t}»: ${r} kcal (es la hora, no una cantidad)`); }
+  ok(!p.errs.length, 'Errores 23-dic: ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
