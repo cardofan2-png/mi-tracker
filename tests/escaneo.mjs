@@ -315,6 +315,9 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
   for (const [t, k] of [['comí las 2 y 1/2 arepas', 460], ['las 2 y 1/2 arepas', 460], ['comí las 1 y 1/2 arepas', 276], ['me comí las 3 y 1/2 empanadas', 882], ['las 2 y media arepas', 460], ['las 2 y 1/2 tazas de arroz', 780]]) {
     const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `23-dic: «${t}»: ${r} kcal; esperado ${k}`); }
   // «las 12 y 1/2» sin alimento detrás sigue siendo la hora: no son 12,5 porciones
+  // y no se infla una hora sin «a»: N mayor que 3, «vino» (verbo), artículo que no concuerda («las huevos») o «tipo / a eso de las» (auditoría, ronda 1)
+  for (const [t, k] of [['las 12 y 1/2 arroz con pollo', 345], ['desayuno las 7 y 1/2 huevos', 36], ['las 12 y 1/2 vino', 64], ['tipo las 2 y 1/2 arepas', 92], ['a eso de las 7 y 1/2 vino el domicilio con 2 empanadas', 568], ['las 7 y 1/2 papa me dio arepa', 249]]) {
+    const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `23-dic: «${t}»: ${r} kcal; esperado ${k} (igual que antes: es la hora)`); }
   for (const t of ['las 12 y 1/2 almorcé arroz', 'a las 12 y 1/2 almorcé arroz']) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(r > 0 && r < 300, `23-dic: «${t}»: ${r} kcal (es la hora, no una cantidad)`); }
   ok(!p.errs.length, 'Errores 23-dic: ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
