@@ -1153,7 +1153,10 @@ function ruler(c){RC=c;c.cur=c.val;c.touched=false;var n=Math.round((c.max-c.min
 // ponytail: el valor vive en RC.cur; la regla solo lo mueve cuando el usuario la toca (en Android el scroll inicial a veces no se aplica y quedaba en el mínimo)
 function rPos(){var r=$('rl');return r?Math.round(Math.min(RC.max,Math.max(RC.min,RC.min+Math.round(r.scrollLeft/TW)*RC.step))*100)/100:RC.cur;}
 function rVal(){return RC?RC.cur:0;}
-function rScroll(){var r=$('rl');if(!r||!RC)return;if(!RC.touched&&Math.abs(r.scrollLeft-Math.round((RC.cur-RC.min)/RC.step)*TW)>TW)return;RC.cur=rPos();}
+function rScroll(){var r=$('rl');if(!r||!RC)return;if(!RC.touched&&Math.abs(r.scrollLeft-Math.round((RC.cur-RC.min)/RC.step)*TW)>TW)return;RC.cur=rPos();RC.bad=0;}
+// número escrito fuera de la regla: no se recorta («7» no es 30 kg ni «25» son 20 mg); se avisa y no se guarda ni se avanza (RC.bad)
+function rBad(){var i=$('rv');if(!i||!RC)return 0;var t=i.value.trim(),v=RC.parse?RC.parse(t):num(t,NaN);return t&&isNaN(v)||v<RC.min||v>RC.max?1:0;} // se lee el texto: en iPhone tocar Guardar no quita el foco y `change` llega después del clic
+function rMal(b){var f=RC.parse?RC.show:function(v){return dc(String(v));};faltaX();b=b||document.querySelector('[data-act="weight"],.foot [data-ob="1"]');if(b)falta(b,Tf('Escribe un número entre {0} y {1}.',[f(RC.min),f(RC.max)+(RC.unit?' '+T(RC.unit):'')]));}
 function rGo(v,smooth){var r=$('rl');if(r)r.scrollTo({left:Math.round((v-RC.min)/RC.step)*TW,behavior:smooth?'smooth':'auto'});}
 function rInit(){if(!$('rl'))return;var c=RC,fix=function(){if(RC!==c||c.touched)return;rGo(c.cur);rShow();};fix();requestAnimationFrame(fix);setTimeout(fix,120);setTimeout(fix,450);}
 function rShow(){var i=$('rv');if(!i||document.activeElement===i)return;var t=RC.show(rVal());i.value=t;i.style.width=(t.length+0.4)+'ch';}
@@ -2033,7 +2036,7 @@ var UNO={'Agregué {0} alimentos de tu foto. Quita los que no tengas.':'Agregué
 UNO['{0} ingredientes guardados']='{0} ingrediente guardado';
 Object.assign(I18N,{'{0} día seguido registrando':['{0}-day logging streak','{0} dia seguido registrando'],'{0} registro':['{0} entry','{0} registro'],'{0} aplicación registrada':['{0} injection logged','{0} aplicação registrada'],'{0} alimento encontrado':['{0} food found','{0} alimento encontrado'],
 'Te queda {0} foto gratis de {1} hoy':['{0} of {1} free photos left today','Resta {0} foto grátis de {1} hoje'],'Te queda {0} foto gratis de {1} esta semana':['{0} of {1} free photos left this week','Resta {0} foto grátis de {1} nesta semana'],'Te queda {0} consulta gratis de {1} hoy':['{0} of {1} free questions left today','Resta {0} consulta grátis de {1} hoje'],'Te queda {0} consulta gratis de {1} esta semana':['{0} of {1} free questions left this week','Resta {0} consulta grátis de {1} nesta semana'],
-'Escribe el nombre del suplemento.':['Enter the supplement’s name.','Escreva o nome do suplemento.'],'Elige un tipo de la escala para guardar.':['Choose a type on the scale to save.','Escolha um tipo da escala para salvar.'],'Escribe al menos una medida para guardar.':['Enter at least one measurement to save.','Escreva pelo menos uma medida para salvar.']});
+'Escribe el nombre del suplemento.':['Enter the supplement’s name.','Escreva o nome do suplemento.'],'Elige un tipo de la escala para guardar.':['Choose a type on the scale to save.','Escolha um tipo da escala para salvar.'],'Escribe un número entre {0} y {1}.':['Enter a number between {0} and {1}.','Escreva um número entre {0} e {1}.'],'Escribe al menos una medida para guardar.':['Enter at least one measurement to save.','Escreva pelo menos uma medida para salvar.']});
 function Tf(s,a){return T(+a[0]===1&&UNO[s]||s).replace(/\{(\d)\}/g,function(m,i){return a[i];});}
 // Reglas para frases con datos dentro: [regex, inglés(m), portugués(m)]
 var RULES=[
@@ -4090,7 +4093,7 @@ document.addEventListener('keydown',function(e){var k=e.target;if(e.key==='Tab')
 ['pointerdown','touchstart','wheel'].forEach(function(ev){document.addEventListener(ev,function(e){if(RC&&e.target.closest&&e.target.closest('#rl'))RC.touched=true;},{passive:true,capture:true});});
 document.addEventListener('scroll',function(e){if(e.target.id!=='rl')return;rScroll();rShow();if(!S.onb&&!modal&&STEPS[step].live)STEPS[step].live();},true);
 // escribir el número a mano: mueve la regla
-document.addEventListener('change',function(e){if(e.target.id!=='rv'||!RC)return;var v=RC.parse?RC.parse(e.target.value):num(e.target.value,NaN);if(!isNaN(v)){v=Math.round(Math.min(RC.max,Math.max(RC.min,v))/RC.step)*RC.step;RC.cur=Math.round(v*100)/100;RC.touched=false;rGo(RC.cur,true);}e.target.blur();setTimeout(rShow,400);});
+document.addEventListener('change',function(e){if(e.target.id!=='rv'||!RC)return;var v=RC.parse?RC.parse(e.target.value):num(e.target.value,NaN);RC.bad=rBad();if(RC.bad){e.target.blur();rMal();return;}if(!isNaN(v)){v=Math.round(v/RC.step)*RC.step;RC.cur=Math.round(v*100)/100;RC.touched=false;rGo(RC.cur,true);}e.target.blur();setTimeout(rShow,400);});
 document.addEventListener('input',function(e){
   var sc=SC&&e.target.dataset&&SC.items[+e.target.dataset.i],sk=e.target.dataset&&e.target.dataset.k;
   if(sc&&e.target.classList.contains('sc-g')){var gv=sc.u?num(e.target.value,0)*100:ent(e.target.value,0);sc.g=Math.max(0,Math.min(3000,gv));sc.ed=1;if(gv>3000||gv<0)e.target.value=scG(sc);scBase();scNom();scRef(+e.target.dataset.i,e.target);return;}
@@ -4101,7 +4104,7 @@ document.addEventListener('input',function(e){
   var id=e.target.id;
   if(!S.onb&&id==='ob-in'&&STEPS[step].live) STEPS[step].live(e.target.value);
   if(!S.onb&&id==='ob-in'&&step===1) tmp.name=e.target.value;
-  if(id==='rv'&&RC){var v=RC.parse?RC.parse(e.target.value):num(e.target.value,NaN);if(!isNaN(v)&&v>=RC.min&&v<=RC.max){RC.cur=Math.round(Math.round(v/RC.step)*RC.step*100)/100;RC.touched=false;if(!S.onb&&!modal&&STEPS[step].live)STEPS[step].live();}}
+  if(id==='rv'&&RC){var v=RC.parse?RC.parse(e.target.value):num(e.target.value,NaN);if(!isNaN(v)&&v>=RC.min&&v<=RC.max){RC.bad=0;RC.cur=Math.round(Math.round(v/RC.step)*RC.step*100)/100;RC.touched=false;if(!S.onb&&!modal&&STEPS[step].live)STEPS[step].live();}}
   if(id==='ob-legal'){tmp.legal=e.target.checked;render();return;}
   if(id==='ob-eat'&&e.target.value){tmp.eat=e.target.value;var pe=e.target.parentNode.querySelector('p.mu');if(pe)pe.textContent=Tf('Comerías de {0} a {1}.',[tmp.eat,hhmm(tmin(tmp.eat)+(24-tmp.fastH)*60)]);return;}
   if(id==='f-i') $('f-iv').textContent=e.target.value;
@@ -4115,6 +4118,7 @@ document.addEventListener('click',function(e){
   faltaX();if(e.target.classList&&e.target.classList.contains('ov')){modal=trasDel();pend=null;phSt=null;tmp.sym=[];render();return;}
   var b=e.target.closest('button,[data-tab],[data-m]');if(!b)return;focoB=b;setTimeout(function(){focoB=null;},0); // iPhone no da el foco al botón que se toca
   var d=b.dataset;
+  if(RC&&$('rv')&&(+d.ob>0||d.act==='weight')&&(RC.bad=rBad())){rMal(b);return;}
   if(d.act==='eye'){var pi=b.previousElementSibling,sh=pi.type==='password';pi.type=sh?'text':'password';b.setAttribute('aria-pressed',sh);b.innerHTML=eyeSvg(sh);pi.focus({preventScroll:true});return;}
   if(/^(signup|signin|delacc)$/.test(d.act||''))[].forEach.call(document.querySelectorAll('.pw input'),function(i){i.type='password';}); // el gestor de contraseñas guarda solo campos ocultos
   if(d.mic){voz(b);return;}
