@@ -138,6 +138,17 @@ ok(!(await txt(p, '#falta')) && !(await ev(p, 'RC.bad')), '14b el aviso sigue tr
   await ev(p, "document.getElementById('rl').dispatchEvent(new Event('scroll'));0"); await p.clock.runFor(300); await mira(p, '.foot [data-ob="1"]', 'desplazamiento del programa');
   p = await dosis(); await p.fill('#rv', '7,5'); await p.keyboard.press('Tab'); await p.fill('#rv', '25'); await p.click('.foot [data-ob="1"]');
   await p.clock.runFor(100); await p.waitForTimeout(150); await p.clock.runFor(900); await mira(p, '.foot [data-ob="1"]', '7,5 y luego 25');
+  p = await dosis(); await p.dispatchEvent('#rl', 'pointerdown'); await p.fill('#rv', '25'); await p.click('.foot [data-ob="1"]'); await p.clock.runFor(300); // la regla tocada ANTES del aviso no cuenta como corrección
+  await ev(p, "document.getElementById('rl').dispatchEvent(new Event('scroll'));0"); await p.clock.runFor(300); await mira(p, '.foot [data-ob="1"]', 'regla tocada antes del aviso');
+  if (!(await p.$('#rl'))) p = await dosis(), await p.fill('#rv', '25'), await p.click('.foot [data-ob="1"]'), await p.clock.runFor(300);
+  await p.dispatchEvent('#rl', 'pointerdown'); await ev(p, "document.getElementById('rl').scrollLeft+=200;0"); await p.waitForTimeout(100); await p.clock.runFor(300); // tocarla DESPUÉS sí corrige
+  const vr = await p.evaluate(() => document.getElementById('rv')?.value); ok(!(await txt(p, '#falta')) && vr !== '25' && !(await ev(p, 'RC.bad')), '14c mover la regla tras el aviso no corrige: ' + vr);
+  { const e0 = await ev(p, 'step'); await p.click('.foot [data-ob="1"]'); await p.clock.runFor(600); ok(await ev(p, 'step') !== e0 && await ev(p, 'tmp.mg') === String(parseFloat(vr.replace(',', '.'))), '14c tras mover la regla no guardó lo que muestra: ' + vr + ' ' + await ev(p, 'tmp.mg')); }
+  p = await nueva(); await ev(p, "startOnb()"); await p.clock.runFor(600); // «Meta sugerida» tras el aviso escribe la meta y deja avanzar
+  await ev(p, "tmp.w=72.5;tmp.h=168;tmp.target=45;step=STEPS.findIndex(function(s){return s.q==='¿Qué peso deseas alcanzar?';});phase='ans';render()"); await p.clock.runFor(600);
+  await p.fill('#rv', '7'); await p.click('.foot [data-ob="1"]'); await p.clock.runFor(300);
+  if (!(await p.$('[data-act=usesug]'))) ok(0, '14c sin botón de meta sugerida'); else { await p.click('[data-act=usesug]'); await p.clock.runFor(900); const vs = await p.evaluate(() => document.getElementById('rv')?.value), e0 = await ev(p, 'step');
+    await p.click('.foot [data-ob="1"]'); await p.clock.runFor(600); ok(vs !== '7' && await ev(p, 'step') !== e0 && await ev(p, 'tmp.target') === parseFloat(vs.replace(',', '.')), `14c «Meta sugerida» tras el aviso: campo «${vs}», meta ` + await ev(p, 'tmp.target')); }
   p = await nueva(); await ev(p, "modal='weight';render()"); await p.clock.runFor(600); await p.fill('#rv', '7'); await p.click('[data-act=weight]'); await p.clock.runFor(300);
   await ev(p, "document.getElementById('rl').dispatchEvent(new Event('scroll'));0"); await p.clock.runFor(300); await p.click('[data-act=weight]'); await p.clock.runFor(600);
   ok(J(await ev(p, 'S.weights.map(function(x){return x.kg;})')) === '[72.5]' && await p.evaluate(() => document.getElementById('rv')?.value) === '7', '14c peso: el segundo toque guardó el valor anterior: ' + J(await ev(p, 'S.weights')));
