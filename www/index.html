@@ -2169,7 +2169,7 @@ function langPill(){var c=FLAGS[S.lang]||FLAGS.es;return '<div class="lang"><but
 /* ---------- Fotos de progreso (solo en el teléfono, aparte del estado) ---------- */
 var PH=[];function leePH(){try{PH=sanoFotos(JSON.parse(localStorage.getItem('mt-photos')||'[]'));}catch(e){}}leePH(); // se relee antes de cada cambio: otra pestaña pudo agregar o borrar
 function savePH(){if(borrada())return true;try{localStorage.setItem('mt-photos',JSON.stringify(PH));return true;}catch(e){payToast(T('No se pudo guardar en este equipo: falta espacio o el navegador lo bloquea.'));return false;}}
-function shrink(file,max,q){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){if(!(im.width>0&&im.height>0)){URL.revokeObjectURL(u);rej();return;}/* sin tamaño (SVG de 0×0): antes se guardaba «data:,», una foto rota que desaparecía al reabrir */var k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));/* muy ancha o alta (5000×1): al achicarla no puede quedar de 0 px */c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',q));};im.onerror=rej;im.src=u;});}
+function shrink(file,max,q){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){try{if(!(im.width>0&&im.height>0))throw 0;/* sin tamaño (SVG de 0×0): antes se guardaba «data:,», una foto rota que desaparecía al reabrir */var k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));/* muy ancha o alta (5000×1): al achicarla no puede quedar de 0 px */c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q));}catch(x){rej(x);}/* SVG con foreignObject: toDataURL lanza aquí y antes la promesa no terminaba nunca */URL.revokeObjectURL(u);};im.onerror=function(x){URL.revokeObjectURL(u);rej(x);};im.src=u;});}
 /* ---------- Código de barras: lector del teléfono + Open Food Facts ---------- */
 // Android: lector de Google (ML Kit). No pide permiso de cámara; si el módulo aún no está, lo instala.
 function bcManual(t){$('ai-msg').textContent=T(t);$('bcf').style.display='flex';$('bc-code').focus();}
@@ -4457,7 +4457,7 @@ function scAnalizar(f,pista){
       if(isPW(e)&&!antes.length){modal=null;phSt={src:SC.src,html:'',busy:false};phShow(esc(e.message)+PBTN);return;}
       SC.msg=e&&e.message||T('No pude analizar la foto. Escríbelo a mano.');if(antes.length){SC.items=antes;SC.plato=platoA;}scPaint();};
   tmo=setTimeout(function(){fallar({message:T('La foto está tardando demasiado. Revisa tu conexión e inténtalo de nuevo, o escríbelo a mano.')});},90000);
-  Promise.all([shrink(f,1280,0.85),aiTok()]).then(function(r){
+  Promise.all([shrink(f,1280,0.85).catch(function(){throw{code:'img',message:T('No pude abrir tus fotos.')};}),aiTok()]).then(function(r){
     var b64=String(r[0]).split(',')[1],txt='Idioma: '+lang+'. País: '+pais().n+'.'+(pista?' El usuario aclara: '+pista.slice(0,200)+'.'+prev.slice(0,3000):'');
     // CapacitorHttp no deja leer la respuesta por partes: el escáner usa el fetch propio del WebView (el servidor tiene CORS abierto)
     var F=window.CapacitorWebFetch||fetch;
