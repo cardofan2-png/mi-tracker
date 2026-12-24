@@ -337,6 +337,33 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
     ['las 2 y media arepas', 460], ['comí las 2 y media arepas', 460], ['las dos y media tazas de arroz', 780], ['las 2 y media kg de papa', 2175], ['2 y media kg de papa', 2175]]) {
     const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `23-dic (13): «${t}»: ${r} kcal; esperado ${k}`); }
   ok(!p.errs.length, 'Errores 23-dic (13): ' + p.errs.join(' | ')); await p.context().close(); }
+/* ---------- 23-dic-2026 (escaneo de las 6:23 p. m.) ---------- */
+// Ponche de huevo/rompope/gemada contaban 1 huevo (72); «café con poca leche» sumaba un vaso de leche (149); «500grs», «1 ltr», «300 mls» no eran unidad
+{ p = await abrir({ lang: 'es' });
+  for (const [t, k] of [['ponche de huevo', 224], ['rompope', 224], ['gemada', 224], ['café con un poco de leche', 15], ['café con poca leche', 15], ['café com pouco leite', 15],
+    ['arroz 500grs', 650], ['500grs de arroz', 650], ['pollo 250grms', 413], ['leche 1 ltr', 610], ['2 ltrs coca cola', 840], ['café negro sin azúcar 250 g', 3], ['café con leche', 101], ['huevo', 72], ['ponche de frutas', null]]) {
+    const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(k == null ? r !== 224 : Math.abs(r - k) <= 2, `escaneo 23-dic: «${t}»: ${r} kcal; esperado ${k}`); }
+  // Ayuno 16:8 (12:00–20:00): la cena de las 20:00 caía justo fuera de la ventana y desaparecía de «Horarios de hoy», de los avisos y de Moki
+  await ev(p, `S.fastPlan={h:16,eat:'12:00'}`);
+  ok(await ev(p, `JSON.stringify(mealSched())`) === JSON.stringify([[13, 0, 'almuerzo'], [16, 30, 'merienda'], [19, 30, 'cena']]), 'escaneo 23-dic: 16:8 sin cena: ' + await ev(p, `JSON.stringify(mealSched())`));
+  await ev(p, `S.fastPlan={h:18,eat:'12:00'}`); ok(await ev(p, `JSON.stringify(mealSched())`) === JSON.stringify([[13, 0, 'almuerzo'], [16, 30, 'merienda']]), 'escaneo 23-dic: 18:6 (12–18) sin cambio');
+  await ev(p, `S.fastPlan=null`); ok(await ev(p, `mealSched().length`) === 4, 'escaneo 23-dic: sin ayuno, 4 comidas');
+  // Nivel de actividad en femenino (Perfil decía «Mujer · … · Sedentario»)
+  ok(await ev(p, `actN('Sedentario')+'|'+actN('Muy activo')`) === 'Sedentaria|Muy activa', 'escaneo 23-dic: actividad en femenino (es)');
+  await ev(p, `S.lang='pt'`); ok(await ev(p, `actN('Sedentario')+'|'+actN('Muy activo')`) === 'Sedentária|Muito ativa', 'escaneo 23-dic: actividad en femenino (pt)');
+  await ev(p, `S.lang='en'`); ok(await ev(p, `actN('Sedentario')`) === 'Sedentary', 'escaneo 23-dic: en inglés no cambia');
+  await ev(p, `S.lang='es';S.prof.sex='M'`); ok(await ev(p, `actN('Sedentario')`) === 'Sedentario', 'escaneo 23-dic: hombre sin cambio');
+  ok(!p.errs.length, 'Errores escaneo 23-dic: ' + p.errs.join(' | ')); await p.context().close(); }
+// Hoy abierta sin tocar nada: a las 10:00 Moki debe cambiar de ánimo (antes seguía «¡Buen día!» y el widget recibía otro Moki)
+{ const cx = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/Bogota' }); const q = await cx.newPage(); q.errs = []; q.on('pageerror', e => q.errs.push(e.message));
+  await q.route('**/*', r => r.request().url() === 'http://localhost/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.abort());
+  await q.clock.install({ time: new Date('2026-12-23T09:50:00-05:00') });
+  await q.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => true }); if (!localStorage.getItem('mt-state')) localStorage.setItem('mt-state', JSON.stringify({ _t: Date.now(), onb: true, onbDay: '2026-10-01', lang: 'es', units: 'met', name: 'Ana', legal: true, catLvl: 9, prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: .5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72 }], tr: { stage: 'none' }, meals: [{ d: '2026-12-22', t: '13:00', n: 'Arroz', k: 300 }], water: { '2026-12-22': 1000 } })); });
+  await q.goto('http://localhost/'); await q.waitForFunction(() => window.__ev); await q.clock.runFor(1500);
+  const pinta = () => q.evaluate(() => window.__ev("Object.keys(MOCHI).filter(k=>MOCHI[k]===(document.querySelector('.moki .mimg img')||{}).src).join()"));
+  const a = await pinta(); await q.clock.runFor(25 * 60 * 1000); const z = await pinta(), m = await q.evaluate(() => window.__ev('hoyMoki().mood'));
+  ok(m && z !== a && /zz|sed/.test(z), `escaneo 23-dic: a las 10:15 Hoy debe mostrar el ánimo nuevo (${m}); se ve «${a}» → «${z}»`);
+  ok(!q.errs.length, 'Errores escaneo 23-dic (ánimo): ' + q.errs.join(' | ')); await cx.close(); }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
