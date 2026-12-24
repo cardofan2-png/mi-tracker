@@ -729,7 +729,7 @@ var CamP=NATIVE?Capacitor.registerPlugin('Camera'):null;
 function camCancel(e){return /cancel/i.test(String(e&&e.message||''))||/-00(06|13|17|20)$/.test(String(e&&e.code||''));}
 function b64Blob(b,t){var s=atob(String(b).replace(/^data:[^,]*,/,'')),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:t||'image/jpeg'});}
 function aJpeg(blob){return new Promise(function(res,rej){if(!blob||!blob.size)return rej({message:'vacia'});var u=URL.createObjectURL(blob),im=new Image();
-  im.onload=function(){var w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;if(!w||!h){URL.revokeObjectURL(u);return rej({message:'vacia'});}var k=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(b64Blob(c.toDataURL('image/jpeg',0.85)));};
+  im.onload=function(){try{var w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;if(!w||!h){URL.revokeObjectURL(u);return rej({message:'vacia'});}var k=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(b64Blob(c.toDataURL('image/jpeg',0.85)));}catch(x){URL.revokeObjectURL(u);rej({message:'formato'});}};/* toDataURL puede lanzar (SVG con foreignObject): sin esto la promesa no terminaba */
   im.onerror=function(){URL.revokeObjectURL(u);rej({message:'formato'});};im.src=u;});}
 function camFile(m){if(!m||(!m.webPath&&!m.thumbnail))return Promise.reject({message:'cancel'});
   var mini=function(){if(!m.thumbnail)throw{message:'sin imagen'};return aJpeg(b64Blob(m.thumbnail));};
@@ -936,7 +936,7 @@ function payClick(a,d){
     return true;}
   return false;}
 function imgB64(file){ // reduce la foto a 1024 px para enviarla rápido
-  return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var k=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.82).split(',')[1]);};im.onerror=rej;im.src=u;});
+  return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){try{var k=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.82).split(',')[1]);}catch(x){URL.revokeObjectURL(u);rej(x);}};im.onerror=function(e){URL.revokeObjectURL(u);rej(e);};im.src=u;});/* toDataURL puede lanzar (SVG con foreignObject): «Leer báscula» esperaba para siempre */
 }
 function makeLLM(){
   var f=function(msgs,o){return aiCall(msgs,1200,o&&o.kind).then(function(t){if(o&&o.onText)o.onText({text:t});return{text:t};});};

@@ -11,6 +11,7 @@ const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
 const MS_AI = readFileSync(new URL('../www/index.html', import.meta.url), 'utf8').match(/var MS_AI='([^']+)'/)[1];
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+const SVG_FO = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><foreignObject width="40" height="40"><div xmlns="http://www.w3.org/1999/xhtml">x</div></foreignObject></svg>');
 
 const STUB = ([plat, png]) => {
   window.__cam = null; window.__gal = null; window.__clicks = 0; window.__scan = 0;
@@ -46,13 +47,14 @@ async function pagina(plat) {
     const u = r.request().url();
     if (u.includes('falta')) return r.fulfill({ status: 404, body: '' });
     if (u.includes('.HEIC')) return r.fulfill({ status: 200, contentType: 'application/octet-stream', body: Buffer.from('ftypheic-no-decodificable') });
+    if (u.includes('fo.svg')) return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG_FO }); // se abre, pero toDataURL lanza (lienzo «tainted»)
     return r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(PNG, 'base64') });
   });
   pg.__envios = [];
   await pg.route('**/identitytoolkit.googleapis.com/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ localId: 'anon1', idToken: 't1', refreshToken: 'r1', expiresIn: '3600' }) }));
   await pg.route('**/securetoken.googleapis.com/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ user_id: 'anon1', id_token: 't2', refresh_token: 'r2', expires_in: '3600' }) }));
   await pg.route(u => u.href.startsWith(MS_AI), r => {
-    const cupo = { premium: false, usados: 0, max: 50, fotos: { usados: 0, max: 50 } };
+    const cupo = { premium: !!pg.__prem, usados: 0, max: 50, fotos: { usados: 0, max: 50 } };
     if (r.request().method() !== 'POST') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ cupo, disponible: true }) });
     const j = JSON.parse(r.request().postData() || '{}'), img = ((j.messages || [])[0]?.content || []).find?.(x => x.type === 'image');
     pg.__envios.push(img ? img.source.data : null);
@@ -156,6 +158,15 @@ for (const plat of ['android', 'ios']) {
   await abrirComida(pg);
   await pg.$eval('button[data-act="bc"]', e => e.click()); await pg.waitForTimeout(700);
   ok(await pg.evaluate(() => window.__scan) === 1, plat + ': el lector de códigos no se abrió');
+  // 10) Galería nativa con una imagen que se abre pero no deja convertir (SVG con <foreignObject>): antes aJpeg no terminaba nunca y la foto quedaba muda; ahora cae a la miniatura y llega a la IA
+  r = await foto(pg, 'aigal', { __gal: { type: 0, uri: 'file:///x/fo.svg', webPath: H + '/_capacitor_file_/x/fo.svg', thumbnail: PNG } });
+  ok(r.envios.length === 1 && esJpeg(r.envios[0]) && listo(r), plat + ': galería con un SVG que no se puede convertir no cayó a la miniatura');
+  // 11) «Leer báscula» con esa misma imagen: antes imgB64 no terminaba y decía «Leyendo la captura…» para siempre; ahora avisa enseguida y no envía nada
+  pg.__prem = true; await pg.reload(); await pg.waitForTimeout(1200); // «Leer báscula» solo se ofrece con Premium
+  await pg.$eval('[data-tab="progreso"]', e => e.click()); await pg.waitForSelector('#sc-file', { state: 'attached', timeout: 5000 }).catch(() => {}); pg.__envios.length = 0;
+  await pg.setInputFiles('#sc-file', { name: 'fo.svg', mimeType: 'image/svg+xml', buffer: SVG_FO });
+  await pg.waitForFunction(() => /No pude leer la captura/.test((document.getElementById('sc-msg') || {}).textContent || ''), null, { timeout: 4000 }).catch(() => {});
+  ok(/No pude leer la captura/.test(await pg.$eval('#sc-msg', e => e.textContent)) && !pg.__envios.length, plat + ': «Leer báscula» con un SVG que no se puede convertir se quedó esperando: ' + await pg.$eval('#sc-msg', e => e.textContent));
   await pg.close();
 }
 
