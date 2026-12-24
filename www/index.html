@@ -3413,7 +3413,7 @@ var ND='(diez|dez|ten|quince|quinze|fifteen|veinte|vinte|twenty|treinta|trinta|t
   new RegExp('\\b(?:(?:a las?|at)\\s+'+NH+'\\b'+MI+'?|as\\s+'+NH+'\\b(?:'+MI+'|(?=\\s*(?:[,:;]|$|(?:comi|tomei|almocei|jantei|bebi)\\b))))|\\b(?:(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s+(?:thirty|fifteen|forty[ -]five)\\b(?!\\s*(?:g|gr|gram|ml|cal|kcal)))','g')],
  NUMP=new RegExp('\\b'+NC+'(?:'+NY+ND+'(?:'+NY+NN+')?|\\s+'+NN+')?\\b|\\b'+ND+NY+NN+'\\b','g');
 // Hora al empezar, sin «a las»: «siete y media arroz», «ocho y cuarto: pan», «siete y veinte huevos». «2 y media arepas» y «tres y media tazas» sí son cantidades
-var HINI=new RegExp('(^\\s*|[,;:.]\\s+|\\b(?:hoy|ayer|hoje|ontem|desayun[oe]|almuerzo|almorce|almoco|cen[ae]|jantar|cafe da manha)\\s+)(?:(?:a eso de\\s+)?las?\\s+)?(\\d{1,2}|once|doce|onze|doze|diez|dez|'+sg(NN).slice(3)+'\\s+(?:y|e)\\s+(media|meia|cuarto|veinticinco|'+sg(ND)+'(?:\\s+(?:y|e)\\s+'+sg(NN)+')?)\\b(?!\\s*(?:de|of|g|gr|gram\\w*|ml|cc|k?cal\\w*|kgs?|lbs?|oz)\\b)(?=\\s*([a-z]*))','g');
+var HINI=new RegExp('(^\\s*|[,;:.]\\s+|\\b(?:hoy|ayer|hoje|ontem|desayun[oe]|almuerzo|almorce|almoco|cen[ae]|jantar|cafe da manha)\\s+)(?:(?:a eso de\\s+)?las?\\s+)?(\\d{1,2}|once|doce|onze|doze|diez|dez|'+sg(NN).slice(3)+'\\s+(?:y|e)\\s+(media|meia|cuarto|veinticinco|'+sg(ND)+'(?:\\s+(?:y|e)\\s+'+sg(NN)+')?)\\b(?!\\s*(?:de|of|g|gr|gram\\w*|ml|cc|k?cal\\w*|kgs?)\\b)(?=\\s*([a-z]*))','g');
 // «a las diez y dos huevos» son las 10 y 2 huevos, no las 12; «a las ocho y cinco pan» son las 8:05
 var HDIEZ=new RegExp('\\b(?:a las?|as)\\s+(?:diez|dez)\\s+(?:y|e)\\s+(?=(?:una?|uma?)\\s+[a-z]|'+sg(NN)+'\\s+(?!'+sg(NN)+'\\b)[a-z]{2,}s\\b)','g'),
  HCINCO=new RegExp('\\b(?:a las?|as)\\s+(?:\\d{1,2}|once|doce|onze|doze|diez|dez|'+sg(NN).slice(3)+'\\s+(?:y|e)\\s+cinco\\b(?!\\s+(?!'+sg(NN)+'\\b)[a-z]{2,}s\\b)','g');
@@ -3427,7 +3427,7 @@ var PLU='(?!\\s+(?!'+sg(NN)+'\\b)[a-z]{2,}s\\b)',
  HNUM=new RegExp('\\b(?:a las?|as|at)\\s+(?:\\d{1,2}|once|doce|onze|doze|eleven|twelve|diez|dez|ten|'+sg(NN).slice(3)+'(?=\\s+(?:\\d+|'+sg(NN).slice(3)+'\\s+[a-z])','g'); // «às dez três bananas»
 function horaMin(a,p,n){var h=+n;if(h>23||h===0)return a;return horaSep.apply(null,arguments);}
 function horaIni(a,p,n,m,sig){var h=+n||({once:11,doce:12,onze:11,doze:12}[n])||NUMW[n];if(!h||h>12&&+n!==h||h>23)return a;
-  if(/^(?:media|meia|cuarto)$/.test(m)&&(h<2||/^(?:tazas?|vasos?|xicaras?|copos?|cucharad|colher|libras?|kilos?|quilos?|litros?|porcion|porcoes|porcao|tajadas?|fatias?|latas?|botellas?|garrafas?|onzas?|oncas?|rebanadas?|unidad|porciones)/.test(sig)||h<4&&/[a-z]{2}s$/.test(sig)||h<6&&/[a-z]{2}as$/.test(sig)))return a;return p+(/[a-z]/.test(p)?', ':' ');}
+  if(/^(?:media|meia|cuarto)$/.test(m)&&(h<2||/^(?:tazas?|vasos?|xicaras?|copos?|cucharad|colher|libras?|kilos?|quilos?|litros?|porcion|porcoes|porcao|tajadas?|fatias?|latas?|botellas?|garrafas?|onzas?|oncas?|lbs?$|ozs?$|rebanadas?|unidad|porciones)/.test(sig)||h<4&&/[a-z]{2}s$/.test(sig)||h<6&&/[a-z]{2}as$/.test(sig)))return a;return p+(/[a-z]/.test(p)?', ':' ');}
 // Al quitar una hora en medio («huevos a las diez y dos arepas») queda una coma si hay un alimento a cada lado; si no, se juntarían
 function horaSep(a){var n=arguments.length,s=arguments[n-1],i=arguments[n-2];return comida2(s,i,a.length)?' , ':' ';}
 // «arroz con pollo siete y media»: de 4 a 12, tras un alimento y sin unidad ni plural después, es la hora. De 1 a 3 solo en palabras, al final y tras un plato o algo ya contado: «empanadas 3 y media» es cantidad

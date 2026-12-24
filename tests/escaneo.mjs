@@ -340,7 +340,7 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
 /* ---------- 24-dic-2026 (turno de las 5) ---------- */
 // «2 y media lb de carne» perdía las libras (375 kcal en vez de 2.838) y «2 y media oz de queso» las onzas (90 en vez de 213): HINI excluía kg pero no lb ni oz
 { p = await abrir({ lang: 'es' });
-  for (const [t, k] of [['2 y media lb de carne', 2838], ['las 2 y media lb de carne', 2838], ['2 y media oz de queso', 213], ['2 y media lbs de carne', 2838], ['2 e meia lb de carne', 2838], ['las 7 y media desayuné huevos', 72]]) {
+  for (const [t, k] of [['2 y media lb de carne', 2838], ['las 2 y media lb de carne', 2838], ['2 y media oz de queso', 213], ['2 y media lbs de carne', 2838], ['2 e meia lb de carne', 2838], ['las 7 y media desayuné huevos', 72], ['las siete y veinte lb de carne', 375], ['siete y veinte oz de queso', 90], ['las diez y veinte lb de pollo', 248]]) {
     const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `24-dic (5): «${t}»: ${r} kcal; esperado ${k}`); }
   ok(!p.errs.length, 'Errores 24-dic (5): ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
