@@ -1154,13 +1154,13 @@ function ruler(c){RC=c;c.cur=c.val;c.touched=false;var n=Math.round((c.max-c.min
 // ponytail: el valor vive en RC.cur; la regla solo lo mueve cuando el usuario la toca (en Android el scroll inicial a veces no se aplica y quedaba en el mínimo)
 function rPos(){var r=$('rl');return r?Math.round(Math.min(RC.max,Math.max(RC.min,RC.min+Math.round(r.scrollLeft/TW)*RC.step))*100)/100:RC.cur;}
 function rVal(){return RC?RC.cur:0;}
-function rScroll(){var r=$('rl');if(!r||!RC)return;if(!RC.touched&&Math.abs(r.scrollLeft-Math.round((RC.cur-RC.min)/RC.step)*TW)>TW)return;RC.cur=rPos();if(RC.bad){RC.bad=0;faltaX();}}
+function rScroll(){var r=$('rl');if(!r||!RC)return;if(!RC.touched&&Math.abs(r.scrollLeft-Math.round((RC.cur-RC.min)/RC.step)*TW)>TW)return;RC.cur=rPos();if(RC.bad&&RC.touched){RC.bad=0;faltaX();}} // solo si la persona movió la regla: un desplazamiento del programa (rGo, animación) no quita el aviso
 // número escrito fuera de la regla: no se recorta («7» no es 30 kg ni «25» son 20 mg); se avisa y no se guarda ni se avanza (RC.bad)
 function rBad(){var i=$('rv');if(!i||!RC)return 0;var t=i.value.trim(),v=RC.parse?RC.parse(t):num(t,NaN);return t&&isNaN(v)||v<RC.min||v>RC.max?1:0;} // se lee el texto: en iPhone tocar Guardar no quita el foco y `change` llega después del clic
-function rMal(b){var f=RC.parse?RC.show:function(v){return dc(String(v));};faltaX();b=b||document.querySelector('[data-act="weight"],.foot [data-ob="1"]');if(b)falta(b,Tf('Escribe un número entre {0} y {1}.',[f(RC.min),f(RC.max)+(RC.unit?'\u00a0'+T(RC.unit):'')]));}
+function rMal(b){RC.touched=false;var f=RC.parse?RC.show:function(v){return dc(String(v));};faltaX();b=b||document.querySelector('[data-act="weight"],.foot [data-ob="1"]');if(b)falta(b,Tf('Escribe un número entre {0} y {1}.',[f(RC.min),f(RC.max)+(RC.unit?'\u00a0'+T(RC.unit):'')]));}
 function rGo(v,smooth){var r=$('rl');if(r)r.scrollTo({left:Math.round((v-RC.min)/RC.step)*TW,behavior:smooth?'smooth':'auto'});}
 function rInit(){if(!$('rl'))return;var c=RC,fix=function(){if(RC!==c||c.touched)return;rGo(c.cur);rShow();};fix();requestAnimationFrame(fix);setTimeout(fix,120);setTimeout(fix,450);}
-function rShow(){var i=$('rv');if(!i||document.activeElement===i)return;var t=RC.show(rVal());i.value=t;i.style.width=(t.length+0.4)+'ch';}
+function rShow(){var i=$('rv');if(!i||document.activeElement===i||RC.bad)return;var t=RC.show(rVal());i.value=t;i.style.width=(t.length+0.4)+'ch';}
 function d1(v){return dc((Math.round(v*10)/10).toFixed(1));}
 function wRuler(kg){return ruler(U()?{min:66,max:550,step:0.1,val:Math.round(kg*LB*10)/10,major:10,mid:5,unit:'lb',show:d1,label:function(v){return Math.round(v);},seg:1}:{min:30,max:250,step:0.1,val:Math.round(kg*10)/10,major:10,mid:5,unit:'kg',show:d1,label:function(v){return Math.round(v);},seg:1});}
 function wVal(){return toKg(rVal());}
@@ -4208,7 +4208,7 @@ document.addEventListener('click',function(e){
   if(a==='undo'&&cyU&&toast===cyU.t&&S.ciclo){S.ciclo.last=cyU.last;S.ciclo.len=cyU.len;cyU=null;toast=null;save();return;}
   if(a==='undo'){for(var ui=S.meals.length-1;undoM&&ui>=0;ui--){var um=S.meals[ui];if(um===undoM||['d','t','n','k'].every(function(k){return um[k]===undoM[k];})){S.meals.splice(ui,1);break;}}undoM=null;toast=null;save();return;}
   if(a==='aitest'){var st=$('ai-st');st.textContent=T('Probando…');aiCall([{role:'user',content:'Responde solo con la palabra OK.'}],40).then(function(t){st.textContent='✓ '+T('Conectado')+': '+String(t).trim().slice(0,40);}).catch(function(er){st.textContent='✕ '+((er&&er.message)||T('No se pudo conectar.'))+(er&&er.det?' ('+er.det+')':'');});return;}
-  if(a==='usesug'){RC.cur=rW(+d.kg);RC.touched=false;rGo(RC.cur,true);rShow();if(STEPS[step].live)STEPS[step].live();return;}
+  if(a==='usesug'){RC.bad=0;RC.cur=rW(+d.kg);RC.touched=false;rGo(RC.cur,true);rShow();if(STEPS[step].live)STEPS[step].live();return;}
   if(a==='usemid'){tmp.target=Math.round(goalEval(tmp).mid*10)/10;render();return;}
   if(a==='scdel'&&SC){(SC.quit=SC.quit||[]).push(SC.items[+d.i].n);SC.items.splice(+d.i,1);SC.open=-1;scNom();scPaint(1);return;}
   if(a==='scopen'&&SC){SC.open=SC.open===+d.i?-1:+d.i;scPaint();return;}
