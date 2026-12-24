@@ -129,6 +129,19 @@ ok(!(await txt(p, '#falta')) && !(await ev(p, 'RC.bad')), '14b el aviso sigue tr
   const e0 = await ev(p, 'step'); await p.fill('#rv', '5'); await p.click('.foot [data-ob="1"]'); await p.clock.runFor(600); ok(await ev(p, 'step') === e0 && /4′ 0″.*7′ 6″/.test(await txt(p, '#falta')), '14 estatura «5» en pies avanzó: ' + await txt(p, '#falta'));
   await p.fill('#rv', "5'6"); await p.click('.foot [data-ob="1"]'); await p.clock.runFor(600); ok(await ev(p, 'step') !== e0 && await ev(p, 'tmp.h') === 168, '14 estatura «5\'6» no avanzó: ' + await ev(p, 'tmp.h'));
 }
+{ // 14c (turno 24-dic): tras el aviso, un desplazamiento que no hizo la persona (animación de la regla, rShow tardío) no devuelve el campo al valor anterior ni quita el aviso; si no, el segundo toque guardaba ese valor (dosis 25 → 1 mg)
+  const dosis = async () => { const p = await nueva({ st: { tr: { stage: 'using', med: 'Mounjaro', mg: '1', freq: 7 } } }); await ev(p, "startOnb()"); await p.clock.runFor(600);
+    await ev(p, "step=STEPS.findIndex(function(s){return s.q==='¿Con qué dosis?';});phase='ans';render()"); await p.clock.runFor(600); return p; };
+  const mira = async (p, q, m) => { const v = await p.evaluate(() => document.getElementById('rv')?.value); ok(v === '25' && await ev(p, 'RC.bad') === 1 && /0.*20\smg/.test(await txt(p, '#falta')), `14c ${m}: el campo volvió a «${v}» o se quitó el aviso: ` + await txt(p, '#falta'));
+    const e0 = await ev(p, 'step'); await p.click(q); await p.clock.runFor(600); ok(await ev(p, 'step') === e0 && await ev(p, 'tmp.mg') === '1', `14c ${m}: el segundo toque avanzó con ` + await ev(p, 'tmp.mg')); };
+  p = await dosis(); await p.fill('#rv', '25'); await p.click('.foot [data-ob="1"]'); await p.clock.runFor(300);
+  await ev(p, "document.getElementById('rl').dispatchEvent(new Event('scroll'));0"); await p.clock.runFor(300); await mira(p, '.foot [data-ob="1"]', 'desplazamiento del programa');
+  p = await dosis(); await p.fill('#rv', '7,5'); await p.keyboard.press('Tab'); await p.fill('#rv', '25'); await p.click('.foot [data-ob="1"]');
+  await p.clock.runFor(100); await p.waitForTimeout(150); await p.clock.runFor(900); await mira(p, '.foot [data-ob="1"]', '7,5 y luego 25');
+  p = await nueva(); await ev(p, "modal='weight';render()"); await p.clock.runFor(600); await p.fill('#rv', '7'); await p.click('[data-act=weight]'); await p.clock.runFor(300);
+  await ev(p, "document.getElementById('rl').dispatchEvent(new Event('scroll'));0"); await p.clock.runFor(300); await p.click('[data-act=weight]'); await p.clock.runFor(600);
+  ok(J(await ev(p, 'S.weights.map(function(x){return x.kg;})')) === '[72.5]' && await p.evaluate(() => document.getElementById('rv')?.value) === '7', '14c peso: el segundo toque guardó el valor anterior: ' + J(await ev(p, 'S.weights')));
+}
 for (const x of paginas) ok(!x.errs.length, 'errores de página: ' + x.errs.join(' | '));
 await b.close();
 if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); }
