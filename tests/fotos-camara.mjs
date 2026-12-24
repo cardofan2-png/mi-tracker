@@ -111,6 +111,11 @@ for (const plat of ['android', 'ios']) {
   await pg.setInputFiles('#ai-gal', { name: 'comida.png', mimeType: 'image/png', buffer: Buffer.from(PNG, 'base64') });
   await pg.waitForTimeout(1200);
   ok(pg.__envios.length === 1 && listo({ txt: await pg.evaluate(() => document.body.innerText) }), plat + ': el <input> de galería no llegó a la IA');
+  // 7b) Escáner con una imagen que no se puede convertir (SVG con <foreignObject>): antes esperaba 90 s y decía «revisa tu conexión»; ahora avisa al instante y no gasta una foto en el servidor
+  await abrirComida(pg); pg.__envios.length = 0;
+  await pg.setInputFiles('#ai-gal', { name: 'fo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><foreignObject width="40" height="40"><div xmlns="http://www.w3.org/1999/xhtml">x</div></foreignObject></svg>') });
+  await pg.waitForFunction(() => /No pude abrir tus fotos/.test(document.body.innerText), null, { timeout: 4000 }).catch(() => {});
+  ok(/No pude abrir tus fotos/.test(await pg.evaluate(() => document.body.innerText)) && !pg.__envios.length, plat + ': el escáner no avisó enseguida con un SVG que no se puede convertir');
   // 8) Foto de progreso desde la galería nativa
   const fotos = () => pg.evaluate(() => JSON.parse(localStorage.getItem('mt-photos') || '[]').length);
   const n0 = await fotos();
@@ -152,6 +157,11 @@ for (const plat of ['android', 'ios']) {
     await pg.setInputFiles('#ph-file', { name, mimeType: 'image/png', buffer: await png(w, h) }); await pg.waitForFunction(n => JSON.parse(localStorage.getItem('mt-photos') || '[]').length >= n, n0 + n, { timeout: 8000 }).catch(() => {});
     ok(await fotos() === n0 + n && await bien(), plat + ': ' + name + ' (' + w + '×' + h + ') no se guardó como foto válida');
   }
+  // 8e) Imagen que el navegador abre pero no deja convertir (SVG con <foreignObject>: toDataURL lanza SecurityError dentro de onload). Antes la promesa de shrink no terminaba nunca: la foto de progreso no avisaba nada. Ahora avisa y no guarda
+  const FO = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><foreignObject width="40" height="40"><div xmlns="http://www.w3.org/1999/xhtml">x</div></foreignObject></svg>');
+  await pg.evaluate(() => { const t = document.getElementById('toast'); if (t) t.remove(); });
+  await pg.setInputFiles('#ph-file', { name: 'fo.svg', mimeType: 'image/svg+xml', buffer: FO }); await pg.waitForFunction(() => document.getElementById('toast'), null, { timeout: 8000 }).catch(() => {});
+  ok(/No pude abrir tus fotos/.test(await aviso()) && await fotos() === n0 + 6 && await bien(), plat + ': un SVG con foreignObject dejó la foto de progreso sin aviso');
   // 9) Código de barras: en iOS no existe el chequeo del módulo de Google; debe escanear igual
   await abrirComida(pg);
   await pg.$eval('button[data-act="bc"]', e => e.click()); await pg.waitForTimeout(700);
