@@ -10,7 +10,7 @@ import { RESTAURANTES } from './restaurantes.js';
 //            Tope de gasto POR USUARIO: PREMIUM_MES_USD al mes (plan mensual), PREMIUM_ANUAL_USD al mes (plan anual),
 //            PRUEBA_USD en toda la prueba gratis de la tienda, PREMIUM_UID_USD al mes (PREMIUM_UIDS).
 //   VENTA="1": la IA (chat, fotos y planes) es solo Premium; Premium = PREMIUM_UIDS o entitlement activo en RevenueCat.
-//            Probadita: si la prueba de la tienda terminó sin pago, PROBA_DIAS días más con PROBA_CHAT chats y
+//            Probadita (apagada: PROBA_DIAS="0" o sin definir): si la prueba de la tienda terminó sin pago, PROBA_DIAS días más con PROBA_CHAT chats y
 //            PROBA_FOTOS fotos por semana (sin planes; 2 semanas contadas desde el fin de la prueba). Después, la IA queda cerrada hasta pagar.
 const PROJECT = 'mi-tracker-a6d2e';
 const JWKS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -112,10 +112,10 @@ async function estadoPago(env, uid, ask) {
     const prueba = sub.period_type === 'trial', reembolso = !!sub.refunded_at; // reembolso: sin acceso ni probadita
     const valor = !!e && !reembolso && (e.expires_date == null || futura(e.expires_date) || futura(e.grace_period_expires_date));
     // ponytail: el plan anual se reconoce por el id del producto (p. ej. mokifit_anual); si se crean otros ids, que lo digan
-    const plan = !valor ? '' : prueba ? 'prueba' : /(^|[:_\-])(anual|annual|yearly|year|p1y)\b/i.test(pid + ':' + base) ? 'anual' : 'mensual';
+    const plan = !valor ? '' : prueba ? 'prueba' : /(^|[.:_\-])(anual|annual|yearly|year|p1y)\b/i.test(pid + ':' + base) ? 'anual' : 'mensual';
     // Probadita: la prueba de la tienda venció sin pago → PROBA_DIAS días más con cupo semanal pequeño
     const fin = e && e.expires_date ? Date.parse(e.expires_date) : 0;
-    const o = { valor: valor ? 1 : 0, plan, proba: !valor && prueba && !reembolso && fin && +(env.PROBA_DIAS ?? 14) > 0 ? fin + +(env.PROBA_DIAS ?? 14) * 864e5 : 0 };
+    const o = { valor: valor ? 1 : 0, plan, proba: !valor && prueba && !reembolso && fin && +(env.PROBA_DIAS ?? 0) > 0 ? fin + +env.PROBA_DIAS * 864e5 : 0 };
     await ask({ op: 'premGuardar', uid, ...o });
     return de(o);
   } catch (err) {

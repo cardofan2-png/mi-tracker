@@ -246,19 +246,22 @@ ok(!cWh.headers.get('access-control-allow-origin'), 'el webhook de RevenueCat si
   ent('t-anual', Date.now() + 200 * dia, 'mokifit_anual', 'normal');
   ok(await serie(await tok('t-anual', 'password'), { ...envV, PREMIUM_ANUAL_USD: '0.05', PREMIUM_MES_USD: '5' }, 2) === '200,429:LIMIT_MES', 'plan anual: tope propio PREMIUM_ANUAL_USD (id con «anual»)');
   ok(await serie(await tok('t-mes2', 'password'), envV, 1) === '402', 'sin RevenueCat ni prueba → 402');
+  ent('t-anual-ios', Date.now() + 200 * dia, 'com.ricardo.mitracker.premium.anual', 'normal');
+  ok(await serie(await tok('t-anual-ios', 'password'), { ...envV, PREMIUM_ANUAL_USD: '0.05', PREMIUM_MES_USD: '5' }, 2) === '200,429:LIMIT_MES', 'plan anual de Apple (id «….premium.anual», con punto): tope anual');
   ent('t-mes3', Date.now() + 20 * dia, 'mokifit_mensual', 'normal');
   const T3 = await tok('t-mes3', 'password'); await serie(T3, { ...envV, PREMIUM_MES_USD: '0.15' }, 1);
   ok(await serie(await tok('t-otro', 'password'), { ...envV, PREMIUM_MES_USD: '0.15' }, 1) === '402' && await serie(T3, { ...envV, PREMIUM_MES_USD: '0.15' }, 1) === '200', 'el tope es de cada usuario, no compartido');
   // Probadita: la prueba venció ayer sin pago → 3 chats y 1 foto por semana, sin planes
+  const envP = { ...envV, PROBA_DIAS: '14' }; // la probadita viene apagada desde el 24-dic; aquí se enciende para probar que el mecanismo sigue sano
   ent('t-proba', Date.now() - dia, 'mokifit_mensual', 'trial');
   const TP = await tok('t-proba', 'password');
-  ok(await serie(TP, envV, 4) === '200,200,200,429:LIMIT', 'probadita: 3 chats por semana');
-  ok(await serie(TP, envV, 2, foto) === '200,429:LIMIT_FOTO', 'probadita: 1 foto por semana');
-  ok((await pv(TP, envV, { kind: 'plan', messages: [{ role: 'user', content: 'plan' }] })).status === 402, 'probadita: planes siguen siendo Premium (402)');
-  const gp = (await gv(TP, envV)).cupo;
+  ok(await serie(TP, envP, 4) === '200,200,200,429:LIMIT', 'probadita: 3 chats por semana');
+  ok(await serie(TP, envP, 2, foto) === '200,429:LIMIT_FOTO', 'probadita: 1 foto por semana');
+  ok((await pv(TP, envP, { kind: 'plan', messages: [{ role: 'user', content: 'plan' }] })).status === 402, 'probadita: planes siguen siendo Premium (402)');
+  const gp = (await gv(TP, envP)).cupo;
   ok(gp.premium === false && gp.periodo === 'semana' && gp.max === 3 && gp.usados === 3 && gp.fotos.max === 1 && gp.fotos.usados === 1 && /^\d{4}-\d{2}-\d{2}$/.test(gp.hasta), 'probadita: GET informa periodo semana y fecha de fin ' + JSON.stringify(gp));
   ent('t-vieja', Date.now() - 15 * dia, 'mokifit_mensual', 'trial');
-  ok(await serie(await tok('t-vieja', 'password'), envV, 1) === '402', 'probadita vencida (prueba terminó hace 15 días) → 402, IA cerrada');
+  ok(await serie(await tok('t-vieja', 'password'), envP, 1) === '402', 'probadita vencida (prueba terminó hace 15 días) → 402, IA cerrada');
   ent('t-sinproba', Date.now() - dia, 'mokifit_mensual', 'trial');
   ok(await serie(await tok('t-sinproba', 'password'), { ...envV, PROBA_DIAS: '0' }, 1) === '402', 'PROBA_DIAS=0 (24-dic): la prueba venció ayer sin pago → 402, sin probadita');
   ent('t-pago', Date.now() - dia, 'mokifit_mensual', 'normal');
