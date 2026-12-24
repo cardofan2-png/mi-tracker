@@ -54,6 +54,15 @@ for k in range(12):  # recién subida, Apple tarda en ofrecerla a los grupos
     except Exception: print('reintento en 60 s', flush=True); time.sleep(60)
 else: raise SystemExit('Apple aún no ofrece la compilación al grupo')
 print('TESTFLIGHT: build', BUILD, 'en el grupo', g['attributes']['name'])
+# Aviso por correo a los testers (regla de Ricardo, 24-dic-2026: siempre). TestFlight lo envía al quedar disponible la compilación.
+bbd = api('GET', f'/v1/builds/{b["id"]}/buildBetaDetail')['data']
+if not bbd['attributes'].get('autoNotifyEnabled'):
+    api('PATCH', f'/v1/buildBetaDetails/{bbd["id"]}', {'data': {'type': 'buildBetaDetails', 'id': bbd['id'], 'attributes': {'autoNotifyEnabled': True}}})
+print('TESTFLIGHT: aviso automático por correo activado')
+if bbd['attributes'].get('externalBuildState') == 'IN_BETA_TESTING':  # ya aprobada: se avisa ahora
+    try: api('POST', '/v1/buildBetaNotifications', {'data': {'type': 'buildBetaNotifications', 'relationships': {'build': {'data': {'type': 'builds', 'id': b['id']}}}}}); print('TESTFLIGHT: correo enviado a los testers')
+    except Exception: print('TESTFLIGHT: el correo ya se había enviado')
+
 try:
     api('POST', '/v1/betaAppReviewSubmissions', {'data': {'type': 'betaAppReviewSubmissions', 'relationships': {'build': {'data': {'type': 'builds', 'id': b['id']}}}}})
     print('TESTFLIGHT: enviada a revisión beta')
