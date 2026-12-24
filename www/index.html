@@ -4208,7 +4208,7 @@ document.addEventListener('click',function(e){
   if(a==='undo'&&cyU&&toast===cyU.t&&S.ciclo){S.ciclo.last=cyU.last;S.ciclo.len=cyU.len;cyU=null;toast=null;save();return;}
   if(a==='undo'){for(var ui=S.meals.length-1;undoM&&ui>=0;ui--){var um=S.meals[ui];if(um===undoM||['d','t','n','k'].every(function(k){return um[k]===undoM[k];})){S.meals.splice(ui,1);break;}}undoM=null;toast=null;save();return;}
   if(a==='aitest'){var st=$('ai-st');st.textContent=T('Probando…');aiCall([{role:'user',content:'Responde solo con la palabra OK.'}],40).then(function(t){st.textContent='✓ '+T('Conectado')+': '+String(t).trim().slice(0,40);}).catch(function(er){st.textContent='✕ '+((er&&er.message)||T('No se pudo conectar.'))+(er&&er.det?' ('+er.det+')':'');});return;}
-  if(a==='usesug'){RC.bad=0;RC.cur=rW(+d.kg);RC.touched=false;rGo(RC.cur,true);rShow();if(STEPS[step].live)STEPS[step].live();return;}
+  if(a==='usesug'){RC.bad=0;RC.cur=rW(+d.kg);RC.touched=false;var ri=$('rv');if(ri&&document.activeElement===ri){ri.value=RC.show(RC.cur);ri.blur();} /* iPhone: el clic llega antes de «change»; se escribe la meta antes de soltar el foco para que «change» no lea lo viejo */rGo(RC.cur,true);rShow();if(STEPS[step].live)STEPS[step].live();return;}
   if(a==='usemid'){tmp.target=Math.round(goalEval(tmp).mid*10)/10;render();return;}
   if(a==='scdel'&&SC){(SC.quit=SC.quit||[]).push(SC.items[+d.i].n);SC.items.splice(+d.i,1);SC.open=-1;scNom();scPaint(1);return;}
   if(a==='scopen'&&SC){SC.open=SC.open===+d.i?-1:+d.i;scPaint();return;}

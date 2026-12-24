@@ -337,6 +337,7 @@ marcas.push(
   ['IA (Apple 5.1.2): el aviso nombra agua, restricciones, ayuno, sitio de la dosis y país que van en ctx()', app, 'comidas y agua de hoy, tus restricciones de alimentación y tu horario de ayuno (si los tienes), tu país aproximado (para usar tus palabras)'],
   ['IA (Apple 5.1.2): lo mismo en inglés', app, 'today’s meals and water, your dietary restrictions and fasting schedule (if you have them), your approximate country'],
   ['IA (Apple 5.1.2): lo mismo en portugués', app, 'refeições e água de hoje, suas restrições alimentares e seu horário de jejum (se tiver), seu país aproximado'],
+  ['Regla: «Meta sugerida» con el campo enfocado escribe la meta antes de soltar el foco (iPhone)', app, "if(ri&&document.activeElement===ri){ri.value=RC.show(RC.cur);ri.blur();}"],
   ['IA: la política dice lo mismo que el aviso', pv, 'comidas y agua de hoy, restricciones de alimentación y horario de ayuno (si los tienes), país aproximado'],
 );
 // El mismo aviso va en la ventana previa, en la tarjeta de Alertas y como clave de traducción: si uno cambia solo, en/pt saldrían en español
