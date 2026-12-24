@@ -159,8 +159,9 @@ for (const plat of ['android', 'ios']) {
   await pg.$eval('button[data-act="bc"]', e => e.click()); await pg.waitForTimeout(700);
   ok(await pg.evaluate(() => window.__scan) === 1, plat + ': el lector de códigos no se abrió');
   // 10) Galería nativa con una imagen que se abre pero no deja convertir (SVG con <foreignObject>): antes aJpeg no terminaba nunca y la foto quedaba muda; ahora cae a la miniatura y llega a la IA
-  r = await foto(pg, 'aigal', { __gal: { type: 0, uri: 'file:///x/fo.svg', webPath: H + '/_capacitor_file_/x/fo.svg', thumbnail: PNG } });
-  ok(r.envios.length === 1 && esJpeg(r.envios[0]) && listo(r), plat + ': galería con un SVG que no se puede convertir no cayó a la miniatura');
+  // Solo Android: en Chromium el fetch a capacitor://localhost (iOS) falla antes de llegar a aJpeg y pasaría sin probar nada
+  if (plat === 'android') { r = await foto(pg, 'aigal', { __gal: { type: 0, uri: 'file:///x/fo.svg', webPath: H + '/_capacitor_file_/x/fo.svg', thumbnail: PNG } });
+    ok(r.envios.length === 1 && esJpeg(r.envios[0]) && listo(r), plat + ': galería con un SVG que no se puede convertir no cayó a la miniatura'); }
   // 11) «Leer báscula» con esa misma imagen: antes imgB64 no terminaba y decía «Leyendo la captura…» para siempre; ahora avisa enseguida y no envía nada
   pg.__prem = true; await pg.reload(); await pg.waitForTimeout(1200); // «Leer báscula» solo se ofrece con Premium
   await pg.$eval('[data-tab="progreso"]', e => e.click()); await pg.waitForSelector('#sc-file', { state: 'attached', timeout: 5000 }).catch(() => {}); pg.__envios.length = 0;
