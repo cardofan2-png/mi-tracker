@@ -893,7 +893,7 @@ function payOffers(){if(!payOn()){PAY.st='off';return;}PAY.st='load';
 function payOpen(){PAY.msg='';if(!payOn()){PAY.st='off';return;}if(PAY.st!=='ok'&&PAY.st!=='load')payOffers();}
 // Días de prueba gratis según la tienda (0 = sin prueba o ya la usó)
 function payTrialD(pk){var pr=pk&&pk.product,i=pr&&pr.introPrice;if(!i||+i.price!==0)return 0;var el=PAY.elig[pr.identifier];if(el&&el.status===1)return 0;
-  var n=+i.periodNumberOfUnits||0,u={DAY:1,WEEK:7,MONTH:30,YEAR:365}[i.periodUnit]||0;return n*u||14;}
+  var n=+i.periodNumberOfUnits||0,u={DAY:1,WEEK:7,MONTH:30,YEAR:365}[i.periodUnit]||0;return n*u||7;}
 function payPct(){var a=PAY.pk&&PAY.pk.a,m=PAY.pk&&PAY.pk.m;if(!a||!m||!(+m.product.price>0))return 0;var k=Math.floor((1-a.product.price/(m.product.price*12))*100);return k>0?k:0;}
 function payTag(){return PAY.trial?T('Prueba'):(PAY.act||(AIQ&&AIQ.premium))?T('Premium activo'):T('Gratis');}
 function payToast(t){toastNoUndo=true;toast=t;clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var x=$('toast');if(x)x.remove();},5000);}
@@ -918,7 +918,7 @@ function payModal(){
    '<div class="payl">'+(dias?'<p><b>'+esc(Tf('{0} días gratis, luego {1}/{2}.',[dias,pr,per(PAY.sel)]))+'</b> '+esc(Tf('El primer cobro es el {0}.',[fmtY(addDays(today(),dias))]))+'</p>':'<p><b>'+esc(Tf('Se cobra {0}/{1} al confirmar.',[pr,per(PAY.sel)]))+'</b></p>')+
    '<p>'+esc(Tf('Se renueva automáticamente; cancela cuando quieras en los ajustes de tu cuenta de {0} al menos 24 h antes de la renovación.',[os==='ios'?'Apple':'Google']))+' '+esc(T(os==='ios'?'Para cancelar en iPhone o iPad: Ajustes › tu nombre › Suscripciones.':'Para cancelar en Android: Play Store › tu perfil › Pagos y suscripciones › Suscripciones.'))+'</p>'+
    '<p>'+esc(T('IA con uso razonable: hasta 28 consultas al día y un límite mensual. Si lo alcanzas, la IA vuelve en tu siguiente periodo; el resto de la app sigue funcionando.'))+'</p>'+
-   (dias?'<p>'+esc(T('Si no te suscribes al terminar la prueba, tienes 14 días más con 3 consultas y 1 foto de IA por semana. El registro manual, el código de barras y los widgets siempre son gratis.'))+'</p>':'')+'</div>'+
+   (dias?'<p>'+esc(T('Si no te suscribes al terminar la prueba, se cierran las funciones con IA. El registro manual, el código de barras y los widgets siempre son gratis.'))+'</p>':'')+'</div>'+
    '<div class="mu center" id="pw-msg" role="status" aria-live="polite" style="min-height:20px;margin:4px 0 8px">'+esc(PAY.msg)+'</div>'+
    '<button class="btn" data-act="paybuy"'+(PAY.busy?' disabled aria-busy="true"':'')+'>'+(dias?Tf('Probar gratis {0} días',[dias]):T('Suscribirme'))+'</button>'+
    '<button class="link2" data-act="payrest"'+(PAY.busy?' disabled':'')+'>'+T('Restaurar compras')+'</button>'+links;
@@ -1461,7 +1461,7 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 "Te quedan {0} de {1} fotos gratis esta semana":["{0} of {1} free photos left this week", "Restam {0} de {1} fotos grátis nesta semana"],
 "hasta el {0}":["until {0}", "até {0}"],
 "IA con uso razonable: hasta 28 consultas al día y un límite mensual. Si lo alcanzas, la IA vuelve en tu siguiente periodo; el resto de la app sigue funcionando.":["AI under a fair-use policy: up to 28 requests a day and a monthly limit. If you reach it, AI comes back in your next period; the rest of the app keeps working.", "IA com uso justo: até 28 consultas por dia e um limite mensal. Se você atingir, a IA volta no seu próximo período; o resto do app continua funcionando."],
-"Si no te suscribes al terminar la prueba, tienes 14 días más con 3 consultas y 1 foto de IA por semana. El registro manual, el código de barras y los widgets siempre son gratis.":["If you don't subscribe when the trial ends, you get 14 more days with 3 AI questions and 1 AI photo per week. Manual logging, barcode scanning and widgets are always free.", "Se você não assinar ao fim do teste, tem mais 14 dias com 3 consultas e 1 foto de IA por semana. O registro manual, o código de barras e os widgets são sempre grátis."],
+"Si no te suscribes al terminar la prueba, se cierran las funciones con IA. El registro manual, el código de barras y los widgets siempre son gratis.":["If you don't subscribe when the trial ends, the AI features close. Manual logging, barcode scanning and widgets are always free.", "Se você não assinar ao fim do teste, as funções com IA são fechadas. O registro manual, o código de barras e os widgets são sempre grátis."],
 "Llegaste al máximo de IA de hoy. Vuelve mañana.":["You've reached today's AI limit. Come back tomorrow.", "Você atingiu o limite de IA de hoje. Volte amanhã."],
 "Prueba extendida hasta el {0}: {1} consultas de chat y {2} foto de comida por semana.":["Extended trial until {0}: {1} chat questions and {2} food photo per week.", "Avaliação estendida até {0}: {1} consultas de chat e {2} foto de comida por semana."],
 "Usaste tus {0} consultas gratis de esta semana. Desbloquea Premium para seguir.":["You've used your {0} free questions for this week. Unlock Premium to keep going.", "Você usou suas {0} consultas grátis desta semana. Desbloqueie o Premium para continuar."],

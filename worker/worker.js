@@ -115,7 +115,7 @@ async function estadoPago(env, uid, ask) {
     const plan = !valor ? '' : prueba ? 'prueba' : /(^|[:_\-])(anual|annual|yearly|year|p1y)\b/i.test(pid + ':' + base) ? 'anual' : 'mensual';
     // Probadita: la prueba de la tienda venció sin pago → PROBA_DIAS días más con cupo semanal pequeño
     const fin = e && e.expires_date ? Date.parse(e.expires_date) : 0;
-    const o = { valor: valor ? 1 : 0, plan, proba: !valor && prueba && !reembolso && fin ? fin + (+env.PROBA_DIAS || 14) * 864e5 : 0 };
+    const o = { valor: valor ? 1 : 0, plan, proba: !valor && prueba && !reembolso && fin && +(env.PROBA_DIAS ?? 14) > 0 ? fin + +(env.PROBA_DIAS ?? 14) * 864e5 : 0 };
     await ask({ op: 'premGuardar', uid, ...o });
     return de(o);
   } catch (err) {

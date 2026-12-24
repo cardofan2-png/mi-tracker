@@ -259,6 +259,8 @@ ok(!cWh.headers.get('access-control-allow-origin'), 'el webhook de RevenueCat si
   ok(gp.premium === false && gp.periodo === 'semana' && gp.max === 3 && gp.usados === 3 && gp.fotos.max === 1 && gp.fotos.usados === 1 && /^\d{4}-\d{2}-\d{2}$/.test(gp.hasta), 'probadita: GET informa periodo semana y fecha de fin ' + JSON.stringify(gp));
   ent('t-vieja', Date.now() - 15 * dia, 'mokifit_mensual', 'trial');
   ok(await serie(await tok('t-vieja', 'password'), envV, 1) === '402', 'probadita vencida (prueba terminó hace 15 días) → 402, IA cerrada');
+  ent('t-sinproba', Date.now() - dia, 'mokifit_mensual', 'trial');
+  ok(await serie(await tok('t-sinproba', 'password'), { ...envV, PROBA_DIAS: '0' }, 1) === '402', 'PROBA_DIAS=0 (24-dic): la prueba venció ayer sin pago → 402, sin probadita');
   ent('t-pago', Date.now() - dia, 'mokifit_mensual', 'normal');
   ok(await serie(await tok('t-pago', 'password'), envV, 1) === '402', 'quien pagó y canceló no recibe probadita → 402');
   ok((await pv(await tok('t-proba', 'anonymous'), envV)).status === 402, 'anónimo nunca recibe probadita');
