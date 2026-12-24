@@ -364,6 +364,12 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
   const a = await pinta(); await q.clock.runFor(25 * 60 * 1000); const z = await pinta(), m = await q.evaluate(() => window.__ev('hoyMoki().mood'));
   ok(m && z !== a && /zz|sed/.test(z), `escaneo 23-dic: a las 10:15 Hoy debe mostrar el ánimo nuevo (${m}); se ve «${a}» → «${z}»`);
   ok(!q.errs.length, 'Errores escaneo 23-dic (ánimo): ' + q.errs.join(' | ')); await cx.close(); }
+/* ---------- 24-dic-2026 (turno de las 5) ---------- */
+// «2 y media lb de carne» perdía las libras (375 kcal en vez de 2.838) y «2 y media oz de queso» las onzas (90 en vez de 213): horaIni no tenía lb ni oz en su lista de unidades (sí libras y onzas)
+{ p = await abrir({ lang: 'es' });
+  for (const [t, k] of [['2 y media lb de carne', 2838], ['las 2 y media lb de carne', 2838], ['2 y media oz de queso', 213], ['2 y media lbs de carne', 2838], ['2 e meia lb de carne', 2838], ['las 7 y media desayuné huevos', 72], ['las siete y veinte lb de carne', 375], ['siete y veinte oz de queso', 90], ['las diez y veinte lb de pollo', 248]]) {
+    const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `24-dic (5): «${t}»: ${r} kcal; esperado ${k}`); }
+  ok(!p.errs.length, 'Errores 24-dic (5): ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
