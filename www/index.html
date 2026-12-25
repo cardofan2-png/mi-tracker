@@ -948,6 +948,24 @@ function makeLLM(){
 }
 // Health Connect / Apple Salud: peso (báscula), pasos, calorías activas, frecuencia cardiaca, grasa corporal, entrenamientos
 var HC_READ=['weight','height','sleep','dietaryWater','steps','calories','heartRate','restingHeartRate','bodyFat','workouts'];
+// Composición de la báscula. Solo Android: Apple Salud no tiene agua corporal ni masa ósea, y su «energía en reposo» no es el metabolismo basal de la báscula
+var HC_CUE=['leanBodyMass','bodyWaterMass','boneMass','basalCalories'];if(NATIVE&&Capacitor.getPlatform()==='android')HC_READ=HC_READ.concat(HC_CUE);
+function hcPideCue(){var g=hcG();return !!(NATIVE&&Capacitor.getPlatform()==='android'&&hcOn()&&g&&!HC_CUE.some(function(k){return g.indexOf(k)>=0;}));}
+// Un registro por día en S.body, con la última medición de UNA sola app (no se mezcla la báscula con el reloj). Lo escrito a mano o leído de una captura ese día no se toca
+function hcCuerpo(kg,fat,lean,wat,bone,bmr){
+  var dias={},L={fat:fat,lean:lean,wat:wat,bone:bone,bmr:bmr,kg:kg},P={},ult=function(k,d,id){var v=null;(P[k+d]||[]).forEach(function(x){if((id==null||x.id===id)&&(!v||x.t>=v.t))v=x;});return v;};
+  Object.keys(L).forEach(function(k){(L[k]||[]).forEach(function(x){if(!(x.value>0))return;var t=Date.parse(x.startDate),d=dstr(new Date(t));(P[k+d]=P[k+d]||[]).push({t:t,id:x.sourceId||'',value:x.value});
+    if(k!=='bmr'&&k!=='kg'&&(!dias[d]||t>dias[d].t))dias[d]={t:t,id:x.sourceId||''};});}); // el metabolismo solo no abre un día: otras apps lo estiman a diario sin pesarte
+  S.body=S.body||[];
+  Object.keys(dias).forEach(function(d){var id=dias[d].id,n={},v,w,ex=S.body.filter(function(x){return x.d===d;})[0];if(ex&&ex.src!=='hc')return;
+    if((v=ult('fat',d,id))&&v.value<100)n.fat=Math.round(v.value*10)/10;
+    ['lean','bone'].forEach(function(k){if(v=ult(k,d,id))n[k]=Math.round(v.value*10)/10;});
+    if((v=ult('wat',d,id))&&(w=ult('kg',d,id)||ult('kg',d))&&v.value<w.value)n.wat=Math.round(v.value/w.value*1000)/10; // Health Connect da kg; las básculas y la tarjeta, %
+    if(v=ult('bmr',d,id))n.bmr=Math.round(v.value);
+    if(!Object.keys(n).length)return;
+    var r=ex&&ex.by!==DEV?Object.assign({},n,ex):Object.assign({},ex||{d:d,src:'hc',by:DEV},n); // lo que leyó otro equipo de la cuenta no se cambia (se subirían uno al otro sin fin): solo se completa
+    if(!ex)S.body.push(r);else if(syHv(r)!==syHv(ex))S.body[S.body.indexOf(ex)]=r;});
+}
 function iso(d){return d.toISOString();}
 function dayStart(){var d=new Date();d.setHours(0,0,0,0);return d;}
 // iPhone/iPad: el permiso de Apple Salud es de cada equipo, pero «conectado» viaja con la cuenta. Esta marca local dice si ESTE equipo ya lo dio.
@@ -1029,7 +1047,7 @@ function hcSync(){
     safe(Health.readSamples({dataType:'sleep',startDate:iso(new Date(d0-8*864e5)),endDate:iso(now),limit:5000,ascending:true})),
     safe(Health.checkAuthorization({read:HC_READ,write:['dietaryWater']})),
     safe(Health.readSamples({dataType:'steps',startDate:iso(d0),endDate:iso(d1),limit:5000}))
-  ]);}).then(function(r){
+  ].concat(HC_CUE.map(function(k){return HC_READ.indexOf(k)<0?null:safe(Health.readSamples({dataType:k,startDate:iso(since),endDate:iso(now),limit:2e4}));})));}).then(function(r){
     if(!hcOn())return; // tocó «Desconectar» mientras se leía
     if(r[10]&&r[10].readAuthorized)hcGSet(r[10].readAuthorized);if(hcOn())S.hc.on=true;/* otro equipo se desconectó: este sigue */ // permisos al día: si quitó «Pasos» en Health Connect, se avisa en la tarjeta
     if(r[9]&&r[9].samples)hcSleep(r[9].samples);
@@ -1048,6 +1066,7 @@ function hcSync(){
     // Menos de 4 días medidos no alcanza para ajustar el plan. La meta es de la cuenta: un equipo sin datos (o con menos) no baja la que midió otro, salvo que ese lleve 7 días sin medir
     if(r[3]){var h=S.hc,nv=wk.length>=4?Math.round(wk.reduce(function(a,y){return a+y.value;},0)/Math.min(7,wk.length)):0;/* el día de 25 h trae un octavo tramo */
       if(h.avgBy===DEV||(nv&&!h.avgBy)||nv>=(h.avgActive||0)||(h.avgD=h.avgD||td)<addDays(td,-7)){h.avgActive=nv;if(nv){h.avgBy=DEV;h.avgD=td;}}}
+    var mu=function(i){return r[i]&&r[i].samples||[];};hcCuerpo(mu(0),mu(6),mu(12),mu(13),mu(14),mu(15));
     if(r[6]&&r[6].samples[0])S.hc.fat=Math.round(r[6].samples[0].value*10)/10;
     if(r[1]||!ios||hcSinPasos())S.hc.last=Date.now();else hcUlt=0;hcErr=''; // si Apple Salud falló no se anota «justo ahora»: se reintenta al minuto
   }).catch(function(e){hcUlt=0;hcErr=(e&&e.message)||'Error al sincronizar';}).then(function(){hcBusy=false;persist(!!AU&&syUnida!==AU.uid);if(S.onb)sube();/* ya: la app puede cerrarse antes del minuto */wgSync();if(S.water[today()]!==ag0)scheduleReminders();});
@@ -1715,6 +1734,11 @@ var I18N={"Regular":["Fair","Regular"],"Irregular":["Irregular","Irregular"],"Bu
 "{0} de {1} h":["{0} of {1} h", "{0} de {1} h"],
 "{0} años":["{0} years", "{0} anos"],
 "Lectura del {0}":["Reading from {0}", "Leitura de {0}"],
+"Masa magra (sin grasa)":["Lean mass (fat-free)", "Massa magra (sem gordura)"],
+"Metabolismo basal":["Basal metabolism", "Metabolismo basal"],
+"Pésate y aquí verás tu composición corporal.":["Weigh yourself and you’ll see your body composition here.", "Pese-se e aqui você verá sua composição corporal."],
+"Tu báscula también puede enviar masa magra, agua, masa ósea y metabolismo basal.":["Your scale can also send lean mass, water, bone mass and basal metabolism.", "Sua balança também pode enviar massa magra, água, massa óssea e metabolismo basal."],
+"Permitir estos datos":["Allow this data", "Permitir estes dados"],
 "Sube una captura de la app de tu báscula y Moki lee la grasa, el músculo, el agua y la grasa visceral.":["Upload a screenshot from your scale’s app and Moki reads fat, muscle, water and visceral fat.", "Envie uma captura do app da sua balança e o Moki lê gordura, músculo, água e gordura visceral."],
 "Leer báscula":["Read scale", "Ler balança"],
 "Revisa la lectura":["Check the reading", "Confira a leitura"],
@@ -3136,20 +3160,23 @@ function fastModal(){
    '<p class="mu" style="font-size:12px">'+T('Con medicamentos GLP-1 ya comes menos: cuida la proteína y el agua, y consulta a tu médico antes de hacer ayunos largos.')+'</p>'+
    (l.length?'<h2>'+T('Últimos ayunos')+'</h2><ul>'+l.map(function(x){return '<li class="it"><div><b>'+Tf('{0} de {1} h',[nf(x.h,1),x.g])+'</b><div class="mu">'+fmt(x.d)+'</div></div><span>'+(x.h>=x.g?'✅':'⏸️')+'</span></li>';}).join('')+'</ul>':'');
 }
-// Composición corporal leída de una captura de la app de la báscula
-var BODYF=[['fat','Grasa corporal','%'],['mus','Masa muscular','kg'],['wat','Agua corporal','%'],['visc','Grasa visceral',''],['bone','Masa ósea','kg'],['age','Edad metabólica','años']];
+// Composición corporal: de Health Connect / Apple Salud o de una captura de la app de la báscula. HCF: solo llegan de Health Connect, no se escriben a mano
+var HCF=['lean','bmr'],BODYF=[['fat','Grasa corporal','%'],['lean','Masa magra (sin grasa)','kg'],['mus','Masa muscular','kg'],['wat','Agua corporal','%'],['visc','Grasa visceral',''],['bone','Masa ósea','kg'],['bmr','Metabolismo basal','kcal'],['age','Edad metabólica','años']];
+// Último valor de cada dato: un pesaje que solo trae grasa no esconde el músculo leído ayer
+function bodyUlt(l,k){for(var i=l.length;i--;)if(l[i][k]!=null)return l[i];return null;}
 function fBody(k,v){var u=BODYF.filter(function(x){return x[0]===k;})[0][2];return u==='kg'?fW(v):u==='años'?Tf('{0} años',[v]):nf(v,1)+(u?' '+u:'');}
 function bodyCard(){
-  var l=(S.body||[]).slice().sort(byD),last=l[l.length-1],first=l[0],lee=VENTA||(AIQ&&AIQ.premium); // Apple 2.1: sin Premium a la venta no se ofrece lo que no se puede usar
-  if(!lee&&!last)return '';
-  return '<h2>'+T('Composición corporal')+'</h2><div class="card"><div class="row" style="margin-bottom:8px"><div class="f mu">'+(last?Tf('Lectura del {0}',[fmtY(last.d)]):T('Sube una captura de la app de tu báscula y Moki lee la grasa, el músculo, el agua y la grasa visceral.'))+'</div>'+(lee?'<button class="btn sm" data-act="scale">📷 '+T('Leer báscula')+'</button>':'')+'</div><input type="file" id="sc-file" accept="image/*" style="display:none"><div class="mu" id="sc-msg" style="min-height:4px"></div>'+
-   (last?'<div class="grid2">'+BODYF.filter(function(f){return last[f[0]]!=null;}).map(function(f){var dl=first!==last&&first[f[0]]!=null?last[f[0]]-first[f[0]]:0;return '<div><div class="mu" style="font-size:12px">'+T(f[1])+'</div><b>'+fBody(f[0],last[f[0]])+'</b>'+(Math.abs(dl)>=0.05?' <span class="mu" style="font-size:12px">('+(dl>0?'+':'−')+(f[2]==='kg'?fW(Math.abs(dl)):nf(Math.abs(dl),1))+')</span>':'')+'</div>';}).join('')+'</div>':'')+'</div>';
+  var l=(S.body||[]).slice().sort(byD),last=l[l.length-1],lee=VENTA||(AIQ&&AIQ.premium),pide=hcPideCue(); // Apple 2.1: sin Premium a la venta no se ofrece lo que no se puede usar
+  if(!lee&&!last&&!pide)return '';
+  return '<h2>'+T('Composición corporal')+'</h2><div class="card"><div class="row" style="margin-bottom:8px"><div class="f mu">'+(last?Tf('Lectura del {0}',[fmtY(last.d)]):T(lee?'Sube una captura de la app de tu báscula y Moki lee la grasa, el músculo, el agua y la grasa visceral.':'Pésate y aquí verás tu composición corporal.'))+'</div>'+(lee?'<button class="btn sm" data-act="scale">📷 '+T('Leer báscula')+'</button>':'')+'</div><input type="file" id="sc-file" accept="image/*" style="display:none"><div class="mu" id="sc-msg" style="min-height:4px"></div>'+
+   (last?'<div class="grid2">'+BODYF.map(function(f){var u=bodyUlt(l,f[0]);if(!u)return '';var p=l.filter(function(x){return x[f[0]]!=null;})[0],dl=u[f[0]]-p[f[0]];return '<div><div class="mu" style="font-size:12px">'+T(f[1])+(u!==last?' · '+fmt(u.d):'')+'</div><b>'+fBody(f[0],u[f[0]])+'</b>'+(Math.abs(dl)>=0.05?' <span class="mu" style="font-size:12px">('+(dl>0?'+':'−')+(f[2]==='kg'?fW(Math.abs(dl)):nf(Math.abs(dl),1))+')</span>':'')+'</div>';}).join('')+'</div>':'')+
+   (pide?'<div class="mu" style="margin-top:'+(last?12:0)+'px">'+T('Tu báscula también puede enviar masa magra, agua, masa ósea y metabolismo basal.')+'</div><button class="btn sec sm" style="margin-top:8px;width:100%" data-act="hccue">'+T('Permitir estos datos')+'</button>':'')+'</div>';
 }
 function bodyModal(){
   var r=tmp.body||{};
   return '<h3 style="margin-bottom:4px">'+T('Revisa la lectura')+'</h3><div class="mu" style="margin-bottom:12px">'+T('Corrige lo que no coincida con tu báscula.')+'</div>'+
    field(T('Fecha'),'<input id="f-d" type="date" value="'+(r.d||today())+'">')+'<div class="grid2">'+field(T('Peso')+' ('+uW()+')','<input id="bd-w" type="text" autocomplete="off" inputmode="decimal" value="'+(r.w!=null?rW(r.w):'')+'">')+
-   BODYF.map(function(f){return field(T(f[1])+(f[2]&&f[2]!=='años'?' ('+(f[2]==='kg'?uW():f[2])+')':''),'<input id="bd-'+f[0]+'" type="text" autocomplete="off" inputmode="decimal" value="'+(r[f[0]]!=null?(f[2]==='kg'?rW(r[f[0]]):r[f[0]]):'')+'">');}).join('')+'</div><button class="btn" data-act="bodysave">'+T('Guardar')+'</button>';
+   BODYF.filter(function(f){return HCF.indexOf(f[0])<0;}).map(function(f){return field(T(f[1])+(f[2]&&f[2]!=='años'?' ('+(f[2]==='kg'?uW():f[2])+')':''),'<input id="bd-'+f[0]+'" type="text" autocomplete="off" inputmode="decimal" value="'+(r[f[0]]!=null?(f[2]==='kg'?rW(r[f[0]]):r[f[0]]):'')+'">');}).join('')+'</div><button class="btn" data-act="bodysave">'+T('Guardar')+'</button>';
 }
 function scaleRead(f){
   var m=$('sc-msg');if(!ai){m.textContent=T('Para leer la captura necesitas la IA activa en la pestaña Perfil.');return;}
@@ -3216,7 +3243,7 @@ function reportPDF(){
     sy.slice(-8).reverse().forEach(function(x){D.ln(9,fmtY(x.d)+' - '+x.s.map(T).join(', ')+(x.i?' ('+x.i+'/10)':'')+(x.note?' - '+x.note:''));});}
   var bw=(S.bowel||[]).filter(function(x){return x.d>=addDays(today(),-30);});if(bw.length){D.h2(T('Deposiciones (últimos 30 días)'));D.ln(10,Tf('{0} registros',[bw.length])+' · '+[1,2,3,4,5,6,7].filter(function(t){return bw.some(function(x){return x.b===t;});}).map(function(t){return T('Tipo')+' '+t+': '+bw.filter(function(x){return x.b===t;}).length;}).join(' · '));}
   var ml=measSorted();if(ml.length){var f=ml[0],l=ml[ml.length-1];D.h2(T('Medidas corporales'));D.row(['',fmtY(f.d),fmtY(l.d),T('Cambio')],true);MEAS.forEach(function(m){var lm=ml.filter(function(x){return x[m[0]]!=null;}),A=lm[0],B=lm[lm.length-1];if(!A)return;var v=function(x,h){return fL(x[m[0]])+(x.d!==h.d?' ('+fmt(x.d)+')':'');},dl=B[m[0]]-A[m[0]];D.row([T(m[1]),v(A,f),v(B,l),Math.abs(dl)<.05?'-':(dl>0?'+':'-')+fL(Math.abs(dl))]);});}
-  var bl=(S.body||[]).slice().sort(byD),b=bl[bl.length-1];if(b){D.h2(T('Composición corporal'));D.ln(10,Tf('Lectura del {0}',[fmtY(b.d)]));BODYF.forEach(function(x){if(b[x[0]]!=null)D.row([T(x[1]),fBody(x[0],b[x[0]]),'','']);});}
+  var bl=(S.body||[]).slice().sort(byD),b=bl[bl.length-1];if(b){D.h2(T('Composición corporal'));D.ln(10,Tf('Lectura del {0}',[fmtY(b.d)]));BODYF.forEach(function(x){var u=bodyUlt(bl,x[0]);if(u)D.row([T(x[1]),fBody(x[0],u[x[0]])+(u!==b?' ('+fmt(u.d)+')':''),'','']);});}
   var sa=sleepAvg();if(sa)D.h2(T('Sueño')),D.ln(10,Tf('Promedio últimos 7 días: {0}',[hm(sa)]));
   if((S.supp||[]).length){D.h2(T('Suplementos y vitaminas'));D.ln(10,S.supp.map(function(s){return TS(s.n)+(s.t?' · '+s.t:'');}).join(', '));}
   D.need(20);D.ln(8,T('Datos registrados por el paciente en MokiFit. No es un documento médico ni reemplaza la valoración profesional.'));
@@ -4266,6 +4293,7 @@ document.addEventListener('click',function(e){
   if(a==='hcstore'){window.open('https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata','_system');return;}
   if(a==='hcsync'){prPide(1);hcSync();persist();return;}
   if(a==='hcpasos'){Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true}).then(function(st){hcGSet(st.readAuthorized);if((st.readAuthorized||[]).indexOf('steps')<0)throw 0;return hcSync();}).catch(function(){return hcPerm();}).catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');}).then(function(){if(!syEscribe())render();});return;} // primero la ventana de Android; si ya la negó dos veces, directo a los permisos de MokiFit
+  if(a==='hccue'){Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true}).then(function(st){hcGSet(st.readAuthorized);if(hcPideCue())throw 0;return hcSync();}).catch(function(){return hcPerm();}).catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');}).then(function(){if(!syEscribe())render();});return;}
   if(a==='hcset'){hcPerm().catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');render();});return;}
   if(a==='vivo'){vvArranca(1);return;}
   if(a==='hcoff'){vvPara();VV={};if(!(S.hc&&S.hc.on&&S.hc.avgActive>0&&S.hc.avgBy&&S.hc.avgBy!==DEV))S.hc={on:false};/* lo que mide otro equipo de la cuenta no se borra */try{localStorage.removeItem('mt-vivo');localStorage.removeItem('mt-hcg');localStorage.removeItem('mt-hcp');}catch(e){}prBorra();hcNo(1);hcErr='';save();return;}
@@ -4285,7 +4313,7 @@ document.addEventListener('click',function(e){
   else if(a==='meas'){var md=$('f-d').value||today(),me=S.meas.filter(function(x){return x.d===md;})[0]||{d:md},any=false;MEAS.forEach(function(m){var v=num($('ms-'+m[0]).value,NaN);if(v>0){me[m[0]]=U()?Math.round(v*2.54*10)/10:v;any=true;}});if(!any){falta(b,'Escribe al menos una medida para guardar.');return;}S.meas=S.meas.filter(function(x){return x.d!==me.d;});S.meas.push(me);}
   else if(a==='bowel'){if(!tmp.bt){falta(b,'Elige un tipo de la escala para guardar.');return;}S.bowel.push({d:$('f-d').value||today(),t:$('f-t').value||nowT(),b:tmp.bt});tmp.bt=null;}
   else if(a==='suppadd'){var sn=$('sp-n').value.trim();if(!sn){falta(b,'Escribe el nombre del suplemento.');$('sp-n').focus();return;}for(var s0=sn,sk=2;S.supp.some(function(x){return TS(x.n)===TS(sn);});sk++)sn=s0+' ('+sk+')'; /* se marcan por nombre: el repetido se numera o un toque marcaría los dos. Entre paréntesis: «Omega 3» es otro suplemento */suppNueva(sn);S.supp.push({n:sn,t:$('sp-t').value||''});nextM='supp';}
-  else if(a==='bodysave'){var bf=$('f-d').value||today(),bd=S.body.filter(function(x){return x.d===bf;})[0]||{d:bf},bw=num($('bd-w').value,NaN);BODYF.forEach(function(f){var v=num($('bd-'+f[0]).value,NaN);if(!isNaN(v))bd[f[0]]=f[2]==='kg'?toKg(v):v;});S.body=S.body.filter(function(x){return x.d!==bd.d;});S.body.push(bd);if(bw>0){S.weights=S.weights.filter(function(x){return x.d!==bd.d;});S.weights.push({d:bd.d,kg:toKg(bw)});}tmp.body=null;}
+  else if(a==='bodysave'){var bf=$('f-d').value||today(),bd=S.body.filter(function(x){return x.d===bf;})[0]||{d:bf},bw=num($('bd-w').value,NaN);delete bd.src;delete bd.by;/* corregido a mano: Salud ya no lo cambia */BODYF.forEach(function(f){if(HCF.indexOf(f[0])>=0)return;var v=num($('bd-'+f[0]).value,NaN);if(!isNaN(v))bd[f[0]]=f[2]==='kg'?toKg(v):v;});S.body=S.body.filter(function(x){return x.d!==bd.d;});S.body.push(bd);if(bw>0){S.weights=S.weights.filter(function(x){return x.d!==bd.d;});S.weights.push({d:bd.d,kg:toKg(bw)});}tmp.body=null;}
   else if(a==='sleepsave'){var e=sleepFromForm();if(!e)return;S.sleep=S.sleep.filter(function(x){return x.d!==e.d;});S.sleep.push(e);S.sleep.sort(function(x,y){return x.d<y.d?-1:1;});tmp.sq=null;tmp.sh=null;}
   else if(a==='mpasos'){var mi=$('f-mp'),mv=/^\s*\d{1,3}([.,\s]?\d{3})*\s*$/.test(mi.value)?+mi.value.replace(/\D/g,''):0;/* «1000.5» o «-5000» no son metas */if(!(mv>=1000&&mv<=50000)){mi.setCustomValidity(T('Escribe un número entre 1.000 y 50.000.'));mi.reportValidity();mi.oninput=function(){mi.setCustomValidity('');};return;}S.metaPasos=mv;}
   else if(a==='ciclo'){if(!$('cy-on').checked)S.ciclo={on:false};else{var cy=cicLee();if(!cy)return;cicPon(cy);}}
