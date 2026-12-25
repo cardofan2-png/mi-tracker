@@ -3342,7 +3342,7 @@ function estimate(desc){
    Referencia: valores típicos de tablas USDA FoodData Central. */
 var FOODS=[
  // en inglés el plato va al final: «3 sugar cookies» son galletas y «chicken pizza» es pizza, no azúcar ni pollo
- [/(?:sugar|oatmeal|peanut butter|butter) cookies?(?! (?:milk ?)?shakes?)/,480,6,65,22,2,10],[/(?:(?:bbq|buffalo) )?(?:chicken|ham|sausage|beef|tuna|egg|tomato|spinach)(?:(?: and | & | )(?:chicken|ham|sausage|beef|tuna|egg|tomato|spinach))* pizzas?/,266,11,33,10,2.3,110],
+ [/(?:sugar|oatmeal|peanut butter|butter) cookies?\b(?! (?:milk ?)?shakes?)/,480,6,65,22,2,10],[/(?:(?:bbq|buffalo) )?(?:chicken|ham|sausage|beef|tuna|egg|tomato|spinach)(?:(?: and | & | )(?:chicken|ham|sausage|beef|tuna|egg|tomato|spinach))* pizzas?/,266,11,33,10,2.3,110],
  // postres, bebidas y platos que se contaban como su fruta, su café o su carne; caldos, crudos y tortillas de maíz (USDA FDC; saltinas y maduro frito contrastados en la web el 19-dic-2026)
  [/(?:helados?|sorvetes?) de (?:FRU|leche|leite|mani|amendoim|queso|queijo|yogur|iogurte|nuez|nueces|almendras?)|(?:scoops? (?:of )?)?(?:(?:FRI|peanut butter) )+ice cream(?! sandwich)/,207,3.5,23.6,11,0.7,100],[/(?:paletas?|picoles?) de (?:FRU)/,79,0,19,0.2,0,60],
  [/(?:tortas?|tartas?|bolos?|pastel(?:es)?|ponques?) de (?:cafe|naranja|laranja|fresas?|morangos?|pina|abacaxi|mango|manga|mani|amendoim|almendras?|nuez|nueces)|(?:strawberry|orange|pineapple) cake/,350,4.5,50,15,1,80],
@@ -3362,7 +3362,7 @@ var FOODS=[
  // platos (USDA FDC): sándwich de helado, perro caliente 21118, lasaña 169850, malteada 170883 y chocolate de leche
  [/(?:ice cream|helado) sandwich(?:es)?|(?:sandwich|sanduiche)(?:es|s)? de (?:helado|sorvete)/,237,4.3,37.1,8.6,0,70],
  [/cheese pizza/,266,11,33,10,2.3,110],[/(?:peanut butter (?:~and|¤) (?:jelly|jam)|pb ?¤ ?j) sandwich(?:es)?/,361,11.4,45.2,16.6,2.8,112],[/hot[ -]?dogs?(?! (?:buns?|sausages?|wieners?))|perr(?:it)?os? calientes?|cachorros?[ -]quentes?/,247,10.6,18.4,14.8,0,98],[/(?:(?:chicken|beef|meat|cheese|vegetable|veggie|spinach) )?lasagn[ae]s?(?! (?:noodle|sheet|soup))|lasan(?:as?|has?)\b/,185,10.8,11.4,10.7,1.5,200],
- [/(?:(?:strawberry|banana|vanilla|chocolate|mango|coffee|cookies?|peanut butter) )*milk ?shakes?|malteadas?/,119,3.1,21.1,2.7,0.3,300],[/milk chocolate(?! (?:milk|shake|drink|cookie|chip|cake|mousse|ice|cereal))/,535,7.7,59.4,29.7,3.4,44],
+ [/(?:(?:strawberry|banana|vanilla|chocolate|mango|coffee|cookies?|peanut butter|sugar|oatmeal|butter) )*milk ?shakes?|malteadas?/,119,3.1,21.1,2.7,0.3,300],[/milk chocolate(?! (?:milk|shake|drink|cookie|chip|cake|mousse|ice|cereal))/,535,7.7,59.4,29.7,3.4,44],
  // compuestos: van antes de su ingrediente («nuggets» no es una pechuga, «avena cocida» no es avena seca)
  [/(?:chicken )?nuggets?/,296,15,15,20,1,96,16],[/chicken wings?|alitas?/,254,24,0,17,0,180,30],[/avena cocida|cooked oat|aveia cozida/,71,2.5,12,1.5,1.7,240],[/chicken (?:noodle )?soup|(?:sopa|caldo) de (?:pollo|frango)/,36,2.5,4,1.2,0.4,240],
  [/(?:helado|sorvete|torta|bolo|roscon|alfajor(?:es)?|postre|galletas?|obleas?|churros?|pudim|mousse|milhojas?|cheesecake|brownie|pan) (?:rellen[oa]s? )?de (?:dulce de leche|doce de leite|arequipe)/,330,4.5,50,12,0.5,80],[/dulce de leche|doce de leite|arequipe/,315,6.8,55,7.4,0,20],[/banana bread|(?:torta|bolo|pan) de (?:banan[oa]|platano)/,326,4.3,54,10.5,1.1,60],[/cottage/,98,11,3.4,4.3,0,100],[/potato chips|papas? de paquete|batata palha/,536,7,53,35,4.8,30],[/(?:leche|leite) de coco|coconut milk/,197,2,2.8,21,0,60],
