@@ -370,6 +370,24 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
   for (const [t, k] of [['2 y media lb de carne', 2838], ['las 2 y media lb de carne', 2838], ['2 y media oz de queso', 213], ['2 y media lbs de carne', 2838], ['2 e meia lb de carne', 2838], ['las 7 y media desayuné huevos', 72], ['las siete y veinte lb de carne', 375], ['siete y veinte oz de queso', 90], ['las diez y veinte lb de pollo', 248]]) {
     const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `24-dic (5): «${t}»: ${r} kcal; esperado ${k}`); }
   ok(!p.errs.length, 'Errores 24-dic (5): ' + p.errs.join(' | ')); await p.context().close(); }
+/* ---------- 25-dic-2026 (turno de la 1 a. m.) ---------- */
+// Código de barras: los valores por 100 g salían de la porción ya redondeada (porción de 1 ml de una bebida de 46 kcal/100 ml → 0 kcal/100 g; al editar a 250 ml daba 0),
+// y no se guardaban azúcar ni sodio aunque Open Food Facts los trae (Coca-Cola de 355 ml con 0 g de azúcar)
+{ p = await abrir({ lang: 'es' });
+  const bc = (n, x) => p.evaluate(([n, x]) => { const f = window.fetch; window.fetch = () => Promise.resolve(new Response(JSON.stringify({ product: { product_name: 'P', nutriments: n, ...x } })));
+    return window.__ev(`S.meals=[];modal='meal';render();offLookup('1').then(function(){var m=S.meals.pop();return m&&{k:m.k,p:m.p,c:m.c,az:m.az,na:m.na,v:m.it&&m.it[0].v,g:m.it&&m.it[0].g,u:m.it&&m.it[0].u};})`).finally(() => { window.fetch = f; }); }, [n, x]);
+  let m = await bc({ 'energy-kcal_serving': 0.46, 'energy-kcal_100g': 46, carbohydrates_serving: 0.115, carbohydrates_100g: 11.5, sugars_serving: 0.115, sugars_100g: 11.5, sodium_100g: 0.01 }, { serving_size: '1 ml', serving_quantity: 1 });
+  ok(m && Math.abs(m.v[0] - 46) < 0.5 && Math.abs(m.v[2] - 11.5) < 0.1, '25-dic: porción de 1 ml, por 100 g: ' + JSON.stringify(m));
+  ok(m && m.az === 0 && m.na === 0, '25-dic: porción de 1 ml, azúcar y sodio de la porción: ' + JSON.stringify(m));
+  m = await bc({ 'energy-kcal_serving': 149, 'energy-kcal_100g': 42, carbohydrates_serving: 38.7, sugars_serving: 38.7, sugars_100g: 10.9, sodium_serving: 0.035, sodium_100g: 0.01 }, { serving_size: '355 ml', serving_quantity: 355 });
+  ok(m && m.k === 149 && m.az === 39 && m.na === 35, '25-dic: Coca-Cola 355 ml, azúcar 39 g y sodio 35 mg: ' + JSON.stringify(m));
+  m = await bc({ 'energy-kcal_100g': 42, sugars_100g: 10.6, salt_100g: 0 }, {});
+  ok(m && m.k === 42 && m.az === 11 && m.na === null && m.g === 100, '25-dic: solo por 100 g, sin sodio queda null: ' + JSON.stringify(m));
+  m = await bc({ 'energy-kcal_serving': 140, proteins_serving: 2 }, { serving_size: '1 paquete' });
+  ok(m && m.u === 1 && m.v[0] === 140 && m.v[1] === 2 && m.az === null, '25-dic: porción sin gramos sigue por porción: ' + JSON.stringify(m));
+  m = await bc({ 'energy-kcal_serving': 140, proteins_100g: 7, sugars_100g: null }, { serving_size: '30 g' });
+  ok(m && m.p === 2 && Math.abs(m.v[1] - 7) < 0.01 && m.az === null, '25-dic: proteína solo por 100 g y azúcar null: ' + JSON.stringify(m));
+  ok(!p.errs.length, 'Errores 25-dic: ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
