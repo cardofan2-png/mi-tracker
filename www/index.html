@@ -936,7 +936,7 @@ function payClick(a,d){
     return true;}
   return false;}
 function imgB64(file){ // reduce la foto a 1024 px para enviarla rápido
-  return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){try{var k=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.82).split(',')[1]);}catch(x){URL.revokeObjectURL(u);rej(x);}};im.onerror=function(e){URL.revokeObjectURL(u);rej(e);};im.src=u;});/* toDataURL puede lanzar (SVG con foreignObject): «Leer báscula» esperaba para siempre */
+  return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){try{if(!(im.width>0&&im.height>0))throw 0;var k=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.82).split(',')[1]);}catch(x){URL.revokeObjectURL(u);rej({code:'img'});}};im.onerror=function(){URL.revokeObjectURL(u);rej({code:'img'});};im.src=u;});/* toDataURL puede lanzar (SVG con foreignObject): «Leer báscula» esperaba para siempre */
 }
 function makeLLM(){
   var f=function(msgs,o){return aiCall(msgs,1200,o&&o.kind).then(function(t){if(o&&o.onText)o.onText({text:t});return{text:t};});};
@@ -1010,8 +1010,9 @@ function hcPasos(){
     try{localStorage.setItem('mt-hcp',JSON.stringify({date:td,steps:st,ts:hcTs}));}catch(e){}wgSync();
     // S.hc.day no se toca: cada cambio se subiría a la nube; va con hcSync cada 10 min
     if(S.onb&&!syEscribe())render();},function(){});}
+var hcUlt=0;/* última lectura de Salud en este equipo: S.hc.last viaja con la cuenta y un reloj adelantado en otro equipo frenaba la lectura */
 function hcSync(){
-  if(!Health||!hcOn()||hcBusy)return Promise.resolve();
+  if(!Health||!hcOn()||hcBusy)return Promise.resolve();hcUlt=Date.now();
   if(!hkAqui())return Promise.race([Health.checkAuthorization({read:HC_READ,write:['dietaryWater']}),new Promise(function(r,j){setTimeout(j,20000);})]).then(function(st){if(hcNo())return;if((st.readAuthorized||[]).length){hkMarca();return hcSync();}if(S.onb&&!syEscribe())render();},function(){if(S.onb&&!syEscribe())render();}); // iOS dice sin ventana si ESTE equipo ya respondió; si no, se espera a que toque «Conectar Apple Salud aquí»
   hcBusy=true;var td=today(),ag0=S.water[td],now=new Date(),d0=dayStart(),d1=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+1),since=new Date(now-180*864e5),w0=new Date(addDays(td,-7)+'T00:00:00'),a0=agDesde(td); // días de calendario: con cambio de horario, 7×24 h empieza una hora corrida
   var safe=function(p){return Promise.race([p,new Promise(function(r){setTimeout(r,20000,null);})]).then(function(x){return x;},function(){return null;});}; // 20 s: si Health Connect no responde, no se queda «ocupado» para siempre
@@ -1048,8 +1049,8 @@ function hcSync(){
     if(r[3]){var h=S.hc,nv=wk.length>=4?Math.round(wk.reduce(function(a,y){return a+y.value;},0)/Math.min(7,wk.length)):0;/* el día de 25 h trae un octavo tramo */
       if(h.avgBy===DEV||(nv&&!h.avgBy)||nv>=(h.avgActive||0)||(h.avgD=h.avgD||td)<addDays(td,-7)){h.avgActive=nv;if(nv){h.avgBy=DEV;h.avgD=td;}}}
     if(r[6]&&r[6].samples[0])S.hc.fat=Math.round(r[6].samples[0].value*10)/10;
-    if(r[1]||!ios||hcSinPasos())S.hc.last=Date.now();hcErr=''; // si Apple Salud falló no se anota «justo ahora»: se reintenta al minuto
-  }).catch(function(e){hcErr=(e&&e.message)||'Error al sincronizar';}).then(function(){hcBusy=false;persist(!!AU&&syUnida!==AU.uid);if(S.onb)sube();/* ya: la app puede cerrarse antes del minuto */wgSync();if(S.water[today()]!==ag0)scheduleReminders();});
+    if(r[1]||!ios||hcSinPasos())S.hc.last=Date.now();else hcUlt=0;hcErr=''; // si Apple Salud falló no se anota «justo ahora»: se reintenta al minuto
+  }).catch(function(e){hcUlt=0;hcErr=(e&&e.message)||'Error al sincronizar';}).then(function(){hcBusy=false;persist(!!AU&&syUnida!==AU.uid);if(S.onb)sube();/* ya: la app puede cerrarse antes del minuto */wgSync();if(S.water[today()]!==ag0)scheduleReminders();});
 }
 function ago(t){if(!t)return'nunca';var m=Math.round((Date.now()-t)/6e4);return m<1?'justo ahora':m<60?'hace '+m+' min':'hace '+Math.round(m/60)+' h';}
 // Recordatorios locales: dosis y registro de comidas
@@ -3157,7 +3158,7 @@ function scaleRead(f){
   ai.json('Esta es una captura de la app de una báscula inteligente. Extrae los valores y responde SOLO un JSON con estas claves (null si no aparece): {"fecha":"AAAA-MM-DD","peso_kg":n,"grasa_pct":n,"musculo_kg":n,"agua_pct":n,"grasa_visceral":n,"hueso_kg":n,"edad_metabolica":n}. Si los pesos están en libras, conviértelos a kg.',{images:[f]}).then(function(j){
     var g=function(k){var v=j[k];return v==null||v===''||isNaN(+v)?null:+v;},d=/^\d{4}-\d\d-\d\d$/.test(j.fecha||'')&&j.fecha<=today()?j.fecha:today();
     tmp.body={d:d,w:g('peso_kg'),fat:g('grasa_pct'),mus:g('musculo_kg'),wat:g('agua_pct'),visc:g('grasa_visceral'),bone:g('hueso_kg'),age:g('edad_metabolica')};modal='bodyrev';render();
-  }).catch(function(e){var mm=$('sc-msg');if(mm&&isPW(e)){mm.innerHTML=esc(e.code==='premium'?T(VENTA?'Leer la captura de la báscula es Premium.':'Leer la captura de la báscula estará disponible muy pronto.'):e.message)+PBTN;return;}if(mm)mm.textContent=T('No pude leer la captura. Intenta con una más nítida.');});
+  }).catch(function(e){var mm=$('sc-msg');if(mm&&isPW(e)){mm.innerHTML=esc(e.code==='premium'?T(VENTA?'Leer la captura de la báscula es Premium.':'Leer la captura de la báscula estará disponible muy pronto.'):e.message)+PBTN;return;}if(mm)mm.textContent=e&&e.code==='img'?T('No pude abrir tus fotos.'):T('No pude leer la captura. Intenta con una más nítida.');});
 }
 // Estancamiento: 14+ días con menos de 0,5 kg de cambio
 function plateau(){
@@ -4832,7 +4833,7 @@ if(NATIVE){
     if(tab!=='inicio'){goTab('inicio');history.replaceState(null,'','#inicio');render();window.scrollTo(0,0);return;}
     AppP.exitApp();
   });
-  hcPasos();/* los pasos no esperan a la nube */hcVuelve();/* primero la nube: leer Salud antes dejaba el estado viejo de este equipo como el más nuevo y deshacía los ajustes y la meta cambiados en otro */setInterval(function(){if(document.hidden)return;vvHora();vvArranca();prPide();if(Date.now()-((S.hc&&S.hc.last)||0)>=10*6e4&&!syEscribe())hcSync();else hcPasos();},6e4); // Health Connect no deja leer en segundo plano
+  hcPasos();/* los pasos no esperan a la nube */hcVuelve();/* primero la nube: leer Salud antes dejaba el estado viejo de este equipo como el más nuevo y deshacía los ajustes y la meta cambiados en otro */setInterval(function(){if(document.hidden)return;vvHora();vvArranca();prPide();if((Date.now()-hcUlt>=10*6e4||Date.now()<hcUlt)&&!syEscribe())hcSync();else hcPasos();},6e4); // Health Connect no deja leer en segundo plano
   if(LN&&!S.notif)scheduleReminders(); // quita los que dejó otra cuenta
   if(S.notif&&LN)LN.checkPermissions().then(function(p){if(p.display!=='granted')return LN.requestPermissions();}).then(scheduleReminders).catch(function(){});
   render();

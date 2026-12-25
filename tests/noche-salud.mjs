@@ -240,6 +240,16 @@ for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) conti
     await B.clock.setSystemTime(new Date(HOY + 'T15:30:00-05:00')); await ev(B, "S.despensa=[];save();0"); await toca(B, { theme: 'auto' }); await baja(B); await baja(B); await baja(A); ok(await ev(A, 'S.theme+(S.despensa||[0]).length') === 'auto0', de + ': no llega lo que cambió el otro: ' + await ev(A, 'S.theme+(S.despensa||[0]).length'));
     await A.clock.setSystemTime(new Date(HOY + 'T15:40:00-05:00')); await toca(A, { theme: 'dark' }); await baja(A); await baja(A); await baja(B); ok(await ev(B, 'S.theme+(S.despensa||[0]).length') === 'dark0', de + ': no llega al otro: ' + await ev(B, 'S.theme')); await quietos(de + ' (fin)', A, B); await cierra(A, B); } }
 
+// 13) Escaneo 24-dic.
+{ // un equipo con el reloj 1 h adelantado no frena la lectura de Salud de los demás con la app abierta
+  const uid = 'u13b', A = await equipo({ uid, d: { steps: [{ startDate: HOY + 'T14:00:00Z', value: 3000 }] } }); await lee(A); await baja(A);
+  const B = await equipo({ uid, ahora: HOY + 'T16:00:00-05:00' }); await baja(B); await lee(B); await B.waitForTimeout(2500); await baja(B); await baja(A); await A.waitForTimeout(300);
+  ok(await ev(A, 'S.hc.last-Date.now()') > 30 * 6e4, '13b: preparación: la cuenta no trae la hora adelantada');
+  await A.evaluate(() => { H.d.weight = [{ startDate: new Date(Date.now() - 6e4).toISOString(), value: 71.3 }]; H.d.dietaryWater = [{ startDate: new Date(Date.now() - 6e4).toISOString(), value: 0.5, sourceId: 'com.otra.app' }]; });
+  for (let i = 0; i < 12; i++) { await A.clock.fastForward(60000); await A.waitForTimeout(40); }
+  ok(await ev(A, 'S.weights.some(w=>w.kg===71.3)') && await ev(A, 'S.water[today()]||0') === 500, `13b: en 12 min no leyó Salud: pesos ${await ev(A, 'JSON.stringify(S.weights.map(w=>w.kg))')}, agua ${await ev(A, 'S.water[today()]||0')}`);
+  await cierra(A, B); }
+
 await b.close();
 if (fallas.length) { console.error('✘ Noche salud: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Salud: meta por cuenta, cambio de horario, agua de otras apps, sueño, plan sin déficit, último kilo, medicamento e IMC' + (PUB ? ', también con la versión publicada.' : '.'));

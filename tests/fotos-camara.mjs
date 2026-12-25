@@ -176,8 +176,8 @@ for (const plat of ['android', 'ios']) {
   pg.__prem = true; await pg.reload(); await pg.waitForTimeout(1200); // «Leer báscula» solo se ofrece con Premium
   await pg.$eval('[data-tab="progreso"]', e => e.click()); await pg.waitForSelector('#sc-file', { state: 'attached', timeout: 5000 }).catch(() => {}); pg.__envios.length = 0;
   await pg.setInputFiles('#sc-file', { name: 'fo.svg', mimeType: 'image/svg+xml', buffer: SVG_FO });
-  await pg.waitForFunction(() => /No pude leer la captura/.test((document.getElementById('sc-msg') || {}).textContent || ''), null, { timeout: 4000 }).catch(() => {});
-  ok(/No pude leer la captura/.test(await pg.$eval('#sc-msg', e => e.textContent)) && !pg.__envios.length, plat + ': «Leer báscula» con un SVG que no se puede convertir se quedó esperando: ' + await pg.$eval('#sc-msg', e => e.textContent));
+  await pg.waitForFunction(() => /No pude abrir tus fotos/.test((document.getElementById('sc-msg') || {}).textContent || ''), null, { timeout: 4000 }).catch(() => {});
+  ok(/No pude abrir tus fotos/.test(await pg.$eval('#sc-msg', e => e.textContent)) && !pg.__envios.length, plat + ': «Leer báscula» con un SVG que no se puede convertir se quedó esperando o dijo «más nítida» (no es la causa): ' + await pg.$eval('#sc-msg', e => e.textContent));
   await pg.close();
 }
 
