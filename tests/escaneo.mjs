@@ -381,12 +381,15 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
   const D1 = [{ 'energy-kcal_serving': 0.46, 'energy-kcal_100g': 46, carbohydrates_serving: 0.115, carbohydrates_100g: 11.5, sugars_serving: 0.115, sugars_100g: 11.5, sodium_100g: 0.01 }, { serving_size: '1 ml', serving_quantity: 1 }];
   let m = await bc(...D1);
   ok(m && Math.abs(m.v[0] - 46) < 0.5 && Math.abs(m.v[2] - 11.5) < 0.1 && m.az === 0.115 && m.na === 0.1, '25-dic: porción de 1 ml: ' + JSON.stringify(m));
-  let e = await edita(m, 250); ok(e && e.k === 115 && e.c === 29 && e.az === 29 && e.na === 25, '25-dic: 1 ml editado a 250 ml: ' + JSON.stringify(e));
+  let e = await edita(m, 250); ok(e && e.k === 115 && e.c === 29 && e.az === 28.75 && e.na === 25, '25-dic: 1 ml editado a 250 ml: ' + JSON.stringify(e));
+  // 25-dic (turno de las 5): editar en dos pasos (1 → 2 → 250 ml) ya no pierde el azúcar: msave redondeaba az/na a entero (0,23 g → 0)
+  e = await edita(m, 2); ok(e && e.az === 0.23 && e.na === 0.2, '25-dic (5): 1 → 2 ml conserva azúcar y sodio: ' + JSON.stringify(e));
+  e = await edita(e, 250); ok(e && e.k === 115 && e.az === 28.75 && e.na === 25, '25-dic (5): 1 → 2 → 250 ml, azúcar 28,75 g y sodio 25 mg: ' + JSON.stringify(e));
   m = await bc({ 'energy-kcal_serving': 149, 'energy-kcal_100g': 42, carbohydrates_serving: 38.7, sugars_serving: 38.7, sugars_100g: 10.9, sodium_serving: 0.035, sodium_100g: 0.01 }, { serving_size: '355 ml', serving_quantity: 355 });
   ok(m && m.k === 149 && m.az === 38.7 && m.na === 35, '25-dic: Coca-Cola 355 ml, azúcar 38,7 g y sodio 35 mg: ' + JSON.stringify(m));
-  e = await edita(m, 710); ok(e && e.k === 298 && e.az === 77 && e.na === 70, '25-dic: Coca-Cola editada a 710 ml: ' + JSON.stringify(e));
+  e = await edita(m, 710); ok(e && e.k === 298 && e.az === 77.4 && e.na === 70, '25-dic: Coca-Cola editada a 710 ml: ' + JSON.stringify(e));
   m = await bc({ 'energy-kcal_serving': 0, 'energy-kcal_100g': 0, sugars_100g: 0, sodium_100g: 0.012 }, { serving_size: '330 ml', serving_quantity: 330 });
-  e = await edita(m, 660); ok(m && m.na === 39.6 && e && e.k === 0 && e.na === 79, '25-dic: gaseosa cero 330 → 660 ml, sodio 39,6 → 79: ' + JSON.stringify([m && m.na, e]));
+  e = await edita(m, 660); ok(m && m.na === 39.6 && e && e.k === 0 && e.na === 79.2, '25-dic: gaseosa cero 330 → 660 ml, sodio 39,6 → 79,2: ' + JSON.stringify([m && m.na, e]));
   m = await bc({ 'energy-kcal_100g': 42, sugars_100g: 10.6, salt_100g: 0 }, {});
   ok(m && m.k === 42 && m.az === 10.6 && m.na === null && m.g === 100, '25-dic: solo por 100 g, sin sodio queda null: ' + JSON.stringify(m));
   m = await bc({ 'energy-kcal_serving': 140, proteins_serving: 2 }, { serving_size: '1 paquete' });
