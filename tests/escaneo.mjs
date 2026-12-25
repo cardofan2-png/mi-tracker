@@ -374,9 +374,10 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
 // En inglés el plato va al final: «3 sugar cookies» contaba azúcar (58), «chicken pizza 2 slices» pollo (99), «cheese cake slice» queso (90)
 { p = await abrir({ lang: 'en' });
   for (const [t, k] of [['3 sugar cookies', 144], ['3 oatmeal cookies', 144], ['peanut butter cookies', 48], ['chicken pizza 2 slices', 585], ['2 slices chicken pizza', 585], ['chicken pizza', 293], ['ham pizza', 293], ['bbq chicken pizza', 293],
-    ['cheese cake slice', 321], ['1 slice of cheese cake', 321], ['sugar', 19], ['chicken', 248], ['peanut butter', 188], ['oatmeal', 156], ['cheese', 90], ['chicken and pizza', 540], ['pepperoni pizza', 293], ['cheesecake', 321]]) {
+    ['cheese cake slice', 321], ['1 slice of cheese cake', 321], ['sugar', 19], ['chicken', 248], ['peanut butter', 188], ['oatmeal', 156], ['cheese', 90], ['chicken and pizza', 540], ['pepperoni pizza', 293], ['cheesecake', 321],
+    ['peanut butter cookie milkshake', 357], ['oatmeal cookie shake', 156], ['1 pack of sugar cookies', 192], ['a bag of butter cookies', 192], ['chicken spinach pizza', 293], ['2 slices chicken spinach pizza', 585], ['chicken ham pizza', 293]]) {
     const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `25-dic (16): «${t}»: ${r} kcal; esperado ${k}`); }
-  await ev(p, `S.lang='es'`); for (const [t, k] of [['pizza de pollo', 293], ['torta de queso', 321], ['queso', 90]]) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `25-dic (16) es: «${t}»: ${r} kcal; esperado ${k}`); }
+  await ev(p, `S.lang='es'`); for (const [t, k] of [['pizza de pollo', 293], ['torta de queso', 321], ['queso', 90], ['galletas saltinas', 102], ['1 paquete de galletas', 192]]) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `25-dic (16) es: «${t}»: ${r} kcal; esperado ${k}`); }
   ok(!p.errs.length, 'Errores 25-dic (16): ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
