@@ -399,9 +399,9 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
   ok(!p.errs.length, 'Errores 25-dic: ' + p.errs.join(' | ')); await p.context().close(); }
 /* ---------- 25-dic-2026 (turno de la 1 p. m.) ---------- */
 // «un huevo y medio», «una arepa y media», «um ovo e meio», «an egg and a half» perdían la media (72 kcal = 1 huevo): la regla de «y media» solo miraba el número o la unidad justo antes
-{ for (const [lang, L] of [['es', [['un huevo y medio', 107], ['1 huevo y medio', 107], ['una arepa y media', 276], ['dos huevos y medio', 179], ['dos arepas y media', 460], ['comí un huevo y medio y una arepa', 291],
+{ for (const [lang, L] of [['es', [['un huevo y medio', 107], ['1 huevo y medio', 107], ['una arepa y media', 276], ['dos huevos y medio', 179], ['dos arepas y media', 460], ['comí un huevo y medio y una arepa', 291], ['un huevo y medio 2 huevos', 250], ['una arepa y media 1 arepa', 460], ['un huevo y medio 2 arepas', 475],
       ['un huevo y media arepa', 164], ['una arepa y media hora', 184], ['un vaso y medio de leche', 220], ['una pizza y media', 439], ['desayuné un huevo a las siete y media', 72]]],
-    ['pt', [['um ovo e meio', 107], ['uma banana e meia', 160], ['as 7 ovos e meio', 501]]], ['en', [['an egg and a half', 107], ['one egg and a half', 107], ['two eggs and a half', 179]]]]) {
+    ['pt', [['um ovo e meio', 107], ['uma banana e meia', 160], ['as 7 ovos e meio', 501], ['um ovo e meio 2 ovos', 250]]], ['en', [['an egg and a half', 107], ['one egg and a half', 107], ['two eggs and a half', 179], ['an egg and a half 2 eggs', 250]]]]) {
     p = await abrir({ lang });
     for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `25-dic (13) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
     ok(!p.errs.length, 'Errores 25-dic (13): ' + p.errs.join(' | ')); await p.context().close(); } }
