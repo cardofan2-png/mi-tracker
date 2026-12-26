@@ -414,6 +414,15 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
     const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `25-dic (16): «${t}»: ${r} kcal; esperado ${k}`); }
   await ev(p, `S.lang='es'`); for (const [t, k] of [['pizza de pollo', 293], ['torta de queso', 321], ['queso', 90], ['galletas saltinas', 102], ['1 paquete de galletas', 192]]) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `25-dic (16) es: «${t}»: ${r} kcal; esperado ${k}`); }
   ok(!p.errs.length, 'Errores 25-dic (16): ' + p.errs.join(' | ')); await p.context().close(); }
+/* ---------- 25-dic-2026 (escaneo de las 6:23 p. m.) ---------- */
+// La fila de galletas con sabor (turno de las 4) se comía la bebida o el helado que venía después («sugar cookie latte» = 1 galleta, 48 kcal; «grande sugar cookie latte 16 oz» = 454 g de galleta, 2.177)
+// y una taza de galletas pesaba 240 g (1.152 kcal). Ahora la bebida de café con sabor a galleta cuenta como latte, el helado como helado y la taza de galletas son 100 g
+{ p = await abrir({ lang: 'en' });
+  for (const [t, k] of [['sugar cookie latte', 101], ['grande sugar cookie latte 16 oz', 191], ['butter cookie cold brew 16 oz', 191], ['peanut butter cookie mocha', 101], ['sugar cookie ice cream', 207], ['peanut butter cookie ice cream', 207],
+    ['1 cup of oatmeal cookies', 480], ['a cup of sugar cookies', 480], ['3 sugar cookies', 144], ['peanut butter cookie milkshake', 357], ['1 pack of sugar cookies', 192], ['butter cookies and a milkshake', 405], ['2 tbsp butter cookies', 134],
+    ['3 sugar cookies and a latte', 245], ['latte', 101], ['strawberry ice cream', 207], ['peanut butter cookie ice cream sandwich', 214], ['sugar cookie coffee cake', 48], ['sugar', 19], ['butter', 100]]) {
+    const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `25-dic (escaneo): «${t}»: ${r} kcal; esperado ${k}`); }
+  ok(!p.errs.length, 'Errores 25-dic (escaneo): ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');

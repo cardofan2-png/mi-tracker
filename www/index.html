@@ -3344,9 +3344,9 @@ function estimate(desc){
    Referencia: valores típicos de tablas USDA FoodData Central. */
 var FOODS=[
  // en inglés el plato va al final: «3 sugar cookies» son galletas y «chicken pizza» es pizza, no azúcar ni pollo
- [/(?:sugar|oatmeal|peanut butter|butter) cookies?\b(?! (?:milk ?)?shakes?)/,480,6,65,22,2,10],[/(?:(?:bbq|buffalo) )?(?:chicken|ham|sausage|beef|tuna|egg|tomato|spinach)(?:(?: and | & | )(?:chicken|ham|sausage|beef|tuna|egg|tomato|spinach))* pizzas?/,266,11,33,10,2.3,110],
+ [/(?:(?:sugar|oatmeal|peanut butter|butter) cookies? )(?:lattes?|mochas?|frap\w*|cappuccinos?|cold brews?|coffees?)\b(?! ?ca[k]es?)/,42,2.2,3.4,2.1,0,240],[/(?:sugar|oatmeal|peanut butter|butter) cookies?\b(?! (?:milk ?)?shakes?| (?:lattes?|mochas?|frap|cappuccinos?|cold brews?|coffees?)\b(?! ?ca[k]es?)| ice cream(?! sandwich))/,480,6,65,22,2,10],[/(?:(?:bbq|buffalo) )?(?:chicken|ham|sausage|beef|tuna|egg|tomato|spinach)(?:(?: and | & | )(?:chicken|ham|sausage|beef|tuna|egg|tomato|spinach))* pizzas?/,266,11,33,10,2.3,110],
  // postres, bebidas y platos que se contaban como su fruta, su café o su carne; caldos, crudos y tortillas de maíz (USDA FDC; saltinas y maduro frito contrastados en la web el 19-dic-2026)
- [/(?:helados?|sorvetes?) de (?:FRU|leche|leite|mani|amendoim|queso|queijo|yogur|iogurte|nuez|nueces|almendras?)|(?:scoops? (?:of )?)?(?:(?:FRI|peanut butter) )+ice cream(?! sandwich)/,207,3.5,23.6,11,0.7,100],[/(?:paletas?|picoles?) de (?:FRU)/,79,0,19,0.2,0,60],
+ [/(?:helados?|sorvetes?) de (?:FRU|leche|leite|mani|amendoim|queso|queijo|yogur|iogurte|nuez|nueces|almendras?)|(?:scoops? (?:of )?)?(?:(?:FRI|peanut butter|(?:sugar|oatmeal|peanut butter|butter) cookies?) )+ice cream(?! sandwich)/,207,3.5,23.6,11,0.7,100],[/(?:paletas?|picoles?) de (?:FRU)/,79,0,19,0.2,0,60],
  [/(?:tortas?|tartas?|bolos?|pastel(?:es)?|ponques?) de (?:cafe|naranja|laranja|fresas?|morangos?|pina|abacaxi|mango|manga|mani|amendoim|almendras?|nuez|nueces)|(?:strawberry|orange|pineapple) cake/,350,4.5,50,15,1,80],
  [/(?:mermeladas?|geleias?) de (?:FRU)|(?:FRI) (?:jam|jelly)/,278,0.4,69,0.1,1.1,20],[/(?:batidos?|licuados?|vitaminas?|batidas?) de (?:FRU)|(?:(?:FRI) )+smoothies?/,70,2,13,1.2,1,300],
  [/(?:beef|chicken|vegetable) broth|caldo de (?:res|carne|verduras?|legumes)/,7,1,0.5,0.2,0,240],
@@ -3407,7 +3407,7 @@ var NUMW={un:1,uno:1,una:1,one:1,a:1,um:1,uma:1,dos:2,dois:2,duas:2,two:2,tres:3
 // FRU y FRI: las frutas y el café de la tabla, en español o portugués y en inglés
 FOODS.forEach(function(F){if(/FR[UI]/.test(F[0].source))F[0]=new RegExp(F[0].source.replace(/FRU/g,'fresas?|morangos?|mango|manga|cafe|naranja|laranja|mandarina|banan[oa]|platano|manzana|maca|pina|abacaxi|papaya|mamao').replace(/FRI/g,'strawberry|mango|coffee|orange|banana|apple|pineapple'));});
 // Una taza de queso rallado, pollo picado o arroz crudo no pesa 240 g (USDA). ponytail: el arroz cocido (158 g) queda por decidir
-var TAZA=[[/^queso\|/,113,/rallad|ralad|shredded|grated/],[/^\(\?:pastas\?/,100],[/^pechuga/,140],[/^arroz \(/,185]];
+var TAZA=[[/^queso\|/,113,/rallad|ralad|shredded|grated/],[/^\(\?:sugar\|oatmeal/,100],[/^\(\?:pastas\?/,100],[/^pechuga/,140],[/^arroz \(/,185]];
 var UNITG={taza:240,cup:240,xicara:240,vaso:240,glass:240,copo:240,cucharada:14,tbsp:14,tablespoon:14,teaspoon:5,colher:14,cucharadita:5,tsp:5,lata:350,can:350,tajada:30,slice:30,fatia:30,rebanada:30};
 // Horas («a las 8», «12:30», «hace dos horas», «a las doce y treinta») y cantidades en palabras («ciento cincuenta gramos»): antes de buscar alimentos
 var ND='(diez|dez|ten|quince|quinze|fifteen|veinte|vinte|twenty|treinta|trinta|thirty|cuarenta|quarenta|forty|cincuenta|cinquenta|fifty|sesenta|sessenta|sixty|setenta|seventy|ochenta|oitenta|eighty|noventa|ninety)',
