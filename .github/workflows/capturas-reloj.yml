@@ -45,6 +45,9 @@ jobs:
         run: |
           cd capturas-reloj 2>/dev/null || exit 0
           for f in *; do [ -f "$f" ] && mv "$f" "${{ matrix.prefijo }}$f"; done
+      - name: TEMPORAL capturas en el registro
+        if: always()
+        run: for f in capturas-reloj/*.png; do echo "@@$(basename $f) $(base64 -w0 $f)"; done
       - name: Subir las capturas (siempre)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

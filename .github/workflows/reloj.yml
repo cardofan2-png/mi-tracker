@@ -276,6 +276,9 @@ jobs:
           xcrun simctl io "$C" screenshot evidencias/reloj-chico.png
           xcrun simctl shutdown "$C" || true
 
+      - name: TEMPORAL capturas en el registro
+        if: always()
+        run: for f in evidencias/*.png; do sips -Z 900 -s format jpeg $f --out /tmp/x.jpg >/dev/null; echo "@@$(basename $f) $(base64 -i /tmp/x.jpg | tr -d '\n')"; done
       - name: Subir capturas y registros
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

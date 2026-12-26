@@ -712,6 +712,15 @@ body:not(:has(nav.nav5)){padding-left:0}
 }
 @media (min-width:1024px) and (max-width:1400px){.wrap{padding-right:104px}}
 :focus-visible{outline:3px solid var(--p2);outline-offset:2px}
+/* Proporción en tableta, computador y teléfono de lado (auditoría del 26-dic) */
+.wrap.t-ia.fade{animation:none} /* la barra de escribir no salta al entrar */
+.snap>.row{justify-content:center}
+@media (min-width:500px){.tools{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}}
+@media (min-width:700px){.tiles.mnu{grid-template-columns:1fr 1fr}.tiles.mnu>*{grid-column:auto!important}}
+@media (min-width:1024px){.wrap:not(.t-ia)>.card:is(#p-rit,.mpref,.tools+*){grid-column:1/-1!important}.wrap>#p-gas{margin-top:0!important}.wrap>.grid2:has(+#p-gas){margin-bottom:12px}.composer .in{max-width:680px}}
+@media (min-width:1024px) and (max-width:1400px){.composer{padding-right:80px}.composer .in{max-width:616px}}
+svg[viewBox="0 0 340 170"]{display:block;max-width:480px;margin:0 auto}
+@media(max-width:340px){.niv{gap:4px}.niv button{font-size:12px}.mvg b{font-size:13px}}
 </style>
 <style id="pagos">
 /* Pantalla de pago (VENTA): solo variables del tema, así se ve bien en claro y oscuro */
