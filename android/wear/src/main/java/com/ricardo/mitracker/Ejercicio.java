@@ -61,7 +61,7 @@ public class Ejercicio extends Service implements ExerciseUpdateCallback {
     private double k = -1;
     private int kSeg;
     private boolean corriendo;
-    private long inicio, envio;
+    private long inicio, envio, pedido;
 
     static String permisoPulso() { return Build.VERSION.SDK_INT >= 36 ? "android.permission.health.READ_HEART_RATE" : android.Manifest.permission.BODY_SENSORS; }
     static boolean tiene(Context c, String p) { return c.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
@@ -108,6 +108,7 @@ public class Ejercicio extends Service implements ExerciseUpdateCallback {
         if (datos.isEmpty()) { cerrar(R.string.ej_no); return; }
         cliente(this).setUpdateCallback(h::post, this);
         ExerciseConfig cfg = ExerciseConfig.builder(t).setDataTypes(datos).setIsAutoPauseAndResumeEnabled(false).setIsGpsEnabled(false).build();
+        pedido = System.currentTimeMillis();
         ListenableFuture<Void> f = cliente(this).startExerciseAsync(cfg);
         f.addListener(() -> {
             try { f.get(); } catch (Exception e) { cerrar(R.string.ej_no); return; }
@@ -120,6 +121,8 @@ public class Ejercicio extends Service implements ExerciseUpdateCallback {
     }
 
     @Override public void onExerciseUpdateReceived(ExerciseUpdate u) {
+        // Health Services entrega primero el final del ejercicio anterior (p. ej. si la app se cerró a medias): no es de este
+        if (!corriendo || u.getStartTime() != null && u.getStartTime().toEpochMilli() < pedido - 1000) return;
         ExerciseState e = u.getExerciseStateInfo().getState();
         if (e.isEnded()) { cerrar(0); return; } // también si otra app empezó un ejercicio
         pausa = e.isPaused();

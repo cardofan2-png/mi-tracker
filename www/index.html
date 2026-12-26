@@ -714,7 +714,7 @@ body:not(:has(nav.nav5)){padding-left:0}
 :focus-visible{outline:3px solid var(--p2);outline-offset:2px}
 /* Proporción en tableta, computador y teléfono de lado (auditoría del 26-dic) */
 .wrap.t-ia.fade{animation:none} /* la barra de escribir no salta al entrar */
-.snap>.row{justify-content:center}
+@media (min-width:500px){.snap>.row{justify-content:center}}
 @media (min-width:500px){.tools{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}}
 @media (min-width:700px){.tiles.mnu{grid-template-columns:1fr 1fr}.tiles.mnu>*{grid-column:auto!important}}
 @media (min-width:1024px){.wrap:not(.t-ia)>.card:is(#p-rit,.mpref,.tools+*){grid-column:1/-1!important}.wrap>#p-gas{margin-top:0!important}.wrap>.grid2:has(+#p-gas){margin-bottom:12px}.composer .in{max-width:680px}}
