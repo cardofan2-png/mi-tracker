@@ -120,4 +120,10 @@ await ev(p, `S.meals[0].k=3000;0`); ok(/no hace falta compensar/.test(await ev(p
 /* 10) Datos rotos: se reparan sin perder el resto */
 p = await abre({ ses: [{ d: 'x', a: 'caminar', m: 3 }, { d: HOY, a: '<b>', m: 3 }, { d: HOY, a: 'bici', m: '20', k: '80', x: 6.8 }], metas: [{ d: HOY }], rev: 5, fReal: { f: 99, d: HOY } });
 ok(await ev(p, `S.ses.length===1&&S.ses[0].m===20&&plan().gs==='act'&&!S.rev.d`), '10 datos rotos: ' + J(await ev(p, `[S.ses,S.rev,S.fReal]`))); ok(!p.errs.length, '9-10 errores: ' + p.errs.join(' | '));
+/* 11) Lo guardado con la 1.417 no se pierde ni se repite al actualizar */
+{ const act = [{ _id: 'e1', d: HOY, t: '07:00', a: 'trotar', m: 20, k: 180, x: 8.5 }, { _id: 'm2', d: D(-1), t: '12:00', a: 'fuerza', m: 30, k: 100, x: 3.5 }, { _id: 'z', d: HOY, t: '08:00', a: 'bici', m: 9, k: 9, x: 4 }];
+p = await abre({ act, dm: [{ d: D(-1), k: 1700, p: 100, w: 2.5, g: 2200 }], pesoOk: [D(-3) + ':84'], weights: [{ d: D(-3), kg: 84 }, { d: HOY, kg: 84 }], rev: { d: D(-20), f: 1.1 }, _del: { 'act:z': Date.now() } });
+const r = await ev(p, `[S.ses.map(function(x){return x._id+(x.mano||'');}).sort().join(),S.act,S.dm,S.pesoOk,metaDe(addDays(today(),-1)).k,S.weights.filter(function(w){return w.ok;}).length,Math.abs(S.fReal.f-1.1*S.prof.act)<.001,plan().gs]`);
+ok(r[0] === 'e1,m21' && r[1] == null && r[2] == null && r[3] == null && r[4] === 1700 && r[5] === 1 && r[6], '11 datos de la 1.417: ' + J(r));
+ok(await ev(p, `(function(){var c=JSON.parse(JSON.stringify(S));c.act=${J(act)};sano(c);return c.ses.length;})()`) === 2, '11 un equipo sin actualizar repite la actividad'); ok(!p.errs.length, '11 errores: ' + p.errs.join(' | ')); }
 await b.close(); console.log(fallas.map(x => '✘ ' + x).join('\n') || 'hoy-historial: todo bien'); process.exit(fallas.length ? 1 : 0);
