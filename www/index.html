@@ -2422,7 +2422,8 @@ function fbPull(force){if(!AU||!FB.key||syNo||elimina()||borrada())return Promis
 // ¿El usuario está escribiendo? (ventana abierta o un campo con el foco): no se redibuja encima
 function syEscribe(){var e=document.activeElement;return !!(modal||(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)));}
 // Lo de la nube se une con lo de este equipo; si aquí había algo que la nube no tiene, se sube
-function syAplicar(c){sano(c);var now=Date.now();syMarca(c,null,now);var m=syFusion(S,c);m.key=S.key;m.aik=S.aik;m.uid=S.uid||AU.uid;for(var k in DEF)if(m[k]==null)m[k]=DEF[k];
+function syAplicar(c){sano(c);var now=Date.now();syMarca(c,null,now);var m=syFusion(S,c);(m.weights||[]).forEach(function(w){if(!w.ok&&[S,c].some(function(x){return (x.weights||[]).some(function(o){return o.d===w.d&&o.kg===w.kg&&o.ok;});}))w.ok=1;}); // un peso confirmado en un equipo lo está en todos
+  m.key=S.key;m.aik=S.aik;m.uid=S.uid||AU.uid;for(var k in DEF)if(m[k]==null)m[k]=DEF[k];
   if(c.rev==null&&m.rev&&!m.rev.d)c.rev=m.rev; // la 1.417 guarda «sin revisión» como null: no es un cambio
   var mp=syPt(m),aqui=syCan(m)!==syCan(S)||mp!==syPt(S),alla=syCan(m)!==syCan(c)||(mp!==syPt(c)&&syPub()!==mp);
   if(aqui){S=m;sySnap=syMarca(S,null,now);guarda();if(S.onb&&!syEscribe())render();wgSync();try{kalCheck(1);}catch(e){}try{scheduleReminders();}catch(e){}}
