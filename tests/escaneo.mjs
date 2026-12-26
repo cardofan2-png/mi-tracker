@@ -136,7 +136,7 @@ ok(!p.errs.length, 'Errores 16-dic: ' + p.errs.join(' | ')); await p.context().c
   const hoy = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
   p = await abrir({ lang: 'en', meals: [{ d: hoy, t: '08:00', n: 'x', k: 1445, p: 1, c: 1, f: 1, fi: 1 }], sleep: [{ d: hoy, min: 468, a: '22:00', b: '05:48' }], weights: [{ d: '2026-10-01', kg: 72 }, { d: hoy, kg: 70.8, src: 'hc' }], hc: { fat: 32.6 } });
   await p.setViewportSize({ width: 320, height: 568 }); await ev(p, "IOS=true,IOSR=null,tab='inicio',render()"); await p.waitForTimeout(300);
-  const m = await p.evaluate(() => { const q = document.querySelector('.hres'), R = q.getBoundingClientRect(); return { alto: [...document.querySelectorAll('.hfb b')].filter(e => /1,45|1,445/.test(e.textContent)).map(e => e.getBoundingClientRect().height), fuera: [...q.querySelectorAll('button')].some(e => { const r = e.getBoundingClientRect(); return r.right > R.right + 1 || r.left < R.left - 1; }) }; });
+  const m = await p.evaluate(() => { const q = document.querySelector('.hres'), R = q.getBoundingClientRect(); return { alto: [...document.querySelectorAll('.hk')].filter(e => /1,445/.test(e.textContent)).map(e => e.getBoundingClientRect().height), fuera: [...q.querySelectorAll('button')].some(e => { const r = e.getBoundingClientRect(); return r.right > R.right + 1 || r.left < R.left - 1; }) }; });
   ok(m.alto.length && m.alto.every(h => h < 50), '320 px: las calorías se parten: ' + JSON.stringify(m)); ok(!m.fuera, '320 px: accesos rápidos cortados');
   const sl = await ev(p, 'sleepChart()'); ok(/fill:var\(--tx\)[^>]*>7\.8</.test(sl), 'Sueño: número invisible en oscuro o con coma en inglés');
   await ev(p, "tab='progreso',render()"); await p.waitForTimeout(300);
