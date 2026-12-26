@@ -370,6 +370,59 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
   for (const [t, k] of [['2 y media lb de carne', 2838], ['las 2 y media lb de carne', 2838], ['2 y media oz de queso', 213], ['2 y media lbs de carne', 2838], ['2 e meia lb de carne', 2838], ['las 7 y media desayuné huevos', 72], ['las siete y veinte lb de carne', 375], ['siete y veinte oz de queso', 90], ['las diez y veinte lb de pollo', 248]]) {
     const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `24-dic (5): «${t}»: ${r} kcal; esperado ${k}`); }
   ok(!p.errs.length, 'Errores 24-dic (5): ' + p.errs.join(' | ')); await p.context().close(); }
+/* ---------- 25-dic-2026 (turno de la 1 a. m.) ---------- */
+// Código de barras: los valores por 100 g salían de la porción ya redondeada (porción de 1 ml de una bebida de 46 kcal/100 ml → 0 kcal/100 g; al editar a 250 ml daba 0),
+// y no se guardaban azúcar ni sodio aunque Open Food Facts los trae (Coca-Cola de 355 ml con 0 g de azúcar). Al editar los gramos, azúcar y sodio siguen a las kcal sin redondear, o a los gramos si no hay kcal
+{ p = await abrir({ lang: 'es' });
+  const bc = (n, x) => p.evaluate(([n, x]) => { const f = window.fetch; window.fetch = () => Promise.resolve(new Response(JSON.stringify({ product: { product_name: 'P', nutriments: n, ...x } })));
+    return window.__ev(`S.meals=[];modal='meal';render();offLookup('1').then(function(){var m=S.meals.pop();if(m)m.v=m.it[0].v,m.g=m.it[0].g,m.u=m.it[0].u;return m;})`).finally(() => { window.fetch = f; }); }, [n, x]);
+  const edita = async (m, g) => { await ev(p, `S.meals=[Object.assign(${JSON.stringify(m)},{_id:'z'})];modal='meals';render()`); await p.click('[data-mi]'); await p.waitForTimeout(80);
+    await p.fill('.sc-g', String(g)); await p.dispatchEvent('.sc-g', 'input'); await p.waitForTimeout(80); await p.click('[data-act=msave]'); await p.waitForTimeout(80); return ev(p, `S.meals[0]`); };
+  const D1 = [{ 'energy-kcal_serving': 0.46, 'energy-kcal_100g': 46, carbohydrates_serving: 0.115, carbohydrates_100g: 11.5, sugars_serving: 0.115, sugars_100g: 11.5, sodium_100g: 0.01 }, { serving_size: '1 ml', serving_quantity: 1 }];
+  let m = await bc(...D1);
+  ok(m && Math.abs(m.v[0] - 46) < 0.5 && Math.abs(m.v[2] - 11.5) < 0.1 && m.az === 0.115 && m.na === 0.1, '25-dic: porción de 1 ml: ' + JSON.stringify(m));
+  let e = await edita(m, 250); ok(e && e.k === 115 && e.c === 29 && e.az === 28.75 && e.na === 25, '25-dic: 1 ml editado a 250 ml: ' + JSON.stringify(e));
+  // 25-dic (turno de las 5): editar en dos pasos (1 → 2 → 250 ml) ya no pierde el azúcar: msave redondeaba az/na a entero (0,23 g → 0)
+  e = await edita(m, 2); ok(e && e.az === 0.23 && e.na === 0.2, '25-dic (5): 1 → 2 ml conserva azúcar y sodio: ' + JSON.stringify(e));
+  e = await edita(e, 250); ok(e && e.k === 115 && e.az === 28.75 && e.na === 25, '25-dic (5): 1 → 2 → 250 ml, azúcar 28,75 g y sodio 25 mg: ' + JSON.stringify(e));
+  m = await bc({ 'energy-kcal_serving': 149, 'energy-kcal_100g': 42, carbohydrates_serving: 38.7, sugars_serving: 38.7, sugars_100g: 10.9, sodium_serving: 0.035, sodium_100g: 0.01 }, { serving_size: '355 ml', serving_quantity: 355 });
+  ok(m && m.k === 149 && m.az === 38.7 && m.na === 35, '25-dic: Coca-Cola 355 ml, azúcar 38,7 g y sodio 35 mg: ' + JSON.stringify(m));
+  e = await edita(m, 710); ok(e && e.k === 298 && e.az === 77.4 && e.na === 70, '25-dic: Coca-Cola editada a 710 ml: ' + JSON.stringify(e));
+  m = await bc({ 'energy-kcal_serving': 0, 'energy-kcal_100g': 0, sugars_100g: 0, sodium_100g: 0.012 }, { serving_size: '330 ml', serving_quantity: 330 });
+  e = await edita(m, 660); ok(m && m.na === 39.6 && e && e.k === 0 && e.na === 79.2, '25-dic: gaseosa cero 330 → 660 ml, sodio 39,6 → 79,2: ' + JSON.stringify([m && m.na, e]));
+  m = await bc({ 'energy-kcal_100g': 42, sugars_100g: 10.6, salt_100g: 0 }, {});
+  ok(m && m.k === 42 && m.az === 10.6 && m.na === null && m.g === 100, '25-dic: solo por 100 g, sin sodio queda null: ' + JSON.stringify(m));
+  m = await bc({ 'energy-kcal_serving': 140, proteins_serving: 2 }, { serving_size: '1 paquete' });
+  ok(m && m.u === 1 && m.v[0] === 140 && m.v[1] === 2 && m.az === null, '25-dic: porción sin gramos sigue por porción: ' + JSON.stringify(m));
+  m = await bc({ 'energy-kcal_serving': 140, proteins_100g: 7, sugars_100g: '', sodium_100g: -0.2 }, { serving_size: '30 g' });
+  ok(m && m.p === 2 && Math.abs(m.v[1] - 7) < 0.01 && m.az === null && m.na === null, '25-dic: proteína solo por 100 g; azúcar vacío y sodio negativo quedan null: ' + JSON.stringify(m));
+  ok(!p.errs.length, 'Errores 25-dic: ' + p.errs.join(' | ')); await p.context().close(); }
+/* ---------- 25-dic-2026 (turno de la 1 p. m.) ---------- */
+// «un huevo y medio», «una arepa y media», «um ovo e meio», «an egg and a half» perdían la media (72 kcal = 1 huevo): la regla de «y media» solo miraba el número o la unidad justo antes
+{ for (const [lang, L] of [['es', [['un huevo y medio', 107], ['1 huevo y medio', 107], ['una arepa y media', 276], ['dos huevos y medio', 179], ['dos arepas y media', 460], ['comí un huevo y medio y una arepa', 291], ['un huevo y medio 2 huevos', 250], ['una arepa y media 1 arepa', 460], ['un huevo y medio 2 arepas', 475], ['un huevo y medio 100 kcal', 100], ['una arepa y media 300 kcal', 300],
+      ['un huevo y media arepa', 164], ['una arepa y media hora', 184], ['un vaso y medio de leche', 220], ['una pizza y media', 439], ['desayuné un huevo a las siete y media', 72]]],
+    ['pt', [['um ovo e meio', 107], ['uma banana e meia', 160], ['as 7 ovos e meio', 501], ['um ovo e meio 2 ovos', 250]]], ['en', [['an egg and a half', 107], ['one egg and a half', 107], ['two eggs and a half', 179], ['an egg and a half 2 eggs', 250]]]]) {
+    p = await abrir({ lang });
+    for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `25-dic (13) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
+    ok(!p.errs.length, 'Errores 25-dic (13): ' + p.errs.join(' | ')); await p.context().close(); } }
+/* ---------- 25-dic-2026 (turno de las 4 p. m.) ---------- */
+// En inglés el plato va al final: «3 sugar cookies» contaba azúcar (58), «chicken pizza 2 slices» pollo (99), «cheese cake slice» queso (90)
+{ p = await abrir({ lang: 'en' });
+  for (const [t, k] of [['3 sugar cookies', 144], ['3 oatmeal cookies', 144], ['peanut butter cookies', 48], ['chicken pizza 2 slices', 585], ['2 slices chicken pizza', 585], ['chicken pizza', 293], ['ham pizza', 293], ['bbq chicken pizza', 293],
+    ['cheese cake slice', 321], ['1 slice of cheese cake', 321], ['sugar', 19], ['chicken', 248], ['peanut butter', 188], ['oatmeal', 156], ['cheese', 90], ['chicken and pizza', 540], ['pepperoni pizza', 293], ['cheesecake', 321],
+    ['peanut butter cookie milkshake', 357], ['sugar cookie milkshake', 357], ['butter cookies milk shake', 357], ['oatmeal cookie milkshake', 357], ['butter cookies and a milkshake', 405], ['1 pack of sugar cookies', 192], ['a bag of butter cookies', 192], ['chicken spinach pizza', 293], ['2 slices chicken spinach pizza', 585], ['chicken ham pizza', 293]]) {
+    const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `25-dic (16): «${t}»: ${r} kcal; esperado ${k}`); }
+  await ev(p, `S.lang='es'`); for (const [t, k] of [['pizza de pollo', 293], ['torta de queso', 321], ['queso', 90], ['galletas saltinas', 102], ['1 paquete de galletas', 192]]) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `25-dic (16) es: «${t}»: ${r} kcal; esperado ${k}`); }
+  ok(!p.errs.length, 'Errores 25-dic (16): ' + p.errs.join(' | ')); await p.context().close(); }
+/* ---------- 25-dic-2026 (escaneo de las 6:23 p. m.) ---------- */
+// La fila de galletas con sabor (turno de las 4) se comía la bebida o el helado que venía después («sugar cookie latte» = 1 galleta, 48 kcal; «grande sugar cookie latte 16 oz» = 454 g de galleta, 2.177)
+// y una taza de galletas pesaba 240 g (1.152 kcal). Ahora la bebida de café con sabor a galleta cuenta como latte, el helado como helado y la taza de galletas son 100 g
+{ p = await abrir({ lang: 'en' });
+  for (const [t, k] of [['sugar cookie latte', 101], ['grande sugar cookie latte 16 oz', 191], ['butter cookie cold brew 16 oz', 191], ['peanut butter cookie mocha', 101], ['sugar cookie ice cream', 207], ['peanut butter cookie ice cream', 207],
+    ['1 cup of oatmeal cookies', 480], ['a cup of sugar cookies', 480], ['3 sugar cookies', 144], ['peanut butter cookie milkshake', 357], ['1 pack of sugar cookies', 192], ['butter cookies and a milkshake', 405], ['2 tbsp butter cookies', 134],
+    ['3 sugar cookies and a latte', 245], ['latte', 101], ['strawberry ice cream', 207], ['peanut butter cookie ice cream sandwich', 214], ['sugar cookie coffee cake', 48], ['sugar', 19], ['butter', 100]]) {
+    const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `25-dic (escaneo): «${t}»: ${r} kcal; esperado ${k}`); }
+  ok(!p.errs.length, 'Errores 25-dic (escaneo): ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
