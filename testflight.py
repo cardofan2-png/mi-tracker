@@ -24,24 +24,22 @@ print('BUILD', BUILD, 'versión', ver, 'cifrado', b['attributes'].get('usesNonEx
 assert ver == os.environ['VER_ESPERADA'], f'La compilación {BUILD} es {ver}, no la esperada'
 # 5) TestFlight: la misma compilación al grupo externo (con notas de qué probar) y a revisión beta
 QUE = {'es-MX': '''Qué probar en esta versión:
-1. Moki nuevo: el gato entrenador en Hoy, el chat, los widgets y el video de bienvenida.
-2. Tarjeta del juego en Hoy: escudos por pasos y agua, récord y botón Jugar.
-3. Ciclo menstrual (mujeres): Perfil › Configuraciones › Ciclo. Revisa la tarjeta «Tu ciclo» y el botón «Me llegó hoy».
-4. Sentadillas: Perfil › Configuraciones › Alerta de movimiento. Cambia la cantidad con − y + (de 5 a 50) y haz la prueba.
-5. Recomposición corporal: si rehaces el plan, elige ese objetivo y revisa las calorías y la meta.
-6. «¿Qué tienes en tu cocina?» (Plan › Menú): escribe ingredientes o toma foto de la nevera.
-7. Escribe comidas en plural, por ejemplo «2 pasteles de zanahoria», y revisa las calorías.
-8. Agua y peso: cambia un valor, cierra y vuelve a abrir. No debe volver al valor anterior.
+1. Hoy nuevo: más ordenado. Revisa que tus calorías, tu gasto y lo que te falta se entiendan.
+2. Días anteriores: abre un día pasado y mira qué comiste y cómo quedaron tus metas.
+3. Registra una comida en un día anterior y confirma que quede en ese día y no en hoy.
+4. Registro histórico: recorre tus días guardados.
+5. «Muévete hoy»: elige una actividad, mira la animación de Moki y registra unos minutos.
+6. Peso: si escribes un valor muy distinto al último, la app debe preguntarte antes de guardarlo.
+7. Comida escrita y código de barras: prueba con comidas y productos que uses a diario.
 Cuéntanos tu modelo de iPhone y la versión de iOS.''',
        'en-US': '''What to test in this version:
-1. New Moki: the coach cat on Today, chat, widgets and the welcome video.
-2. Game card on Today: shields from steps and water, best score and Play button.
-3. Menstrual cycle (women): Profile › Settings › Cycle. Check the "Your cycle" card and the "It started today" button.
-4. Squats: Profile › Settings › Movement alert. Change the number with − and + (5 to 50) and try it.
-5. Body recomposition: if you redo your plan, choose that goal and check calories and the goal.
-6. "What's in your kitchen?" (Plan › Menu): type ingredients or take a photo of your fridge.
-7. Type meals in plural, for example "2 carrot cakes", and check the calories.
-8. Water and weight: change a value, close and reopen. It should not go back.
+1. New Today screen: cleaner layout. Check that your calories, burn and what is left are easy to understand.
+2. Previous days: open a past day and see what you ate and how your goals ended.
+3. Log a meal on a previous day and confirm it stays on that day, not today.
+4. History: browse your saved days.
+5. "Move today": choose an activity, watch the Moki animation and log a few minutes.
+6. Weight: if you type a value very different from your last one, the app should ask before saving it.
+7. Typed meals and barcodes: try meals and products you use every day.
 Tell us your iPhone model and iOS version.'''}
 locs = {x['attributes']['locale']: x['id'] for x in api('GET', f'/v1/builds/{b["id"]}/betaBuildLocalizations')['data']}
 for loc, txt in QUE.items():
