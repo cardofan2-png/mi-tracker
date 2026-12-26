@@ -1,6 +1,7 @@
 import SwiftUI
 import CoreMotion
 import WatchConnectivity
+import HealthKit
 
 // App del Apple Watch: Moki, calorías que quedan, pasos y agua de hoy, y botón para sumar un vaso.
 // Muestra lo mismo que los widgets del iPhone (el iPhone lo manda ya calculado y traducido).
@@ -11,8 +12,10 @@ let morado = hex(0x5B3DF5), lila = hex(0xCFC6FF), naranja = hex(0xFF8A5B)
 
 @main
 struct MokiWatchApp: App {
+    @WKApplicationDelegateAdaptor(Delegado.self) var delegado
     @StateObject private var m = Modelo.shared
-    var body: some Scene { WindowGroup { Vista().environmentObject(m) } }
+    @StateObject private var ej = Ejercicio.shared
+    var body: some Scene { WindowGroup { if ej.visible { VistaEjercicio().environmentObject(m).environmentObject(ej) } else { Vista().environmentObject(m) } } }
 }
 
 struct Vista: View {
@@ -171,6 +174,12 @@ final class Modelo: NSObject, ObservableObject, WCSessionDelegate {
         if st == .activated { DispatchQueue.main.async { self.pedir() } }
     }
 
+    /// Órdenes del iPhone sobre el ejercicio: pau, seg o fin
+    func session(_ s: WCSession, didReceiveMessage m: [String: Any]) {
+        guard let op = m["ej"] as? String else { return }
+        DispatchQueue.main.async { Ejercicio.shared.orden(op) }
+    }
+
     func sessionReachabilityDidChange(_ s: WCSession) { if s.isReachable { DispatchQueue.main.async { self.pedir() } } }
 
     /// Pide los datos al iPhone si está a mano; la respuesta trae el mismo JSON que el contexto
@@ -203,5 +212,135 @@ final class Modelo: NSObject, ObservableObject, WCSessionDelegate {
         try? FileManager.default.copyItem(at: file.fileURL, to: archivo)
         let img = UIImage(contentsOfFile: archivo.path)
         DispatchQueue.main.async { self.moki = img }
+    }
+}
+
+// ---------- Ejercicio en vivo ----------
+/// El iPhone abre esta app al empezar un ejercicio (HKHealthStore.startWatchApp)
+final class Delegado: NSObject, WKApplicationDelegate {
+    func handle(_ c: HKWorkoutConfiguration) { DispatchQueue.main.async { Ejercicio.shared.empezar(c) } }
+}
+
+/// Mide pulso y calorías activas con HealthKit y los manda al iPhone cada 2 segundos. El iPhone lleva el registro en MokiFit;
+/// el entrenamiento queda también en Salud (para los anillos) y MokiFit no lo cuenta dos veces.
+final class Ejercicio: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate {
+    static let shared = Ejercicio()
+    static let limite: TimeInterval = 4 * 3600 // igual que el cronómetro del iPhone: un ejercicio olvidado no gasta la batería
+    @Published var visible = false
+    @Published var pausa = false
+    @Published var fallo = false
+    @Published var pulso = 0
+    @Published var kcal = 0.0
+    @Published var segundos: TimeInterval = 0
+    private let hs = HKHealthStore()
+    private let fc = HKQuantityType(.heartRate), en = HKQuantityType(.activeEnergyBurned)
+    private var ses: HKWorkoutSession?, con: HKLiveWorkoutBuilder?, reloj: Timer?
+    private var id = "", pulsoT = Date.distantPast, pidiendo = false, hayKcal = false
+
+    func empezar(_ c: HKWorkoutConfiguration) {
+        guard HKHealthStore.isHealthDataAvailable(), ses == nil, !pidiendo else { return }
+        visible = true; fallo = false; pidiendo = true
+        hs.requestAuthorization(toShare: [.workoutType()], read: [fc, en]) { ok, _ in
+            DispatchQueue.main.async {
+                guard self.pidiendo else { return } // «Terminar» llegó antes
+                self.pidiendo = false
+                guard ok, let s = try? HKWorkoutSession(healthStore: self.hs, configuration: c) else { self.fallo = true; return }
+                let b = s.associatedWorkoutBuilder(), ya = Date()
+                b.dataSource = HKLiveWorkoutDataSource(healthStore: self.hs, workoutConfiguration: c)
+                s.delegate = self; b.delegate = self
+                self.ses = s; self.con = b; self.id = "a\(Int(ya.timeIntervalSince1970))"
+                self.pulso = 0; self.kcal = 0; self.hayKcal = false; self.segundos = 0; self.pausa = false
+                s.startActivity(with: ya)
+                b.beginCollection(withStart: ya) { _, _ in }
+                self.reloj = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in self.latido() }
+            }
+        }
+    }
+
+    func orden(_ op: String) {
+        if op == "fin" { terminar() } else if op == "pau" { ses?.pause() } else if op == "seg" { ses?.resume() }
+    }
+
+    func terminar() {
+        pidiendo = false
+        guard let s = ses else { visible = false; return }
+        s.end() // lo demás, al confirmarlo el sistema
+    }
+
+    private func latido() {
+        guard let b = con else { return }
+        segundos = b.elapsedTime
+        if segundos > Self.limite { terminar(); return }
+        if Date().timeIntervalSince(pulsoT) > 15 { pulso = 0 } // un pulso viejo no se muestra como actual
+        enviar(false)
+    }
+
+    private func enviar(_ fin: Bool) {
+        var d: [String: Any] = ["i": id, "h": pulso, "b": 0, "s": Int(segundos), "p": pausa]
+        if hayKcal { d["k"] = (kcal * 10).rounded() / 10 }
+        if fin { d["fin"] = 1 }
+        guard WCSession.isSupported(), WCSession.default.isReachable, let j = try? JSONSerialization.data(withJSONObject: d), let t = String(data: j, encoding: .utf8) else { return }
+        WCSession.default.sendMessage(["vivo": t], replyHandler: nil, errorHandler: nil)
+    }
+
+    func workoutBuilder(_ b: HKLiveWorkoutBuilder, didCollectDataOf tipos: Set<HKSampleType>) {
+        let p = b.statistics(for: fc)?.mostRecentQuantity()?.doubleValue(for: HKUnit.count().unitDivided(by: .minute()))
+        let k = b.statistics(for: en)?.sumQuantity()?.doubleValue(for: .kilocalorie())
+        DispatchQueue.main.async {
+            if tipos.contains(self.fc), let p = p, p > 30, p < 240 { self.pulso = Int(p.rounded()); self.pulsoT = Date() }
+            if let k = k { self.kcal = k; self.hayKcal = true }
+        }
+    }
+    func workoutBuilderDidCollectEvent(_ b: HKLiveWorkoutBuilder) {}
+
+    func workoutSession(_ s: HKWorkoutSession, didChangeTo a: HKWorkoutSessionState, from: HKWorkoutSessionState, date: Date) {
+        DispatchQueue.main.async {
+            guard s === self.ses else { return }
+            self.pausa = a == .paused
+            if a == .ended { self.cerrar(date) }
+        }
+    }
+    func workoutSession(_ s: HKWorkoutSession, didFailWithError e: Error) {
+        DispatchQueue.main.async { if s === self.ses { self.cerrar(Date()) } }
+    }
+
+    private func cerrar(_ fin: Date) {
+        reloj?.invalidate(); reloj = nil
+        enviar(true)
+        let b = con, corto = segundos < 60 // menos de un minuto no se registra, igual que en el iPhone
+        ses = nil; con = nil; visible = false; pausa = false
+        b?.endCollection(withEnd: fin) { _, _ in if corto { b?.discardWorkout() } else { b?.finishWorkout { _, _ in } } }
+    }
+}
+
+struct VistaEjercicio: View {
+    @EnvironmentObject var m: Modelo
+    @EnvironmentObject var e: Ejercicio
+    @State private var baila = false
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 4) {
+                // Moki siempre en movimiento; quieto solo en pausa
+                Group { if let i = m.moki { Image(uiImage: i).resizable() } else { Image("moki").resizable() } }
+                    .scaledToFit().frame(width: 56, height: 56).accessibilityLabel("Moki")
+                    .rotationEffect(.degrees(e.pausa ? 0 : baila ? 7 : -7))
+                    .animation(e.pausa ? .default : .easeInOut(duration: 0.42).repeatForever(autoreverses: true), value: baila)
+                    .id(e.pausa)
+                    .onAppear { baila.toggle() }
+                if e.fallo {
+                    Text(m.tx("Este reloj no pudo medir. Revisa los permisos de MokiFit en Salud.", "This watch couldn’t measure. Check MokiFit’s permissions in Health.", "Este relógio não conseguiu medir. Verifique as permissões do MokiFit em Saúde."))
+                        .font(.footnote).foregroundStyle(lila).multilineTextAlignment(.center)
+                    Button(m.tx("Cerrar", "Close", "Fechar")) { e.visible = false; e.fallo = false }
+                } else {
+                    Text(e.pulso > 0 ? "♥ \(e.pulso)" : "♥ —").font(.system(.largeTitle, design: .rounded).bold())
+                        .accessibilityLabel(m.tx("Pulso", "Heart rate", "Pulso") + (e.pulso > 0 ? " \(e.pulso)" : ""))
+                    Text(String(format: "%d:%02d", Int(e.segundos) / 60, Int(e.segundos) % 60) + "  ·  \(Int(e.kcal.rounded())) kcal").font(.body.bold())
+                    Text(e.pausa ? m.tx("En pausa", "Paused", "Em pausa") : e.pulso > 0 ? m.tx("Midiendo tu ejercicio", "Measuring your workout", "Medindo seu exercício") : m.tx("Buscando tu pulso…", "Finding your heart rate…", "Procurando seu pulso…"))
+                        .font(.footnote).foregroundStyle(lila)
+                    Button(m.tx("Dejar de medir", "Stop measuring", "Parar de medir")) { e.terminar() }
+                        .buttonStyle(.borderedProminent).tint(morado).padding(.top, 4)
+                }
+            }
+        }
     }
 }

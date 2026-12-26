@@ -43,5 +43,6 @@ dependencies {
     implementation "androidx.wear.watchface:watchface-complications-data-source:1.2.1"
     implementation "androidx.concurrent:concurrent-futures:1.2.0"
     implementation "androidx.health:health-services-client:1.1.0" // pasos del día (Health Services de Google); minSdk 30
+    implementation "androidx.wear:wear-ongoing:1.0.0" // ejercicio en curso: ícono en la esfera para volver
     implementation "com.google.guava:guava:33.3.0-android" // trae ListenableFuture para Java; la biblioteca anterior no la expone al compilar
 }

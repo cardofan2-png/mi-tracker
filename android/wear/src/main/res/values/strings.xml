@@ -14,4 +14,16 @@
     <string name="aceptar">Aceptar</string>
     <string name="ahora_no">Ahora no</string>
     <string name="pasos_mal">No se pudieron leer los pasos de este reloj</string>
+    <string name="ej_titulo">Tu pulso y tus calorías, en vivo</string>
+    <string name="ej_aviso">MokiFit leerá tu pulso, tu actividad y tus calorías solo durante este ejercicio, también con la pantalla apagada, y los enviará a tu teléfono. No van a nuestros servidores.</string>
+    <string name="ej_medir">Medir</string>
+    <string name="ej_parar">Dejar de medir</string>
+    <string name="ej_midiendo">Midiendo tu ejercicio</string>
+    <string name="ej_permiso">Sin permiso no puedo medir. Actívalo en Ajustes del reloj › Apps › MokiFit.</string>
+    <string name="ej_otra">Otra app está midiendo un ejercicio. Si sigues aquí, se detiene allá.</string>
+    <string name="ej_no">Este reloj no deja medir ejercicios a otras apps.</string>
+    <string name="ej_busca">Buscando tu pulso…</string>
+    <string name="ej_pausa">En pausa</string>
+    <string name="ej_listo">Listo. Termina el ejercicio en tu teléfono.</string>
+    <string name="ej_canal">Ejercicio en curso</string>
 </resources>

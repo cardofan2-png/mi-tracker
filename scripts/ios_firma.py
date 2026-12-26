@@ -20,6 +20,7 @@ API = 'https://api.appstoreconnect.apple.com/v1'
 BUNDLES = {'com.ricardo.mitracker': 'MokiFit CI App Store', 'com.ricardo.mitracker.widgets': 'MokiFit CI Widgets App Store',
            'com.ricardo.mitracker.watchkitapp': 'MokiFit CI Watch App Store'}
 SIN_GRUPO = {'com.ricardo.mitracker.watchkitapp'}  # el reloj guarda sus datos aparte: no usa el grupo compartido
+CON_SALUD = {'com.ricardo.mitracker.watchkitapp'}
 GRUPO = 'group.com.ricardo.mitracker'
 P12_PASS = 'ci'
 
@@ -84,6 +85,12 @@ def crear_perfiles(cert_id):
         if bid is None:  # identificador nuevo (p. ej. la app del Apple Watch): se registra en developer.apple.com
             bid = api('POST', '/bundleIds', {'data': {'type': 'bundleIds', 'attributes': {'identifier': ident, 'name': nombre.replace(' CI', '').replace(' App Store', ''), 'platform': 'IOS'}}})['data']
             print(f'✔ Identificador {ident} registrado')
+        if ident in CON_SALUD:  # el reloj mide el ejercicio: su identificador necesita HealthKit
+            hay = [c['attributes']['capabilityType'] for c in api('GET', f'/bundleIds/{bid["id"]}/bundleIdCapabilities')['data']]
+            if 'HEALTHKIT' not in hay:
+                api('POST', '/bundleIdCapabilities', {'data': {'type': 'bundleIdCapabilities', 'attributes': {'capabilityType': 'HEALTHKIT', 'settings': []},
+                                                              'relationships': {'bundleId': {'data': {'type': 'bundleIds', 'id': bid['id']}}}}})
+                print(f'✔ HealthKit activado en {ident}')
         for viejo in api('GET', '/profiles?filter[name]=' + urllib.request.quote(nombre) + '&limit=200')['data']:
             api('DELETE', f'/profiles/{viejo["id"]}')
         res = api('POST', '/profiles', {'data': {'type': 'profiles', 'attributes': {'name': nombre, 'profileType': 'IOS_APP_STORE'},

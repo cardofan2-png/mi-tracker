@@ -16,6 +16,7 @@ import java.io.InputStream;
 /** Recibe del teléfono los datos del día (/mokifit): JSON de los widgets + imagen de Moki. */
 public class Datos extends WearableListenerService {
     @Override public void onMessageReceived(MessageEvent m) {
+        if ("/ej".equals(m.getPath()) && m.getData() != null) Ejercicio.orden(new String(m.getData(), java.nio.charset.StandardCharsets.UTF_8));
         if ("/pasos/pedir".equals(m.getPath())) Pasos.pedir(this, m.getData() != null && m.getData().length > 0);
     }
 

@@ -6,6 +6,12 @@
     <!-- Pasos del día medidos por el reloj; se pide solo al tocar «Ver pasos» -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Pulso durante el ejercicio: se pide solo al medir uno. Desde Wear OS 6 cambia de nombre -->
+    <uses-permission android:name="android.permission.BODY_SENSORS" android:maxSdkVersion="35" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="false"
@@ -24,6 +30,25 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Ejercicio en vivo: lo abre el teléfono al empezar (mokifit://medir) -->
+        <activity android:name=".Medir" android:exported="true" android:launchMode="singleTask" android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mokifit" android:host="medir" />
+            </intent-filter>
+        </activity>
+        <service android:name=".Ejercicio" android:exported="false" android:foregroundServiceType="health" />
+
+        <!-- Android 14+: «por qué usa el pulso» en los ajustes de permisos -->
+        <activity-alias android:name=".PorQuePulso" android:targetActivity=".Medir" android:exported="true" android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Pantalla rápida (tile): Moki, calorías que quedan, agua y +agua -->
         <service
@@ -72,6 +97,7 @@
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
                 <data android:scheme="wear" android:host="*" android:path="/pasos/pedir" />
+                <data android:scheme="wear" android:host="*" android:path="/ej" />
             </intent-filter>
         </service>
     </application>

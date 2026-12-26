@@ -188,7 +188,7 @@ const F = sy.syFusion(U1, U2); assert.equal(sy.syCan(sy.syFusion(F, F)), sy.syCa
 const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); else ok1(m); };
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-let doc = null, red = true, pulls = 0;
+let doc = null, red = true; const pulls = {}; // bajadas por equipo: el otro también baja cada minuto y no debe contar aquí
 const ini = { ...C(base), meals: [], weights: [{ d: '2026-11-01', kg: 82 }], water: {}, v: 4, lang: 'es', units: 'met', legal: true, uid: 'u1',
   prof: { sex: 'F', age: 40, h: 165, act: 1.375, goal: 'lose', rate: 0.5, target: 70 }, tr: { stage: 'start', med: '', mg: '', freq: 7 } };
 // Capacitor de mentira (Android): puente de widgets/reloj que guarda lo enviado y deja simular agua sumada en el reloj
@@ -208,7 +208,7 @@ async function equipo(nombre, nativo) {
   await ctx.route('**/firestore.googleapis.com/**', r => {
     if (!red) return r.abort();
     if (r.request().method() === 'PATCH') { doc = JSON.parse(r.request().postData()); return r.fulfill({ contentType: 'application/json', body: '{}' }); }
-    pulls++; if (!doc) return r.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+    pulls[nombre] = (pulls[nombre] || 0) + 1; if (!doc) return r.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
     r.fulfill({ contentType: 'application/json', body: JSON.stringify(doc) });
   });
   const pg = await ctx.newPage(); pg.__err = []; pg.on('pageerror', e => pg.__err.push(nombre + ': ' + e.message));
@@ -239,6 +239,7 @@ ok(nombres(await est(tab)) === 'Pollo cel,Sopa tab', 'tableta: tiene las dos com
 ok(nombres(await est(cel)) === 'Pollo cel,Sopa tab', 'celular: tiene las dos comidas al volver a la app → ' + nombres(await est(cel)));
 ok(nombres(nube()) === 'Pollo cel,Sopa tab', 'nube: tiene las dos comidas');
 // Borrar en el celular: la tableta no la resucita
+await clic(cel, '[data-m=meals]'); await cel.waitForTimeout(150);
 const ix = (await est(cel)).meals.findIndex(m => m.n === 'Sopa tab');
 await clic(cel, '[data-mi="' + ix + '"]'); await cel.waitForTimeout(150);
 await clic(cel, '[data-act=mdel]'); await cel.waitForTimeout(2000); // se sube a los 1,5 s
@@ -248,8 +249,8 @@ ok(nombres(nube()) === 'Pollo cel', 'la nube no la resucita → ' + nombres(nube
 // Mientras se escribe en una ventana no se baja nada (no se pisa lo que el usuario escribe)
 await clic(tab, '[data-m=meal]'); await tab.waitForTimeout(150);
 await tab.evaluate(() => { const f = document.getElementById('f-n'); f.focus(); f.value = 'escribiendo…'; });
-const antes = pulls; await tab.waitForTimeout(16000); await tab.evaluate(() => window.dispatchEvent(new Event('focus'))); await tab.waitForTimeout(500);
-ok(pulls === antes && (await tab.evaluate(() => (document.getElementById('f-n') || {}).value)) === 'escribiendo…', 'con una ventana abierta no se baja ni se redibuja');
+const antes = pulls.tableta; await tab.waitForTimeout(16000); await tab.evaluate(() => window.dispatchEvent(new Event('focus'))); await tab.waitForTimeout(500);
+const fn = await tab.evaluate(() => (document.getElementById('f-n') || {}).value); ok(pulls.tableta === antes && fn === 'escribiendo…', 'con una ventana abierta no se baja ni se redibuja (bajadas ' + (pulls.tableta - antes) + ', escrito ' + fn + ')');
 // Reloj → celular → nube → tableta, y tableta → nube → celular → reloj/widgets
 const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 await tab.evaluate(() => { document.activeElement && document.activeElement.blur(); const x = document.querySelector('[data-close]'); if (x) x.click(); });

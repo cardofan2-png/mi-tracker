@@ -16,20 +16,20 @@ await ctx.addInitScript(() => {
   localStorage.setItem('mt-metav-2000-01-01', '{"#2f80ed":1}');
 });
 const p = await ctx.newPage(); await p.route('http://localhost/**', r => new URL(r.request().url()).pathname === '/' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }) : r.fulfill({ status: 404, body: '' })); const errs = []; p.on('pageerror', e => errs.push(e.message));
-const nuevas = () => p.$$eval('#h-res .mok.tnew', l => l.map(x => x.closest('.hf').querySelector('span').textContent));
-await p.goto(APP); await p.waitForSelector('#h-res .mok', { timeout: 15000 });
+const nuevas = () => p.$$eval('.tile.tok.tnew', l => l.map(x => x.querySelector('.tlh').textContent));
+await p.goto(APP); await p.waitForSelector('.tile.tok', { timeout: 15000 });
 const n1 = await nuevas();
 ok(n1.includes('Agua'), 'Al cumplir la meta de agua, la insignia no parpadea (' + n1 + ')');
 ok(!n1.includes('Proteína'), 'Parpadea una meta que no se ha cumplido');
 ok(await p.evaluate(() => window.__vib) >= 1, 'No vibra al cumplirse la meta');
-const anim = await p.$eval('#h-res .mok.tnew', el => getComputedStyle(el).animationName);
+const anim = await p.$eval('.tile.tok.tnew', el => getComputedStyle(el, '::after').animationName);
 ok(anim === 'metaya', 'La insignia no tiene la animación de parpadeo (' + anim + ')');
 ok(await p.evaluate(() => !localStorage.getItem('mt-metav-2000-01-01')), 'No se borran los avisos de días anteriores');
-await p.waitForTimeout(3200); await p.reload(); await p.waitForSelector('#h-res .mok', { timeout: 15000 });
+await p.waitForTimeout(3200); await p.reload(); await p.waitForSelector('.tile.tok', { timeout: 15000 });
 const n2 = await nuevas();
 ok(await p.evaluate(() => window.__vib) === 0, 'Vuelve a vibrar al reabrir el mismo día');
 ok(!n2.includes('Agua'), 'La insignia vuelve a parpadear al abrir otra vez la app el mismo día');
-ok(await p.$('#h-res .mok') !== null, '«Meta ✓» desapareció tras el parpadeo');
+ok(await p.$('.tile.tok') !== null, '«Meta ✓» desapareció tras el parpadeo');
 ok(!errs.length, 'Errores en la página: ' + errs.join(' | '));
 await b.close();
 if (fallas.length) { console.error('FALLAS:\n- ' + fallas.join('\n- ')); process.exit(1); }

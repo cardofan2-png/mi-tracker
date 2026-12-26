@@ -79,8 +79,23 @@ public class RelojPuente extends WearableListenerService {
         } catch (Exception ignored) {}
     }
 
-    /** Relojes con la versión anterior: mensaje suelto, sin fecha. */
+    /** Ejercicio con el reloj. ini: abre MokiFit en el reloj para medir; pau, seg, fin: se lo avisa. Responde cuántos relojes hay conectados. */
+    static void ejercicio(Context c, String op, String a, java.util.function.IntConsumer listo) {
+        try {
+            Wearable.getNodeClient(c).getConnectedNodes().addOnSuccessListener(nodos -> {
+                for (Node n : nodos) try {
+                    if ("ini".equals(op)) new androidx.wear.remote.interactions.RemoteActivityHelper(c, Runnable::run).startRemoteActivity(
+                        new android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("mokifit://medir?a=" + Uri.encode(a))).addCategory(android.content.Intent.CATEGORY_BROWSABLE), n.getId());
+                    else Wearable.getMessageClient(c).sendMessage(n.getId(), "/ej", op.getBytes(StandardCharsets.UTF_8));
+                } catch (Exception ignored) {}
+                listo.accept(nodos.size());
+            }).addOnFailureListener(e -> listo.accept(0));
+        } catch (Exception e) { listo.accept(0); } // sin servicios de Google
+    }
+
+    /** /vivo: pulso y calorías del ejercicio en curso (solo a la app abierta; no se guardan aquí). Relojes con la versión anterior: /agua suelto, sin fecha. */
     @Override public void onMessageReceived(MessageEvent e) {
+        if ("/vivo".equals(e.getPath())) { if (e.getData() != null && e.getData().length < 500) Widgets.vivo(new String(e.getData(), StandardCharsets.UTF_8)); return; }
         if (!"/agua".equals(e.getPath())) return;
         try {
             int ml = Integer.parseInt(new String(e.getData(), StandardCharsets.UTF_8).trim());

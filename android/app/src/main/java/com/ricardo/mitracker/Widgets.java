@@ -160,6 +160,12 @@ public class Widgets {
         }
         private void moverOk(PluginCall call, boolean ok) { JSObject r = new JSObject(); r.put("ok", ok); call.resolve(r); }
 
+        /** Ejercicio medido por el reloj: {op: ini|pau|seg|fin, a: caminar|trotar|cinta|bici|fuerza}. Responde {relojes}; los datos llegan con el evento «vivo». */
+        @PluginMethod public void ejReloj(PluginCall call) {
+            RelojPuente.ejercicio(getContext().getApplicationContext(), call.getString("op", ""), call.getString("a", "caminar"), n -> { JSObject r = new JSObject(); r.put("relojes", n); call.resolve(r); });
+        }
+        void avisarVivo(String j) { JSObject o = new JSObject(); o.put("j", j); notifyListeners("vivo", o); }
+
         void avisarAgua() { notifyListeners("agua", new JSObject()); }
         void avisarPasos(JSObject p) { notifyListeners("pasos", p); }
         void avisarMover() { notifyListeners("mover", new JSObject()); }
@@ -173,6 +179,9 @@ public class Widgets {
     }
 
     // ---------- Widgets ----------
+    /** Dato en vivo del reloj: va directo a la pantalla del ejercicio. */
+    static void vivo(String j) { Bridge b = puente == null ? null : puente.get(); if (b != null) b.avisarVivo(j); }
+
     public static class Calorias extends AppWidgetProvider {
         @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) m.updateAppWidget(id, calorias(c)); }
     }

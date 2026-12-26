@@ -23,6 +23,7 @@ const nv = (p, x) => ev(p, `nvClic(${J(x.split(':'))})`);
 /* 1) Días anteriores: comida, agua y actividad quedan en el día que se está mirando */
 let p = await abre({ meals: [come(-1, 1700), come(-3, 500), come(-4, 2600), come(-5, 1400)] });
 ok(J(await ev(p, `[-1,-2,-3,-4,-5,0].map(function(n){return diaE(addDays(today(),n));})`)) === J(['m', 'n', 'i', 'a', 'q', 'n']), '1 estados de los días: ' + J(await ev(p, `[-1,-2,-3,-4,-5,0].map(function(n){return diaE(addDays(today(),n));})`)));
+ok(await p.$$eval('.tiles .tile[data-m=meals]', l => l.length) === 2 && !(await p.$('.hds,#h-com,#h-res')), '1 Hoy debe tener las tarjetas y no el resumen con barras'); await nv(p, 'his'); ok(/Hoy/.test(await txt(p, '.hh h1')) && !!(await p.$('#h-res .hf')), '1 Historial no abre el resumen de hoy');
 ok((await p.$$('.hd')).length === 7, '1 la tira no tiene 7 días');
 await clic(p, `.hd[data-nv="dia:${D(-2)}"]`); ok(/Sin comidas registradas/.test(await txt(p, '#h-res')), '1 no abre el día anterior');
 await clic(p, '#h-com [data-m=meal]'); ok(await p.inputValue('#c-d') === D(-2), '1 la ventana de comida no trae el día que se mira');
@@ -41,14 +42,14 @@ await nv(p, 'dia:' + HOY); await clic(p, '#h-com [data-m=meal]'); await clic(p, 
 await clic(p, '[data-tab=progreso],[data-t=progreso]').catch(() => {}); await nv(p, 'dia:' + D(-1)); await ev(p, `goTab('inicio')`);
 
 /* 2) Historial: colores, totales sin contar hoy ni días incompletos, y abre el día */
-await nv(p, 'his'); let h = await txt(p, '.hist'); ok((await p.$$('.cal button')).length === 31 && await p.$('.cal .ca') && await p.$('.cal .ci') && await p.$('.cal .cq'), '2 faltan estados en el calendario'); ok(/Registro incompleto/.test(h), '2 no avisa el registro incompleto');
+await nv(p, 'cale'); let h = await txt(p, '.hist'); ok((await p.$$('.cal button')).length === 31 && await p.$('.cal .ca') && await p.$('.cal .ci') && await p.$('.cal .cq'), '2 faltan estados en el calendario'); ok(/Registro incompleto/.test(h), '2 no avisa el registro incompleto');
 await nv(p, 'mes:-1'); ok(/Noviembre/i.test(await txt(p, '.hmes')) && /No hay registros/.test(await txt(p, '.hist')), '2 mes anterior'); await nv(p, 'mes:1'); await clic(p, '.cal .ca'); ok(/Pasaste tu meta por/.test(await txt(p, '#h-res')), '2 tocar un día no lo abre');
 
 /* 3) La meta de cada día es la que regía ese día */
 await ev(p, `S.metas=[{d:addDays(today(),-30),k:2000,p:100,g:2500,w:3}];S.prof.rate=1;save();0`); let k = await ev(p, `plan().kcal`); ok(k !== 2000 && await ev(p, `metaDe(addDays(today(),-4)).k`) === 2000 && await ev(p, `metaDe(today()).k`) === k && await ev(p, `S.metas.length`) === 2, '3 cambiar el plan reescribe los días pasados');
 
 /* 4) Moki siempre en movimiento, aunque el teléfono reduzca animaciones (pedido del dueño) */
-await nv(p, 'dia:' + HOY); ok(/^moki\/\w+\.webp$/.test(await p.getAttribute('.hmv .hg', 'src')) && !/-q/.test(await p.getAttribute('.hmv .hg', 'src')), '4 Moki sale quieto');
+await nv(p, 'hoy'); ok(/^moki\/\w+\.webp$/.test(await p.getAttribute('.hmv .hg', 'src')) && !/-q/.test(await p.getAttribute('.hmv .hg', 'src')), '4 Moki sale quieto');
 for (const a of ['caminar', 'trotar', 'cinta', 'bici', 'fuerza']) for (const s of ['', 'F']) { const f = readFileSync(new URL(`moki/${a}${s}.webp`, W)); ok(f.toString('latin1').split('ANMF').length > 10, `4 ${a}${s} no está animado`); readFileSync(new URL(`moki/${a}${s}-q.webp`, W)); }
 
 /* 5) Cronómetro: sigue tras cerrar la app, la pausa no cuenta y menos de un minuto no se guarda */
@@ -93,6 +94,17 @@ await mueve(132); ok(/Intenso/.test(await txt(p, '#rit-o')) && await txt(p, '.ni
 await nv(p, 'go'); await p.clock.runFor(10 * 60e3); await mueve(130); await p.clock.runFor(10 * 60e3); const kg = await ev(p, 'curW()'), esp = (3 * 10 + 5 * 10) * kg / 60; ok(Math.abs(await ev(p, 'curK()') - esp) < 3, `8b calorías por tramos: ${await ev(p, 'curK()')} en vez de ${esp}`);
 await nv(p, 'pau'); await nv(p, 'pau'); await ev(p, `PUL={v:170,t:Date.now()};AVI={};0`); await p.clock.runFor(1500); ok(/Tu pulso va en 170/.test(await txt(p, '#mvf')) && await txt(p, '#mvp') === '170', '8b no avisa el pulso alto: ' + await txt(p, '#mvf')); await p.clock.runFor(4 * 60e3); ok(await txt(p, '#mvp') === '—', '8b muestra un pulso viejo como si fuera de ahora');
 await nv(p, 'fin'); const met = await p.evaluate(() => window.MET_.join()); ok(met === '110,0,130,0,130,0', '8b metrónomo: ' + met);
+/* 8c) Reloj en vivo: pulso y calorías medidas reemplazan el estimado; si el reloj se aleja, sigue el estimado; la sesión larga del reloj gana a una corta de aquí */
+await ev(p, `CUR=null;MP.rel=1;OPS=[];WG={ejReloj:o=>{OPS.push(o.op);return Promise.resolve({relojes:1})},pantalla:()=>Promise.resolve(),decir:()=>Promise.resolve(),vibrar:()=>Promise.resolve()};0`);
+await nv(p, 'ini'); await nv(p, 'go'); await p.clock.runFor(60e3); const e1 = await ev(p, 'curK()'), viv = o => ev(p, `vivo({j:${JSON.stringify(JSON.stringify(o))}});0`);
+await viv({ i: 'a', h: 118, k: 5, b: 1, s: 0 }); ok(Math.abs(await ev(p, 'curK()') - e1) < .2, '8c el primer dato del reloj cambió lo ya contado');
+const bm = await ev(p, 'plan().bmr'); await p.clock.runFor(300e3); await viv({ i: 'a', h: 122, k: 65, b: 1, s: 300 }); await p.clock.runFor(1000); const e2 = await ev(p, 'curK()');
+ok(Math.abs(e2 - e1 - (60 - bm * 300 / 86400)) < 1.5 && await txt(p, '#mvp') === '122', `8c calorías del reloj sin el gasto en reposo: ${e1} → ${e2}`);
+await viv({ i: 'a', h: 120, k: 65, b: 1, s: 300 }); await viv({ i: 'a', h: 999, k: -4, b: 1, s: 1 }); await ev(p, `vivo({j:'{roto'});vivo(null);0`); ok(Math.abs(await ev(p, 'curK()') - e2) < .3 && await ev(p, 'PUL.v') === 120, '8c aceptó un dato inválido');
+await p.clock.runFor(60e3); ok(await ev(p, 'curK()') > e2 + 1 && !(await ev(p, 'vivOk()')), '8c sin reloj no sigue el estimado');
+await nv(p, 'pau'); await nv(p, 'pau'); await nv(p, 'fin'); ok(/Pulso promedio 120 · máximo 122/.test(await txt(p, '.sheet')) && await ev(p, 'OPS.join()') === 'ini,pau,seg,fin', '8c cierre: ' + await ev(p, 'OPS.join()') + ' ' + await txt(p, '.sheet'));
+ok(await ev(p, `(S.ses=[{_id:'x1',d:today(),t:'15:30',a:'trotar',m:10,k:9,x:8},{_id:'hc1',d:today(),t:'15:00',a:'caminar',m:60,k:9,x:4,src:'hc'}],movD(today()))`) === 60, '8c la sesión corta borró la larga del reloj');
+ok(await ev(p, `(S.ses=[{_id:'x1',d:today(),t:'15:00',a:'trotar',m:30,k:9,x:8},{_id:'hc1',d:today(),t:'15:00',a:'trotar',m:32,k:9,x:8,src:'hc'}],sesD(today())[0]._id)`) === 'x1', '8c el mismo ejercicio en el reloj reemplazó al de aquí');
 /* 9) Menú: lo que ya comió cuenta, y las porciones completan la meta sin pasarse de ×0,7 a ×1,5 */
 p = await abre({ meals: [{ d: HOY, t: '08:00', n: 'Avena', k: 400, p: 15, c: 50, g: 8 }] });
 await ev(p, `goTab('plan');planSub='menu';render()`); await p.waitForFunction(() => window.__ev('!!REC'), null, { polling: 100 });

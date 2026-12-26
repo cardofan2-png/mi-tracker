@@ -18,6 +18,7 @@ public class MokiWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "vibrar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "mover", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pantalla", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ejReloj", returnType: CAPPluginReturnPromise),
     ]
     static let group = "group.com.ricardo.mitracker"
 
@@ -95,6 +96,20 @@ public class MokiWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
         if let j = try? JSONSerialization.data(withJSONObject: [["d": d, "ml": ml]]) { UserDefaults(suiteName: group)?.set(String(data: j, encoding: .utf8), forKey: "pend." + UUID().uuidString) }
     }
 
+    /// Ejercicio medido por el Apple Watch: {op: ini|pau|seg|fin, a: actividad}. Responde {relojes}; los datos llegan con el evento «vivo»
+    @objc func ejReloj(_ call: CAPPluginCall) {
+        let op = call.getString("op") ?? "", w = WCSession.default
+        guard WCSession.isSupported(), w.activationState == .activated, w.isPaired, w.isWatchAppInstalled else { call.resolve(["relojes": 0]); return }
+        guard op == "ini" else {
+            w.sendMessage(["ej": op], replyHandler: nil, errorHandler: nil)
+            call.resolve(["relojes": 1]); return
+        }
+        let c = HKWorkoutConfiguration()
+        c.activityType = ["trotar": .running, "bici": .cycling, "fuerza": .traditionalStrengthTraining][call.getString("a") ?? ""] ?? HKWorkoutActivityType.walking
+        Mover.shared.hs.startWatchApp(with: c) { ok, _ in call.resolve(["relojes": ok ? 1 : 0]) } // abre MokiFit en el reloj
+    }
+    func avisarVivo(_ j: String) { notifyListeners("vivo", data: ["j": j]) }
+
     func avisarAgua() { notifyListeners("agua", data: [:]) }
 }
 
@@ -158,6 +173,12 @@ final class RelojPuente: NSObject, WCSessionDelegate {
     /// El reloj pide los datos al abrirse (despierta al iPhone en segundo plano) y los recibe en la respuesta
     func session(_ s: WCSession, didReceiveMessage m: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         DispatchQueue.main.async { replyHandler(["data": self.contexto()]); self.enviar() }
+    }
+
+    /// Pulso y calorías del ejercicio en curso: van directo a la pantalla, no se guardan aquí
+    func session(_ s: WCSession, didReceiveMessage m: [String: Any]) {
+        guard let j = m["vivo"] as? String, j.count < 500 else { return }
+        DispatchQueue.main.async { self.plugin?.avisarVivo(j) }
     }
 
     func session(_ s: WCSession, didReceiveUserInfo info: [String: Any] = [:]) {

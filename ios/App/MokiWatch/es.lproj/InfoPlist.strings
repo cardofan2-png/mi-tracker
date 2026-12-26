@@ -1,2 +1,4 @@
 /* Permiso de movimiento del Apple Watch. Debe decir lo mismo en en, es y pt, e igual que MokiWatch/Info.plist. */
 "NSMotionUsageDescription" = "MokiFit usa el sensor de movimiento del reloj para mostrar tus pasos de hoy. Esas lecturas no salen de tu reloj.";
+"NSHealthShareUsageDescription" = "MokiFit lee tu pulso y tus calorías solo durante el ejercicio que empiezas en el iPhone, y te los muestra en los dos. No van a nuestros servidores.";
+"NSHealthUpdateUsageDescription" = "MokiFit guarda en Salud el ejercicio que mides con el reloj, para que sume a tus anillos.";

@@ -12,4 +12,16 @@
     <string name="aceptar">Accept</string>
     <string name="ahora_no">Not now</string>
     <string name="pasos_mal">Couldn’t read steps on this watch</string>
+    <string name="ej_titulo">Your heart rate and calories, live</string>
+    <string name="ej_aviso">MokiFit will read your heart rate, activity and calories only during this workout, even with the screen off, and send them to your phone. They don’t go to our servers.</string>
+    <string name="ej_medir">Measure</string>
+    <string name="ej_parar">Stop measuring</string>
+    <string name="ej_midiendo">Measuring your workout</string>
+    <string name="ej_permiso">I can’t measure without permission. Allow it in watch Settings › Apps › MokiFit.</string>
+    <string name="ej_otra">Another app is tracking a workout. If you continue here, it stops there.</string>
+    <string name="ej_no">This watch doesn’t let other apps track workouts.</string>
+    <string name="ej_busca">Finding your heart rate…</string>
+    <string name="ej_pausa">Paused</string>
+    <string name="ej_listo">Done. Finish the workout on your phone.</string>
+    <string name="ej_canal">Workout in progress</string>
 </resources>
