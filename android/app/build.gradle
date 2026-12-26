@@ -56,7 +56,7 @@ dependencies {
     implementation project(':capacitor-android')
     implementation "com.google.android.gms:play-services-wearable:19.0.0" // puente con la app del reloj
     implementation "androidx.wear:wear-remote-interactions:1.1.0" // abre la app del reloj al empezar un ejercicio en el teléfono
-    compileOnly "com.google.guava:listenablefuture:1.0" // tipo que devuelve la anterior; al ejecutar ya viene con ella
+    compileOnly "com.google.guava:guava:33.3.0-android" // ListenableFuture, lo que devuelve la anterior; al ejecutar ya viene con ella
     implementation "com.google.android.gms:play-services-fitness:21.2.0" // Recording API: pasos en el teléfono con la app cerrada (no es Google Fit)
     implementation "com.google.android.gms:play-services-location:21.3.0" // quieto / en vehículo y sueño (siestas)
     testImplementation "junit:junit:$junitVersion"
