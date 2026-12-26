@@ -24,23 +24,21 @@ print('BUILD', BUILD, 'versión', ver, 'cifrado', b['attributes'].get('usesNonEx
 assert ver == os.environ['VER_ESPERADA'], f'La compilación {BUILD} es {ver}, no la esperada'
 # 5) TestFlight: la misma compilación al grupo externo (con notas de qué probar) y a revisión beta
 QUE = {'es-MX': '''Qué probar en esta versión:
-1. Hoy nuevo: más ordenado. Revisa que tus calorías, tu gasto y lo que te falta se entiendan.
-2. Días anteriores: abre un día pasado y mira qué comiste y cómo quedaron tus metas.
-3. Registra una comida en un día anterior y confirma que quede en ese día y no en hoy.
-4. Registro histórico: recorre tus días guardados.
-5. «Muévete hoy»: elige una actividad, mira la animación de Moki y registra unos minutos.
-6. Peso: si escribes un valor muy distinto al último, la app debe preguntarte antes de guardarlo.
-7. Comida escrita y código de barras: prueba con comidas y productos que uses a diario.
-Cuéntanos tu modelo de iPhone y la versión de iOS.''',
+1. Hoy: en las tarjetas solo se mueve el Moki de «Muévete hoy». Revisa que ningún texto ni imagen quede cortado.
+2. Historial: ábrelo con su botón, mira un día pasado y registra ahí lo que te faltó.
+3. «Muévete hoy»: elige una actividad y mueve la barra de ritmo. Moki debe acelerar o desacelerar contigo.
+4. Con Apple Watch: empieza un ejercicio en el iPhone. El reloj debe abrir MokiFit, pedir permiso y mostrar tu pulso y calorías en vivo.
+5. Pausa, continúa y termina el ejercicio, y revisa que quede en tu historial una sola vez.
+6. Gira el teléfono o úsalo con letra grande y cuéntanos si algo se ve estirado o encimado.
+Cuéntanos tu modelo de iPhone, de Apple Watch y la versión de iOS.''',
        'en-US': '''What to test in this version:
-1. New Today screen: cleaner layout. Check that your calories, burn and what is left are easy to understand.
-2. Previous days: open a past day and see what you ate and how your goals ended.
-3. Log a meal on a previous day and confirm it stays on that day, not today.
-4. History: browse your saved days.
-5. "Move today": choose an activity, watch the Moki animation and log a few minutes.
-6. Weight: if you type a value very different from your last one, the app should ask before saving it.
-7. Typed meals and barcodes: try meals and products you use every day.
-Tell us your iPhone model and iOS version.'''}
+1. Today: only the Moki on "Move today" moves. Check that no text or image is cut off.
+2. History: open it with its button, view a past day and log what you missed there.
+3. "Move today": choose an activity and drag the pace bar. Moki should speed up or slow down with you.
+4. With Apple Watch: start a workout on the iPhone. The watch should open MokiFit, ask for permission and show your heart rate and calories live.
+5. Pause, resume and finish the workout, and check it appears in your history only once.
+6. Rotate the phone or use larger text and tell us if anything looks stretched or overlapping.
+Tell us your iPhone and Apple Watch models and your iOS version.'''}
 locs = {x['attributes']['locale']: x['id'] for x in api('GET', f'/v1/builds/{b["id"]}/betaBuildLocalizations')['data']}
 for loc, txt in QUE.items():
     if loc in locs: api('PATCH', f'/v1/betaBuildLocalizations/{locs[loc]}', {'data': {'type': 'betaBuildLocalizations', 'id': locs[loc], 'attributes': {'whatsNew': txt}}})
