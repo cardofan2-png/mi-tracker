@@ -376,7 +376,7 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
 { p = await abrir({ lang: 'es' });
   const bc = (n, x) => p.evaluate(([n, x]) => { const f = window.fetch; window.fetch = () => Promise.resolve(new Response(JSON.stringify({ product: { product_name: 'P', nutriments: n, ...x } })));
     return window.__ev(`S.meals=[];modal='meal';render();offLookup('1').then(function(){var m=S.meals.pop();if(m)m.v=m.it[0].v,m.g=m.it[0].g,m.u=m.it[0].u;return m;})`).finally(() => { window.fetch = f; }); }, [n, x]);
-  const edita = async (m, g) => { await ev(p, `S.meals=[Object.assign(${JSON.stringify(m)},{_id:'z'})];modal='meals';render()`); await p.click('[data-mi]'); await p.waitForTimeout(80);
+  const edita = async (m, g) => { await ev(p, `S.meals=[Object.assign(${JSON.stringify(m)},{_id:'z'})];modal='meals';render()`); await p.click('.sheet [data-mi]'); await p.waitForTimeout(80);
     await p.fill('.sc-g', String(g)); await p.dispatchEvent('.sc-g', 'input'); await p.waitForTimeout(80); await p.click('[data-act=msave]'); await p.waitForTimeout(80); return ev(p, `S.meals[0]`); };
   const D1 = [{ 'energy-kcal_serving': 0.46, 'energy-kcal_100g': 46, carbohydrates_serving: 0.115, carbohydrates_100g: 11.5, sugars_serving: 0.115, sugars_100g: 11.5, sodium_100g: 0.01 }, { serving_size: '1 ml', serving_quantity: 1 }];
   let m = await bc(...D1);
