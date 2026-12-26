@@ -3473,8 +3473,9 @@ function numW(w){if(!w)return 0;var h=w.match(/^(\w+) hundred$/);return h?NUMW[h
 // Vacío: no tocar (con un peso escrito para todo, «… de arroz 400 g», manda el peso; en «lata y media de cerveza de 330 ml» es el de cada una)
 function yMed(w,u,s,i,fin){var S=/s$/.test(u)&&u!=='glass',q=w?+w||NUMW[w]:S?0:1,p=s.slice(0,i),r=s.slice(fin).split(SEP)[0],a=antes(s,i),A=foodOf(a),N=a.split(/[\s:]+/).some(function(x){return parseFloat(x)||NUMW[x];});
   if(CONG.test(r.replace(/\b(?:de|of|x)\s+\d+/g,'').replace(/^(\s*\d+\s*\w+)\s+(?:de|of)\b/,'$1'))||/^bolsa/.test(u)&&A)return '';
-  var F=foodOf(r),h=q>(/^(?:porc|tajada|slice)/.test(u)?6:2)&&!/^(?:onza|ounce|pound)/.test(u); // «3 slice and a half» sin la «s» sí se dice
+  var F=foodOf(r),h=q>(/^(?:porci|tajada|slice)/.test(u)?6:2)&&(!/^(?:onza|ounce)/.test(u)||/\b(?:tipo|hacia|pelas|around|after|before|past)\s*$/.test(p)); // «3 slice and a half» sin la «s» sí se dice
   if(w&&!S&&!/^(?:kg|oz|lb|lt?|tbsp|tsp)$/.test(u)&&(HANT.test(p)||h||q>1&&A&&!N&&F))return A&&!F&&h&&!HANT.test(p)?'1.5 '+u:w+' , 1.5 '+u;
+  if(A&&!F&&/\d\s*$/.test(p))return ''; // «vino 9 una copa y media»
   return q>=1&&q<30?(N&&(!A||/\d[\s:]*$/.test(p))?', ':'')+(q+.5)+' '+u:'';}
 var CONG=/\d\s*(?:kg|kilos?|quilos?|g|gr|gramos?|gramas?|grams?|ml|cc|l|litros?|liters?|oz|onzas?|ounces?|lbs?|libras?|pounds?)\b(?!\s+(?:de|of)\b)/,
  HANT=/\b(?:\d+\s*[:\/]|(?:las?|das|as|at|by)(?:\s+\w+\s+(?:y|e))?)\s*$/; // lo que va antes de la hora
