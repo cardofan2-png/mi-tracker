@@ -457,6 +457,16 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
     p = await abrir({ lang });
     for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `26-dic (17) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
     ok(!p.errs.length, 'Errores 26-dic (17): ' + p.errs.join(' | ')); await p.context().close(); } }
+/* ---------- 26-dic-2026 (escaneo de las 6:23 p. m.) ---------- */
+// «café con leche deslactosada» sumaba un café y un vaso de leche (149): el «de» de «leche de almendras» no tenía fin de palabra. «Pedí una pizza y comí 3 tajadas» contaba una. Las tiras de pollo pesaban como una pechuga y la club soda como una gaseosa
+{ for (const [lang, L] of [['es', [['café con leche deslactosada', 101], ['un café con leche descremada', 101], ['café con leche de almendras', 38], ['pedí una pizza y comí 3 tajadas', 878], ['pedí una pizza y me comí dos tajadas', 585], ['pedí una pizza y comí 3 tajadas a las 8', 878], ['pedí dos pizzas y me comí dos porciones de pizza', 585], ['comí una pizza y comí 2 tajadas de pan', 452], ['4 deditos de pollo', 542]]],
+    ['pt', [['café com leite desnatado', 101], ['pedi uma pizza e comi duas fatias', 585], ['pedi pizza e comi 3 fatias', 878]]],
+    ['en', [['ordered a large pizza and had 2 slices', 585], ['we ordered two pizzas and i only ate two slices', 585], ['5 chicken tenders', 678], ['3 chicken strips', 407], ['chicken breast', 248], ['12 oz club soda', 0], ['soda', 147]]]]) {
+    p = await abrir({ lang });
+    for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `26-dic (escaneo) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
+    // código de barras: la porción en onzas o cc no se leía y se guardaban 100 g; si también trae gramos o ml, mandan esos
+    if (lang === 'es') for (const [t, g] of [['8 fl oz', 236.6], ['1 vaso (200 cc)', 200], ['2 oz', 56.7], ['1 oz (28 g)', 28], ['8 fl oz (240 ml)', 240], ['33 cl', 330], ['1/2 oz', 0], ['1 galleta', 0]]) { const r = await ev(p, `offG(${JSON.stringify(t)})`); ok(Math.abs(r - g) < .1, `26-dic (escaneo): porción «${t}»: ${r}; esperado ${g}`); }
+    ok(!p.errs.length, 'Errores 26-dic (escaneo): ' + p.errs.join(' | ')); await p.context().close(); } }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
