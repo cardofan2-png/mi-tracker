@@ -126,4 +126,11 @@ p = await abre({ act, dm: [{ d: D(-1), k: 1700, p: 100, w: 2.5, g: 2200 }], peso
 const r = await ev(p, `[S.ses.map(function(x){return x._id+(x.mano||'');}).sort().join(),S.act,S.dm,S.pesoOk,metaDe(addDays(today(),-1)).k,S.weights.filter(function(w){return w.ok;}).length,Math.abs(S.fReal.f-1.1*S.prof.act)<.001,plan().gs]`);
 ok(r[0] === 'e1,m21' && r[1] == null && r[2] == null && r[3] == null && r[4] === 1700 && r[5] === 1 && r[6], '11 datos de la 1.417: ' + J(r));
 ok(await ev(p, `(function(){var c=JSON.parse(JSON.stringify(S));c.act=${J(act)};sano(c);return c.ses.length;})()`) === 2, '11 un equipo sin actualizar repite la actividad'); ok(!p.errs.length, '11 errores: ' + p.errs.join(' | ')); }
+/* 12) Auditoría de la unión: piso de calorías, avisos en hoy, metas pasadas y borrados de la 1.417 */
+p = await abre({ fReal: { f: .9, d: HOY } });
+ok(await ev(p, `plan().kcal>=(S.prof.sex==='F'?1200:1500)`), '12 el gasto medido baja la meta del piso: ' + await ev(p, `plan().kcal`));
+ok(await ev(p, `(verD=addDays(today(),-1),alAbrir('agua'),verD===null)`), '12 el aviso de agua queda en otro día');
+ok(await ev(p, `(modal=null,verD=addDays(today(),-1),deep('foto'),fcD()===today())`), '12 el aviso de foto queda en otro día');
+const m12 = await ev(p, `(function(){var a=metaDe(addDays(today(),-1)).k;S.prof.goal='gain';S.prof.target=99;return [a,metaDe(addDays(today(),-1)).k];})()`); ok(m12[0] === m12[1], '12 cambiar el objetivo cambia ayer: ' + J(m12));
+ok(await ev(p, `(function(){var c={ses:[{_id:'q'}],_del:{'act:q':5}};de1417(c);return c._del['ses:q'];})()`) === 5, '12 lo borrado en la 1.417 no se borra'); ok(!p.errs.length, '12 errores: ' + p.errs.join(' | '));
 await b.close(); console.log(fallas.map(x => '✘ ' + x).join('\n') || 'hoy-historial: todo bien'); process.exit(fallas.length ? 1 : 0);

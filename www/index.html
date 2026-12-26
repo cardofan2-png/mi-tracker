@@ -1177,10 +1177,11 @@ function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){retur
 // Datos que llegan de afuera (copia local o nube): se fuerzan los campos que la app pinta sin escapar
 // La versión 1.417 guardaba con otros nombres la actividad (act), las metas de cada día (dm), los pesos confirmados (pesoOk) y el gasto ajustado (rev.f, sobre la fórmula de actividad). Se pasan a los de ahora, también si llegan de un equipo sin actualizar
 function de1417(x){var L=function(v){return (Array.isArray(v)?v:v&&typeof v==='object'?Object.keys(v).map(function(i){return v[i];}):[]).filter(function(r){return r&&typeof r==='object';});},D=x._del||{};
-  if(x.act){x.ses=L(x.ses);L(x.act).forEach(function(r){var id=r._id||'a'+[r.d,r.t,r.a,r.m].join('');if(D['act:'+id]||D['ses:'+id]||x.ses.some(function(o){return o._id===id;}))return;r._id=id;if(!/^e/.test(id))r.mano=1;x.ses.push(r);});delete x.act;}
+  for(var q in D)if(!q.indexOf('act:')&&!(D['ses:'+q.slice(4)]>=D[q]))D['ses:'+q.slice(4)]=D[q]; // lo borrado allá, borrado aquí
+  if(x.act){x.ses=L(x.ses);L(x.act).forEach(function(r){var id=r._id||'h'+syHash(syJ(r));if(D['act:'+id]||D['ses:'+id]||x.ses.some(function(o){return o._id===id;}))return;r._id=id;if(!/^e/.test(id))r.mano=1;x.ses.push(r);});delete x.act;}
   if(x.dm){x.metas=L(x.metas);L(x.dm).forEach(function(r){if(!x.metas.some(function(o){return o.d===r.d;}))x.metas.push(r);});delete x.dm;}
   if(x.pesoOk){L(x.weights).forEach(function(w){if(x.pesoOk.indexOf&&x.pesoOk.indexOf(w.d+':'+w.kg)>=0)w.ok=1;});delete x.pesoOk;}
-  var v=x.rev,f=v&&(+v.f||+v.p);if(f>0){x.fReal={f:Math.round(f*(+(x.prof||{}).act||1.2)*1e4)/1e4,d:v.d};x.rev=v.f?{}:{d:v.d};}}
+  var v=x.rev,f=v&&(+v.f||+v.p);if(f>0){x.fReal={f:Math.max(.9,Math.min(3,Math.round(f*(+(x.prof||{}).act||1.2)*1e4)/1e4)),d:v.d};x.rev=v.f?{}:{d:v.d};}}
 function sano(x){if(!x||typeof x!=='object')return x;try{de1417(x);}catch(e){}var hm=/^\d\d:\d\d$/,dt=/^\d{4}-\d\d-\d\d$/;
   if(x.inv&&typeof x.inv==='object'){x.inv.n=Math.max(0,Math.floor(+x.inv.n)||0);if(x.inv.exp&&!dt.test(x.inv.exp))x.inv.exp='';}
   if(x.tr&&typeof x.tr==='object'&&(+x.tr.freq>365||+x.tr.freq<0))x.tr.freq=+x.tr.freq>365?365:7; // un número enorme daba una fecha imposible (NaN)
@@ -1296,13 +1297,13 @@ function plan(pr,w,hc){
   var useHC=(!pr||hc)&&S.hc&&S.hc.on&&S.hc.avgActive>0&&!(S.hc.avgD<addDays(today(),-7))/* el equipo que medía ya no está */;
   var useR=!pr&&S.fReal&&S.fReal.f>0; // gasto medido con la revisión de 14 días: manda sobre la fórmula y el reloj
   pr=pr||S.prof; w=w||curW();
-  var bmr=10*w+6.25*pr.h-5*pr.age+(pr.sex==='F'?-161:5), gA=bmr*pr.act,gH=useHC?bmr*1.2+0.5*S.hc.avgActive:0,fr=useR?bmr*S.fReal.f:0,tdee=fr||Math.max(gA,gH); // con reloj: reposo + la mitad de la actividad medida (los relojes sobreestiman)
+  var bmr=10*w+6.25*pr.h-5*pr.age+(pr.sex==='F'?-161:5), gA=bmr*pr.act,gH=useHC?bmr*1.2+0.5*S.hc.avgActive:0,fr=useR?bmr*S.fReal.f:0,tdee=fr||Math.max(gA,gH);if(fr&&fr<Math.max(gA,gH)&&w/Math.pow(pr.h/100,2)<18.5){fr=0;tdee=Math.max(gA,gH);}/* bajo peso: el gasto medido no recorta */var piso=fr?Math.round(Math.min(Math.max(gA,gH),pr.sex==='F'?1200:1500)):0; // con reloj: reposo + la mitad de la actividad medida (los relojes sobreestiman)
   var gain=pr.goal==='gain',rec=pr.goal==='recomp',keep=rec||pr.goal==='keep'; // ponytail: sin kG() para que plan() siga siendo autónomo (las pruebas la extraen sola) // superávit moderado: rate×1100, máx. +500 kcal/día
   var stop=keep&&!rec?'':gain?(w>=pr.target-.05?'sobre':''):w/Math.pow(pr.h/100,2)<18.5?'bajo':rec?'':w<=pr.target?'meta':''; // bajar, pero ya está en su meta o en bajo peso: sin déficit; ganar, y ya llegó o la pasó (a la precisión que se muestra, también en lb): sin superávit; recomposición: solo el IMC bajo apaga el déficit aquí
   var rdef=rec&&!stop&&w>=0.95*pr.target&&w/Math.pow(pr.h/100,2)>=20; // recomposición: el déficit leve se apaga si baja más del 5 % de su referencia o el IMC baja de 20
   var lleno=rdef?Math.round(Math.min(tdee,Math.max(tdee*0.9,pr.sex==='F'?1200:1500))):keep||stop?Math.round(tdee):gain?Math.round(tdee+Math.min(pr.rate*1100,500)):Math.round(Math.min(tdee,Math.max(tdee-pr.rate*1100,tdee*0.75,pr.sex==='F'?1200:1500))); // piso sin supervisión médica: 1200 mujeres / 1500 hombres (Harvard Health)
   // Último kilo de bajar: el déficit se reduce en línea recta hasta 0 en la meta (o en el IMC 18,5, si la meta queda por debajo), para que las calorías suban poco a poco y no de golpe
-  var fin=Math.max(pr.target,18.5*Math.pow(pr.h/100,2)), falta=w-fin, parte=gain||keep||stop?1:Math.min(1,Math.max(0,falta)), kcal=Math.round(lleno+(tdee-lleno)*(1-parte));
+  lleno=Math.max(lleno,piso);var fin=Math.max(pr.target,18.5*Math.pow(pr.h/100,2)), falta=w-fin, parte=gain||keep||stop?1:Math.min(1,Math.max(0,falta)), kcal=Math.max(piso,Math.round(lleno+(tdee-lleno)*(1-parte)));
   var prot=Math.round(rec?2*Math.min(w,25*Math.pow(pr.h/100,2)):keep?1.4*w:gain?1.6*Math.max(w,pr.target):1.5*pr.target), fat=Math.round(kcal*(rec?0.25:0.30)/9), carb=Math.max(0,Math.round((kcal-prot*4-fat*9)/4));
   var h2=Math.pow(pr.h/100,2), real=Math.max(0.05,Math.min(pr.rate,Math.abs(tdee-lleno)/1100)), weeks=keep||stop?0:gain?Math.max(0,(pr.target-w)/real):0; // ritmo real: el piso de kcal o el tope del 25 % pueden frenar el elegido. ponytail: mínimo 0,05 kg/sem para no dar fecha infinita
   if(!gain&&!keep&&!stop){var u=Math.min(1,falta),lim=.05/real; // semanas del último kilo: el ritmo baja con lo que falta (nunca menos de 0,05), así quien sigue el plan ve siempre la misma fecha
@@ -2422,6 +2423,7 @@ function fbPull(force){if(!AU||!FB.key||syNo||elimina()||borrada())return Promis
 function syEscribe(){var e=document.activeElement;return !!(modal||(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)));}
 // Lo de la nube se une con lo de este equipo; si aquí había algo que la nube no tiene, se sube
 function syAplicar(c){sano(c);var now=Date.now();syMarca(c,null,now);var m=syFusion(S,c);m.key=S.key;m.aik=S.aik;m.uid=S.uid||AU.uid;for(var k in DEF)if(m[k]==null)m[k]=DEF[k];
+  if(c.rev==null&&m.rev&&!m.rev.d)c.rev=m.rev; // la 1.417 guarda «sin revisión» como null: no es un cambio
   var mp=syPt(m),aqui=syCan(m)!==syCan(S)||mp!==syPt(S),alla=syCan(m)!==syCan(c)||(mp!==syPt(c)&&syPub()!==mp);
   if(aqui){S=m;sySnap=syMarca(S,null,now);guarda();if(S.onb&&!syEscribe())render();wgSync();try{kalCheck(1);}catch(e){}try{scheduleReminders();}catch(e){}}
   else{S._t=m._t;S.suppT=m.suppT;}
@@ -3077,7 +3079,7 @@ function defDet(){var P=plan(),k=sumD(today(),'k'),b='',s=0,n=0,i;
 /* Peso: valores que no cuadran y ritmo real */
 function salta(a,w){var d=Math.abs(w.kg-a.kg);return d>=2.95&&d>Math.abs(new Date(w.d)-new Date(a.d))/864e5/7*1.5;} // 3 kg o más y más rápido que 1,5 kg por semana
 function pesos(){var ok=[],raros=[];sortedW().forEach(function(w,i,L){var a=ok[ok.length-1],n=L[i+1],n2=L[i+2];if(!w.ok&&(a?salta(a,w)&&(!n||salta(w,n)||Math.abs(n.kg-a.kg)<Math.abs(n.kg-w.kg)):n&&n2&&salta(w,n)&&!salta(n,n2)))raros.push(w);else ok.push(w);});return {ok:ok,raros:raros};} // si el siguiente peso confirma el nuevo nivel, es de verdad; el primero se compara con los dos siguientes
-function ritmo(){var L=pesos().ok,u=L[L.length-1];if(!u)return null;var w=L.filter(function(x){return x.d>=addDays(u.d,-28);}),D=function(x){return Math.round((new Date(x.d)-new Date(w[0].d))/864e5);},n=w.length,dias=D(u),b=pend7(w,D);
+function ritmo(){var L=pesos().ok,u=L[L.length-1];if(!u)return null;var de=[S.onbDay||'',(S.fReal||{}).f&&S.fReal.d||''].sort()[1]/* un plan o un gasto nuevo empieza a medirse desde su día */,w=L.filter(function(x){return x.d>=addDays(u.d,-28)&&x.d>=de;}),D=function(x){return Math.round((new Date(x.d)-new Date(w[0].d))/864e5);},n=w.length,dias=n?D(u):0,b=pend7(w,D);
   return {n:n,d:dias,listo:n>=4&&dias>=14,c:b*dias,r:-b*7*gdir(),viejo:u.d<addDays(today(),-7)};}
 function pend7(w,D){var n=w.length,mx=0,my=0,a=0,b=0;w.forEach(function(x){mx+=D(x)/n;my+=x.kg/n;});w.forEach(function(x){a+=(D(x)-mx)*(x.kg-my);b+=(D(x)-mx)*(D(x)-mx);});return b?a/b:0;} // kg por día (mínimos cuadrados: un solo peso no mueve la tendencia)
 function sinRitmo(){var P=plan();return kM()||P.stop||P.sube||P.nof||(curW()-S.prof.target)*gdir()<=0;} // manteniendo, en la meta o en el último kilo no hay ritmo que comparar
@@ -3132,7 +3134,8 @@ function histo(){var b=(hMes||DV().slice(0,7))+'-01',n=new Date(+b.slice(0,4),+b
 function comQue(){var h={},f=fcD(),y=comY==null?tyH(fcT()):comY,R=S.meals.slice().sort(function(a,b){return a.d+(a.t||'')<b.d+(b.t||'')?1:-1;}).filter(function(m){if(h[m.n]||m.d===f||!(m.k>0))return false;return h[m.n]=1;}).slice(0,4);
   return '<div class="grid2">'+field(T('Día'),'<input id="c-d" type="date" max="'+today()+'" value="'+f+'">')+field(T('Hora'),'<input id="c-t" type="time" value="'+fcT()+'">')+'</div><div class="at" role="group" aria-label="'+T('Momento')+'">'+TY.map(function(x,i){return '<button type="button" class="'+(i===y?'on':'')+'" aria-pressed="'+(i===y)+'" data-nv="ty:'+i+'">'+T(x[0])+'</button>';}).join('')+'</div>'+
    (R.length?'<div class="arp"><span>'+T('Repetir')+'</span>'+R.map(function(m){return '<button type="button" class="notr" data-nv="rep:'+esc(m._id||'')+'">'+esc(m.n)+'</button>';}).join('')+'</div>':'');}
-document.addEventListener('change',function(e){var v=e.target.value;if(e.target.id==='c-d'){comD=v&&v<=today()?v:null;if(!comD)e.target.value=today();if(!comT&&$('c-t'))$('c-t').value=fcT();}else if(e.target.id==='c-t')comT=v||null;});
+document.addEventListener('focusout',function(e){if(e.target.id==='c-d')e.target.value=fcD();}); // el año a medio escribir (0202) no queda
+document.addEventListener('change',function(e){var v=e.target.value;if(e.target.id==='c-d'){comD=v>='2000'&&v<=today()?v:null;if(v>today())e.target.value=today();if(!comT&&$('c-t'))$('c-t').value=fcT();}else if(e.target.id==='c-t')comT=v||null;});
 
 /* Ventanas de este bloque; se dibujan con vModal() */
 var NVW={hist:histo,def:defDet,
@@ -4684,7 +4687,7 @@ document.addEventListener('click',function(e){
   if(a==='clearchat'){chat=[];try{localStorage.removeItem('mt-chat');}catch(e){}render();return;}
   var fut=['dose','weight','meas','bowel','bodysave','sleepsave','mvman','pfecha'].indexOf(a)>=0&&($('f-d')||$('s-d'));
   if(fut){fut.setCustomValidity(fut.value>today()?T('Esa fecha todavía no llega.'):'');if(!fut.reportValidity()){fut.oninput=function(){fut.setCustomValidity('');};return;}}
-  if(a==='meal'){var pos=function(id){return Math.max(0,Math.round(ent(($(id)||{}).value,0)));},n=$('f-n').value.trim(),k=pos('f-k')||(!n||['f-p','f-c','f-f'].filter(pos).length>1?4*pos('f-p')+4*pos('f-c')+9*pos('f-f'):0);if(!n&&k)n=T('Comida');if(!n)return;if(!k){b.disabled=true;quickAdd(n,$('ai-msg'),function(){modal=null;});return;}if(k>9999||/^\s*\d[.,]\d{1,2}\s*$/.test($('f-k').value)){falta(b,'Revisa las calorías: escribe un número entero, por ejemplo 450.');return;}S.meals.push({d:fcD(),t:fcT(),y:comY==null?undefined:comY,n:n,k:k,p:pos('f-p'),c:pos('f-c'),f:pos('f-f'),fi:pos('f-fi')});if(tab==='inicio')verD=verD||fcD()<today()?fcD():null;}
+  if(a==='meal'){var pos=function(id){return Math.max(0,Math.round(ent(($(id)||{}).value,0)));},n=$('f-n').value.trim(),k=pos('f-k')||(!n||['f-p','f-c','f-f'].filter(pos).length>1?4*pos('f-p')+4*pos('f-c')+9*pos('f-f'):0);if(!n&&k)n=T('Comida');if(!n)return;if(!k){b.disabled=true;quickAdd(n,$('ai-msg'),function(){modal=null;});return;}if(k>9999||/^\s*\d[.,]\d{1,2}\s*$/.test($('f-k').value)){falta(b,'Revisa las calorías: escribe un número entero, por ejemplo 450.');return;}S.meals.push({d:fcD(),t:fcT(),y:comY==null?undefined:comY,n:n,k:k,p:pos('f-p'),c:pos('f-c'),f:pos('f-f'),fi:pos('f-fi')});if(tab==='inicio')verD=verD||fcD()<today()?fcD():null;else if(fcD()<today())payToast('✓ '+esc(n)+' · '+largo(fcD()));}
   else if(a==='dose'){var s=document.querySelector('[data-site].on');var dz={d:$('f-d').value||today(),t:$('f-t').value||nowT(),site:s?s.dataset.site:'',med:S.tr.med,mg:S.tr.mg};if(S.inv.n>0)dz.iv=S.inv.k=S.inv.k||1;/* salió de este conteo del inventario */S.doses.push(dz);S.doses.sort(function(x,y){return (x.d+x.t)<(y.d+y.t)?-1:1;});if(S.inv.n>0)S.inv.n--;if(S.tr.stage==='start')S.tr.stage='using';}
   else if(a==='msave'){var me=miIdx()<0?null:S.meals[miIdx()];if(!SC||!SC.ed||SC.esp||!SC.items.length)return;if(me&&!SC.items.some(function(x){return +x.g>0;})){payToast(T('Escribe cuántos gramos comiste.'));render();return;}if(me){var tt=scTot(),ci=JSON.stringify(SC.items.map(scV))!==SC.i0; // solo lo que la persona cambió: lo demás pudo corregirse en otro equipo con la hoja abierta
     if(ci){var o0=JSON.parse(SC.i0),sm=function(a,f){return a.reduce(function(t,x){return t+(f(x)||0);},0);},k0=sm(o0,function(x){return x.v[0]*x.g/100;}),g0=sm(o0,function(x){return x.g;}),rz=k0>0?sm(SC.items,function(x){return x.o&&x.kcal*x.g/100;})/k0:g0>0?sm(SC.items,function(x){return x.o&&+x.g;})/g0:SC.q;['az','na'].forEach(function(k){if(me[k]!=null)me[k]=Math.round(me[k]*rz*1000)/1000;});} // sin redondear las kcal de antes (1 ml = 0 kcal) ni azúcar y sodio a entero (1 → 2 → 250 ml perdía el azúcar); sin calorías (gaseosa cero), por los gramos // ponytail: azúcar y sodio se guardan por comida, no por alimento: siguen a las calorías de los que ya estaban; lo agregado no suma
@@ -5026,6 +5029,7 @@ function wgWater(){if(!WG)return;(S.onb?nubeYa():Promise.resolve()).then(functio
 // enlaces de los widgets: mokifit://foto abre la cámara de comidas; mokifit://<pestaña> abre esa pestaña
 function deep(u){var p=String(u||'').replace(/^mokifit:\/\//,'').replace(/\/$/,'');if(!p||!S.onb)return;jgCierra();tmp.iaQ=tmp.iaF=null;
   if(p==='mover'){alAbrir('mov');return;}
+  if(p==='foto'||TABS[p]||PSUB[p])verD=comD=comT=comY=comN=null; // un aviso o widget siempre es de hoy
   if(p==='foto'){goTab('inicio');history.replaceState(null,'','#inicio');tmp.sym=[];tmp.mw=tmp.md=null;tmp.am='in';modal='meal';render();pick('ai-file');return;}
   if(TABS[p]||PSUB[p]){goTab(p);modal=null;history.replaceState(null,'','#'+tab);render();window.scrollTo(0,0);}}
 
@@ -5096,7 +5100,7 @@ function alCard(){
     '<div class="mu sqmm">'+T('Mín. 5 · Máx. 50')+'</div>'+
     '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sec sm f" data-m="squat" id="sq-go">'+Tf('Hacer {0} sentadillas',[n])+'</button>'+(m.on?'<button class="btn sec sm f" data-act="alpausa" data-p="'+(ps?1:0)+'">'+T(ps?'Reanudar':'Pausar 2 h')+'</button>':'')+'</div>');
 }
-function alAbrir(k){if(!S.onb)return;jgCierra();var v=k==='mov'?'squat':'water';if(modal&&modal!==v){alVer(k);return;}alFin();modal=k==='mov'?'squat':'water';render();destello(k);}
+function alAbrir(k){if(!S.onb)return;jgCierra();var v=k==='mov'?'squat':'water';if(modal&&modal!==v){alVer(k);return;}alFin();verD=null;modal=k==='mov'?'squat':'water';render();destello(k);}
 function alClick(a,d){
   if(a==='alx'){alFin();return true;}
   if(a==='alir'){var k=ALR&&ALR.k;alFin();if(k)alAbrir(k);return true;}
@@ -5205,6 +5209,7 @@ window.addEventListener('focus',syBajar);setInterval(syBajar,60000);
 render();
 // Medianoche con la app abierta: «Hoy» pasa al día nuevo (si está escribiendo, espera a que termine)
 function diaK(){var n=nextDoseAt();return today()+(n&&n<=new Date()?' vencida':'');} // también al vencer la dosis: cambian la fecha, la tarjeta de Hoy y el aviso
+if(S.onb&&S.weights.length&&!(S.metas||[]).length){var PM=plan();S.metas=[{d:addDays(today(),-1),k:PM.kcal,p:PM.prot,g:PM.tdee,w:PM.water}];} // los días anteriores conservan la meta con la que se llegó aquí
 var diaV=diaK(),hmV='';function diaNuevo(){if(document.hidden||!S.onb||syEscribe())return;if(diaK()!==diaV){if(verD===addDays(today(),-1)&&hisH)verD=today();return render();}if(tab!=='inicio'||$('jg'))return;var H=hoyMoki(),k=H.mood+'|'+(H.s>=4);if(hmV&&k!==hmV)render();hmV=k;} // el ánimo de Moki cambia con la hora (sed desde las 10)
 // Al volver a la app el mismo día, Hoy y Ayuno ponen al día la hora, el saludo y las cuentas
 var minV=nowT();function horaVuelta(){if(document.hidden||nowT()===minV||!S.onb||syEscribe()||$('jg')||!(tab==='inicio'||document.querySelector('.fhero')))return;var y=scrollY;render();scrollTo(0,y);}
