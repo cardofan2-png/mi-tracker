@@ -137,7 +137,8 @@ jobs:
           set -eo pipefail
           W=$(xcrun simctl create "Reloj CI" "$WTYPE" "$WRT")
           echo "W=$W" >> "$GITHUB_ENV"; echo "Reloj: $WDESC ($W)"
-          if [ -n "$PRT" ]; then
+          # sin la app del iPhone no se empareja: el sistema quita del reloj las apps cuya app de iPhone no está instalada
+          if [ -n "$PRT" ] && [ "$CON_IPHONE" = true ]; then
             P=$(xcrun simctl create "iPhone CI" "$PTYPE" "$PRT")
             echo "P=$P" >> "$GITHUB_ENV"; echo "iPhone: $PDESC ($P)"
             if PAR=$(xcrun simctl pair "$W" "$P" 2>&1); then
@@ -147,7 +148,7 @@ jobs:
             fi
             xcrun simctl bootstatus "$P" -b
           else
-            echo "::warning::No hay runtime de iOS: se prueba el reloj sin iPhone emparejado"
+            echo "Se prueba el reloj solo, sin iPhone emparejado"
           fi
           # el simulador del reloj a veces no arranca en la Mac de GitHub (launchd_sim): hasta 3 intentos
           for n in 1 2 3; do
@@ -240,6 +241,7 @@ jobs:
             echo "✔ Proceso $PID vivo tras $ESPERA s"
           else
             echo "::error::La app del reloj ya no está corriendo (PID $PID)"; FALLA=1
+            xcrun simctl listapps "$W" | grep -q "$WATCH_ID" || echo "::error::El sistema quitó la app del reloj"
           fi
           xcrun simctl spawn "$W" launchctl list | grep -i "$WATCH_ID" | tee -a evidencias/launchctl.txt || true
           # Segunda apertura en frío (cerrar y abrir otra vez)
