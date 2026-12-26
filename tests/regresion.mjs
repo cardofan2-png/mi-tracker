@@ -201,7 +201,7 @@ marcas.push(
   ['Tarjetas con meta se llenan desde abajo; color crítico solo al pasarse de calorías', app, "{f:k/P.kcal,c:'#5b3df5',lim:1,t:'+'+kf(k-P.kcal)+' kcal'}"],
   ['Metas de Hoy: «Meta ✓» parpadea y vibra al cumplirse', app, "if(ok&&metaNueva(m.c))"],
   ['El resumen con barras solo se ve en Historial; Hoy lleva las tarjetas (pedido del dueño, 25-dic-2026)', app, "mokiCard(sumD(t,'k'),Math.round(sumD(t,'p')),P,cw,Math.max(0,Math.min(100,prog()*100)),H)+tiles(tMeta())"],
-  ['Moki siempre en movimiento, aunque el teléfono reduzca animaciones', app, "gifM(CUR?CUR.a:L.length?L[L.length-1].a:'caminar','hg')"],
+  ['Moki siempre en movimiento, aunque el teléfono reduzca animaciones', app, "gifM(CUR?CUR.a:L.length?L[L.length-1].a:'caminar','hg',CUR&&CUR.p,CUR&&CUR.v)"],
   ['Premium: lienzo crema y morado solo para la acción', app, ':root{--bg:#faf7f2;--card:#fff;--c2:#f3eee6;'],
   ['Premium: Inter para interfaz y números, Plus Jakarta Sans para títulos', app, 'family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=Plus+Jakarta+Sans'],
   ['Premium: cifras tabulares en toda la app', app, 'font-feature-settings:"tnum"'],
