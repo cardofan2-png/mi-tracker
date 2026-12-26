@@ -218,6 +218,7 @@ jobs:
             xcrun simctl spawn "$P" log show --last 1m --style compact --predicate 'process == "App"' > evidencias/log-iphone.txt 2>&1 || true
             if grep -q "Error loading plugin MokiWidgets\|MokiWidgets.*not implemented" evidencias/log-iphone.txt; then echo "::error::El plugin MokiWidgets no quedó registrado"; exit 1; fi
           fi
+          xcrun simctl bootstatus "$W" -b  # a veces se apaga mientras compila
           xcrun simctl install "$W" "$WAPP"
           xcrun simctl listapps "$W" > "$RUNNER_TEMP/apps.txt"; grep -q "$WATCH_ID" "$RUNNER_TEMP/apps.txt" || { echo "::error::La app no quedó instalada en el reloj"; exit 1; }
           OUT=$(xcrun simctl launch "$W" "$WATCH_ID" 2>&1) || { echo "$OUT"; echo "::error::El reloj no pudo abrir la app"; exit 1; }
