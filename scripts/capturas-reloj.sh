@@ -25,5 +25,19 @@ for L in es en pt; do
   adb shell input swipe $((W/2)) $((H*70/100)) $((W/2)) $((H*30/100)) 300; sleep 2
   foto "reloj-$L-3"
 done
+# Ejercicio en vivo: se abre como lo hace el teléfono (mokifit://medir). Va al final porque los permisos cambian la pantalla principal
+for P in BODY_SENSORS ACTIVITY_RECOGNITION POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$P || true; done
+# El emulador no tiene pulso propio: Health Services lo simula (si la imagen no lo admite, sale «Buscando tu pulso…»)
+adb shell "am broadcast -a whs.USE_SYNTHETIC_PROVIDERS com.google.android.wearable.healthservices" || true
+adb shell "am broadcast -a whs.synthetic.user.START_WALKING com.google.android.wearable.healthservices" || true
+for L in es en pt; do
+  adb shell am force-stop $PKG; sleep 3
+  adb shell "cmd locale set-app-locales $PKG --locales $L" 2>/dev/null || true
+  adb shell "am start -a android.intent.action.VIEW -d 'mokifit://medir?a=caminar' -n $PKG/.Medir"; sleep 20
+  foto "reloj-$L-ejercicio"
+  adb shell input swipe $((W/2)) $((H*70/100)) $((W/2)) $((H*30/100)) 300; sleep 2
+  foto "reloj-$L-ejercicio-2"
+done
+adb shell am force-stop $PKG
 adb logcat -d -s AndroidRuntime > "$OUT/errores.txt" || true
 ls "$OUT"

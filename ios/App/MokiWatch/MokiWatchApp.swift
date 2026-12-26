@@ -28,7 +28,7 @@ struct Vista: View {
                     .scaledToFit().frame(width: 64, height: 64).accessibilityLabel("Moki")
                 if m.listo {
                     VStack(spacing: 0) {
-                        Text(m.num(abs(m.quedan))).font(.system(.largeTitle, design: .rounded).bold())
+                        Text(m.num(abs(m.quedan))).font(.system(.largeTitle, design: .rounded).bold()).lineLimit(1).minimumScaleFactor(0.5)
                         Text(m.etiquetaKcal).font(.footnote).foregroundStyle(lila)
                     }.accessibilityElement(children: .combine)
                 } else {
@@ -56,6 +56,7 @@ struct Vista: View {
                         .font(.caption2).foregroundStyle(lila).multilineTextAlignment(.center).padding(.top, 6)
                 }
             }
+            .multilineTextAlignment(.center) // con letra grande las líneas se parten: siguen centradas
         }
         // al volver a la app (o pasada la medianoche) se repinta y se piden datos frescos
         .onChange(of: fase, initial: true) { _, f in
@@ -351,7 +352,7 @@ struct VistaEjercicio: View {
                         .font(.footnote).foregroundStyle(lila).multilineTextAlignment(.center)
                     Button(m.tx("Cerrar", "Close", "Fechar")) { e.visible = false; e.fallo = false }
                 } else {
-                    Text(e.pulso > 0 ? "♥ \(e.pulso)" : "♥ —").font(.system(.largeTitle, design: .rounded).bold())
+                    Text(e.pulso > 0 ? "♥ \(e.pulso)" : "♥ —").font(.system(.largeTitle, design: .rounded).bold()).lineLimit(1).minimumScaleFactor(0.5)
                         .accessibilityLabel(m.tx("Pulso", "Heart rate", "Pulso") + (e.pulso > 0 ? " \(e.pulso)" : ""))
                     Text(String(format: "%d:%02d", Int(e.segundos) / 60, Int(e.segundos) % 60) + "  ·  \(Int(e.kcal.rounded())) kcal").font(.body.bold())
                     Text(e.pausa ? m.tx("En pausa", "Paused", "Em pausa") : e.pulso > 0 ? m.tx("Midiendo tu ejercicio", "Measuring your workout", "Medindo seu exercício") : m.tx("Buscando tu pulso…", "Finding your heart rate…", "Procurando seu pulso…"))
@@ -360,6 +361,7 @@ struct VistaEjercicio: View {
                         .buttonStyle(.borderedProminent).tint(morado).padding(.top, 4)
                 }
             }
+            .multilineTextAlignment(.center) // con letra grande las líneas se parten: siguen centradas
         }
     }
 }

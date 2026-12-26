@@ -39,7 +39,7 @@ public class Reloj extends Activity implements SharedPreferences.OnSharedPrefere
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.setPadding(pad, pad / 2, pad, pad);
+        col.setPadding(pad, pad / 2, pad, pad * 3 / 2); // abajo, más: la última línea no toca el borde redondo
         moki = new ImageView(this);
         col.addView(moki, new LinearLayout.LayoutParams(dp(64), dp(64)));
         kcal = texto(34, Color.WHITE, true);
@@ -106,6 +106,7 @@ public class Reloj extends Activity implements SharedPreferences.OnSharedPrefere
         ajustes.setVisibility(falta && enAjustes ? TextView.VISIBLE : TextView.GONE);
         if (!Estado.listo(d)) {
             kcal.setText("MokiFit");
+            cabe(kcal, 34);
             kcal.setTextColor(NARANJA);
             etiqueta.setText(R.string.abrir);
             agua.setText("");
@@ -115,10 +116,19 @@ public class Reloj extends Activity implements SharedPreferences.OnSharedPrefere
         int q = Estado.quedan(d), ml = Estado.agua(this, d);
         kcal.setTextColor(Color.WHITE);
         kcal.setText(Estado.num(Math.abs(q), d));
+        cabe(kcal, 34);
         etiqueta.setText(Estado.etiquetaKcal(this, d));
         agua.setText(Estado.t(this, d, "agua", R.string.agua) + "  " + Estado.litros(ml, d) + " / " + Estado.litros(Estado.metaAgua(d), d) + " L");
+        cabe(agua, 15);
         vaso.setVisibility(Button.VISIBLE);
         vaso.setText("+" + Estado.vaso(d) + " ml");
+    }
+
+    /** Con letra grande en relojes pequeños, encoge lo justo para que quede en una línea. */
+    static void cabe(TextView t, float sp) {
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        float hay = t.getResources().getDisplayMetrics().widthPixels * 0.75f, pide = t.getPaint().measureText(t.getText().toString());
+        if (pide > hay) t.setTextSize(TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * hay / pide);
     }
 
     Button boton(LinearLayout col) {

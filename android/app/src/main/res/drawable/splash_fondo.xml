@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 8 a 11: el logo va centrado a su tamaño real; puesto directo como fondo se estiraba al alto del teléfono -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="#FAF7F2"/></item>
+    <item><bitmap android:src="@drawable/splash" android:gravity="center"/></item>
+</layer-list>

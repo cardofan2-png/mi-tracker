@@ -39,7 +39,7 @@ public class Medir extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.setPadding(pad, pad / 2, pad, pad);
+        col.setPadding(pad, pad / 2, pad, pad * 3 / 2); // abajo, más: la última línea no toca el borde redondo
         ImageView moki = new ImageView(this);
         moki.setImageBitmap(Estado.moki(this));
         moki.setContentDescription("Moki");
@@ -113,7 +113,9 @@ public class Medir extends Activity {
         boolean datos = mide || Ejercicio.terminado;
         pulso.setVisibility(datos ? View.VISIBLE : View.GONE); linea.setVisibility(datos ? View.VISIBLE : View.GONE);
         pulso.setText(mide && Ejercicio.pulso > 0 ? "♥ " + Ejercicio.pulso : "♥ —");
+        Reloj.cabe(pulso, 34);
         linea.setText(String.format(Locale.US, "%d:%02d", s / 60, s % 60) + (Ejercicio.kcal >= 0 ? "  ·  " + Ejercicio.kcal + " kcal" : ""));
+        Reloj.cabe(linea, 16);
         texto.setText(mide ? (pausa ? R.string.ej_pausa : Ejercicio.pulso > 0 ? R.string.ej_midiendo : R.string.ej_busca)
             : porQue ? R.string.ej_aviso : otra ? R.string.ej_otra : e != 0 ? e : Ejercicio.terminado ? R.string.ej_listo : negado ? R.string.ej_permiso : permisos() ? R.string.ej_titulo : R.string.ej_aviso);
         boton.setVisibility(porQue && !mide || Ejercicio.terminado && !mide ? View.GONE : View.VISIBLE);

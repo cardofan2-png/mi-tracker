@@ -1,14 +1,22 @@
 name: Capturas del reloj (Wear OS)
 # Capturas 1:1 para la ficha de Wear OS en Google Play: app del reloj en un emulador de Wear OS con datos de ejemplo.
-# Se publican como prerelease «capturas-reloj» (solo imágenes; no toca la app ni las tiendas).
+# Se toman en un reloj redondo pequeño (192 dp) y uno grande (227 dp) y quedan siempre como artefactos.
+# Desde la rama capturas-reloj, además, se publican como prerelease «capturas-reloj» (solo imágenes; no toca la app ni las tiendas).
 on:
   push:
     branches: [capturas-reloj]
   workflow_dispatch:
-permissions: { contents: write }
+permissions: { contents: write, actions: read }
 jobs:
   wear:
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.prefijo != '' }} # si falla el pequeño, la release del grande sale igual
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { perfil: wearos_small_round, prefijo: 'chico-' }
+          - { perfil: wearos_large_round, prefijo: '' } # mismos nombres de siempre en la release
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
@@ -28,10 +36,33 @@ jobs:
           api-level: 33
           target: android-wear
           arch: x86_64
-          profile: wearos_large_round
+          profile: ${{ matrix.perfil }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash scripts/capturas-reloj.sh android/wear/build/outputs/apk/debug/wear-debug.apk
+      - name: Nombre según el tamaño
+        if: always() && matrix.prefijo != ''
+        run: |
+          cd capturas-reloj 2>/dev/null || exit 0
+          for f in *; do [ -f "$f" ] && mv "$f" "${{ matrix.prefijo }}$f"; done
+      - name: Subir las capturas (siempre)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: capturas-${{ matrix.perfil }}
+          path: capturas-reloj/
+          if-no-files-found: warn
+
+  publicar:
+    needs: wear
+    if: github.ref_name == 'capturas-reloj'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bajar las capturas de los dos tamaños
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh run download ${{ github.run_id }} -R ${{ github.repository }} -D bajadas
+          mkdir -p capturas-reloj && cp bajadas/*/*.png capturas-reloj/
       - name: Publicar las capturas
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |

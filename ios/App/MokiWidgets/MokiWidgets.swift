@@ -148,7 +148,7 @@ struct AguaView: View {
             HStack(spacing: 2) {
                 (ml >= goal ? imagen("moki_ok.png", "moki_widget") : imagen("moki_sed.png", "moki_sed_widget")).resizable().scaledToFit().frame(width: 56, height: 56)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(t(d, "agua", tx("Agua de hoy", "Today's water", "Água de hoje"))).font(.system(size: 11, weight: .bold)).foregroundColor(morado).lineLimit(1)
+                    Text(t(d, "agua", tx("Agua de hoy", "Today's water", "Água de hoje"))).font(.system(size: 11, weight: .bold)).foregroundColor(morado).lineLimit(1).minimumScaleFactor(0.7)
                     Text("\(litros(ml, d)) L").font(.system(size: 22, weight: .black)).foregroundColor(tinta).lineLimit(1).minimumScaleFactor(0.7)
                     Text(t(d, "de", "de {0}").replacingOccurrences(of: "{0}", with: "\(litros(goal, d)) L")).font(.system(size: 10, weight: .medium)).foregroundColor(gris).lineLimit(1)
                 }

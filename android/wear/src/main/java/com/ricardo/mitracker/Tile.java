@@ -4,6 +4,7 @@ import static androidx.wear.protolayout.ColorBuilders.argb;
 import static androidx.wear.protolayout.DimensionBuilders.dp;
 import static androidx.wear.protolayout.DimensionBuilders.sp;
 
+import android.content.res.Configuration;
 import android.graphics.BitmapFactory;
 
 import androidx.concurrent.futures.CallbackToFutureAdapter;
@@ -39,13 +40,18 @@ public class Tile extends TileService {
         Pasos.reintentar(this);
         JSONObject d = Estado.data(this);
         String pasos = Pasos.linea(this, d);
+        if (getString(R.string.pasos_mal).equals(pasos)) pasos = null; // aviso largo: aquí no hay scroll y se saldría; se lee en la app
+        Configuration cf = getResources().getConfiguration();
         float lado = pasos != null && Estado.listo(d) ? 32 : 48; // con la línea de pasos, Moki más pequeño: cabe en esferas de 192 dp
+        if (Estado.listo(d) && cf.fontScale > 1.1f && cf.screenWidthDp < 213) lado -= 12; // letra grande en reloj pequeño: el botón no se corta abajo
+        float margen = !Estado.listo(d) && cf.isScreenRound() ? cf.screenWidthDp * 0.08f : 0; // «Abre MokiFit…» no llega al borde redondo
         ModifiersBuilders.Clickable abrir = new ModifiersBuilders.Clickable.Builder().setId("abrir")
                 .setOnClick(new ActionBuilders.LaunchAction.Builder().setAndroidActivity(new ActionBuilders.AndroidActivity.Builder()
                         .setPackageName(getPackageName()).setClassName(Reloj.class.getName()).build()).build()).build();
         LayoutElementBuilders.Column.Builder col = new LayoutElementBuilders.Column.Builder()
                 .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-                .setModifiers(new ModifiersBuilders.Modifiers.Builder().setClickable(abrir).build())
+                .setModifiers(new ModifiersBuilders.Modifiers.Builder().setClickable(abrir)
+                        .setPadding(new ModifiersBuilders.Padding.Builder().setStart(dp(margen)).setEnd(dp(margen)).build()).build())
                 .addContent(new LayoutElementBuilders.Image.Builder().setResourceId("moki").setWidth(dp(lado)).setHeight(dp(lado)).build());
         if (!Estado.listo(d)) {
             col.addContent(texto("MokiFit", 20, NARANJA, true)).addContent(texto(getString(R.string.abrir), 12, LILA, false));

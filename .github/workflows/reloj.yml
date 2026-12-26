@@ -114,6 +114,12 @@ jobs:
           if not wt: sys.exit("El runtime de watchOS no lista modelos de Apple Watch")
           print(f"WRT={w['identifier']}"); print(f"WTYPE={wt['identifier']}")
           print(f"WDESC={w['name']} / {wt['name']}")
+          # el reloj más pequeño que admite ese watchOS: solo para capturas
+          mm = lambda t: int((re.search(r"(\d+)mm", t["name"]) or [0, 999])[1])
+          chicos = [t for t in w.get("supportedDeviceTypes", []) if mm(t) < 999]
+          if chicos:
+              c = min(chicos, key=mm)
+              print(f"WCHICO={c['identifier']}"); print(f"WCHICODESC={c['name']}")
           if p:
               pt = modelo(p, "iPhone", r"iPhone (\d+)")
               if pt:
@@ -252,6 +258,23 @@ jobs:
           kill "$(cat "$RUNNER_TEMP/logpid")" 2>/dev/null || true
           grep -Ei 'crash|fatal|terminat|exception' evidencias/log-reloj.txt | head -40 || true
           exit $FALLA
+
+      # Mismo binario en el reloj más pequeño: solo capturas, no decide si la prueba pasa
+      - name: Capturas en el reloj más pequeño
+        if: always() && env.WCHICO != '' && env.WAPP != ''
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          mkdir -p evidencias
+          [ -z "$W" ] || xcrun simctl shutdown "$W" 2>/dev/null || true
+          C=$(xcrun simctl create "Reloj chico CI" "$WCHICO" "$WRT"); echo "Reloj pequeño: $WCHICODESC ($C)"
+          xcrun simctl bootstatus "$C" -b
+          codesign --force --deep --sign - --timestamp=none "$WAPP"
+          xcrun simctl install "$C" "$WAPP"
+          xcrun simctl launch "$C" "$WATCH_ID"
+          sleep 10
+          xcrun simctl io "$C" screenshot evidencias/reloj-chico.png
+          xcrun simctl shutdown "$C" || true
 
       - name: Subir capturas y registros
         if: always()
