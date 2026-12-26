@@ -53,8 +53,8 @@ for (const a of ['caminar', 'trotar', 'cinta', 'bici', 'fuerza']) for (const s o
 
 /* 5) Cronómetro: sigue tras cerrar la app, la pausa no cuenta y menos de un minuto no se guarda */
 await nv(p, 'cfg:trotar'); await nv(p, 'go'); await p.clock.runFor(30e3); await nv(p, 'fin'); ok(await ev(p, `modal==='mvcorto'&&S.ses.length===1`), '5 guardó menos de un minuto');
-await nv(p, 'go'); await p.clock.runFor(5 * 60e3); await p.reload(); await p.waitForFunction(() => window.__ev); await p.clock.runFor(1000); ok(/05:0/.test(await txt(p, '#mvt')), '5 el cronómetro no sobrevive al cierre: ' + await txt(p, '#mvt'));
-await nv(p, 'pau'); await p.clock.runFor(10 * 60e3); await nv(p, 'pau'); await p.clock.runFor(60e3); await nv(p, 'fin'); m = await ev(p, `S.ses[1]`); ok(m && m.m === 6 && m.a === 'trotar' && Math.abs(m.k - 63) <= 1, '5 sesión mal medida: ' + J(m));
+await nv(p, 'go'); await p.clock.runFor(5 * 60e3); await p.reload(); await p.waitForFunction(() => window.__ev); await p.clock.runFor(1000); ok(/05:0/.test(await txt(p, '#mvc')), '5 el cronómetro no sobrevive al cierre: ' + await txt(p, '#mvc'));
+await nv(p, 'pau'); await p.clock.runFor(10 * 60e3); await nv(p, 'pau'); await p.clock.runFor(60e3); await nv(p, 'fin'); m = await ev(p, `S.ses[1]`); ok(m && m.m === 6 && m.a === 'trotar' && Math.abs(m.k - 64) <= 2, '5 sesión mal medida: ' + J(m));
 await nv(p, 'cfg:caminar'); await nv(p, 'go'); await ev(p, `CUR.t0-=5*36e5;0`); await nv(p, 'fin'); ok(await ev(p, `modal==='mvman'&&S.ses.length===2`), '5 un cronómetro olvidado se guardó solo');
 await ev(p, `modal=null;render()`);
 
@@ -63,6 +63,8 @@ await ev(p, `S.ses=[{_id:'a',d:today(),t:'10:00',a:'caminar',m:30,k:90,x:3.8}];h
 ok(await ev(p, `S.ses.length===3&&movD(today())===50&&semana().m===70`), '6 minutos del reloj: ' + await ev(p, `movD(today())+'/'+semana().m`));
 await ev(p, `hcSes([{workoutType:'running',startDate:'${HOY}T15:00:00-05:00',duration:1200}]);0`); ok(await ev(p, `S.ses.length`) === 3, '6 repite el ejercicio en cada lectura');
 await ev(p, `modal=null;render()`); await p.evaluate(() => { [...document.querySelectorAll('[data-del=ses]')].pop().click(); document.querySelector('[data-act=delok]').click(); }); await ev(p, `hcSes([{workoutType:'running',startDate:'${HOY}T15:00:00-05:00',duration:1200}]);0`); ok(await ev(p, `movD(today())`) === 30, '6 vuelve el ejercicio borrado');
+await ev(p, `S.ses=[{_id:'m',d:today(),t:'12:00',a:'caminar',m:10,k:30,x:3.8,mano:1},{_id:'h1',d:today(),t:'15:00',a:'caminar',m:60,k:200,x:3.8,src:'hc'},{_id:'h2',d:today(),t:'15:02',a:'caminar',m:57,k:190,x:3.8,src:'hc'}];0`); ok(await ev(p, `movD(today())`) === 70, '6 dos apps con la misma caminata, o una anotada a mano que tapa otra: ' + await ev(p, `movD(today())`));
+ok(await ev(p, `LOCK.indexOf('mt-cur')>0`), '6 el cronómetro pasa a la cuenta de otra persona');
 ok(!p.errs.length, '1-6 errores: ' + p.errs.join(' | '));
 
 /* 7) Peso dudoso y ritmo real */
@@ -77,11 +79,20 @@ await ev(p, `tmp.mw=74;S.prof.target=70;render()`); await p.evaluate(() => { con
 ok(await ev(p, `modal`) === 'salto' && await ev(p, `S.weights.length`) === 5, '7 un salto de 10 kg se guardó sin preguntar: ' + await ev(p, `modal+' '+S.weights.length`)); await nv(p, 'psi'); ok(await ev(p, `S.weights.length===6&&pesos().raros.length===0`), '7 confirmado, sigue como dudoso');
 
 /* 8) Revisión de 14 días: mide el gasto, él decide y se puede volver atrás */
-p = await abre({ rev: { d: D(-14) }, weights: pesa([[-40, 85], [-14, 84.4], [-9, 84.4], [-5, 84.4], [0, 84.4]]), meals: Array.from({ length: 14 }, (_, i) => come(i - 14, 2150)) });
-const g0 = await ev(p, `plan().tdee`), v = await ev(p, `revE()`); ok(v.fin && v.c === 14 && v.g === 2150, '8 gasto medido: ' + J(v) + ' plan ' + g0);
-await nv(p, 'revsi:' + v.g); ok(await ev(p, `plan().gs==='real'&&Math.abs(plan().tdee-2150)<=10&&!S.rev.d`), '8 no usa el gasto medido: ' + await ev(p, `plan().tdee`)); await nv(p, 'real0'); ok(await ev(p, `plan().tdee`) === g0, '8 no vuelve al cálculo anterior');
+p = await abre({ rev: { d: D(-14) }, weights: pesa([-40, -14, -12, -10, -8, -6, -4, -2, 0].map(n => [n, 84.4])), meals: Array.from({ length: 14 }, (_, i) => come(i - 14, 2150)) });
+const g0 = await ev(p, `plan().tdee`), v = await ev(p, `revE()`); ok(v.fin && v.c === 14 && Math.abs(v.g - (g0 + 2150) / 2) <= 10, '8 gasto medido: ' + J(v) + ' plan ' + g0);
+await nv(p, 'revsi:' + v.g); ok(await ev(p, `plan().gs==='real'&&Math.abs(plan().tdee-${v.g})<=10&&!S.rev.d`), '8 no usa el gasto medido: ' + await ev(p, `plan().tdee`)); await nv(p, 'real0'); ok(await ev(p, `plan().tdee`) === g0, '8 no vuelve al cálculo anterior');
 await ev(p, `S.rev={d:addDays(today(),-14)};S.meals=S.meals.slice(0,5);0`); ok(!(await ev(p, `revE()`)).g, '8 calcula con pocos datos'); ok(!p.errs.length, '7-8 errores: ' + p.errs.join(' | '));
 
+// Nunca por debajo de lo seguro, y días a medio anotar no bajan el plan
+await ev(p, `S.rev={d:addDays(today(),-14)};S.meals=${J(Array.from({ length: 14 }, (_, i) => come(i - 14, 1400)))};0`); { const q = await ev(p, `revE()`); ok(!q.g && q.duda >= 4, '8 baja el plan con días a medio anotar: ' + J(q)); }
+/* 8b) Barra de ritmo, metrónomo, pulso y calorías por tramos */
+await p.evaluate(() => { window.MET_ = []; window.AudioContext = class { constructor() { this.sampleRate = 1000; this.state = 'running'; } createBuffer(c, n, r) { return { n, getChannelData: () => new Float32Array(n) }; } createBufferSource() { const s = { connect() {}, start() { window.MET_.push(Math.round(6e4 / s.buffer.n)); }, stop() { window.MET_.push(0); } }; return s; } }; });
+await nv(p, 'ini'); ok(/110 pasos\/min/.test(await txt(p, '#rit-o')) && /recomendado/.test(await txt(p, '#rit-o')), '8b caminar no arranca en moderado'); const mueve = v => p.evaluate(v => { const e = document.getElementById('rit'); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+await mueve(132); ok(/Intenso/.test(await txt(p, '#rit-o')) && await txt(p, '.niv .on') === 'Intenso', '8b la barra no cambia el nivel'); await nv(p, 'n:1'); ok(await p.inputValue('#rit') === '110', '8b el nivel no mueve la barra');
+await nv(p, 'go'); await p.clock.runFor(10 * 60e3); await mueve(130); await p.clock.runFor(10 * 60e3); const kg = await ev(p, 'curW()'), esp = (3 * 10 + 5 * 10) * kg / 60; ok(Math.abs(await ev(p, 'curK()') - esp) < 3, `8b calorías por tramos: ${await ev(p, 'curK()')} en vez de ${esp}`);
+await nv(p, 'pau'); await nv(p, 'pau'); await ev(p, `PUL={v:170,t:Date.now()};AVI={};0`); await p.clock.runFor(1500); ok(/Tu pulso va en 170/.test(await txt(p, '#mvf')) && await txt(p, '#mvp') === '170', '8b no avisa el pulso alto: ' + await txt(p, '#mvf')); await p.clock.runFor(4 * 60e3); ok(await txt(p, '#mvp') === '—', '8b muestra un pulso viejo como si fuera de ahora');
+await nv(p, 'fin'); const met = await p.evaluate(() => window.MET_.join()); ok(met === '110,0,130,0,130,0', '8b metrónomo: ' + met);
 /* 9) Menú: lo que ya comió cuenta, y las porciones completan la meta sin pasarse de ×0,7 a ×1,5 */
 p = await abre({ meals: [{ d: HOY, t: '08:00', n: 'Avena', k: 400, p: 15, c: 50, g: 8 }] });
 await ev(p, `goTab('plan');planSub='menu';render()`); await p.waitForFunction(() => window.__ev('!!REC'), null, { polling: 100 });

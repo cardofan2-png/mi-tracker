@@ -323,7 +323,7 @@ marcas.push(
 );
 marcas.push(
   ['Alertas: el agua usa un canal que vibra (el «default» no vibra) y sonido en iPhone', app, "channelId:'moki-agua',sound:IOSN?'default':undefined"],
-  ['Alertas: calorías al 90 % y al pasarse', app, 'lv=k>g?2:k>=g*.9?1:0'],
+  ['Alertas: calorías al 90 % y al pasarse', app, 'lv=k>g+50?2:k>=g*.9?1:0'],
   ['Alertas: destello rojo, azul y verde', app, "ALC={kal:'#c9303a',agua:'#1f6fd6',mov:'#157a45'}"],
   ['Premium: sin enlace en Agregar comida mientras no se venda (Apple 2.1)', app, "+(VENTA?' · <button class=\"link2\" type=\"button\" data-m=\"premium\""],
   ['Báscula: sin botón si la lectura no está disponible (Apple 2.1)', app, "lee=VENTA||(AIQ&&AIQ.premium)"],

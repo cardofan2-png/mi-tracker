@@ -118,6 +118,28 @@ public class Widgets {
             } catch (Exception e) { call.reject(e.getMessage()); }
         }
 
+        private android.speech.tts.TextToSpeech tts; private boolean ttsListo; private String ttsPend, ttsIdi;
+        /** Lee un texto en voz alta durante el ejercicio (la vista web de Android no trae speechSynthesis). {texto, idioma} */
+        @PluginMethod public void decir(PluginCall call) {
+            ttsPend = call.getString("texto", ""); ttsIdi = call.getString("idioma", "es-US");
+            if (tts == null) tts = new android.speech.tts.TextToSpeech(getContext(), e -> { ttsListo = e == android.speech.tts.TextToSpeech.SUCCESS; habla(); });
+            else habla();
+            call.resolve();
+        }
+        private void habla() {
+            if (!ttsListo || tts == null || ttsPend == null) return;
+            if (tts.setLanguage(Locale.forLanguageTag(ttsIdi)) < 0) tts.setLanguage(new Locale(ttsIdi.substring(0, 2)));
+            tts.speak(ttsPend, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "moki"); ttsPend = null;
+        }
+        @Override protected void handleOnDestroy() { if (tts != null) { tts.shutdown(); tts = null; } super.handleOnDestroy(); }
+
+        /** Pantalla encendida mientras corre el cronómetro: {on} */
+        @PluginMethod public void pantalla(PluginCall call) {
+            boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+            getActivity().runOnUiThread(() -> { int f = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON; if (on) getActivity().getWindow().addFlags(f); else getActivity().getWindow().clearFlags(f); });
+            call.resolve();
+        }
+
         /** Canales de los avisos de agua y movimiento, con 4 vibraciones aunque la app esté cerrada. Nombres ya traducidos. */
         @PluginMethod public void canales(PluginCall call) {
             canal(getContext(), "moki-agua", call.getString("agua", "MokiFit"));

@@ -17,6 +17,7 @@ public class MokiWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "takeWater", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "vibrar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "mover", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pantalla", returnType: CAPPluginReturnPromise),
     ]
     static let group = "group.com.ricardo.mitracker"
 
@@ -55,6 +56,12 @@ public class MokiWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.6) { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
         }
         call.resolve()
+    }
+
+    /// Pantalla encendida mientras corre el cronómetro: {on}
+    @objc func pantalla(_ call: CAPPluginCall) {
+        let on = call.getBool("on") ?? false
+        DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = on; call.resolve() }
     }
 
     /// Alerta de movimiento: {on, desde, hasta, pausa, titulo, cuerpo, pedir}. Responde {ok}
