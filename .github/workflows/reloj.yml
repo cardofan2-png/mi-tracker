@@ -132,6 +132,44 @@ jobs:
           PY
           cat "$GITHUB_ENV" | grep -E '^(W|P)(RT|TYPE|DESC)=' || true
 
+      # ---------- 2. Compilar ----------
+      - name: Compilar MokiWatch para watchOS Simulator
+        run: |
+          set -eo pipefail
+          xcodebuild -project "$PROJ" -scheme MokiWatch -configuration Debug \
+            -destination 'generic/platform=watchOS Simulator' -derivedDataPath build-sim \
+            CODE_SIGNING_ALLOWED=NO build | tail -30
+          # Alternativa sin esquema: xcodebuild -project "$PROJ" -target MokiWatch -sdk watchsimulator SYMROOT=$PWD/build-sim/t build
+          APP=build-sim/Build/Products/Debug-watchsimulator/MokiWatch.app
+          test -d "$APP" || { echo "::error::No se generó MokiWatch.app"; exit 1; }
+          echo "WAPP=$APP" >> "$GITHUB_ENV"
+          lipo -info "$APP/MokiWatch"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: env.CON_IPHONE == 'true' && env.PRT != ''
+        with: { node-version: '22' }
+
+      - name: Compilar el iPhone (con el reloj adentro) para iOS Simulator
+        if: env.CON_IPHONE == 'true' && env.PRT != ''
+        run: |
+          set -eo pipefail
+          npm ci
+          cp node_modules/@capacitor/core/dist/capacitor.js www/
+          npx cap sync ios
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ios ARCHS=x86_64 \
+            CODE_SIGNING_ALLOWED=NO build | tail -30
+          IAPP=build-ios/Build/Products/Debug-iphonesimulator/App.app
+          test -d "$IAPP" || { echo "::error::No se generó App.app"; exit 1; }
+          echo "IAPP=$IAPP" >> "$GITHUB_ENV"
+          # Se instala en el reloj la copia que va DENTRO del iPhone: es la que recibe el revisor
+          if [ -d "$IAPP/Watch/MokiWatch.app" ]; then
+            echo "WAPP=$IAPP/Watch/MokiWatch.app" >> "$GITHUB_ENV"; echo "✔ El iPhone incluye Watch/MokiWatch.app"
+          else
+            echo "::error::App.app no trae Watch/MokiWatch.app"; exit 1
+          fi
+
+      # después de compilar: con los simuladores encendidos, compilar el iPhone pasaba de 50 min
       - name: Crear, emparejar y arrancar iPhone + Apple Watch
         run: |
           set -eo pipefail
@@ -158,43 +196,6 @@ jobs:
             [ "$n" = 3 ] && { echo "::error::El simulador del reloj no arrancó tras 3 intentos"; exit 1; }
           done
           xcrun simctl list pairs || true
-
-      # ---------- 2. Compilar ----------
-      - name: Compilar MokiWatch para watchOS Simulator
-        run: |
-          set -eo pipefail
-          xcodebuild -project "$PROJ" -scheme MokiWatch -configuration Debug \
-            -destination 'generic/platform=watchOS Simulator' -derivedDataPath build-sim \
-            CODE_SIGNING_ALLOWED=NO build | tail -30
-          # Alternativa sin esquema: xcodebuild -project "$PROJ" -target MokiWatch -sdk watchsimulator SYMROOT=$PWD/build-sim/t build
-          APP=build-sim/Build/Products/Debug-watchsimulator/MokiWatch.app
-          test -d "$APP" || { echo "::error::No se generó MokiWatch.app"; exit 1; }
-          echo "WAPP=$APP" >> "$GITHUB_ENV"
-          lipo -info "$APP/MokiWatch"
-
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        if: env.CON_IPHONE == 'true' && env.P != ''
-        with: { node-version: '22' }
-
-      - name: Compilar el iPhone (con el reloj adentro) para iOS Simulator
-        if: env.CON_IPHONE == 'true' && env.P != ''
-        run: |
-          set -eo pipefail
-          npm ci
-          cp node_modules/@capacitor/core/dist/capacitor.js www/
-          npx cap sync ios
-          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ios \
-            CODE_SIGNING_ALLOWED=NO build | tail -30
-          IAPP=build-ios/Build/Products/Debug-iphonesimulator/App.app
-          test -d "$IAPP" || { echo "::error::No se generó App.app"; exit 1; }
-          echo "IAPP=$IAPP" >> "$GITHUB_ENV"
-          # Se instala en el reloj la copia que va DENTRO del iPhone: es la que recibe el revisor
-          if [ -d "$IAPP/Watch/MokiWatch.app" ]; then
-            echo "WAPP=$IAPP/Watch/MokiWatch.app" >> "$GITHUB_ENV"; echo "✔ El iPhone incluye Watch/MokiWatch.app"
-          else
-            echo "::error::App.app no trae Watch/MokiWatch.app"; exit 1
-          fi
 
       # ---------- 3. Instalar y abrir (iPhone primero, luego el reloj) ----------
       - name: Instalar y abrir
