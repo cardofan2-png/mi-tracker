@@ -423,6 +423,15 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
     ['3 sugar cookies and a latte', 245], ['latte', 101], ['strawberry ice cream', 207], ['peanut butter cookie ice cream sandwich', 214], ['sugar cookie coffee cake', 48], ['sugar', 19], ['butter', 100]]) {
     const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `25-dic (escaneo): «${t}»: ${r} kcal; esperado ${k}`); }
   ok(!p.errs.length, 'Errores 25-dic (escaneo): ' + p.errs.join(' | ')); await p.context().close(); }
+/* ---------- 26-dic-2026 (turno de la 1 p. m.) ---------- */
+// «sobre las 9 tomé una copa de vino» contaba 9 copas (1.148 kcal): solo se reconocía la hora con «a las / às / at». «Sobre las 2 arepas», «cerca de las 3 tazas» y «about 9 almonds» siguen siendo cantidades
+{ for (const [lang, L] of [['es', [['sobre las 9 tomé una copa de vino', 128], ['a eso de las 9 comí 2 huevos', 143], ['tipo 9 me tomé una copa de vino', 128], ['después de las 9 cené 2 huevos', 143], ['entre las 8 y las 9 tomé una copa de vino', 128], ['entre 8 y 9 tomé una copa de vino', 128], ['sobre las 9 y media cené 2 huevos', 143], ['sobre las 7 y 1/2 dos huevos', 143], ['vino sobre las 9', 128], ['alrededor de las 9 arroz con pollo', 443],
+      ['a eso de las 7 desayuné 2 huevos y una arepa, y sobre las 10 una manzana', 421], ['2 huevos a eso de las 8 y pan a eso de las 9', 223], ['como a las 9 dos tajadas de pan', 159], ['queso sobre las 2 arepas', 458], ['después de las 2 arepas tomé un café', 370], ['cerca de las 2 y media tazas de arroz', 780], ['cerca de 2 tazas de arroz', 624], ['a las 9 una copa de vino', 128]]],
+    ['pt', [['depois das 9 tomei uma taça de vinho', 128], ['umas 9 comi 2 ovos', 143], ['lá pelas 9 e meia duas fatias de pão', 159], ['umas 9 amêndoas', 63]]],
+    ['en', [['around 9 i had a glass of wine', 128], ['by 9 2 eggs', 143], ['between 8 and 9 i had a glass of wine', 128], ['around 9 200 g of chicken', 330], ['about 9 almonds', 63], ['about 3 cups of rice', 936], ['about two 12 oz beers', 293], ['around 2 eggs', 143]]]]) {
+    p = await abrir({ lang });
+    for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `26-dic (13) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
+    ok(!p.errs.length, 'Errores 26-dic (13): ' + p.errs.join(' | ')); await p.context().close(); } }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
