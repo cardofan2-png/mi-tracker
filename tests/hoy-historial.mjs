@@ -1,21 +1,22 @@
 // Nuevo Hoy: días anteriores, historial, Muévete hoy, déficit, ritmo real, peso dudoso, revisión de 14 días y porciones del menú.
 // Uso: node tests/hoy-historial.mjs   (requiere playwright con chromium)
 import { chromium } from 'playwright';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs'; import http from 'node:http';
 const W = new URL('../www/', import.meta.url);
 const HTML = readFileSync(new URL('index.html', W), 'utf8').replace('\nfunction goalCheck(){', '\nwindow.__ev=function(c){return eval(c);};\nfunction goalCheck(){');
+/* servidor de verdad y no page.route: al interceptar la red, el WebKit de Playwright no carga imágenes blob: (en Safari sí). El proxy muerto corta lo de afuera */
+const srv = http.createServer((q, r) => { const u = q.url.split('?')[0]; try { const c = u === '/' ? HTML : readFileSync(new URL('.' + u, W)); r.writeHead(200, { 'content-type': u === '/' ? 'text/html; charset=utf-8' : /json$/.test(u) ? 'application/json' : 'image/webp' }); r.end(c); } catch { r.writeHead(404); r.end(); } });
+await new Promise(k => srv.listen(0, k)); const URLA = `http://localhost:${srv.address().port}/`, proxy = { server: 'http://127.0.0.1:9', bypass: 'localhost' };
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); }, J = JSON.stringify;
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const HOY = '2026-12-20', D = n => new Date(Date.parse(HOY + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const come = (n, k, p = 100) => ({ d: D(n), t: '12:40', n: 'Plato ' + n, k, p, c: 10, g: 5 });
 const BASE = { _t: Date.parse(HOY), onb: true, lang: 'es', units: 'met', name: 'M', legal: true, theme: 'light', catLvl: 9, prof: { h: 175, age: 48, sex: 'M', act: 1.375, goal: 'lose', rate: .5, target: 75 }, weights: [{ d: D(-40), kg: 84 }], tr: { stage: 'none' }, meals: [], water: {} };
 async function abre(st = {}) {
-  const c = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/Bogota', locale: 'es-CO', reducedMotion: 'reduce' }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
-  await p.route('**/*', r => { const u = new URL(r.request().url()); if (u.origin !== 'http://localhost') return r.abort(); if (u.pathname === '/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
-    try { return r.fulfill({ contentType: 'image/webp', body: readFileSync(new URL('.' + u.pathname, W)) }); } catch { return r.fulfill({ status: 404, body: '' }); } });
+  const c = await b.newContext({ proxy, viewport: { width: 390, height: 844 }, timezoneId: 'America/Bogota', locale: 'es-CO', reducedMotion: 'reduce' }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
   await p.clock.install({ time: new Date(HOY + 'T17:00:00-05:00') });
   await p.addInitScript(s => { if (!localStorage.getItem('mt-state')) localStorage.setItem('mt-state', s); }, J({ ...BASE, ...st }));
-  await p.goto('http://localhost/'); await p.waitForFunction(() => window.__ev); await p.clock.runFor(1000); return p;
+  await p.goto(URLA); await p.waitForFunction(() => window.__ev); await p.clock.runFor(1000); return p;
 }
 const ev = (p, c) => p.evaluate(c => window.__ev(c), c), txt = (p, s) => p.evaluate(s => (document.querySelector(s) || {}).textContent || '', s), clic = (p, s) => p.evaluate(s => document.querySelector(s).click(), s);
 const nv = (p, x) => ev(p, `nvClic(${J(x.split(':'))})`);
@@ -55,7 +56,7 @@ for (const a of ['caminar', 'trotar', 'cinta', 'bici', 'fuerza']) for (const s o
 await ev(p, `goTab('inicio');0`); { const m = await ev(p, `document.getAnimations().filter(a=>a.effect.target.closest&&a.effect.target.closest('.mimg,.moki,.hh,.mokib,.jban')).map(a=>a.animationName)`), g = await ev(p, `[...document.querySelectorAll('img')].filter(i=>/moki.[a-zA-Z]+[.]webp|^blob:/.test(i.src)).map(i=>i.className)`); ok(!m.length && g.join() === 'hg', '4 solo se mueve el Moki de Muévete hoy: ' + J([m, g])); } // pedido del dueño, 26-dic
 
 /* 4b) Moki va al compás de la barra: su ciclo dura dos pasos (o un pedaleo) del metrónomo, y corriendo cambia al mover la barra */
-const ciclo = async sel => { await p.clock.runFor(300); await p.waitForFunction(s => (document.querySelector(s) || {}).src?.startsWith('data:'), sel, { polling: 100 }).catch(() => {}); await p.clock.runFor(300); return p.evaluate(async s => { const u = new Uint8Array(await (await fetch(document.querySelector(s).src)).arrayBuffer()); let t = 0; for (let o = 12; o + 8 <= u.length;) { const n = u[o + 4] | u[o + 5] << 8 | u[o + 6] << 16; if (String.fromCharCode(...u.slice(o, o + 4)) === 'ANMF') t += u[o + 20] | u[o + 21] << 8 | u[o + 22] << 16; o += 8 + n + (n & 1); } return t; }, sel); };
+const ciclo = async sel => { await p.clock.runFor(300); await p.waitForFunction(s => window.__ev('mkHay(MKk)') === (document.querySelector(s) || {}).src, sel, { polling: 100 }).catch(() => {}); await p.clock.runFor(300); return p.evaluate(async s => { const u = new Uint8Array(await (await fetch(document.querySelector(s).src)).arrayBuffer()); let t = 0; for (let o = 12; o + 8 <= u.length;) { const n = u[o + 4] | u[o + 5] << 8 | u[o + 6] << 16; if (String.fromCharCode(...u.slice(o, o + 4)) === 'ANMF') t += u[o + 20] | u[o + 21] << 8 | u[o + 22] << 16; o += 8 + n + (n & 1); } return t; }, sel); };
 for (const [a, l, r] of [['caminar', 1333, 896], ['trotar', 926, 643], ['bici', 1071, 638], ['fuerza', 3200, 1500]]) { await nv(p, 'cfg:' + a); await nv(p, 'n:0'); const x = await ciclo('.mvh img'); await nv(p, 'n:3'); const y = await ciclo('.mvh img'); ok(Math.abs(x - l) < 45 && Math.abs(y - r) < 45, `4b ${a}: suave ${x} ms, intenso ${y} ms`); }
 await nv(p, 'cfg:caminar'); await nv(p, 'go'); { const x = await ciclo('.mvm'); await nv(p, 'n:3:1'); const y = await ciclo('.mvm'); ok(y < x - 100, `4b en marcha no acelera: ${x} → ${y}`); } await nv(p, 'pau'); ok(/-q\.webp$/.test(await p.getAttribute('.mvm', 'src')), '4b en pausa no se queda quieto'); await nv(p, 'fin'); await ev(p, `modal=null;render()`);
 

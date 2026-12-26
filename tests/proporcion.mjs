@@ -1,7 +1,7 @@
 // Proporción en todos los tamaños: ninguna imagen se estira, se sale, se corta ni tapa un texto, y nada obliga a mover la pantalla de lado.
 // Uso: node tests/proporcion.mjs   (SOLO=«parte del nombre» prueba un equipo; FOTOS=carpeta guarda capturas)
 import { chromium } from 'playwright';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, mkdirSync } from 'node:fs'; import http from 'node:http';
 const W = new URL('../www/', import.meta.url), OUT = process.env.FOTOS;
 const HTML = readFileSync(new URL('index.html', W), 'utf8').replace('\nfunction goalCheck(){', '\nwindow.__ev=function(c){return eval(c);};\nfunction goalCheck(){');
 const HOY = '2026-12-20', D = n => new Date(Date.parse(HOY + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10), J = JSON.stringify, fallas = [];
@@ -25,11 +25,13 @@ const MIDE = () => { const AL = window.__al = window.__al || {}, caja = i => AL[
     if (!x && (v.left < -1 || v.right > W + 1)) out.push('imagen fuera de la pantalla ' + n); if (cor > 2 && !x) out.push('imagen cortada ' + Math.round(cor) + ' px ' + n);
     if (!cov) for (const [t, m] of T) { const h = Math.min(t.right, v.right) - Math.max(t.left, v.left), z = Math.min(t.bottom, v.bottom) - Math.max(t.top, v.top); if (h > 4 && z > 4) { out.push('imagen encima de «' + m.data.trim().slice(0, 24) + '» ' + Math.round(h) + '×' + Math.round(z) + ' ' + n); break; } } }
   return [...new Set(out)]; };
+/* servidor de verdad y no page.route: al interceptar la red, el WebKit de Playwright no carga imágenes blob: (en Safari sí). El proxy muerto corta lo de afuera */
+const srv = http.createServer((q, r) => { const u = q.url.split('?')[0]; try { const c = u === '/' ? HTML : readFileSync(new URL('.' + u, W)); r.writeHead(200, { 'content-type': u === '/' ? 'text/html; charset=utf-8' : /json$/.test(u) ? 'application/json' : 'image/webp' }); r.end(c); } catch { r.writeHead(404); r.end(); } });
+await new Promise(k => srv.listen(0, k)); const URLA = `http://localhost:${srv.address().port}/`, proxy = { server: 'http://127.0.0.1:9', bypass: 'localhost' };
 const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); if (OUT) mkdirSync(OUT, { recursive: true }); let n = 0;
 async function equipo([nom, w, h], i) {
-  const c = await b.newContext({ viewport: { width: w, height: h }, timezoneId: 'America/Bogota', locale: 'es-CO', reducedMotion: 'reduce', deviceScaleFactor: OUT && w < 700 ? 2 : 1 }), p = await c.newPage(); p.on('pageerror', e => fallas.push(`[${nom}] error: ${e.message}`));
-  await p.route('**/*', r => { const u = new URL(r.request().url()); if (u.origin !== 'http://localhost') return r.abort(); if (u.pathname === '/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML }); try { return r.fulfill({ contentType: /json$/.test(u.pathname) ? 'application/json' : 'image/webp', body: readFileSync(new URL('.' + u.pathname, W)) }); } catch { return r.fulfill({ status: 404, body: '' }); } });
-  await p.clock.setFixedTime(new Date(HOY + 'T09:00:00-05:00')); await p.addInitScript(s => localStorage.setItem('mt-state', s), J(estado(i))); await p.goto('http://localhost/'); await p.waitForFunction(() => window.__ev); await p.waitForTimeout(500);
+  const c = await b.newContext({ proxy, viewport: { width: w, height: h }, timezoneId: 'America/Bogota', locale: 'es-CO', reducedMotion: 'reduce', deviceScaleFactor: OUT && w < 700 ? 2 : 1 }), p = await c.newPage(); p.on('pageerror', e => fallas.push(`[${nom}] error: ${e.message}`));
+  await p.clock.setFixedTime(new Date(HOY + 'T09:00:00-05:00')); await p.addInitScript(s => localStorage.setItem('mt-state', s), J(estado(i))); await p.goto(URLA); await p.waitForFunction(() => window.__ev); await p.waitForTimeout(500);
   const ev = c => p.evaluate(c => window.__ev(c), c), mira = async q => { await p.waitForTimeout(process.env.FOTOS ? 1500 : 220); await p.evaluate(() => Promise.all([...document.images].map(i => (i.loading = 'eager', i)).filter(i => !i.complete).map(i => i.decode().catch(() => 0)))); n++;
     for (const f of await p.evaluate(MIDE)) fallas.push(`[${nom} ${w}×${h}] ${q}: ${f}`); if (OUT) await p.screenshot({ path: `${OUT}/${nom.replace(/\W+/g, '-')}-${q}.png`, fullPage: q === 'inicio' && w < 700 }); };
   for (const t of ['inicio', 'tratamiento', 'ayuno', 'ia', 'progreso', 'perfil', 'menu']) { await ev(`(modal=null,goTab(${J(t)}),render(),0)`); await mira(t); }
