@@ -61,6 +61,7 @@ public class Ejercicio extends Service implements ExerciseUpdateCallback {
     private double k = -1;
     private int kSeg;
     private boolean corriendo;
+    private long inicio, envio;
 
     static String permisoPulso() { return Build.VERSION.SDK_INT >= 36 ? "android.permission.health.READ_HEART_RATE" : android.Manifest.permission.BODY_SENSORS; }
     static boolean tiene(Context c, String p) { return c.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
@@ -89,7 +90,7 @@ public class Ejercicio extends Service implements ExerciseUpdateCallback {
             if (Build.VERSION.SDK_INT >= 34) startForeground(7, aviso(), ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH); else startForeground(7, aviso());
         } catch (Exception e) { error = R.string.ej_permiso; avisarPantalla(); stopSelf(); return START_NOT_STICKY; }
         yo = this; id = "r" + System.currentTimeMillis();
-        pulso = 0; kcal = -1; error = 0; pausa = false; terminado = false; base = 0; desde = SystemClock.elapsedRealtime();
+        pulso = 0; kcal = -1; error = 0; pausa = false; terminado = false; base = 0; desde = inicio = SystemClock.elapsedRealtime();
         String a = i == null ? "" : String.valueOf(i.getStringExtra("a"));
         ExerciseType t = a.equals("trotar") ? ExerciseType.RUNNING : a.equals("bici") ? ExerciseType.BIKING : a.equals("fuerza") ? ExerciseType.STRENGTH_TRAINING : ExerciseType.WALKING;
         ListenableFuture<ExerciseCapabilities> f = cliente(this).getCapabilitiesAsync();
@@ -131,25 +132,28 @@ public class Ejercicio extends Service implements ExerciseUpdateCallback {
         }
         CumulativeDataPoint<Double> q = u.getLatestMetrics().getData(DataType.CALORIES_TOTAL);
         if (q != null) { k = q.getTotal(); kSeg = segundos(); kcal = (int) Math.round(k); }
+        if (SystemClock.elapsedRealtime() - envio > 1500) enviar(false); // con la pantalla apagada el latido se atrasa: sale con el dato
         avisarPantalla();
     }
     @Override public void onLapSummaryReceived(ExerciseLapSummary l) {}
     @Override public void onRegistered() {}
-    @Override public void onRegistrationFailed(Throwable t) { cerrar(R.string.ej_no); }
+    @Override public void onRegistrationFailed(Throwable t) { if (corriendo) try { cliente(this).endExerciseAsync(); } catch (Exception ignored) {} cerrar(R.string.ej_no); }
     @Override public void onAvailabilityChanged(DataType<?, ?> d, Availability a) {}
 
     private final Runnable latido = new Runnable() {
         @Override public void run() {
             if (yo != Ejercicio.this) return;
-            if (segundos() > LIMITE) { orden("fin"); return; }
+            if (SystemClock.elapsedRealtime() - inicio > LIMITE * 1000L) { orden("fin"); return; }
             if (SystemClock.elapsedRealtime() - pulsoT > 15_000) pulso = 0; // un pulso viejo no se muestra como actual
-            enviar(false); avisarPantalla();
+            if (SystemClock.elapsedRealtime() - envio > 1500) enviar(false);
+            avisarPantalla();
             h.postDelayed(this, 2000);
         }
     };
 
     /** {i, h, k, b, s, p}: k son las calorías totales (b: incluyen el gasto en reposo, que el teléfono resta) medidas hasta el segundo s. */
     private void enviar(boolean fin) {
+        envio = SystemClock.elapsedRealtime();
         try {
             JSONObject j = new JSONObject().put("i", id).put("h", pulso).put("b", 1).put("s", kSeg).put("p", pausa);
             if (k >= 0) j.put("k", Math.round(k * 10) / 10.0);

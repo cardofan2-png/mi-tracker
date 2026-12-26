@@ -219,6 +219,8 @@ final class Modelo: NSObject, ObservableObject, WCSessionDelegate {
 /// El iPhone abre esta app al empezar un ejercicio (HKHealthStore.startWatchApp)
 final class Delegado: NSObject, WKApplicationDelegate {
     func handle(_ c: HKWorkoutConfiguration) { DispatchQueue.main.async { Ejercicio.shared.empezar(c) } }
+    /// La app se cerró a mitad de un ejercicio: se retoma donde iba
+    func handleActiveWorkoutRecovery() { DispatchQueue.main.async { Ejercicio.shared.retomar() } }
 }
 
 /// Mide pulso y calorías activas con HealthKit y los manda al iPhone cada 2 segundos. El iPhone lleva el registro en MokiFit;
@@ -235,7 +237,7 @@ final class Ejercicio: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKL
     private let hs = HKHealthStore()
     private let fc = HKQuantityType(.heartRate), en = HKQuantityType(.activeEnergyBurned)
     private var ses: HKWorkoutSession?, con: HKLiveWorkoutBuilder?, reloj: Timer?
-    private var id = "", pulsoT = Date.distantPast, pidiendo = false, hayKcal = false
+    private var id = "", inicio = Date(), pulsoT = Date.distantPast, pidiendo = false, hayKcal = false
 
     func empezar(_ c: HKWorkoutConfiguration) {
         guard HKHealthStore.isHealthDataAvailable(), ses == nil, !pidiendo else { return }
@@ -244,15 +246,32 @@ final class Ejercicio: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKL
             DispatchQueue.main.async {
                 guard self.pidiendo else { return } // «Terminar» llegó antes
                 self.pidiendo = false
-                guard ok, let s = try? HKWorkoutSession(healthStore: self.hs, configuration: c) else { self.fallo = true; return }
-                let b = s.associatedWorkoutBuilder(), ya = Date()
-                b.dataSource = HKLiveWorkoutDataSource(healthStore: self.hs, workoutConfiguration: c)
-                s.delegate = self; b.delegate = self
-                self.ses = s; self.con = b; self.id = "a\(Int(ya.timeIntervalSince1970))"
-                self.pulso = 0; self.kcal = 0; self.hayKcal = false; self.segundos = 0; self.pausa = false
+                guard ok, self.hs.authorizationStatus(for: .workoutType()) == .sharingAuthorized, let s = try? HKWorkoutSession(healthStore: self.hs, configuration: c) else { self.fallo = true; return }
+                let ya = Date()
+                self.enganchar(s, c, ya)
                 s.startActivity(with: ya)
-                b.beginCollection(withStart: ya) { _, _ in }
-                self.reloj = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in self.latido() }
+                self.con?.beginCollection(withStart: ya) { _, _ in }
+            }
+        }
+    }
+
+    private func enganchar(_ s: HKWorkoutSession, _ c: HKWorkoutConfiguration, _ desde: Date) {
+        let b = s.associatedWorkoutBuilder()
+        b.dataSource = HKLiveWorkoutDataSource(healthStore: hs, workoutConfiguration: c)
+        s.delegate = self; b.delegate = self
+        ses = s; con = b; inicio = desde; id = "a\(Int(desde.timeIntervalSince1970))"
+        pulso = 0; kcal = 0; hayKcal = false; segundos = 0; pausa = s.state == .paused
+        reloj?.invalidate()
+        reloj = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in self.latido() }
+    }
+
+    func retomar() {
+        guard ses == nil else { return }
+        hs.recoverActiveWorkoutSession { s, _ in
+            DispatchQueue.main.async {
+                guard let s = s, self.ses == nil else { return }
+                self.visible = true; self.fallo = false
+                self.enganchar(s, s.workoutConfiguration, s.startDate ?? Date())
             }
         }
     }
@@ -270,7 +289,7 @@ final class Ejercicio: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKL
     private func latido() {
         guard let b = con else { return }
         segundos = b.elapsedTime
-        if segundos > Self.limite { terminar(); return }
+        if Date().timeIntervalSince(inicio) > Self.limite { terminar(); return }
         if Date().timeIntervalSince(pulsoT) > 15 { pulso = 0 } // un pulso viejo no se muestra como actual
         enviar(false)
     }
@@ -301,7 +320,7 @@ final class Ejercicio: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKL
         }
     }
     func workoutSession(_ s: HKWorkoutSession, didFailWithError e: Error) {
-        DispatchQueue.main.async { if s === self.ses { self.cerrar(Date()) } }
+        DispatchQueue.main.async { if s === self.ses { self.cerrar(Date()); self.fallo = true; self.visible = true } }
     }
 
     private func cerrar(_ fin: Date) {

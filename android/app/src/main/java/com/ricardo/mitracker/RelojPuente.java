@@ -79,10 +79,11 @@ public class RelojPuente extends WearableListenerService {
         } catch (Exception ignored) {}
     }
 
-    /** Ejercicio con el reloj. ini: abre MokiFit en el reloj para medir; pau, seg, fin: se lo avisa. Responde cuántos relojes hay conectados. */
+    /** Ejercicio con el reloj. ini: abre MokiFit en el reloj para medir; pau, seg, fin: se lo avisa. Responde cuántos relojes a la mano tienen MokiFit con medición. */
     static void ejercicio(Context c, String op, String a, java.util.function.IntConsumer listo) {
         try {
-            Wearable.getNodeClient(c).getConnectedNodes().addOnSuccessListener(nodos -> {
+            Wearable.getCapabilityClient(c).getCapability("mokifit_medir", com.google.android.gms.wearable.CapabilityClient.FILTER_REACHABLE).addOnSuccessListener(cap -> {
+                java.util.Set<Node> nodos = cap.getNodes();
                 for (Node n : nodos) try {
                     if ("ini".equals(op)) new androidx.wear.remote.interactions.RemoteActivityHelper(c, Runnable::run).startRemoteActivity(
                         new android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse("mokifit://medir?a=" + Uri.encode(a))).addCategory(android.content.Intent.CATEGORY_BROWSABLE), n.getId());
