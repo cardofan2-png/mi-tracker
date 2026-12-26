@@ -21,7 +21,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>MokiFit lee tu pulso y tus calorías solo durante el ejercicio que empiezas en el iPhone, y te los muestra en los dos. No van a nuestros servidores.</string>
+	<string>MokiFit lee tu pulso y tus calorías solo durante el ejercicio que empiezas en el iPhone, y te los muestra en los dos. Tu pulso no va a nuestros servidores.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>MokiFit guarda en Salud el ejercicio que mides con el reloj, para que sume a tus anillos.</string>
 	<key>NSMotionUsageDescription</key>

@@ -15,7 +15,7 @@
     <string name="ahora_no">Ahora no</string>
     <string name="pasos_mal">No se pudieron leer los pasos de este reloj</string>
     <string name="ej_titulo">Tu pulso y tus calorías, en vivo</string>
-    <string name="ej_aviso">MokiFit leerá tu pulso, tu actividad y tus calorías solo durante este ejercicio, también con la pantalla apagada, y los enviará a tu teléfono. No van a nuestros servidores.</string>
+    <string name="ej_aviso">MokiFit leerá tu pulso, tu actividad y tus calorías solo durante este ejercicio, también con la pantalla apagada, y los enviará a tu teléfono. Tu pulso no va a nuestros servidores.</string>
     <string name="ej_medir">Medir</string>
     <string name="ej_parar">Dejar de medir</string>
     <string name="ej_midiendo">Midiendo tu ejercicio</string>

@@ -13,7 +13,7 @@
     <string name="ahora_no">Not now</string>
     <string name="pasos_mal">Couldn’t read steps on this watch</string>
     <string name="ej_titulo">Your heart rate and calories, live</string>
-    <string name="ej_aviso">MokiFit will read your heart rate, activity and calories only during this workout, even with the screen off, and send them to your phone. They don’t go to our servers.</string>
+    <string name="ej_aviso">MokiFit will read your heart rate, activity and calories only during this workout, even with the screen off, and send them to your phone. Your heart rate doesn’t go to our servers.</string>
     <string name="ej_medir">Measure</string>
     <string name="ej_parar">Stop measuring</string>
     <string name="ej_midiendo">Measuring your workout</string>

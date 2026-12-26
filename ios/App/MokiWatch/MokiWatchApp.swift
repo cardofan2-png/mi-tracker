@@ -326,7 +326,7 @@ final class Ejercicio: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKL
     private func cerrar(_ fin: Date) {
         reloj?.invalidate(); reloj = nil
         enviar(true)
-        let b = con, corto = segundos < 60 // menos de un minuto no se registra, igual que en el iPhone
+        let b = con, corto = segundos < 60 || Date().timeIntervalSince(inicio) > Self.limite // menos de un minuto, u olvidado más de 4 h: no se guarda en Salud
         ses = nil; con = nil; visible = false; pausa = false
         b?.endCollection(withEnd: fin) { _, _ in if corto { b?.discardWorkout() } else { b?.finishWorkout { _, _ in } } }
     }
