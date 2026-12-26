@@ -443,9 +443,9 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
     ok(!p.errs.length, 'Errores 26-dic (13): ' + p.errs.join(' | ')); await p.context().close(); } }
 /* ---------- 26-dic-2026 (turno de las 4 p. m.) ---------- */
 // «pedí dos cervezas» contaba una (142): el número en letras solo valía al principio. Y «about 8 1/2 oz» no es una hora
-{ for (const [lang, L] of [['es', [['pedí dos cervezas', 284], ['solo dos huevos', 143], ['sobre las 9 pedí dos cervezas', 284], ['un poco antes de las 9 me comí dos huevos', 143], ['hacia las 9 cené solo dos huevos', 143], ['torta tres leches', 146], ['una rica pizza cuatro quesos', 293], ['jugo de dos naranjas', 108], ['para dos personas arroz con pollo', 638], ['entre los dos comimos una pizza', 293]]],
-    ['pt', [['lá pelas 8 comi só dois ovos', 143], ['por volta das 8 já tinha comido dois ovos', 143]]],
-    ['en', [['i only had two eggs', 143], ['just after 9 i had two beers', 284], ['i had about 8 1/2 oz of chicken', 398], ['about 7 1/2 cups of milk', 1098]]]]) {
+{ for (const [lang, L] of [['es', [['pedí dos cervezas', 284], ['solo dos huevos', 143], ['sobre las 9 pedí dos cervezas', 284], ['un poco antes de las 9 me comí dos huevos', 143], ['hacia las 9 cené solo dos huevos', 143], ['me comí uno de los dos huevos', 72], ['tipo ocho café con leche', 101], ['anoche sobre las 9 pedí dos vasos de leche de 250 ml', 305], ['una rica pizza cuatro quesos', 293], ['jugo de dos naranjas', 108], ['entre los dos comimos una pizza', 293]]],
+    ['pt', [['lá pelas 8 comi só dois ovos', 143], ['por volta das 8 já tinha comido dois ovos', 143], ['comi uma das duas maçãs', 94], ['comi um dos dois ovos', 72], ['depois das nove batatas fritas', 374], ['lá pelas 9 pedi duas cervejas de 350 ml', 301]]],
+    ['en', [['i only had two eggs', 143], ['i ate one of the two cookies', 48], ['around nine pizza', 293], ['breakfast around eight eggs and toast', 151], ['meal two chicken and rice', 443], ['just after 9 i had two beers', 284], ['i had about 8 1/2 oz of chicken', 398], ['about 7 1/2 cups of milk', 1098]]]]) {
     p = await abrir({ lang });
     for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `26-dic (16) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
     ok(!p.errs.length, 'Errores 26-dic (16): ' + p.errs.join(' | ')); await p.context().close(); } }

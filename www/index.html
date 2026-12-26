@@ -4003,6 +4003,10 @@ var SEP=/,| y | e | and | con | com | with | mas |\+/,
  POCO=/^(?:cebolla|cebola|onion|cebollin|cebolinha|scallion|pepino?|cucumber|espinaca|espinafre|spinach|repollo|repolho|cabbage|apio|aipo|celery|champinon(?:es)?|champignon|cogumelo|mushroom|hongo|pimenton(?:es)?|pimentao|pimentoes|pimiento|calabacin(?:es)?|zucchini|abobrinha|coliflor(?:es)?|cauliflower|couve|acelga|rabano|rucula|arugula|berro|kale|esparrago|aspargo|asparagus|mostaza|mostarda|mustard|aji|picante|soya|soja|soy|shoyu|ketchup|sauce|salsa|molho)s?$/;
 // «pedí dos cervezas», «solo dos huevos», «i only had two eggs»: el número en letras también cuenta si antes hay otras palabras
 var NUMI=new RegExp('^((?:[a-z]+\\s+)+?)('+Object.keys(NUMW).filter(function(w){return NUMW[w]>1&&!/^(?:docena|duzia|dozen)$/.test(w);}).join('|')+')\\s+(?=[a-z])');
+// Solo si lo que sigue concuerda («dos cervezas», no «nine pizza»), y no en «uno de los dos huevos», «tipo ocho…» (hora) ni «tres leches»
+function numI(a,b,w,i,s){var r=s.slice(a.length),m=[1,2,3].some(function(n){var x=r.split(/\s+/).slice(0,n).join(' ');return /s$/.test(x)&&foodOf(x)&&!/\b(?:i|we|my|me|nos|eu|ate|had|com[aeio]\w*|tom[aeo]\w*)\b/.test(x);});
+  return /\d/.test(s.replace(new RegExp('\\b(?:de|of|x)\\s+\\d+(?:\\.\\d+)?\\s*'+UNI,'g'),''))||NUMW[s.split(/\s+/)[0]]>1||NUMW[r.split(/\s+/)[0]]!=null||NOCOR.test(w+' '+r)||/\b(?:las?|as|das|pelas|at)\s+$/.test(b)||NUMW[w]>6&&/\b(?:around|about|by|after|before|past|since|until|tipo|como|casi|quase|unas|umas|hasta|ate|desde|almost|tarde|late|temprano|early|cedo)\s+$/.test(b)
+    ||/\b(?:un[oa]?|uma?|one|half|mitad|metade|some|part[e]?)\b.*\b(?:of|de|d[oa]s)\b/.test(b)||foodOf(b)||!(new RegExp('^'+UNI).test(r)||m)?a:b+NUMW[w]+' ';}
 var NUNI=new RegExp('^(\\d+(?:\\.\\d+)?)\\s+(?!(?:kg|kilo|quilo|g|gr|gram|ml|mili|milli|cc|l|lt|litro|liter|oz|onza|ounce|lb|libra|pound)(?:s|os?|as?|gramos?)?\\b)[a-z]'); // cuenta al inicio («3 slices»), no un peso («250 ml»)
 // Hora aproximada: «sobre las 9 tomé una copa de vino», «lá pelas 9», «around 9 i had…»: el 9 no multiplica la comida. Se quita antes que nada.
 // Con artículo («las 9») no es hora si sigue algo femenino en plural o una medida («sobre las 2 arepas», «cerca de las 3 tazas»). Sin artículo («tipo 9», «about 9») solo si sigue un verbo u otra cantidad: «about 9 almonds» son 9, y «about two 12 oz beers», dos
@@ -4082,7 +4086,7 @@ function localEstimate(desc){
   trozos=[].concat.apply([],trozos.map(function(x){var k=x.match(/^(.*?[a-z].*?\d\s*(?:k?cal|calorias?|calories))\s+([a-z].*\d\s*(?:k?cal|calorias?|calories))\b/);return k&&foodOf(k[1])&&foodOf(k[2])&&foodOf(k[1])!==foodOf(k[2])?[k[1],k[2]]:[x];}));
   trozos.forEach(function(part){
     part=part.trim();if(!part)return;
-    part=part.replace(NUMI,function(a,b,w,i,s){var r=s.slice(a.length);return /\d/.test(s)||NUMW[s.split(/\s+/)[0]]>1||NOCOR.test(w+' '+r)||/\b(?:las?|as|at)\s+$/.test(b)||foodOf(b)||!new RegExp('^'+UNI).test(r)&&!foodOf(r.split(/\s+/).slice(0,2).join(' '))?a:b+NUMW[w]+' ';});
+    part=part.replace(NUMI,numI);
     var f=nomb(part);if(f&&f[1]===389&&/\d\s*(?:ml|cc|l|lt|litros?)\b/.test(part)&&!/flour|harina|farinha|hojuela|floco|copos/.test(part))f=AVEB;
     if(!f)return;if(typeof f==='string'){falta.push(f);var gx=part.match(/(\d+(?:\.\d+)?)\s*(?:g|gr|gramos?|grams?|gramas?|ml)\b/);its.push({n:nom(part)||f,g:gx?+gx[1]:100,q:1});return;}hit++;
     var m=part.match(/(\d+(?:\.\d+)?)\s*(kg|kilo(?:gramo)?s?|quilos?|g|gr|gramos?|grams?|gramas?|ml|mililitros?|milliliters?|cc|l|lt|litros?|liters?|oz|onzas?|ounces?|lbs?|libras?|pounds?)?\b/),q=1,g=f[6],w=NUMW[part.split(/\s+/)[0]];
