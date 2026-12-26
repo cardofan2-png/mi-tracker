@@ -42,7 +42,7 @@ for (const [lang, ancho, z] of [['es', 320], ['en', 320], ['pt', 320], ['es', 36
 const TR = { tr: { stage: 'using', med: 'Wegovy', mg: '0.25', freq: 7 }, doses: [{ d: '2026-12-14', t: '08:00', med: 'Wegovy', mg: '0.25', site: 'Muslo izq' }] };
 for (const [lang, kc, ga, mg, kg] of [['es', '1.484', '1.979', '0,25', '72,5'], ['pt', '1.484', '1.979', '0,25', '72,5'], ['en', '1,484', '1,979', '0.25', '72.5']]) {
   p = await nueva({ lang, st: { ...TR, ...com(300) } }); let t = await txt(p, '.wrap'); ok(t.includes(mg + ' mg'), `2 mg en Hoy (${lang})`);
-  ok(/1[.,]184/.test(await txt(p, '.hmk')), `2 Moki sin miles (${lang}): ` + await txt(p, '.hmk'));
+  ok(/1[.,]184/.test(await txt(p, '.moki')), `2 Moki sin miles (${lang}): ` + await txt(p, '.moki'));
   await ev(p, "tab='perfil';render()"); t = await txt(p, '.wrap'); ok(t.split(kc).length === 3 && t.includes(ga) && !/\d{4} ?kcal|1484|1979/.test(t), `2 miles distintos en Perfil (${lang}): ` + (t.match(/1.?[49]\d\d/g) || []));
   await ev(p, "tab='plan';planSub='trat';render()"); t = await txt(p, '.wrap'); ok(t.split(mg + ' mg').length >= 3 && !(lang !== 'en' && /\d\.\d+ mg/.test(t)), `2 mg en Tratamiento (${lang})`);
   await ev(p, "modal='dose';render()"); ok((await txt(p, '.sheet')).includes(mg + ' mg'), `2 mg al registrar la dosis (${lang})`);

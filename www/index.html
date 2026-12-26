@@ -544,7 +544,24 @@ body{background:var(--bg)!important}
 @media(max-width:360px){.tact .tp{padding:8px 6px}}
 .hmv{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:8px;align-items:center}.hmv .hg{width:116px;height:auto;display:block}.hmv .hbs,.hmv .hses{grid-column:1/-1}.hf2{margin:12px 0 0}.hf2 small{display:block;font-size:13px;color:var(--mu);margin-top:6px}
 .hsb{font:600 15px Inter,system-ui,sans-serif;margin:20px 0 10px;color:var(--tx)}
-.hmk{margin:0 0 12px}.hmk>button:first-child{display:flex;align-items:center;gap:10px;width:100%;background:none;padding:0;min-height:44px;color:var(--tx);text-align:left}.hmk .mimg{flex:none;margin:0}.hmk .mk-t{flex:1;min-width:0;font:400 14px/1.4 Inter,system-ui,sans-serif;margin:0}.hmk .mk-h{font-size:13px;color:var(--mu);white-space:nowrap}.hmk .hbs{margin-top:8px}
+.moki{position:relative;overflow:hidden;border-radius:24px;padding:18px 18px 16px 122px;min-height:150px;margin-bottom:12px;background:var(--grad);color:#fff;box-shadow:var(--sh)}
+.moki .mk-c{position:absolute;left:4px;bottom:-4px}
+.mk-l{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.mk-t{font-size:18px;line-height:24px;font-weight:800;margin-top:4px}
+.mk-s{font-size:12.5px;font-weight:600;margin-top:6px}
+.moki{padding:20px 150px 20px 20px;min-height:186px;border-radius:28px}
+.moki .mk-c{left:auto;right:-10px;bottom:-5px}
+.mk-t{font-size:20px;line-height:26px}.mk-s{font-size:13px;margin-top:8px}
+.moki{background:var(--c2)!important;color:var(--tx)!important;box-shadow:none!important;border:1px solid var(--ln)}
+.moki *{color:inherit}
+.moki .mmeta,.moki small{color:var(--mu)!important}
+.moki button,.moki .btn.wb{background:var(--card)!important;color:var(--tx)!important;border:1px solid var(--ln)!important;box-shadow:none!important}
+.moki button svg{stroke:var(--p)!important}
+.moki .bar{background:var(--trk)!important}.moki .bar>i{background:var(--p)!important}
+.hh h1.lar{font-size:20px}.moki .row:has(>[data-voz]){grid-template-columns:repeat(3,auto)}.moki .row:has(>[data-voz])>.btn{min-width:44px}
+.moki .mk-l{text-transform:none;letter-spacing:0;white-space:nowrap}
+.mk-t,.mk-s{text-wrap:balance}@media(max-width:374px){.moki{padding:18px 122px 18px 18px}.moki .mk-c{right:-20px}.moki .mk-t{font-size:18px;line-height:24px}}
+.hh .hav{width:44px;height:44px;flex:none;border-radius:50%;background:#2b2f5e;display:flex;align-items:center;justify-content:center;padding:0;overflow:hidden}@media(max-width:374px){.hh{gap:8px}.hh .hic{padding:0 10px}}@media(max-width:340px){.hh .hav{display:none}}
 .p3{display:flex;gap:10px;margin:10px 0}.p3>div{flex:1 1 0;min-width:0}.p3 span{display:block;font-size:13px;color:var(--mu)}.p3 b{font-size:18px;font-variant-numeric:tabular-nums}
 .pp{font-size:14px;line-height:1.45;margin:6px 0 10px}.ps{font-size:13px;line-height:1.45;margin:10px 0 0}
 .dbs{display:flex;gap:6px;align-items:flex-end;height:92px}.dbs>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px}.dbs i{width:70%;border-radius:6px}.dbs span{color:var(--mu)}
@@ -566,11 +583,10 @@ body{background:var(--bg)!important}
 /* el resto de la app, con las mismas medidas */
 .top h1{font-size:23px}.card{padding:16px;border-radius:18px}.pgv{font-size:34px}
 .btn{padding:12px 18px;font-size:15px;min-height:44px;border-radius:14px}.btn.sm{padding:10px 14px;font-size:14px}.mcard .mnm{font-size:16px}
-.t-inicio~.mokib{display:none!important}
 @media(max-width:380px){.hmv{grid-template-columns:minmax(0,1fr) 92px}.hmv .hg{width:92px}.hp,.hb{padding:0 12px}.p3 b{font-size:17px}.at button{font-size:12px}}
 html[lang=pt] .tiles .tile .tven{font-size:clamp(15.5px,calc(7.4vw - 8.9px),17px)!important}
 /* Moki siempre se mueve (pedido del dueño): también con las animaciones reducidas del teléfono */
-.hmk .mimg img,.jban .mimg img{transform-origin:50% 100%;animation:mkvivo 2.6s ease-in-out infinite!important}
+.moki .mimg img,.jban .mimg img{transform-origin:50% 100%;animation:mkvivo 2.6s ease-in-out infinite!important}
 @keyframes mkvivo{0%,100%{transform:rotate(-5deg)}25%{transform:translateY(-3px) scaleY(1.03)}50%{transform:rotate(5deg)}75%{transform:translateY(-3px) scaleY(1.03)}}
 .tm{opacity:1!important;color:var(--mu)}
 .hh p{white-space:nowrap}.hh h1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -2861,7 +2877,7 @@ Object.assign(I18N,{
 "Si tomas betabloqueadores, guíate por cómo hablas y no por el pulso.":["If you take beta blockers, go by how you talk, not by your heart rate.", "Se você toma betabloqueadores, guie-se por como fala e não pelo pulso."],
 "Metrónomo, voz y avisos":["Metronome, voice and alerts", "Metrônomo, voz e avisos"],
 "El tiempo sigue contando aunque cierres la app. El metrónomo y los avisos funcionan con la app abierta.":["Time keeps counting even if you close the app. The metronome and alerts work while the app is open.", "O tempo continua contando mesmo se você fechar o app. O metrônomo e os avisos funcionam com o app aberto."],
-'Tu menú de hoy':['Your menu today','Seu cardápio de hoje'],'Menú del {0}':['Menu for {0}','Cardápio de {0}'],'Hablar ›':['Chat ›','Conversar ›'],
+'Tu menú de hoy':['Your menu today','Seu cardápio de hoje'],'Menú del {0}':['Menu for {0}','Cardápio de {0}'],
 'En curso':['In progress','Em andamento'],'Sin registro':['No entries','Sem registro'],'Registro incompleto':['Incomplete log','Registro incompleto'],'Por debajo':['Below','Abaixo'],'En tu meta':['On target','Na sua meta'],'Por encima':['Above','Acima'],'Ayer':['Yesterday','Ontem'],
 'Te quedan {0} kcal':['{0} kcal left','Restam {0} kcal'],'Llegaste a tu meta':['You reached your goal','Você atingiu sua meta'],'Pasaste tu meta por {0} kcal':['You went over your goal by {0} kcal','Você passou da sua meta em {0} kcal'],'Meta de hoy: {0} kcal':['Today’s goal: {0} kcal','Meta de hoje: {0} kcal'],
 'Quitar 250 ml de agua':['Remove 250 ml of water','Tirar 250 ml de água'],'Qué comiste':['What you ate','O que você comeu'],
@@ -3148,8 +3164,8 @@ function vInicio(){
   hmV=H.mood+'|'+(H.s>=4); // lo que se ve: diaNuevo solo redibuja si la hora lo cambia
   var ic=function(a,n,l){return '<button class="hic" data-nv="'+a+'"'+(l?' aria-label="'+T(l)+'"':'')+'>'+ico('Calendario',22,'currentColor','line')+'<span>'+T(n)+'</span></button>';};
   if(verD)return '<header class="hh"><div><p>'+T('Registro histórico')+'</p><h1>'+largo(d)+'</h1></div>'+ic('cale','Mes','Ver el mes en el calendario')+'</header>'+tira()+resumen(d)+comidasH(d)+(hoy?(sesD(d).length?'<section class="hc"><div class="ht"><h2>'+T('Actividad')+'</h2></div><div class="hses">'+sesD(d).map(sesFila).join('')+'</div></section>':''):mover(d))+nvB(T('Volver a Hoy'),'hoy','btn sec');
-  return '<header class="hh"><div><p>'+capi(now.toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'short'}))+(sk>0?'<span class="hsk" title="'+Tf('{0} días seguidos registrando',[sk])+'">'+ico('Calorías',17,'#ff8a5b','solid')+'<b>'+sk+'</b></span>':'')+'</p><h1>'+(S.name?Tf('Hola, {0}',[esc(S.name)]):T(hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches'))+'</h1></div>'+ic('his','Historial','Registro histórico')+'</header>'+
-   alerts(1)+mokiCard(sumD(t,'k'),Math.round(sumD(t,'p')),P,H)+tiles(tMeta())+mover(t)+deficit()+'<h3 class="hsb">'+T('Más de tu día')+'</h3>'+cicloTile()+suppCard()+weightTile(cw)+
+  return '<header class="hh"><div><p>'+capi(now.toLocaleDateString(LOC(),{weekday:innerWidth<400?'short':'long',day:'numeric',month:'short'}))+(sk>0?'<span class="hsk" title="'+Tf('{0} días seguidos registrando',[sk])+'">'+ico('Calorías',17,'#ff8a5b','solid')+'<b>'+sk+'</b></span>':'')+'</p><h1'+((S.name||'').length>14?' class="lar"':'')+'>'+(S.name?Tf('Hola, {0}',[esc(S.name)]):T(hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches'))+'</h1></div>'+'<button class="hav" data-tab="perfil" aria-label="'+T('Perfil')+'">'+mface(38)+'</button>'+ic('his','Historial','Registro histórico')+'</header>'+
+   alerts(1)+mokiCard(sumD(t,'k'),Math.round(sumD(t,'p')),P,cw,Math.max(0,Math.min(100,prog()*100)),H)+tiles(tMeta())+mover(t)+deficit()+'<h3 class="hsb">'+T('Más de tu día')+'</h3>'+cicloTile()+suppCard()+weightTile(cw)+
    tiles([actTile(),'<div class="tile qk">'+[['meal','Comida','Comida'],['weight','Peso','Peso'],['supp','Suplementos','Suplementos'],['menu','','Registrar']].map(function(x){return '<button class="qb" data-m="'+x[0]+'" aria-label="'+T(x[2])+'">'+ico(x[1]||'Más',30)+'</button>';}).join('')+'</div>'])+(kM()?keepCard():'')+jgTile();
 }
 // Juego «Moki Pasos» (www/juego): se abre en un marco encima de la app; va fuera del body porque render() lo reescribe entero
@@ -3179,18 +3195,21 @@ function jgAbre(){if($('jg'))return;var f=document.createElement('iframe'),th=S.
 function jgCierra(){var f=$('jg');if(!f)return false;f.remove();document.body.inert=false;var b=document.querySelector('[data-act=juego]');if(b)b.focus({preventScroll:true});return true;}
 window.addEventListener('mokijuego',jgCierra); // «Volver a MokiFit», desde el marco
 // Línea de Moki: un solo mensaje según lo más urgente del día
-function mokiCard(k,pr,P,H){
+function mokiCard(k,pr,P,cw,pct,H){
   var lazy=H.lazy,sed=H.sed,expW=H.expW,msg,act='',hh=new Date().getHours();
-  if(lazy){msg=T('Moki se quedó sin energía')+'. '+T('Registra tu '+lazy+' para recargarlo.');act='<button class="hb" data-m="meal" data-cam="1">📷 '+T('Foto')+'</button><button class="hb" data-m="meal">✏️ '+T('Escribir')+'</button><button class="hb" data-m="meal" data-voz="1">🎤 '+T('Hablar')+'</button>';}
-  else if(sed){msg=T('Moki tiene sed')+'. '+Tf('A esta hora deberías llevar {0} L. ¡Un vaso y lo alivias!',[dc(expW.toFixed(1))]);act='<button class="hb" data-water="250">💧 +250 ml</button>';}
+  if(lazy){msg=T('Moki se quedó sin energía')+'. '+T('Registra tu '+lazy+' para recargarlo.');act='<button class="btn sm wb" data-m="meal" data-cam="1">📷 '+T('Foto')+'</button><button class="btn sm wb" data-m="meal">✏️ '+T('Escribir')+'</button><button class="btn sm wb" data-m="meal" data-voz="1">🎤 '+T('Hablar')+'</button>';}
+  else if(sed){msg=T('Moki tiene sed')+'. '+Tf('A esta hora deberías llevar {0} L. ¡Un vaso y lo alivias!',[dc(expW.toFixed(1))]);act='<button class="btn sm wb" data-water="250">💧 +250 ml</button>';}
   else if(shortSleep())msg=T('Dormiste poco. Hoy toma agua, muévete un poco y acuéstate más temprano.');
   else if(k>P.kcal+50)msg=Tf('Hoy te pasaste {0} kcal. Mañana es otro día: no te castigues.',[kf(k-P.kcal)]);
   else if(!k)msg=T(hh<11?'¡Buen día! Anota tu primera comida y arrancamos.':'Aún no anotas comidas hoy. Cuéntame qué comiste.');
   else if(P.prot-pr>10&&hh>=11)msg=Tf('¡Vas muy bien! Te faltan {0} g de proteína.',[P.prot-pr]);
   else if(k>=P.kcal-50)msg=T('¡Lo lograste! Llegaste a tu meta de hoy.');
   else msg=Tf('¡Vas muy bien! Te quedan {0} kcal hoy.',[kf(P.kcal-k)]);
-  if(!kM()&&lvl()>=4)act+='<button class="hb" data-act="tokeep">🎉 '+T('Pasar al plan de mantenimiento')+'</button>';
-  return '<div class="hmk"><button data-tab="ia" aria-label="'+T('Hablar con')+' Moki">'+cat(46,H.s,H.mood)+'<span class="mk-t">'+msg+'</span><span class="mk-h">'+T('Hablar ›')+'</span></button>'+(act?'<div class="hbs">'+act+'</div>':'')+'</div>';
+  msg=msg.replace(/(\d) (?=(g|kcal|L)\b)/g,'$1\u00a0');
+  var line=kM()?T(rM()?'Rango de peso estable':'Rango de mantenimiento')+': '+fW(S.prof.target-KEEPB)+' – '+fW(S.prof.target+KEEPB):P.stop==='bajo'?fW(cw):fW(cw)+' · '+Tf('{0}% del camino a {1}',[Math.round(pct),fW(S.prof.target)]);
+  return '<div class="moki"><span class="mk-c">'+cat(150,H.s,H.mood)+'</span><div class="mk-l">'+T('Moki mejora contigo.').replace(/\.$/,'')+'</div><div class="mk-t">'+msg+'</div>'+(act?'<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">'+act+'</div>':'')+
+   '<div class="bar" style="background:rgba(255,255,255,.25);height:8px;margin-top:14px"><i style="width:'+pct+'%;background:#fff"></i></div><div class="mk-s">'+line+'</div>'+
+   (!kM()&&lvl()>=4?'<button class="btn sm wb" data-act="tokeep" style="margin-top:10px">🎉 '+T('Pasar al plan de mantenimiento')+'</button>':'')+'</div>';
 }
 // Tarjetas de color de Hoy (estilo «tarjetas»)
 function kf(v){return Math.round(v).toLocaleString(LOC());}

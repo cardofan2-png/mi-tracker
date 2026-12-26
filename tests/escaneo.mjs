@@ -360,7 +360,7 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
   await q.clock.install({ time: new Date('2026-12-23T09:50:00-05:00') });
   await q.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => true }); if (!localStorage.getItem('mt-state')) localStorage.setItem('mt-state', JSON.stringify({ _t: Date.now(), onb: true, onbDay: '2026-10-01', lang: 'es', units: 'met', name: 'Ana', legal: true, catLvl: 9, prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: .5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72 }], tr: { stage: 'none' }, meals: [{ d: '2026-12-22', t: '13:00', n: 'Arroz', k: 300 }], water: { '2026-12-22': 1000 } })); });
   await q.goto('http://localhost/'); await q.waitForFunction(() => window.__ev); await q.clock.runFor(1500);
-  const pinta = () => q.evaluate(() => window.__ev("Object.keys(MOCHI).filter(k=>MOCHI[k]===(document.querySelector('.hmk .mimg img')||{}).src).join()"));
+  const pinta = () => q.evaluate(() => window.__ev("Object.keys(MOCHI).filter(k=>MOCHI[k]===(document.querySelector('.moki .mimg img')||{}).src).join()"));
   const a = await pinta(); await q.clock.runFor(25 * 60 * 1000); const z = await pinta(), m = await q.evaluate(() => window.__ev('hoyMoki().mood'));
   ok(m && z !== a && /zz|sed/.test(z), `escaneo 23-dic: a las 10:15 Hoy debe mostrar el ánimo nuevo (${m}); se ve «${a}» → «${z}»`);
   ok(!q.errs.length, 'Errores escaneo 23-dic (ánimo): ' + q.errs.join(' | ')); await cx.close(); }

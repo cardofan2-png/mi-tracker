@@ -23,24 +23,24 @@ async function abre(sex, lang, c, tema) {
     if (c.ayer) for (const k of [1, 2, 3, 4]) meals.push({ d: f(k), t: '12:00', n: 'Pollo', k: 900, p: 60, c: 40, f: 20 });
     localStorage.setItem('mt-state', JSON.stringify({ _t: Date.now(), onb: true, onbDay: c.hoy ? f(0) : '2026-10-01', lang, theme: tema || 'light', units: 'met', name: 'Mar', prof: { h: 165, age: 40, sex, act: 1.375, goal: 'lose', rate: 0.5, target: 60 }, weights: [{ d: '2026-10-01', kg: 75 }, { d: c.ayer ? f(1) : '2026-12-01', kg: 72.3 }], meals, water: { [f(0)]: c.agua }, tr: { stage: 'none' }, sleep: c.sue ? [{ d: f(0), min: c.sue, a: '01:00', b: '06:00', q: 3 }] : [] }));
   }, { sex, lang, c, tema });
-  await pg.goto(URLA); await pg.clock.runFor(1500); await pg.waitForSelector('.hmk .mimg img');
+  await pg.goto(URLA); await pg.clock.runFor(1500); await pg.waitForSelector('.moki .mimg img');
   return pg;
 }
-const cual = pg => pg.evaluate(() => { const MOCHI = __ev('MOCHI'), s = document.querySelector('.hmk .mimg img').src; return Object.keys(MOCHI).filter(k => MOCHI[k] === s).join(); });
+const cual = pg => pg.evaluate(() => { const MOCHI = __ev('MOCHI'), s = document.querySelector('.moki .mimg img').src; return Object.keys(MOCHI).filter(k => MOCHI[k] === s).join(); });
 for (const sex of ['F', 'M']) for (const k of Object.keys(CASOS)) {
   const pg = await abre(sex, 'es', CASOS[k]), v = await cual(pg), q = ESPERA[k] + (sex === 'F' ? 'F' : '');
   ok(v === q, `${sex} ${k}: se esperaba ${q} y salió ${v}`);
-  ok(await pg.evaluate(() => { const i = document.querySelector('.hmk .mimg img'); return i.naturalWidth === 440; }), `${sex} ${k}: la imagen no carga`);
+  ok(await pg.evaluate(() => { const i = document.querySelector('.moki .mimg img'); return i.naturalWidth === 440; }), `${sex} ${k}: la imagen no carga`);
   ok(await pg.evaluate(f => document.querySelector('.mokib img').src === __ev('MOCHI')[f ? 'faceF' : 'face'], sex === 'F'), `${sex} ${k}: la burbuja no usa la cara correcta`);
   // El widget y los relojes reciben exactamente el Moki que se ve en Hoy
-  ok(await pg.evaluate(async () => { const a = await __ev('wgImg')(null), i = document.querySelector('.hmk .mimg img'), c = document.createElement('canvas'); c.width = c.height = 240; c.getContext('2d').drawImage(i, 0, 0, 240, 240); return a === c.toDataURL('image/png'); }), `${sex} ${k}: el widget muestra otro Moki`);
+  ok(await pg.evaluate(async () => { const a = await __ev('wgImg')(null), i = document.querySelector('.moki .mimg img'), c = document.createElement('canvas'); c.width = c.height = 240; c.getContext('2d').drawImage(i, 0, 0, 240, 240); return a === c.toDataURL('image/png'); }), `${sex} ${k}: el widget muestra otro Moki`);
   if (F && 'zz sed feliz normal'.includes(k)) await pg.waitForTimeout(700), await pg.screenshot({ path: `${F}/${sex}-${k}.png` });
   await pg.context().close();
 }
 // Textos en femenino y en masculino, en los tres idiomas; la frase firma no cambia
 const TX = { es: ['la alivias', 'lo alivias', 'recargarla', 'recargarlo'], en: ['she feels better', 'he feels better', 'recharge her', 'recharge him'], pt: ['A Moki está com sede', 'O Moki está com sede', 'recarregá-la', 'recarregá-lo'] };
 for (const lang of ['es', 'en', 'pt']) for (const sex of ['F', 'M']) for (const [k, i] of [['sed', 0], ['zz', 2]]) {
-  const pg = await abre(sex, lang, CASOS[k], 'dark'), t = await pg.evaluate(() => document.querySelector('.hmk .mk-t').textContent), q = TX[lang][i + (sex === 'F' ? 0 : 1)], no = TX[lang][i + (sex === 'F' ? 1 : 0)];
+  const pg = await abre(sex, lang, CASOS[k], 'dark'), t = await pg.evaluate(() => document.querySelector('.moki .mk-t').textContent), q = TX[lang][i + (sex === 'F' ? 0 : 1)], no = TX[lang][i + (sex === 'F' ? 1 : 0)];
   ok(new RegExp('(^|[^a-z])' + q).test(t) && !new RegExp('(^|[^a-z])' + no).test(t), `${lang} ${sex} ${k}: «${t}»`);
   if (k === 'sed') {
     const f = await pg.evaluate(() => __ev('firma()')); ok(/Moki mejora contigo|Moki gets better with you|O Moki melhora com você/.test(f), `${lang} ${sex}: cambió la frase firma`);
