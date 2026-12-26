@@ -12,6 +12,10 @@ name: Probar Apple Watch
 on:
   workflow_dispatch:
     inputs:
+      en_registro:
+        description: 'Escribir también las capturas en el registro (para verlas sin descargar el artefacto)'
+        type: boolean
+        default: false
       con_iphone:
         description: 'Compilar también el iPhone para el simulador y abrirlo antes del reloj (más lento, ~10 min extra)'
         type: boolean
@@ -276,6 +280,9 @@ jobs:
           xcrun simctl io "$C" screenshot evidencias/reloj-chico.png
           xcrun simctl shutdown "$C" || true
 
+      - name: Capturas en el registro
+        if: always() && inputs.en_registro
+        run: for f in evidencias/*.png; do sips -Z 900 -s format jpeg $f --out /tmp/x.jpg >/dev/null; echo "@@$(basename $f) $(base64 -i /tmp/x.jpg | tr -d '\n')"; done
       - name: Subir capturas y registros
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
