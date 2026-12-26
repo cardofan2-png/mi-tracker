@@ -423,6 +423,15 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
     ['3 sugar cookies and a latte', 245], ['latte', 101], ['strawberry ice cream', 207], ['peanut butter cookie ice cream sandwich', 214], ['sugar cookie coffee cake', 48], ['sugar', 19], ['butter', 100]]) {
     const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `25-dic (escaneo): «${t}»: ${r} kcal; esperado ${k}`); }
   ok(!p.errs.length, 'Errores 25-dic (escaneo): ' + p.errs.join(' | ')); await p.context().close(); }
+/* ---------- 26-dic-2026 (turno de la 1 a. m.) ---------- */
+// «una copa y media de vino», «un plato y medio de arroz», «a can and a half of beer» contaban MEDIA medida (64, 98 y 142 kcal): la regla de «y media» solo conocía taza, vaso, cuchara, libra, kilo, litro, porción y tajada
+{ for (const [lang, L] of [['es', [['una copa y media de vino', 191], ['dos copas y media de vino', 319], ['una lata y media de cerveza', 226], ['lata y media de cerveza', 226], ['un plato y medio de arroz', 293], ['dos platos y medio de arroz con pollo', 735], ['un plato y medio de pollo', 371], ['una rebanada y media de pan', 119], ['una onza y media de queso', 128],
+      ['una botella y media de vino', 956], ['2 kg y medio de papa', 2175], ['un paquete y medio de galletas', 288], ['1.5 paquetes de galletas', 288], ['una rebanada y media de pizza', 439], ['a las 7 y media un plato y medio de arroz', 293], ['un plato y medio de arroz y una lata y media de cerveza', 518],
+      ['una taza y media de arroz', 468], ['tajada y media de pizza', 439], ['una copa de vino', 128], ['un paquete de galletas', 192], ['pan 2 rebanadas y medio aguacate', 239], ['20 g y medio aguacate', 80], ['una lata de atún y media arepa', 231]]],
+    ['pt', [['uma lata e meia de cerveja', 226], ['um prato e meio de arroz', 293], ['uma taça e meia de vinho', 191], ['uma fatia e meia de pão', 119], ['um copo e meio de leite', 220]]], ['en', [['a can and a half of beer', 226], ['a plate and a half of rice', 293], ['2 cans and a half of beer', 376], ['a cup and a half of rice', 468], ['a slice and a half of pizza', 439]]]]) {
+    p = await abrir({ lang });
+    for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `26-dic ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
+    ok(!p.errs.length, 'Errores 26-dic: ' + p.errs.join(' | ')); await p.context().close(); } }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
