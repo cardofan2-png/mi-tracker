@@ -4,6 +4,8 @@ on:
   push:
     branches: [auditoria-so, "union-*"]
   workflow_dispatch:
+    inputs:
+      pruebas: { description: 'Solo estas pruebas (vacío = todas)', default: '' }
 permissions: { contents: read }
 jobs:
   pruebas:
@@ -26,14 +28,14 @@ jobs:
         with: { node-version: '22' }
       - run: npm i --no-save playwright && npx playwright install --with-deps ${{ matrix.nav }}
       - name: Pruebas
-        env: { NAV: '${{ matrix.nav }}', CANAL: '${{ matrix.canal }}' }
+        env: { NAV: '${{ matrix.nav }}', CANAL: '${{ matrix.canal }}', SOLO_P: '${{ inputs.pruebas }}' }
         run: |
           # mismo archivo de prueba, otro navegador
           for f in tests/*.mjs; do sed -i.bak "s/import { chromium/import { $NAV as chromium/" "$f"; [ -z "$CANAL" ] || sed -i.bak "s/: {});/: { channel: '$CANAL' });/; s/chromium.launch()/chromium.launch({ channel: '$CANAL' })/" "$f"; done
           # en Windows la ruta sale como /D:/…
           [ "$RUNNER_OS" != Windows ] || sed -i "s#import.meta.url).pathname#import.meta.url).pathname.slice(1)#g" tests/*.mjs
           mal=0
-          for t in proporcion hoy-historial moki-gata contraste cuenta escaner auditoria-15dic auditoria-so alertas pasos-vivo pasos-calorias sync seguridad-app ia-sin-cuenta widgets voz barras fotos-camara pagos cuentas-equipo medianos-medidas medianos-sesion medianos-suplementos medianos-texto; do
+          for t in ${SOLO_P:-proporcion hoy-historial moki-gata contraste cuenta escaner auditoria-15dic auditoria-so alertas pasos-vivo pasos-calorias sync seguridad-app ia-sin-cuenta widgets voz barras fotos-camara pagos cuentas-equipo medianos-medidas medianos-sesion medianos-suplementos medianos-texto}; do
             if node tests/$t.mjs > o.txt 2>&1; then echo "RESULTADO ok   $t"; else echo "RESULTADO MAL  $t"; head -c 1500 o.txt; echo; mal=1; fi
           done
           exit $mal
