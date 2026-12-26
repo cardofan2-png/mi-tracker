@@ -61,8 +61,8 @@ await p.evaluate(() => document.querySelector('.mokib').click()); await p.clock.
 if (q && await q.isEnabled()) { await q.click(); await q.fill('hola moki'); await set(p, { steps: 900 }); await p.clock.runFor(605e3); ok(await p.inputValue('#q') === 'hola moki', 'P7 el refresco borra lo escrito en el chat'); }
 
 // Registro 1: medianoche con la app abierta
-p = await nueva({ st: { water: { '2026-12-15': 500 }, hc: null } }); ok(/0,50 L/.test(await texto(p)), 'R1 no muestra el agua de hoy');
-await p.clock.setSystemTime(new Date('2026-12-16T00:00:30-05:00')); await p.clock.runFor(20e3); ok(/0,00 L/.test(await texto(p)), 'R1 pasada la medianoche sigue mostrando el día anterior');
+p = await nueva({ st: { water: { '2026-12-15': 500 }, hc: null } }); ok(/Agua\s*0,5 \/ /.test(await texto(p)), 'R1 no muestra el agua de hoy');
+await p.clock.setSystemTime(new Date('2026-12-16T00:00:30-05:00')); await p.clock.runFor(20e3); ok(/Agua\s*0 \/ /.test(await texto(p)), 'R1 pasada la medianoche sigue mostrando el día anterior');
 // Registro 2: no se borra el único peso ni se aceptan fechas futuras o valores negativos
 p = await nueva({ st: { sleep: [{ d: '2026-12-14', bed: '02:00', wake: '06:00', min: 240, h: [] }] } });
 await p.evaluate(() => { const x = document.createElement('button'); x.dataset.del = 'weights'; x.dataset.i = '0'; document.querySelector('#app,body').appendChild(x); x.click(); }); ok((await estado(p)).weights.length === 1, 'R2 deja borrar el único peso');

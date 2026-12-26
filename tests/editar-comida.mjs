@@ -15,7 +15,7 @@ async function abrir(extra = {}, dev = 'iPhone 15', ancho) {
   await p.goto('http://localhost/'); await p.evaluate(s => { localStorage.clear(); localStorage.setItem('mt-state', s); }, JSON.stringify({ ...DEMO, ...extra }));
   await p.reload(); await p.waitForTimeout(600); return p;
 }
-const pon = async (p, m) => { await ev(p, m => { S.meals = [{ _id: 'z', d: today(), t: '09:47', ...m }]; modal = 'meals'; render(); }, m); await p.click('[data-mi]'); await p.waitForTimeout(80); };
+const pon = async (p, m) => { await ev(p, m => { S.meals = [{ _id: 'z', d: today(), t: '09:47', ...m }]; modal = 'meals'; render(); }, m); await p.click('.sheet [data-mi]'); await p.waitForTimeout(80); };
 const comida = p => ev(p, () => S.meals[0]);
 const guarda = async p => { await p.click('[data-act=msave]'); await p.waitForTimeout(80); return comida(p); };
 const kc = p => p.evaluate(() => parseInt(document.querySelector('#sc-k').textContent));
@@ -31,7 +31,7 @@ ok(f.length === 2 && /^Wafle de buñuelos\|150\|/.test(f[0]) && /^Huevos\|100\|/
 ok(await p.inputValue('#sc-n') === W.n && await p.getAttribute('[data-mx="1"]', 'aria-pressed') === 'true', '1) nombre completo o ×1 sin marcar');
 m = await guarda(p); ok(['k', 'p', 'c', 'f', 'fi'].every(k => m[k] === W[k]) && m.n === W.n && m.t === '09:47', '1) guardar sin cambios altera la comida: ' + JSON.stringify(m));
 // 2) Gramos de uno solo: cambia ese y el total; el otro no
-await p.click('[data-mi]'); const a = await filas(p);
+await p.click('.sheet [data-mi]'); const a = await filas(p);
 await p.fill('.sc-g[data-i="0"]', '75'); f = await filas(p);
 ok(f[1] === a[1] && Math.abs(+f[0].split('|')[2] * 2 - +a[0].split('|')[2]) <= 1, '2) cambiar un alimento toca al otro: ' + JSON.stringify([a, f]));
 ok(/75 g/.test(await p.inputValue('#sc-n')), '2) el nombre conserva los gramos viejos');
@@ -41,11 +41,11 @@ await p.fill('[data-k=n]', 'Huevos fritos'); await p.fill('[data-k=kcal]', '180'
 f = await filas(p); ok(/^Huevos fritos\|100\|180$/.test(f[1]), '3) no aplica los valores del alimento: ' + f[1]);
 const t3 = await kc(p); m = await guarda(p);
 ok(m.k === t3 && m.it.length === 2 && m.it[1].n === 'Huevos fritos' && m.it[1].v[0] === 180 && m.it[1].v[3] === 14.5, '3) no se guardó: ' + JSON.stringify(m));
-await p.click('[data-mi]'); ok((await filas(p)).join() === f.join() && await kc(p) === t3, '3) al reabrir cambia: ' + await filas(p));
+await p.click('.sheet [data-mi]'); ok((await filas(p)).join() === f.join() && await kc(p) === t3, '3) al reabrir cambia: ' + await filas(p));
 // 4) Porción: sobre la cantidad original
 await p.click('[data-mx="2"]'); await p.click('[data-mx="0.5"]'); await p.click('[data-mx="2"]');
 ok(Math.abs(await kc(p) - 2 * t3) <= 1, '4) ×2, ×½, ×2 no es ×2'); await p.click('[data-mx="1"]'); ok(await kc(p) === t3, '4) ×1 no vuelve');
-await p.click('[data-mx="2"]'); await p.fill('.sc-g[data-i="1"]', '120'); await p.click('[data-mx="1"]'); ok(/\|120\|/.test((await filas(p))[1]), '4) ×1 reduce lo corregido después de ×2'); await p.click('.mx'); await ev(p, () => { modal = 'meals'; render(); }); await p.click('[data-mi]');
+await p.click('[data-mx="2"]'); await p.fill('.sc-g[data-i="1"]', '120'); await p.click('[data-mx="1"]'); ok(/\|120\|/.test((await filas(p))[1]), '4) ×1 reduce lo corregido después de ×2'); await p.click('.mx'); await ev(p, () => { modal = 'meals'; render(); }); await p.click('.sheet [data-mi]');
 // 5) Agregar, quitar y cerrar sin guardar
 await p.fill('#sc-a', '1 arepa'); await p.click('#scadd button'); await p.waitForTimeout(80);
 ok((await filas(p)).length === 3 && /^Arepa\|/.test((await filas(p))[2]) && await kc(p) > t3, '5) no agrega el alimento: ' + await filas(p));
@@ -53,7 +53,7 @@ await p.fill('#sc-a', 'zzqwk'); await p.click('#scadd button'); await p.waitForT
 ok(await p.$('.sce [data-k=kcal]') && /No reconocí ese alimento/.test(await p.innerText('.sheet')), '5) un alimento desconocido no pide sus valores');
 await p.fill('.sce [data-k=kcal]', '90'); await p.click('[data-act=scdel][data-i="0"]'); ok((await filas(p)).length === 3, '5) no quita');
 await p.click('.mx'); m = await comida(p); ok(m.k === t3 && m.it.length === 2, '5) cerrar sin guardar cambió la comida');
-await ev(p, () => { modal = 'meals'; render(); }); await p.click('[data-mi]'); ok((await filas(p)).length === 2, '5) reabrir muestra lo descartado');
+await ev(p, () => { modal = 'meals'; render(); }); await p.click('.sheet [data-mi]'); ok((await filas(p)).length === 2, '5) reabrir muestra lo descartado');
 for (let i = 0; i < 2; i++) await p.click('[data-act=scdel][data-i="0"]');
 ok(!await p.$('[data-act=msave]') && await kc(p) === 0, '5) deja guardar una comida sin alimentos');
 // 6) Escaneada con una versión anterior (it sin valores), porción y azúcar/sodio
@@ -64,7 +64,7 @@ await p.click('[data-mx="0.5"]'); m = await guarda(p); ok(m.k === 300 && m.az ==
 await pon(p, { n: 'Almuerzo de la abuela', k: 700, p: 40, c: 60, f: 30, fi: 5 }); f = await filas(p);
 ok(f.join() === 'Almuerzo de la abuela|1|700' && await p.$('.sce'), '7) comida única: ' + f); await foto(p, '3-unica');
 await p.fill('.sc-g', '1,5'); ok(await kc(p) === 1050, '7) 1,5 porciones: ' + await kc(p)); m = await guarda(p); ok(m.k === 1050 && m.n === 'Almuerzo de la abuela', '7) ' + JSON.stringify(m));
-await p.click('[data-mi]'); ok((await filas(p)).join() === 'Almuerzo de la abuela|1,5|1050', '7) reabrir porciones: ' + await filas(p));
+await p.click('.sheet [data-mi]'); ok((await filas(p)).join() === 'Almuerzo de la abuela|1,5|1050', '7) reabrir porciones: ' + await filas(p));
 await pon(p, { n: '2 huevos y 1 arepa (×2)', k: 600, p: 30, c: 60, f: 24, fi: 4 }); f = await filas(p); ok(f.length === 2 && /\|200\|/.test(f[0]) && await kc(p) === 600, '7) «(×2)»: ' + f);
 for (const x of [{ n: '', k: 0 }, { n: '2 huevos y 1 arepa', k: 0 }, { n: 'a', k: 100, it: [] }, { n: 'a', k: 100, it: [{ n: 'Arroz', g: 0 }] }, { n: 'a', k: 100, it: [null, 3, { g: 'x' }] }, { n: '<img src=x onerror=alert(1)> 2 huevos, 1 arepa', k: 300, p: 9 }]) { await ev(p, x => { x = sano({ meals: [{ ...x, d: today() }] }).meals[0]; SC = null; tmp.mid = 'q'; x._id = 'q'; S.meals = [x]; modal = 'medit'; render(); }, x); ok(await kc(p) === x.k && !/NaN|undefined/.test(await p.innerText('.sheet')), '7) dato raro: ' + JSON.stringify(x) + await p.innerText('.sheet')); }
 // 8) Lo guardado por texto y por IA trae alimentos; una lista incompleta no se usa
@@ -98,7 +98,7 @@ const y0 = await p.evaluate(() => document.querySelector('.sheet').scrollTop); a
 ok(/^Wafle\|/.test(f[0]) && /^zzqwk\|1\|0/.test(f[3]) && await p.evaluate(() => document.querySelector('.sheet').scrollTop) === y0 && !await p.isDisabled('[data-act=msave]'), '16) la IA caída interrumpe: ' + f);
 await p.focus('.sc-g[data-i="0"]'); await p.evaluate(() => document.querySelector('[data-mx="2"]').click()); ok(/\|300\|/.test((await filas(p))[0]), '16) ×2 con el foco en los gramos muestra el valor viejo');
 await p.focus('.sc-g[data-i="0"]'); await p.evaluate(() => document.querySelector('[data-act=scdel][data-i="0"]').click()); ok(/^Huevos\|200\|/.test((await filas(p))[0]), '16) al quitar, otro alimento muestra gramos ajenos: ' + await filas(p));
-await pon(p, { n: 'x', it: undefined, ...await ev(p, () => mealFrom(localEstimate('queso y 1 banano'), 'x')), na: 900 }); for (let i = 0; i < 3; i++) { m = await guarda(p); await p.click('[data-mi]'); } ok(m.na === 900, '16) el sodio baja solo: ' + m.na);
+await pon(p, { n: 'x', it: undefined, ...await ev(p, () => mealFrom(localEstimate('queso y 1 banano'), 'x')), na: 900 }); for (let i = 0; i < 3; i++) { m = await guarda(p); await p.click('.sheet [data-mi]'); } ok(m.na === 900, '16) el sodio baja solo: ' + m.na);
 // 15) Borrada en otro equipo: avisa y no revive
 await ev(p, () => { S.meals = []; }); await p.click('[data-act=msave]'); ok(await ev(p, () => S.meals.length === 0 && /otro equipo/.test(document.body.innerText)), '15) no avisa que la comida ya no existe');
 ok(!p.errs.length, 'errores: ' + p.errs);

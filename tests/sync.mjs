@@ -240,7 +240,6 @@ ok(nombres(await est(cel)) === 'Pollo cel,Sopa tab', 'celular: tiene las dos com
 ok(nombres(nube()) === 'Pollo cel,Sopa tab', 'nube: tiene las dos comidas');
 // Borrar en el celular: la tableta no la resucita
 const ix = (await est(cel)).meals.findIndex(m => m.n === 'Sopa tab');
-await clic(cel, '[data-m=meals]'); await cel.waitForTimeout(150);
 await clic(cel, '[data-mi="' + ix + '"]'); await cel.waitForTimeout(150);
 await clic(cel, '[data-act=mdel]'); await cel.waitForTimeout(2000); // se sube a los 1,5 s
 await tab.waitForTimeout(14000); await bajar(tab); await tab.waitForTimeout(1500);

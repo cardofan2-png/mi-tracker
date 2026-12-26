@@ -1,0 +1,94 @@
+// Nuevo Hoy: días anteriores, historial, Muévete hoy, déficit, ritmo real, peso dudoso, revisión de 14 días y porciones del menú.
+// Uso: node tests/hoy-historial.mjs   (requiere playwright con chromium)
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+const W = new URL('../www/', import.meta.url);
+const HTML = readFileSync(new URL('index.html', W), 'utf8').replace('\nfunction goalCheck(){', '\nwindow.__ev=function(c){return eval(c);};\nfunction goalCheck(){');
+const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); }, J = JSON.stringify;
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const HOY = '2026-12-20', D = n => new Date(Date.parse(HOY + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const come = (n, k, p = 100) => ({ d: D(n), t: '12:40', n: 'Plato ' + n, k, p, c: 10, g: 5 });
+const BASE = { _t: Date.parse(HOY), onb: true, lang: 'es', units: 'met', name: 'M', legal: true, theme: 'light', catLvl: 9, prof: { h: 175, age: 48, sex: 'M', act: 1.375, goal: 'lose', rate: .5, target: 75 }, weights: [{ d: D(-40), kg: 84 }], tr: { stage: 'none' }, meals: [], water: {} };
+async function abre(st = {}) {
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/Bogota', locale: 'es-CO', reducedMotion: 'reduce' }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+  await p.route('**/*', r => { const u = new URL(r.request().url()); if (u.origin !== 'http://localhost') return r.abort(); if (u.pathname === '/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
+    try { return r.fulfill({ contentType: 'image/webp', body: readFileSync(new URL('.' + u.pathname, W)) }); } catch { return r.fulfill({ status: 404, body: '' }); } });
+  await p.clock.install({ time: new Date(HOY + 'T17:00:00-05:00') });
+  await p.addInitScript(s => { if (!localStorage.getItem('mt-state')) localStorage.setItem('mt-state', s); }, J({ ...BASE, ...st }));
+  await p.goto('http://localhost/'); await p.waitForFunction(() => window.__ev); await p.clock.runFor(1000); return p;
+}
+const ev = (p, c) => p.evaluate(c => window.__ev(c), c), txt = (p, s) => p.evaluate(s => (document.querySelector(s) || {}).textContent || '', s), clic = (p, s) => p.evaluate(s => document.querySelector(s).click(), s);
+const nv = (p, x) => ev(p, `nvClic(${J(x.split(':'))})`);
+
+/* 1) Días anteriores: comida, agua y actividad quedan en el día que se está mirando */
+let p = await abre({ meals: [come(-1, 1700), come(-3, 500), come(-4, 2600), come(-5, 1400)] });
+ok(J(await ev(p, `[-1,-2,-3,-4,-5,0].map(function(n){return diaE(addDays(today(),n));})`)) === J(['m', 'n', 'i', 'a', 'q', 'n']), '1 estados de los días: ' + J(await ev(p, `[-1,-2,-3,-4,-5,0].map(function(n){return diaE(addDays(today(),n));})`)));
+ok((await p.$$('.hd')).length === 7, '1 la tira no tiene 7 días');
+await clic(p, `.hd[data-nv="dia:${D(-2)}"]`); ok(/Sin comidas registradas/.test(await txt(p, '#h-res')), '1 no abre el día anterior');
+await clic(p, '#h-com [data-m=meal]'); ok(await p.inputValue('#c-d') === D(-2), '1 la ventana de comida no trae el día que se mira');
+await clic(p, '[data-nv="ty:0"]'); ok(await p.inputValue('#c-t') === '08:00', '1 el momento no pone su hora');
+await p.evaluate(() => { document.querySelector('.sheet details').open = true; document.getElementById('f-n').value = 'Sopa'; document.getElementById('f-k').value = '1.2'; document.querySelector('[data-act=meal]').click(); });
+ok(!(await ev(p, `S.meals.some(function(m){return m.n==='Sopa';})`)), '1 guardó «1.2» como calorías');
+await p.evaluate(() => { document.getElementById('f-k').value = '450'; document.querySelector('[data-act=meal]').click(); });
+let m = await ev(p, `S.meals.filter(function(m){return m.n==='Sopa';})[0]`); ok(m && m.d === D(-2) && m.t === '08:00' && m.y === 0 && m.k === 450, '1 la comida de otro día quedó mal: ' + J(m));
+ok(/Sopa/.test(await txt(p, '#h-com')), '1 después de agregar no se queda en ese día');
+await clic(p, '[data-water="250"]'); ok(await ev(p, `S.water['${D(-2)}']===250&&!S.water['${HOY}']`), '1 el agua fue a otro día');
+await nv(p, 'mano:' + D(-2)); await clic(p, '[data-act=mvman]'); ok(await ev(p, `S.ses.length===1&&S.ses[0].d==='${D(-2)}'&&S.ses[0].m===30`), '1 la actividad anotada quedó mal');
+await clic(p, '.sheet .btn[data-close]');
+// editar: se puede pasar a otro día; y repetir una comida
+await clic(p, '#h-com [data-mi]'); await p.fill('#sc-d', D(-1)); await p.dispatchEvent('#sc-d', 'change'); await clic(p, '[data-act=msave]'); ok(await ev(p, `S.meals.filter(function(m){return m.n==='Sopa';})[0].d`) === D(-1), '1 no cambia de día al editar');
+await nv(p, 'dia:' + HOY); await clic(p, '#h-com [data-m=meal]'); await clic(p, '[data-nv^="rep:"]'); ok(await ev(p, `msD(today()).length===1&&S.meals.filter(function(m){return m._id===msD(today())[0]._id;}).length===1`), '1 repetir no crea una comida nueva de hoy');
+await clic(p, '[data-tab=progreso],[data-t=progreso]').catch(() => {}); await nv(p, 'dia:' + D(-1)); await ev(p, `goTab('inicio')`);
+
+/* 2) Historial: colores, totales sin contar hoy ni días incompletos, y abre el día */
+await nv(p, 'his'); let h = await txt(p, '.hist'); ok((await p.$$('.cal button')).length === 31 && await p.$('.cal .ca') && await p.$('.cal .ci') && await p.$('.cal .cq'), '2 faltan estados en el calendario'); ok(/Registro incompleto/.test(h), '2 no avisa el registro incompleto');
+await nv(p, 'mes:-1'); ok(/Noviembre/i.test(await txt(p, '.hmes')) && /No hay registros/.test(await txt(p, '.hist')), '2 mes anterior'); await nv(p, 'mes:1'); await clic(p, '.cal .ca'); ok(/Pasaste tu meta por/.test(await txt(p, '#h-res')), '2 tocar un día no lo abre');
+
+/* 3) La meta de cada día es la que regía ese día */
+await ev(p, `S.metas=[{d:addDays(today(),-30),k:2000,p:100,g:2500,w:3}];S.prof.rate=1;save();0`); let k = await ev(p, `plan().kcal`); ok(k !== 2000 && await ev(p, `metaDe(addDays(today(),-4)).k`) === 2000 && await ev(p, `metaDe(today()).k`) === k && await ev(p, `S.metas.length`) === 2, '3 cambiar el plan reescribe los días pasados');
+
+/* 4) Moki siempre en movimiento, aunque el teléfono reduzca animaciones (pedido del dueño) */
+await nv(p, 'dia:' + HOY); ok(/^moki\/\w+\.webp$/.test(await p.getAttribute('.hmv .hg', 'src')) && !/-q/.test(await p.getAttribute('.hmv .hg', 'src')), '4 Moki sale quieto');
+for (const a of ['caminar', 'trotar', 'cinta', 'bici', 'fuerza']) for (const s of ['', 'F']) { const f = readFileSync(new URL(`moki/${a}${s}.webp`, W)); ok(f.toString('latin1').split('ANMF').length > 10, `4 ${a}${s} no está animado`); readFileSync(new URL(`moki/${a}${s}-q.webp`, W)); }
+
+/* 5) Cronómetro: sigue tras cerrar la app, la pausa no cuenta y menos de un minuto no se guarda */
+await nv(p, 'cfg:trotar'); await nv(p, 'go'); await p.clock.runFor(30e3); await nv(p, 'fin'); ok(await ev(p, `modal==='mvcorto'&&S.ses.length===1`), '5 guardó menos de un minuto');
+await nv(p, 'go'); await p.clock.runFor(5 * 60e3); await p.reload(); await p.waitForFunction(() => window.__ev); await p.clock.runFor(1000); ok(/05:0/.test(await txt(p, '#mvt')), '5 el cronómetro no sobrevive al cierre: ' + await txt(p, '#mvt'));
+await nv(p, 'pau'); await p.clock.runFor(10 * 60e3); await nv(p, 'pau'); await p.clock.runFor(60e3); await nv(p, 'fin'); m = await ev(p, `S.ses[1]`); ok(m && m.m === 6 && m.a === 'trotar' && Math.abs(m.k - 63) <= 1, '5 sesión mal medida: ' + J(m));
+await nv(p, 'cfg:caminar'); await nv(p, 'go'); await ev(p, `CUR.t0-=5*36e5;0`); await nv(p, 'fin'); ok(await ev(p, `modal==='mvman'&&S.ses.length===2`), '5 un cronómetro olvidado se guardó solo');
+await ev(p, `modal=null;render()`);
+
+/* 6) Reloj: no se cuenta dos veces lo que también se hizo aquí, y lo borrado no vuelve */
+await ev(p, `S.ses=[{_id:'a',d:today(),t:'10:00',a:'caminar',m:30,k:90,x:3.8}];hcSes([{workoutType:'walking',startDate:'${HOY}T10:05:00-05:00',duration:1500},{workoutType:'running',startDate:'${HOY}T15:00:00-05:00',duration:1200}]);save();0`);
+ok(await ev(p, `S.ses.length===3&&movD(today())===50&&semana().m===70`), '6 minutos del reloj: ' + await ev(p, `movD(today())+'/'+semana().m`));
+await ev(p, `hcSes([{workoutType:'running',startDate:'${HOY}T15:00:00-05:00',duration:1200}]);0`); ok(await ev(p, `S.ses.length`) === 3, '6 repite el ejercicio en cada lectura');
+await ev(p, `modal=null;render()`); await p.evaluate(() => { [...document.querySelectorAll('[data-del=ses]')].pop().click(); document.querySelector('[data-act=delok]').click(); }); await ev(p, `hcSes([{workoutType:'running',startDate:'${HOY}T15:00:00-05:00',duration:1200}]);0`); ok(await ev(p, `movD(today())`) === 30, '6 vuelve el ejercicio borrado');
+ok(!p.errs.length, '1-6 errores: ' + p.errs.join(' | '));
+
+/* 7) Peso dudoso y ritmo real */
+const pesa = L => L.map(([n, kg]) => ({ d: D(n), kg }));
+p = await abre({ weights: pesa([[-40, 85], [-28, 84.4], [-21, 84.3], [-14, 77], [-7, 84.4], [0, 84.3]]) });
+ok(await ev(p, `pesos().raros.map(function(w){return w.kg;}).join()`) === '77', '7 no aparta el 77'); ok(await ev(p, `!!ritmoE()`), '7 no ve el peso estancado');
+await ev(p, `goTab('progreso');render()`); ok(/¿Este peso es correcto\?/.test(await txt(p, '#p-raro')) && /Tu ritmo real/.test(await txt(p, '#p-rit')) && /fecha en revisión/.test(await p.evaluate(() => document.body.innerText)), '7 faltan las tarjetas de Progreso');
+await nv(p, 'pf:' + D(-14)); await p.fill('#f-d', D(-21)); await clic(p, '[data-act=pfecha]'); ok(await ev(p, `S.weights.length`) === 6 && /ya tiene un peso/.test(await txt(p, '.sheet')), '7 pisó otro peso sin avisar'); await clic(p, '[data-act=pfecha]'); ok(await ev(p, `S.weights.length===5&&S.weights.filter(function(w){return w.kg===77;})[0].d`) === D(-21), '7 no corrige la fecha');
+await ev(p, `S.weights=${J(pesa([[-28, 85], [-14, 84], [-7, 80], [0, 80]]))};0`); ok(await ev(p, `pesos().raros.length`) === 0, '7 un cambio confirmado por el siguiente peso no es un error');
+await ev(p, `S.weights=${J(pesa([[-28, 86], [-21, 85.5], [-14, 85], [-7, 84.5], [-1, 84]]))};modal='weight';render()`); ok(!(await ev(p, 'ritmoE()')), '7 bajando bien, dice que está estancado');
+await ev(p, `tmp.mw=74;S.prof.target=70;render()`); await p.evaluate(() => { const e = document.querySelector('.sheet input[type=number],.sheet input[inputmode=decimal]'); if (e) { e.value = '74'; e.dispatchEvent(new Event('input', { bubbles: true })); } document.querySelector('[data-act=weight]').click(); });
+ok(await ev(p, `modal`) === 'salto' && await ev(p, `S.weights.length`) === 5, '7 un salto de 10 kg se guardó sin preguntar: ' + await ev(p, `modal+' '+S.weights.length`)); await nv(p, 'psi'); ok(await ev(p, `S.weights.length===6&&pesos().raros.length===0`), '7 confirmado, sigue como dudoso');
+
+/* 8) Revisión de 14 días: mide el gasto, él decide y se puede volver atrás */
+p = await abre({ rev: { d: D(-14) }, weights: pesa([[-40, 85], [-14, 84.4], [-9, 84.4], [-5, 84.4], [0, 84.4]]), meals: Array.from({ length: 14 }, (_, i) => come(i - 14, 2150)) });
+const g0 = await ev(p, `plan().tdee`), v = await ev(p, `revE()`); ok(v.fin && v.c === 14 && v.g === 2150, '8 gasto medido: ' + J(v) + ' plan ' + g0);
+await nv(p, 'revsi:' + v.g); ok(await ev(p, `plan().gs==='real'&&Math.abs(plan().tdee-2150)<=10&&!S.rev.d`), '8 no usa el gasto medido: ' + await ev(p, `plan().tdee`)); await nv(p, 'real0'); ok(await ev(p, `plan().tdee`) === g0, '8 no vuelve al cálculo anterior');
+await ev(p, `S.rev={d:addDays(today(),-14)};S.meals=S.meals.slice(0,5);0`); ok(!(await ev(p, `revE()`)).g, '8 calcula con pocos datos'); ok(!p.errs.length, '7-8 errores: ' + p.errs.join(' | '));
+
+/* 9) Menú: lo que ya comió cuenta, y las porciones completan la meta sin pasarse de ×0,7 a ×1,5 */
+p = await abre({ meals: [{ d: HOY, t: '08:00', n: 'Avena', k: 400, p: 15, c: 50, g: 8 }] });
+await ev(p, `goTab('plan');planSub='menu';render()`); await p.waitForFunction(() => window.__ev('!!REC'), null, { polling: 100 });
+let f = await ev(p, `mFac(today(),mPlan())`); ok(f >= .7 && f <= 1.5, '9 factor fuera de rango ' + f); ok(await ev(p, `!!mHecha(MTY[0])&&!mHecha(MTY[1])`), '9 el desayuno no figura como hecho');
+let s = await ev(p, `(function(){var k=400,pi=mPlan(),f=mFac(today(),pi);MTY.slice(1).forEach(function(x){k+=mPor(mPick(x[0],today()).r,pi,f)[0];});return [k,plan().kcal];})()`); ok(f === .7 || f === 1.5 || Math.abs(s[0] - s[1]) < 5, '9 las porciones no completan la meta: ' + J(s));
+await ev(p, `S.meals[0].k=3000;0`); ok(/no hace falta compensar/.test(await ev(p, `vMenu()`)), '9 pasado de la meta, sigue sugiriendo comer');
+/* 10) Datos rotos: se reparan sin perder el resto */
+p = await abre({ ses: [{ d: 'x', a: 'caminar', m: 3 }, { d: HOY, a: '<b>', m: 3 }, { d: HOY, a: 'bici', m: '20', k: '80', x: 6.8 }], metas: [{ d: HOY }], rev: 5, fReal: { f: 99, d: HOY } });
+ok(await ev(p, `S.ses.length===1&&S.ses[0].m===20&&plan().gs==='act'&&!S.rev.d`), '10 datos rotos: ' + J(await ev(p, `[S.ses,S.rev,S.fReal]`))); ok(!p.errs.length, '9-10 errores: ' + p.errs.join(' | '));
+await b.close(); console.log(fallas.map(x => '✘ ' + x).join('\n') || 'hoy-historial: todo bien'); process.exit(fallas.length ? 1 : 0);

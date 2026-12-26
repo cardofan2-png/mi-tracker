@@ -136,7 +136,7 @@ ok(!p.errs.length, 'Errores 16-dic: ' + p.errs.join(' | ')); await p.context().c
   const hoy = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
   p = await abrir({ lang: 'en', meals: [{ d: hoy, t: '08:00', n: 'x', k: 1445, p: 1, c: 1, f: 1, fi: 1 }], sleep: [{ d: hoy, min: 468, a: '22:00', b: '05:48' }], weights: [{ d: '2026-10-01', kg: 72 }, { d: hoy, kg: 70.8, src: 'hc' }], hc: { fat: 32.6 } });
   await p.setViewportSize({ width: 320, height: 568 }); await ev(p, "IOS=true,IOSR=null,tab='inicio',render()"); await p.waitForTimeout(300);
-  const m = await p.evaluate(() => { const q = document.querySelector('.qk'), R = q.getBoundingClientRect(); return { alto: [...document.querySelectorAll('.tiles .tb')].filter(e => /1,445/.test(e.textContent)).map(e => e.getBoundingClientRect().height), fuera: [...q.querySelectorAll('.qb')].some(e => { const r = e.getBoundingClientRect(); return r.right > R.right + 1 || r.left < R.left - 1; }) }; });
+  const m = await p.evaluate(() => { const q = document.querySelector('#h-mov'), R = q.getBoundingClientRect(); return { alto: [...document.querySelectorAll('#h-res .hk,#h-com em')].filter(e => /1,445/.test(e.textContent)).map(e => e.getBoundingClientRect().height), fuera: [...document.querySelectorAll('#h-mov .hbs>button,#h-res .hbs>button,#h-com .hb')].some(e => { const r = e.getBoundingClientRect(); return r.right > R.right + 1 || r.left < R.left - 1; }) }; });
   ok(m.alto.length && m.alto.every(h => h < 50), '320 px: las calorías se parten: ' + JSON.stringify(m)); ok(!m.fuera, '320 px: accesos rápidos cortados');
   const sl = await ev(p, 'sleepChart()'); ok(/fill:var\(--tx\)[^>]*>7\.8</.test(sl), 'Sueño: número invisible en oscuro o con coma en inglés');
   await ev(p, "tab='progreso',render()"); await p.waitForTimeout(300);
@@ -189,7 +189,7 @@ for (const n of ['Negroni', 'Espresso martini', 'Daiquirí de fresa', 'Long Isla
   const mc = await ev(p, 'measCard()'); ok(/105 cm/.test(mc) && /88 cm/.test(mc), 'Progreso: una medición parcial oculta las demás');
 }
 { // Peso estable: ni con +3 kg ni con la meta de mantener
-  const est = (kg, goal) => ev(p, `(function(){var w=S.weights,g=S.prof.goal;S.prof.goal='${goal}';S.weights=${JSON.stringify(kg)}.map(function(k,i,a){return {d:addDays(today(),-(a.length-1-i)*7),kg:k};});var r=plateau();S.weights=w;S.prof.goal=g;return !!r;})()`);
+  const est = (kg, goal) => ev(p, `(function(){var w=S.weights,g=S.prof.goal;S.prof.goal='${goal}';S.weights=${JSON.stringify(kg)}.map(function(k,i,a){return {d:addDays(today(),-(a.length-1-i)*7),kg:k};});var r=ritmoCard().replace(/<[^>]+>/g,'');S.weights=w;S.prof.goal=g;return /En \\d+ días tu peso casi no cambió/.test(r);})()`);
   ok(await est([75, 76, 77, 78], 'lose') === false, '«Peso estable» tras subir 3 kg'); ok(await est([75, 75, 75.1, 75], 'lose') === true, 'Estancamiento real sin aviso'); ok(await est([75, 75, 75.1, 75], 'keep') === false, '«Peso estable» con meta de mantener');
 }
 // Código de barras: «Editar comida» usa los gramos del producto
@@ -203,7 +203,7 @@ ok(await ev(p, 'S.meals[0].k') === 260 && await p.locator('#toast').count() === 
 await editar({ _id: 'z', t: '09:00', n: 'Gaseosa zero', k: 0, p: 0, c: 0, f: 0, fi: 0, na: 40 }); await p.click('[data-mx="2"]'); await p.click('[data-act=msave]'); ok(await ev(p, 'S.meals[0].na') === 80, '×2 con 0 kcal: sodio ' + await ev(p, 'S.meals[0].na'));
 // La lista de comidas abre la que se tocó aunque la sincronización la haya movido
 await ev(p, "S.meals=[{_id:'a',d:today(),t:'13:00',n:'Almuerzo',k:500,p:1,c:1,f:1,fi:1}];SC=null;modal='meals';render();S.meals.unshift({_id:'b',d:today(),t:'08:00',n:'Desayuno',k:300,p:1,c:1,f:1,fi:1});0");
-await p.click('[data-mi]'); ok(await ev(p, 'S.meals[miIdx()].n') === 'Almuerzo', 'La lista abrió otra comida: ' + await ev(p, 'S.meals[miIdx()].n'));
+await p.click('.sheet [data-mi]'); ok(await ev(p, 'S.meals[miIdx()].n') === 'Almuerzo', 'La lista abrió otra comida: ' + await ev(p, 'S.meals[miIdx()].n'));
 // Lo que se escribe a Moki no se borra al guardar en segundo plano ni al redibujar
 await ev(p, "SC=null;modal=null;S.iaOk2=S.iaOk2||1;busy=false;if(!llm)llm=function(){return new Promise(function(){});};tab='ia';render()"); await p.fill('#q', 'hola "Moki"'); await ev(p, 'persist()'); ok(await p.evaluate(() => document.activeElement.id) === 'q', 'Chat: se pierde el foco');
 await p.evaluate(() => document.activeElement.blur()); await ev(p, 'render()'); ok(await p.inputValue('#q') === 'hola "Moki"', 'Chat: se borra lo escrito');
@@ -360,7 +360,7 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
   await q.clock.install({ time: new Date('2026-12-23T09:50:00-05:00') });
   await q.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => true }); if (!localStorage.getItem('mt-state')) localStorage.setItem('mt-state', JSON.stringify({ _t: Date.now(), onb: true, onbDay: '2026-10-01', lang: 'es', units: 'met', name: 'Ana', legal: true, catLvl: 9, prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: .5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72 }], tr: { stage: 'none' }, meals: [{ d: '2026-12-22', t: '13:00', n: 'Arroz', k: 300 }], water: { '2026-12-22': 1000 } })); });
   await q.goto('http://localhost/'); await q.waitForFunction(() => window.__ev); await q.clock.runFor(1500);
-  const pinta = () => q.evaluate(() => window.__ev("Object.keys(MOCHI).filter(k=>MOCHI[k]===(document.querySelector('.moki .mimg img')||{}).src).join()"));
+  const pinta = () => q.evaluate(() => window.__ev("Object.keys(MOCHI).filter(k=>MOCHI[k]===(document.querySelector('.hmk .mimg img')||{}).src).join()"));
   const a = await pinta(); await q.clock.runFor(25 * 60 * 1000); const z = await pinta(), m = await q.evaluate(() => window.__ev('hoyMoki().mood'));
   ok(m && z !== a && /zz|sed/.test(z), `escaneo 23-dic: a las 10:15 Hoy debe mostrar el ánimo nuevo (${m}); se ve «${a}» → «${z}»`);
   ok(!q.errs.length, 'Errores escaneo 23-dic (ánimo): ' + q.errs.join(' | ')); await cx.close(); }
