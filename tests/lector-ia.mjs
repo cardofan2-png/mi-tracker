@@ -3,7 +3,7 @@ import fs from 'node:fs'; import assert from 'node:assert/strict';
 const s=fs.readFileSync(new URL('../www/index.html', import.meta.url),'utf8');
 const grab=n=>{const i=s.indexOf('function '+n+'(');let d=0,j=s.indexOf('{',i);for(;j<s.length;j++){if(s[j]==='{')d++;else if(s[j]==='}'&&--d===0)break;}return s.slice(i,j+1);};
 const a=s.indexOf('function aiObj('),b=s.indexOf('function mealFrom('),e=s.indexOf('\nfunction ',b+5);
-const code=grab('num')+"\nfunction today(){return 'x'}function nowT(){return 'x'}\n"+s.slice(a,e);
+const code=grab('num')+"\nfunction today(){return 'x'}function nowT(){return 'x'}function comD(){return 'x'}function comT(){return 'x'}\n"+s.slice(a,e);
 const f=new Function(code+';return {aiObj,mealFrom};')();
 const M=t=>f.mealFrom(f.aiObj(t),'Comida');
 const C=[

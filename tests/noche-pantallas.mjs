@@ -25,24 +25,22 @@ async function nueva(a = {}) {
   await p.goto('http://localhost/'); await p.clock.runFor(2500); await p.evaluate(() => document.getElementById('intro')?.remove()); return p;
 }
 const ev = (p, c) => p.evaluate(c => window.__ev(c), c), txt = (p, q) => p.evaluate(q => document.querySelector(q)?.innerText || '', q);
-const letra = p => p.evaluate(() => [...document.querySelectorAll('.tile *')].map(e => [e, parseFloat(getComputedStyle(e).fontSize)]).forEach(([e, f]) => e.style.setProperty('font-size', f * 1.15 + 'px', 'important'))); // como el textZoom de Android, que la app limita a 115 %
+const letra = p => p.evaluate(() => [...document.querySelectorAll('.tile *,.hc *')].map(e => [e, parseFloat(getComputedStyle(e).fontSize)]).forEach(([e, f]) => e.style.setProperty('font-size', f * 1.15 + 'px', 'important'))); // como el textZoom de Android, que la app limita a 115 %
 const com = k => ({ meals: [{ _id: 'a', d: HOY, t: '08:00', n: 'x', k, p: 100, c: 1, f: 1, fi: 1 }], water: { [HOY]: 3000 } });
 let p;
 // 1: el exceso de calorías y «Meta ✓» no tapan el título, ni a 320 px ni con la letra al 115 %
 for (const [lang, ancho, z] of [['es', 320], ['en', 320], ['pt', 320], ['es', 360], ['es', 390], ['es', 320, 1], ['es', 412, 1]]) {
   p = await nueva({ lang, ancho, st: com(3800) }); if (z) await letra(p);
   const r = await p.evaluate(() => { const choca = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
-    return [...document.querySelectorAll('.tile.tover,.tile.tok')].map(t => { const h = t.querySelector('.tlh'), g = document.createRange(); g.selectNodeContents(h.firstChild); const a = g.getBoundingClientRect(), T = t.getBoundingClientRect(), s = h.querySelector('.tov'), c = getComputedStyle(t, '::after'), n = x => parseFloat(c[x]);
-      const i = s ? s.getBoundingClientRect() : { right: T.right - 1 - n('right'), left: T.right - 1 - n('right') - n('width') - n('paddingLeft') - n('paddingRight'), top: T.top + 1 + n('top') + 4, bottom: T.top + 1 + n('top') + n('height') + n('paddingTop') };
-      const u = t.querySelector('.tb,.rb').getBoundingClientRect(); return { t: h.innerText, over: t.classList.contains('tover'), mal: choca({ left: a.left, right: a.right, top: a.top + 4, bottom: a.bottom - 4 }, i) || (s && (choca(i, u) || i.right > T.right || !/kcal/.test(s.innerText))) }; }); });
-  ok(r.some(x => x.over) && r.filter(x => !z || x.over).every(x => !x.mal), `1 la insignia tapa el título (${lang}, ${ancho}${z ? ', 115 %' : ''}): ${J(r)}`);
+    return [...document.querySelectorAll('.hfb')].map(f => { const q = [...f.children].map(e => { const g = document.createRange(); g.selectNodeContents(e); return /^(U|EM)$/.test(e.tagName) ? e.getBoundingClientRect() : g.getBoundingClientRect(); }), T = f.getBoundingClientRect(); return { t: f.innerText, ok: !!f.querySelector('.hok'), mal: q.some((a, i) => a.right > T.right + 1 || q.some((b, j) => i < j && choca(a, b))) }; }); });
+  ok(r.length === 3 && r.some(x => x.ok) && r.every(x => !x.mal), `1 la insignia tapa el título (${lang}, ${ancho}${z ? ', 115 %' : ''}): ${J(r)}`);
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '1 se desborda');
 }
 // 2: miles iguales en todo Perfil; decimales con coma en español y portugués, con punto en inglés (mg y regla de peso)
 const TR = { tr: { stage: 'using', med: 'Wegovy', mg: '0.25', freq: 7 }, doses: [{ d: '2026-12-14', t: '08:00', med: 'Wegovy', mg: '0.25', site: 'Muslo izq' }] };
 for (const [lang, kc, ga, mg, kg] of [['es', '1.484', '1.979', '0,25', '72,5'], ['pt', '1.484', '1.979', '0,25', '72,5'], ['en', '1,484', '1,979', '0.25', '72.5']]) {
   p = await nueva({ lang, st: { ...TR, ...com(300) } }); let t = await txt(p, '.wrap'); ok(t.includes(mg + ' mg'), `2 mg en Hoy (${lang})`);
-  ok(/1[.,]184/.test(await txt(p, '.moki')), `2 Moki sin miles (${lang}): ` + await txt(p, '.moki'));
+  ok(/1[.,]184/.test(await txt(p, '.hres')), `2 Moki sin miles (${lang}): ` + await txt(p, '.hres'));
   await ev(p, "tab='perfil';render()"); t = await txt(p, '.wrap'); ok(t.split(kc).length === 3 && t.includes(ga) && !/\d{4} ?kcal|1484|1979/.test(t), `2 miles distintos en Perfil (${lang}): ` + (t.match(/1.?[49]\d\d/g) || []));
   await ev(p, "tab='plan';planSub='trat';render()"); t = await txt(p, '.wrap'); ok(t.split(mg + ' mg').length >= 3 && !(lang !== 'en' && /\d\.\d+ mg/.test(t)), `2 mg en Tratamiento (${lang})`);
   await ev(p, "modal='dose';render()"); ok((await txt(p, '.sheet')).includes(mg + ' mg'), `2 mg al registrar la dosis (${lang})`);
@@ -57,9 +55,9 @@ ok(await ev(p, "S.lang='es';Tf('{0} días seguidos registrando',[2])+Tf('{0} reg
 await ev(p, `S.weights=[{d:'${HOY}',kg:72}];render()`); ok(await p.evaluate(() => document.querySelector('.hsk').title) === '1 día seguido registrando', '3 la racha de 1 en Hoy');
 // 4: «Cintura» (guía de medidas) con contraste AA en los dos temas
 for (const theme of ['dark', 'light']) { p = await nueva({ theme }); await ev(p, "modal='meas';render()"); const c = await p.evaluate(() => { const n = s => s.match(/[\d.]+/g).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0), e = document.querySelector('.mtip b'), a = n(getComputedStyle(e).color), f = n(getComputedStyle(e.closest('.mguide')).backgroundColor); return (Math.max(a, f) + .05) / (Math.min(a, f) + .05); }); ok(c >= 4.5, `4 contraste de Cintura en ${theme}: ${c.toFixed(2)}`); }
-// 5: botones de agua: 44 px de toque, sin montarse ni salirse, y la píldora se ve igual (33 px)
-for (const ancho of [320, 390]) { p = await nueva({ ancho, st: com(300) }); const r = await p.evaluate(() => { const t = document.querySelector('.tact').closest('.tile').getBoundingClientRect(); return [...document.querySelectorAll('.tact .tp')].map(e => { const q = e.getBoundingClientRect(), c = getComputedStyle(e); return { w: q.width, h: q.height, i: q.left, d: q.right, dentro: q.left >= t.left && q.right <= t.right && q.bottom <= t.bottom, vis: q.height - parseFloat(c.borderTopWidth) * 2, clip: c.backgroundClip }; }); });
-  ok(r.length === 2 && r.every(x => x.w >= 44 && x.h >= 44 && x.dentro && x.vis <= 34 && x.clip === 'padding-box') && r[0].d <= r[1].i + .5, `5 botones de agua a ${ancho}: ${J(r)}`); }
+// 5: botones ＋ del resumen: 44 px de toque, sin salirse
+for (const ancho of [320, 390]) { p = await nueva({ ancho, st: com(300) }); const r = await p.evaluate(() => { const t = document.querySelector('.hres').getBoundingClientRect(); return [...document.querySelectorAll('.hres .hmas')].map(e => { const q = e.getBoundingClientRect(), c = getComputedStyle(e); return { w: q.width, h: q.height, i: q.left, d: q.right, dentro: q.left >= t.left && q.right <= t.right && q.bottom <= t.bottom, vis: q.height - parseFloat(c.borderTopWidth) * 2, clip: c.backgroundClip }; }); });
+  ok(r.length === 3 && r.every(x => x.w >= 44 && x.h >= 44 && x.dentro), `5 botones de agua a ${ancho}: ${J(r)}`); }
 // 6: ninguna palabra partida en las tarjetas de Hoy, tampoco «alimentação» con la letra al 115 %
 for (const lang of ['pt', 'es', 'en']) for (const ancho of [320, 360, 390, 412]) for (const z of lang === 'pt' ? [0, 1] : [0]) { p = await nueva({ lang, ancho, st: { fastPlan: { h: 16, eat: '08:00' } } }); if (z) await letra(p);
   const r = await p.evaluate(() => [...document.querySelectorAll('.tile .tb')].flatMap(e => { const n = e.firstChild; return !n || n.nodeType !== 3 ? [] : [...n.nodeValue.matchAll(/\S+/g)].filter(m => { const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); const q = [...g.getClientRects()]; return q.length > 1 && q.at(-1).top > q[0].top + 5; }).map(m => m[0]); }));
@@ -76,12 +74,12 @@ for (const [lang, L] of [['es', ['nombre del suplemento', 'tipo de la escala', '
 // 9: teclado: el foco entra en la ventana, Tab da la vuelta sin salir y al cerrar vuelve al botón que la abrió (también tras pasar por el menú y tras un redibujo)
 p = await nueva(); const donde = () => p.evaluate(() => { const a = document.activeElement; return [a.dataset.m || a.dataset.tab || a.dataset.act || a.className || a.tagName, !!a.closest('.sheet')]; });
 ok(await p.evaluate(() => document.documentElement.lang) === 'es', '9 sin idioma de página');
-for (const [abre, pasos] of [['.navadd', 1], ['.qb[data-m=weight]', 0], ['.tile[data-m=meals]', 0]]) { await p.focus(abre); await p.keyboard.press('Enter'); await p.clock.runFor(300); ok((await donde())[1], '9 el foco no entra: ' + abre);
+for (const [abre, pasos] of [['.navadd', 1], ['.hic', 0], ['.hfb[data-m=meals]', 0]]) { await p.focus(abre); await p.keyboard.press('Enter'); await p.clock.runFor(300); ok((await donde())[1], '9 el foco no entra: ' + abre);
   if (pasos) { await p.focus('.sheet [data-m=meas]'); await p.keyboard.press('Enter'); ok(await p.$('#ms-cin'), '9 no pasó del menú a Medidas'); }
   for (const k of ['Tab', 'Shift+Tab']) for (let i = 0; i < 24; i++) { await p.keyboard.press(k); const d = await donde(); if (!d[1]) { ok(false, `9 ${k} saca el foco de la ventana (${abre}): ${d}`); break; } }
   await p.keyboard.press('Escape'); await p.clock.runFor(300); ok(!await p.$('.sheet') && await p.evaluate(q => document.activeElement === document.querySelector(q), abre), `9 al cerrar no vuelve a ${abre}: ` + await donde()); await ev(p, 'render()'); ok(await p.evaluate(q => document.activeElement === document.querySelector(q), abre), '9 un redibujo pierde el foco: ' + abre); }
-await p.evaluate(() => { document.activeElement.blur(); const b = document.querySelector('.qb[data-m=weight]'); b.click(); }); await p.clock.runFor(100); await p.click('.sheet .mx'); ok((await donde())[0] === 'weight', '9 iPhone (el toque no da foco): no vuelve: ' + await donde());
-await p.mouse.click(5, 5); await p.click('.qb[data-m=weight]'); await p.click('.sheet .mx'); ok(!await p.evaluate(() => document.activeElement.matches(':focus-visible')), '9 con el dedo queda un borde de foco a la vista');
+await p.evaluate(() => { document.activeElement.blur(); const b = document.querySelector('.hic'); b.click(); }); await p.clock.runFor(100); await p.click('.sheet .mx'); ok((await donde())[0] === 'histo', '9 iPhone (el toque no da foco): no vuelve: ' + await donde());
+await p.mouse.click(5, 5); await p.click('.hic'); await p.click('.sheet .mx'); ok(!await p.evaluate(() => document.activeElement.matches(':focus-visible')), '9 con el dedo queda un borde de foco a la vista');
 // 10: código muerto
 ok(!/actCard/.test(ORIG), '10 actCard sigue ahí');
 // 12: al entrar otra cuenta, Android deja de guardar los pasos del reloj, pedido en la página nueva; los del dueño vuelven con él

@@ -21,7 +21,7 @@ const marcas = [
   ['Pasos de otro equipo no bajan (iPad recibe tarde por iCloud)', app, 'prev!=null&&(st==null||(otro&&prev>st))'],
   ['Pasos: respaldo con registros de Samsung Health', app, "com.sec.android.app.shealth"],
   ['Calorías: piso 1200/1500 sin supervisión médica', app, "pr.sex==='F'?1200:1500"],
-  ['Calorías: el reloj solo sube el gasto', app, 'Math.max(bmr*pr.act,bmr*1.2'],
+  ['Calorías: el reloj solo sube el gasto', app, 'tdee=rf?tact*rf:Math.max(tact,thc)'],
   ['Pasos: número sin partir y sin rojo al pasar la meta', app, "ring(Math.min(st,mt),mt,64"],
   ['Zona segura también en vista ancha (iPad)', app, 'body{padding:env(safe-area-inset-top) 0'],
   ['Contraseña con botón ver/ocultar', app, "d.act==='eye'"],
@@ -127,7 +127,7 @@ marcas.push(
 );
 marcas.push(
   ['Nombre de la app: MokiFit', app, '<title>MokiFit</title>'],
-  ['Moki para todos: la mascota se llama Moki en hombres y mujeres', app, "T('Moki dice')"],
+  ['Moki para todos: la mascota se llama Moki en hombres y mujeres', app, "T('Hablar con')+' Moki"],
   ['Moki para todos: la IA se presenta como Moki', app, "'Eres Moki, '+(isFem()?'una gata simpática y la':'un gato simpático y el')+' asistente"],
 );
 marcas.push(
@@ -197,7 +197,7 @@ marcas.push(
   ['Moki no cambia de cuerpo con el peso (sin estigma por peso)', app, 'function catK(){return 1;}'],
   ['El ánimo de Moki sale de los hábitos, no del peso', app, 'function owl(sz){return sz<=64?mface(sz):cat(sz,animo(),mokiMood());}'],
   ['Premium: tarjetas de tema neutras, el color solo en los datos', app, "if(tc)st.push('--tc:'+tc[0])"],
-  ['Tarjetas con meta se llenan desde abajo; color crítico solo al pasarse de calorías', app, "{f:k/P.kcal,c:'#5b3df5',lim:1,t:'+'+kf(k-P.kcal)+' kcal'}"],
+  ['Hoy: el anillo de calorías solo cambia de color al pasarse de la meta', app, "ring(k,M.k,96,10,paso?'#d97706':'#5b3df5'"],
   ['Premium: lienzo crema y morado solo para la acción', app, ':root{--bg:#faf7f2;--card:#fff;--c2:#f3eee6;'],
   ['Premium: Inter para interfaz y números, Plus Jakarta Sans para títulos', app, 'family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=Plus+Jakarta+Sans'],
   ['Premium: cifras tabulares en toda la app', app, 'font-feature-settings:"tnum"'],
