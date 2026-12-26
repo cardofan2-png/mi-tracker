@@ -449,6 +449,14 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
     p = await abrir({ lang });
     for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `26-dic (16) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
     ok(!p.errs.length, 'Errores 26-dic (16): ' + p.errs.join(' | ')); await p.context().close(); } }
+// «pedí 3 cervezas y tomé una» sumaba las tres (426): cuenta lo que se comió. Y la hora al final («two eggs and toast around 12») tampoco multiplica
+{ for (const [lang, L] of [['es', [['pedí tres cervezas y tomé una', 142], ['pedí 3 cervezas y tomé una', 142], ['a las 9 pedí tres cervezas y tomé una', 142], ['pedí tres arepas con queso y me comí una', 274], ['pedí cuatro arepas pero solo me comí dos', 368], ['pedí tres cervezas y tomé una y media', 213], ['compré seis empanadas y me comí la mitad', 756], ['de las seis galletas me comí dos', 96], ['no comí dos huevos, comí uno', 72], ['pedí dos copas y media de vino y tomé una', 128], ['pedí 2 empanadas de carne y comí una a las 9', 252],
+      ['pedí tres cervezas y tomé una copa de vino', 553], ['comí dos arepas y comí una más', 368], ['comí dos huevos y tomé un café', 145], ['comí tres galletas y tomé un vaso de leche', 290], ['una arepa tipo 9', 184], ['galletas tipo 10', 480]]],
+    ['pt', [['pedi 4 pães e comi só dois', 159], ['dos seis biscoitos comi dois', 96], ['um ovo umas 9', 72]]],
+    ['en', [['i cooked three eggs but only ate one', 72], ['of the six cookies i ate two', 96], ['ordered 4 slices of pizza and ate half', 585], ['i had two eggs and drank a beer', 285], ['we had two eggs and toast around 12', 223], ['i had a glass of wine around 9', 128], ['almonds about 12', 83]]]]) {
+    p = await abrir({ lang });
+    for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `26-dic (17) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
+    ok(!p.errs.length, 'Errores 26-dic (17): ' + p.errs.join(' | ')); await p.context().close(); } }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
