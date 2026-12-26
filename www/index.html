@@ -3472,11 +3472,11 @@ function numW(w){if(!w)return 0;var h=w.match(/^(\w+) hundred$/);return h?NUMW[h
 // «dos platos y medio» → «2.5 platos». Con la medida en singular, el número de una hora («a las 8 rebanada y media») o de otro alimento («huevos 2 plato y medio de arroz») queda aparte.
 // Vacío: no tocar (con un peso escrito para todo, «… de arroz 400 g», manda el peso; en «lata y media de cerveza de 330 ml» es el de cada una)
 function yMed(w,u,s,i,fin){var q=w?+w||NUMW[w]:/s$/.test(u)?0:1,p=s.slice(0,i),r=s.slice(fin).split(SEP)[0],A=foodOf(antes(s,i));
-  if(CONG.test(r.replace(/\b(?:de|of|x)\s+\d+/g,''))||/^bolsa/.test(u)&&A)return '';
+  if(CONG.test(r.replace(/\b(?:de|of|x)\s+\d+/g,'').replace(/^(\s*\d+\s*\w+)\s+(?:de|of)\b/,'$1'))||/^bolsa/.test(u)&&A)return '';
   if(w&&!/s$|^(?:kg|oz|lb|lt?|tbsp|tsp)$/.test(u)&&(HANT.test(p)||q>1&&A&&foodOf(r)))return w+' , 1.5 '+u;
   return q>=1&&q<30?(/\d[\s:]*$/.test(p)?', ':'')+(q+.5)+' '+u:'';}
 var CONG=/\d\s*(?:kg|kilos?|quilos?|g|gr|gramos?|gramas?|grams?|ml|cc|l|litros?|liters?|oz|onzas?|ounces?|lbs?|libras?|pounds?)\b(?!\s+(?:de|of)\b)/,
- HANT=/\b(?:(?:las?|as|at)(?:\s+\w+\s+(?:y|e))?|desayuno|almuerzo|merienda|cena|almoco|jantar|lanche|breakfast|lunch|dinner)\s*$/; // lo que va antes de la hora
+ HANT=/\b(?:\d+\s*[:\/]|(?:las?|as|at)(?:\s+\w+\s+(?:y|e))?|tipo|hacia|around|about|onces|desayuno|almuerzo|merienda|cena|almoco|jantar|lanche|breakfast|lunch|dinner)\s*$/; // lo que va antes de la hora
 function horaNum(t){
   t=t.replace(new RegExp('\\b((?:a las?|as|at)\\s+(?:[1-9]|1[0-2]))\\s+(y|e|and)\\s+(1\\s*\\/\\s*[24]|[½¼])(?![\\d\\/])(?!\\s*(?:(?:de|of)\\s+)?'+UNI+')','g'),function(a,h,c,f){return h+(/2|½/.test(f)?{y:' y media',e:' e meia',and:' thirty'}:{y:' y cuarto',e:' e quinze',and:' fifteen'})[c];}) // «a las 7 y 1/2» es la hora entera, como «a las 7 y media»: si no, queda «1/2» y divide la comida
     .replace(HUNT,function(a,x,n,c){return foodOf(c)?x+' , '+n+' ':a;}).replace(HYMM,function(a,p){var s=arguments[arguments.length-1],i=arguments[arguments.length-2],d=s.slice(i+a.length),c=d.match(/^\s+(?:de\s+)?([a-z]{3,}s)\b/),F=c&&NUMW[c[1]]==null&&c[1]!=='arroz'&&foodOf(d.split(SEP)[0]);
