@@ -270,6 +270,23 @@ for (const [pa, pb] of [['ios', 'android'], ['android', 'ios'], ['android', 'and
   const A = await equipo({ uid: 'u14h' }); await pone(A); await ev(A, "hcW7='';0"); await A.evaluate(() => { H.falla = 2; }); await lee(A); ok(await entra(A) === HOY, `14) si falla la lectura de 7 días no entra el de hoy: ${await entra(A)}`);
   await A.evaluate(() => { H.falla = 0; }); await lee(A); ok(await entra(A) === TRES, `14) tras fallar solo la de 7 días entran ${await entra(A)}`); await cierra(A); }
 
+// 15) Turno 27-dic, 1 p. m.: un entreno del reloj borrado no vuelve porque el otro equipo lo tenga con 1 min de diferencia
+const LUN = dia(HOY, -2), W15 = (min, dur = 30, d = LUN) => ({ startDate: `${d}T12:${String(min).padStart(2, '0')}:00Z`, duration: dur * 60, workoutType: 'running' }), ve = p => ev(p, 'sesV().map(s=>s.d+" "+s.m).join()');
+const borra = async p => { const id = await ev(p, "sesV().filter(s=>s.src==='hc')[0]._id"); await toca(p, { del: 'ses', i: id }); await p.clock.fastForward(1500); await toca(p, { act: 'delok' }); };
+for (const orden of ['los dos lo tienen', 'el otro no lo ha subido', 'el otro lo lee después']) for (const [pa, pb] of [['ios', 'android'], ['android', 'ios']]) {
+  const uid = 'u15' + pa + orden.replace(/\W/g, ''), n = `15) ${orden}, ${pa}`, A = await equipo({ uid, plat: pa }), B = await equipo({ uid, plat: pb });
+  await pone(A, [W15(0)]); await ev(A, "hcW7='';0"); await lee(A); await baja(A);
+  if (orden === 'los dos lo tienen') { await pone(B, [W15(1, 31)]); await ev(B, "hcW7='';0"); await lee(B); await baja(B); await baja(A); }
+  if (orden === 'el otro no lo ha subido') { ctl.cae = true; await pone(B, [W15(1, 31)]); await ev(B, "hcW7='';0"); await lee(B); ctl.cae = false; }
+  await borra(A); ok(await ve(A) === '', `${n}: no se borró aquí: ${await ve(A)}`); await baja(A);
+  await pone(B, [W15(1, 31)]); await ev(B, "hcW7='';0"); await baja(B); await lee(B); await baja(B); await baja(A); await ev(A, "hcW7='';0"); await lee(A); await baja(A); await baja(B);
+  ok(await ve(A) === '' && await ve(B) === '' && !(nube[uid].ses || []).length, `${n}: vuelve el entreno borrado: ${await ve(A)} / ${await ve(B)} / nube ${(nube[uid].ses || []).length}`);
+  await quietos(n, A, B); await cierra(A, B); }
+{ // el que se empezó de nuevo enseguida (1 min por error y luego 40) y el de otra hora no se van con el borrado
+  const A = await equipo({ uid: 'u15z' }); await pone(A, [W15(0, 1), W15(2, 40), W15(50, 1)]); await ev(A, "hcW7='';0"); await lee(A);
+  await ev(A, "(function(){window.__id=S.ses.filter(function(s){return s.m===1;})[0]._id;})();0"); const id = await A.evaluate(() => window.__id); await toca(A, { del: 'ses', i: id }); await A.clock.fastForward(1500); await toca(A, { act: 'delok' }); await ev(A, "hcW7='';0"); await lee(A);
+  ok(await ev(A, "S.ses.map(s=>s.m).sort().join()") === '1,40', '15) el borrado se lleva otro entreno: ' + await ev(A, "S.ses.map(s=>s.m).sort().join()")); await cierra(A); }
+
 await b.close();
 if (fallas.length) { console.error('✘ Noche salud: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Salud: meta por cuenta, cambio de horario, agua de otras apps, sueño, plan sin déficit, último kilo, medicamento e IMC' + (PUB ? ', también con la versión publicada.' : '.'));

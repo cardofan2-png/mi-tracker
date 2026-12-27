@@ -2358,12 +2358,15 @@ function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;
   if(prev)SY_AN.forEach(function(k){if(x[k]!=null&&(kt[k]||{}).h!==ks[k])kt[k]={t:prev._t||0,h:ks[k]};}); // no cambió en este guardado: vale la hora del estado anterior. Así leer Salud no lo hace pasar por recién elegido
   sySupp(x,new Date(now-800*864e5).toISOString().slice(0,10));
   return snap;}
+// El mismo entreno del reloj leído por otro equipo empieza 1 o 2 min distinto y trae otro _id: si la persona borró uno (_del «hcx:minuto:duración»), su gemelo tampoco vuelve. Con duración parecida, para no llevarse el que se empezó de nuevo enseguida
+function sesGem(del,x){if(!x||x.src!=='hc')return 0;var i=+String(x._id).slice(2);for(var q in del)if(!q.indexOf('hcx:')){var p=q.split(':');if(Math.abs(p[1]-i)<=2&&Math.abs(p[2]-x.m)<=Math.max(2,p[2]*.15))return del[q];}return 0;}
 // Une dos estados ya marcados. a = este equipo, b = la nube. Pura: no toca a ni b.
 function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringify(b));
   var nuevo=(b._t||0)>(a._t||0),r=nuevo?b:a,o=nuevo?a:b,del={},k;
   // Inventario que manda, visto antes de unir (r es a o b y cambia abajo): el último conteo a mano (k); si es el mismo conteo, el cambio más nuevo. «sabe» = dosis que ya había descontado
   var ka=syKt(a,'inv'),kb=syKt(b,'inv'),xa=(a.inv||{}).k,xb=(b.inv||{}).k,gW=xa&&xb&&xa!==xb?(xa>xb?a:b):ka>kb?a:kb>ka?b:r,gi=gW.inv,gd=Array.isArray(gW.doses)?gW.doses:[],sabe={};gd.forEach(function(x){if(x)sabe[x._id]=1;});
   [a._del||{},b._del||{}].forEach(function(d){for(var q in d)if(!(del[q]>=d[q]))del[q]=d[q];});
+  [a.ses,b.ses].forEach(function(l){(Array.isArray(l)?l:[]).forEach(function(x){var g=sesGem(del,x),q=g&&'ses:'+x._id;if(g&&!(del[q]>=(x._m||0)))del[q]=Math.max(g,x._m||0);});}); // marca también al gemelo: las versiones anteriores lo aceptan
   var rl=function(q){var v=+q._mm;return v>0&&v<Infinity?Math.min(v,q._m||0):q._m||0;}; // hora real de un peso o sueño a mano (_mm, si subió _m al ganarle a Salud); un _mm dañado no puede pasar de _m
   SY_ID.concat(SY_DIA).forEach(function(L){var m={},ord=[],rg=function(x){return x.src!=='hc'?0:L==='weights'&&del['hc:'+x.d+':'+x.kg]?2:1;}; // 0 a mano, 1 de Salud, 2 de Salud y ya borrado por la persona (_del «hc:día:kg»)
     [a[L],b[L]].forEach(function(lst){(Array.isArray(lst)?lst:[]).forEach(function(x){if(!x||typeof x!=='object')return;var k=syKey(L,x);if(k==null)return;
@@ -3032,7 +3035,7 @@ function semana(){var l=wkMon(today()),f={},m=0;sesV().forEach(function(s){if(s.
 function hcTipo(t){t=String(t||'');return /tread/i.test(t)&&!/run/i.test(t)?'cinta':/run|jog/i.test(t)&&!/wheel/i.test(t)?'trotar':/walk|hik/i.test(t)?'caminar':/cycl|bik/i.test(t)?'bici':/strength|weight/i.test(t)?'fuerza':'otra';}
 // Ejercicios del reloj de los últimos 7 días. El _id sale de la hora de inicio: no se repiten entre lecturas ni entre equipos, y lo borrado no vuelve
 function hcSes(ws){S.ses=S.ses||[];ws.forEach(function(w){var i=new Date(w.startDate),m=Math.round(w.duration/60);if(!(i>0)||!(m>0))return;var id='hc'+Math.round(i/6e4),a=hcTipo(w.workoutType),x={caminar:3.8,trotar:8.5,cinta:3.8,bici:6.8,fuerza:3.5,otra:/yoga|breath|stretch|mind|cool|pilates/i.test(w.workoutType)?2.5:4}[a];
-  if((S._del||{})['ses:'+id]||S.ses.some(function(s){return s._id===id&&s.m>=m;}))return;S.ses=S.ses.filter(function(s){return s._id!==id;});S.ses.push({_id:id,d:dstr(i),t:pad(i.getHours())+':'+pad(i.getMinutes()),a:a,m:Math.min(600,m),k:kcM(x,m),x:x,src:'hc'});});}
+  if((S._del||{})['ses:'+id]||sesGem(S._del,{_id:id,m:Math.min(600,m),src:'hc'})||S.ses.some(function(s){return s._id===id&&s.m>=m;}))return;S.ses=S.ses.filter(function(s){return s._id!==id;});S.ses.push({_id:id,d:dstr(i),t:pad(i.getHours())+':'+pad(i.getMinutes()),a:a,m:Math.min(600,m),k:kcM(x,m),x:x,src:'hc'});});}
 // Moki siempre en movimiento, aunque el celular tenga reducidas las animaciones (pedido del dueño, 25-dic-2026); solo se queda quieto con el cronómetro en pausa
 /* Moki al compás de la barra: cada animación es un ciclo completo (dos pasos, un pedaleo o una repetición con cada brazo). Se le cambia a la imagen lo que dura cada cuadro (bloques ANMF del WebP), así sirve en todos los teléfonos sin más archivos */
 var MKB={},MKU=[],MKt=0,MKk='';
@@ -4680,7 +4683,7 @@ document.addEventListener('click',function(e){
   if(d.del||d.act==='delok'){if(d.act==='delok'&&tmp.del&&tmp.del.L==='fotos')leePH();var ok9=d.act==='delok',D9=ok9?tmp.del:{L:d.del,i:d.i,p:[].indexOf.call(document.querySelectorAll('[data-del='+d.del+']'),b),v:d.del==='supp'&&[$('sp-n').value,$('sp-t').value,b.closest('.sheet').scrollTop]},dx=D9&&delReg(D9);if(!D9)return;if(!dx){modal=D9.L==='supp'?'supp':null;tmp.del=D9;render();return;}/* ya lo borró otro equipo */
     if(D9.L==='weights'&&S.weights.length<2){modal=null;payToast(T('Es tu único peso: registra otro antes de borrarlo.'));render();return;}
     if(!ok9||delTxt(D9.L,dx)!==D9.t){D9.t=delTxt(D9.L,dx);tmp.del=D9;modal='borrar';borT=performance.now();render();return;} // pregunta antes; si otro equipo lo cambió mientras tanto, vuelve a preguntar con el dato nuevo
-    var l9=D9.L==='fotos'?PH:S[D9.L];l9.splice(l9.indexOf(dx),1);/* por su clave: la posición cambia al sincronizar */if(D9.L==='weights')quitaPeso(dx);
+    var l9=D9.L==='fotos'?PH:S[D9.L];l9.splice(l9.indexOf(dx),1);/* por su clave: la posición cambia al sincronizar */if(D9.L==='weights')quitaPeso(dx);if(D9.L==='ses'&&dx.src==='hc'){S._del=S._del||{};S._del['hcx:'+dx._id.slice(2)+':'+dx.m]=Date.now();S.ses=S.ses.filter(function(x){return !sesGem(S._del,x);});}
     if(D9.L==='doses'&&dosisInv(dx)){if(S.inv.z>0)S.inv.z--;else S.inv.n++;}modal=trasDel();if(D9.L==='fotos'){savePH();render();}else save();return;}
   if(d.mi!=null){SC=null;tmp.mB=modal==='meals';tmp.mid=d.id||(S.meals[+d.mi]||{})._id;if(miIdx()<0&&d.id){render();return;}/* por su _id: la posición cambia al sincronizar */tmp.mi=+d.mi;modal='medit';render();return;}
   if(d.mx&&SC){var q=+d.mx;if(q===SC.q)return;SC.items.forEach(function(x){x.g*=q/SC.q;});SC.q=q;scNom();scPaint(1);return;} // sobre la cantidad original: ×2 dos veces sigue siendo ×2
