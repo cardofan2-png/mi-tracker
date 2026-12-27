@@ -1114,7 +1114,7 @@ function hcSync(){
     var raw=r[11]&&r[11].samples||[],sh=raw.filter(function(x){return x.sourceId==='com.sec.android.app.shealth';}),prev=S.hc.day&&S.hc.day.date===td?S.hc.day.steps:null,otro=S.hc.day&&S.hc.day.by!==DEV,st=sum(r[1]);
     var ios=Capacitor.getPlatform()==='ios',loc=hcPL();if(st==null&&!ios&&r[1])st=sum({samples:sh.length?sh:raw});/* en iOS no: sumaría iPhone + Watch */hcVac=!!(ios&&r[1]&&st==null&&loc.date===td&&loc.steps>0);var lts=loc.ts;if(st!=null)lts=hcTs=Date.now();if(st==null&&loc.date===td&&!hcSinPasos())st=loc.steps;/* sin permiso de pasos no se usa el valor viejo */if(st!=null)try{localStorage.setItem('mt-hcp',JSON.stringify({date:td,steps:st,ts:lts}));}catch(e){} // si la agregación sale vacía (fuente sin prioridad en Health Connect), suma los registros; Samsung Health primero para no contar doble
     if(prev!=null&&(st==null||(otro&&prev>st)))st=prev;if(hcSinPasos())st=null;/* sin permiso de pasos: la tarjeta pide el permiso en vez de un valor viejo */ // los pasos del día no bajan: el iPad recibe tarde los del iPhone por iCloud y la cuenta ya trae el valor mayor
-    if(r[13]&&r[13].samples&&!hcSinPasos()){hcP7=w7;var pd={};r[13].samples.forEach(function(x){if(x.startDate){var a=+new Date(x.startDate),z=+new Date(x.endDate),d=dstr(new Date(z>a?(a+z)/2:a));/* el centro del tramo: Android usa tramos de 24 h y con el cambio de hora empiezan la noche anterior */pd[d]=(pd[d]||0)+(x.value||0);}});paPon(pd);}
+    if(r[13]&&r[13].samples&&!hcSinPasos()){hcP7=w7;var pd={};r[13].samples.forEach(function(x){if(x.startDate){var a=+new Date(x.startDate),z=+new Date(x.endDate),d=dstr(new Date(z>a?(a+z)/2:a));/* el centro del tramo: Android usa tramos de 24 h y con el cambio de hora empiezan la noche anterior */pd[d]=(pd[d]||0)+(x.value||0);}});paPon(pd);if(!r[13].samples.length&&Capacitor.getPlatform()!=='ios')paSueltos(td);}
     if(r[7]&&r[7].workouts)hcSes(r[7].workouts);if(r[12]&&r[12].workouts){hcSes(r[12].workouts);hcW7=w7;}
     S.hc.day={date:td,by:DEV,steps:st,active:sum(r[2]),rhr:r[4]&&r[4].samples[0]?Math.round(r[4].samples[0].value):null,hr:r[5]&&r[5].samples[0]?Math.round(r[5].samples[0].value):null};
     // Menos de 4 días medidos no alcanza para ajustar el plan. La meta es de la cuenta: un equipo sin datos (o con menos) no baja la que midió otro, salvo que ese lleve 7 días sin medir
@@ -3252,8 +3252,8 @@ Object.assign(I18N,{
 'Cuenta tus hábitos registrados. No mide tu salud ni reemplaza a tu médico.':['It counts the habits you log. It doesn’t measure your health or replace your doctor.','Conta os hábitos que você registra. Não mede sua saúde nem substitui seu médico.'],
 'Prioridades de la semana':['This week’s priorities','Prioridades da semana'],'Leer la carta de la semana':['Read this week’s letter','Ler a carta da semana'],'Leer carta':['Read letter','Ler carta'],
 'Ocultar el puntaje':['Hide the score','Ocultar os pontos'],'Mostrar el puntaje':['Show the score','Mostrar os pontos'],
-'Moki te escribió. Tu carta de la semana está lista.':['Moki wrote to you. Your weekly letter is ready.','Moki escreveu para você. Sua carta da semana está pronta.'],
-'Tu carta de la semana está lista':['Your weekly letter is ready','Sua carta da semana está pronta'],'Moki te escribió.':['Moki wrote to you.','Moki escreveu para você.'],
+'Moki te escribió. Tu carta de la semana está lista.':['Moki wrote to you. Your weekly letter is ready.','O Moki escreveu para você. Sua carta da semana está pronta.'],
+'Tu carta de la semana está lista':['Your weekly letter is ready','Sua carta da semana está pronta'],'Moki te escribió.':['Moki wrote to you.','O Moki escreveu para você.'],
 'Carta de Moki':['Letter from Moki','Carta do Moki'],'Semana del {0} al {1}':['Week of {0} to {1}','Semana de {0} a {1}'],'Hola, {0}:':['Hi, {0}:','Olá, {0}:'],'Hola:':['Hi:','Olá:'],
 'El {0} dormiste {1} y llegaste a tu meta de agua.':['On {0} you slept {1} and reached your water goal.','Seu destaque foi {0}: você dormiu {1} e atingiu sua meta de água.'],
 'El {0} dormiste {1}.':['On {0} you slept {1}.','Seu destaque foi {0}: você dormiu {1}.'],'El {0} llegaste a tu meta de agua.':['On {0} you reached your water goal.','Seu destaque foi {0}: você atingiu sua meta de água.'],
@@ -3272,6 +3272,9 @@ Object.assign(I18N,{
 function paLee(){try{var o=JSON.parse(localStorage.getItem('mt-pasos')||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch(e){return {};}}
 function paPon(n){var o=paLee(),c=0,d,l=addDays(today(),-40);for(d in n){var v=Math.round(+n[d]);if(/^\d{4}-\d\d-\d\d$/.test(d)&&v>0&&v<=200000&&!(o[d]>=v)){o[d]=v;c=1;}}
   if(!c)return;for(d in o)if(d<l)delete o[d];try{localStorage.setItem('mt-pasos',JSON.stringify(o));}catch(e){}}
+// Android: si Health Connect no suma los días pasados (fuente sin prioridad), se suman sus registros, con la misma regla de hoy: Samsung Health primero para no contar doble
+function paSueltos(td){Health.readSamples({dataType:'steps',startDate:iso(new Date(addDays(td,-14)+'T00:00:00')),endDate:iso(new Date(td+'T00:00:00')),limit:2e4,ascending:true}).then(function(q){if(hcNo()||hcSinPasos())return;var A={},B={};
+  (q&&q.samples||[]).forEach(function(x){var a=+new Date(x.startDate),z=+new Date(x.endDate),d=dstr(new Date(z>a?(a+z)/2:a)),o=x.sourceId==='com.sec.android.app.shealth'?A:B;if(a>0)o[d]=(o[d]||0)+(x.value||0);});paPon(Object.assign(B,A));},function(){});}
 function pasosD(d){return d===today()?+vvSuma(pasosSalud())||0:+paLee()[d]||0;}
 function l01(x){return x>0?Math.min(1,x):0;}
 function movF(d){return l01(Math.max(pasosD(d)/metaP(),movD(d)/30));} // pasos o minutos, el mayor. ponytail: los días pasados usan la meta de pasos de hoy
@@ -3284,7 +3287,7 @@ function puntaje(d){
   var M=metaDe(d),g=+M.k,k=sumD(d,'k'),alto=tope(g),bajo=Math.max(g*.85,Math.min(g,S.prof.sex==='F'?1200:1500)),q=l01((k-g*.6)/(bajo-g*.6)),
     c=k>alto?Math.max(.25,1-.75*(k-alto)/(g*1.5-alto)):l01(k/bajo),p=[c*(.6+.4*l01(sumD(d,'p')/M.p)),l01((S.water[d]||0)/1000/(M.w*.8)),movF(d),l01((suenoD(d)-180)/240)],
     n=Math.round(Math.min((p[0]+p[1]+p[2]+p[3])*25,k>alto?100:50+50*q));
-  return {n:!(k>0)||d!==today()&&k<g*.6||!isFinite(n)?null:n,p:p};}
+  return {n:!(k>0&&g>0)||d!==today()&&k<g*.6||!isFinite(n)?null:n,p:p};}
 // Semana de lunes a domingo (l = lunes): cuántos días se cumplió cada cosa
 function sem(l){var R={dat:0,com:0,agN:0,suN:0,me:0,q:0,i:0,ag:0,su:0,mo:0,pr:0};
   for(var j=0;j<7;j++){var d=addDays(l,j);if(d>today())break;var M=metaDe(d),k=sumD(d,'k'),w=(S.water[d]||0)/1000,s=suenoD(d);
@@ -3295,9 +3298,9 @@ function sem(l){var R={dat:0,com:0,agN:0,suN:0,me:0,q:0,i:0,ag:0,su:0,mo:0,pr:0}
 // Catálogo cerrado: ninguna prioridad pide comer menos, ayunar ni compensar con ejercicio
 var PRI={comer:['Llegar a tu meta de comida','me'],sueno:['Dormir 7 h','su',1],agua:['Llegar a tu meta de agua','ag'],mover:['Moverte 20 min','mo'],prote:['Llegar a tu meta de proteína','pr'],rc:['Registrar una comida','com'],ra:['Registrar tu agua','agN'],rs:['Registrar tu sueño','suN',1]};
 function prios(l){var R=sem(l),o=[],sube=function(id,mi,mas){o.push({id:id,a:R[PRI[id][1]],v:Math.min(5,Math.max(mi,R[PRI[id][1]]+mas))});},hay=function(id){return o.some(function(x){return x.id===id;});},
-    quieto=plan().bmi<18.5||(S.sym||[]).some(function(x){return x.d>=l&&x.d<=addDays(l,6)&&+x.i>=7;}); // bajo peso o malestar fuerte: no se le pide moverse
+    quieto=plan().bmi<18.5||R.i>=3||(S.sym||[]).some(function(x){return x.d>=l&&x.d<=addDays(l,6)&&+x.i>=7;}); // bajo peso, malestar fuerte o varios días con muy poca comida: no se le pide moverse
   if(R.dat<3)return ['rc','ra','rs'].map(function(id){return {id:id,a:R[PRI[id][1]],v:3};});
-  if(R.q>=2)sube('comer',3,2);if(R.suN>=3&&R.su<5)sube('sueno',3,2);if(R.agN>=4&&R.ag<5)sube('agua',3,2);if(!quieto&&R.mo<5)sube('mover',2,1);if(R.com>=4&&R.pr<5)sube('prote',3,2);
+  if(R.q+R.i>=2)sube('comer',3,2);if(R.suN>=3&&R.su<5)sube('sueno',3,2);if(R.agN>=4&&R.ag<5)sube('agua',3,2);if(!quieto&&R.mo<5)sube('mover',2,1);if(R.com>=4&&R.pr<5)sube('prote',3,2);
   if(R.com<5)sube('rc',3,2);if(R.agN<4)sube('ra',3,2);if(R.suN<3)sube('rs',3,2);
   ['sueno','agua','prote','mover','comer'].forEach(function(id){if(!hay(id)&&R[PRI[id][1]]>=5)sube(id,5,0);}); // si faltan, se sostiene lo logrado
   ['rc','ra','rs'].forEach(function(id){if(!hay(id))sube(id,5,0);});return o.slice(0,3);}
