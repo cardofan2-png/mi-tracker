@@ -356,5 +356,6 @@ if (/\.pay|paysh|paycard/.test(dk)) { console.error('✘ Pagos: el CSS de la pan
 if (/USD 2,99|USD 4,99|USD 29,99/.test(app)) { console.error('✘ Pagos (Apple 3.1.2): hay un precio escrito a mano; los precios salen siempre de la tienda'); process.exit(1); }
 if (/type="checkbox"[^>]*prueba|trial-toggle|toggle.*trial/i.test(app)) { console.error('✘ Pagos (Apple 3.1.2): no se permite un interruptor para la prueba gratis'); process.exit(1); }
 if (/new DataTransfer\(\)/.test(app)) { console.error('✘ Fotos: volvió DataTransfer (falla en WKWebView/iPad); entrega la foto directo a usarFoto()'); process.exit(1); }
+if (/\(\?<[!=]/.test(app)) { console.error('✘ iPhone con iOS 15.5 a 16.3: hay un lookbehind «(?<!» o «(?<=»; ahí es error de sintaxis y la app no abre'); process.exit(1); }
 if (faltan.length) { console.error('✘ Se perdieron mejoras ya aprobadas:\n' + faltan.map(x => '  - ' + x[0]).join('\n')); process.exit(1); }
 console.log('✔ Regresión: las ' + marcas.length + ' mejoras aprobadas siguen en su lugar.');

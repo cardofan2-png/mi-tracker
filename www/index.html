@@ -3762,7 +3762,7 @@ var FOODS=[
  [/(?:mermeladas?|geleias?) de (?:FRU)|(?:FRI) (?:jam|jelly)/,278,0.4,69,0.1,1.1,20],[/(?:batidos?|licuados?|vitaminas?|batidas?) de (?:FRU)|(?:(?:FRI) )+smoothies?/,70,2,13,1.2,1,300],
  [/(?:beef|chicken|vegetable) broth|caldo de (?:res|carne|verduras?|legumes)/,7,1,0.5,0.2,0,240],
  // platos que se contaban como su ingrediente suelto (escaneo 20-dic-2026; valores típicos USDA FDC y TACO): ensalada césar, sopas, piña colada, pandeyuca, pastel de queijo
- [/(?:en)?saladas? c(?:a?e|ea)sars?\b|c(?:a?e|ea)sars? salads?(?! dressing)/,150,3.5,7,12,1.8,200],[/sop(?:as?|itas?) (?:de )?(?:verduras?|vegetales|legumes)|vegetable soups?/,35,1.2,6,0.8,1.2,300],[/sop(?:as?|itas?) (?:de )?(?:pastas?|fideos?|macarr\w*)/,45,2.5,6.5,1,0.5,300],[/pinas? ?coladas?/,174,0.4,22.7,1.9,0.3,141],[/\bpan(?:es)? de yuca|pandeyucas?/,316,7,38,15,0.5,60],[/(?<!mini )\bpast(?:el|eis) de queijo/,308,8,33,16,1.2,80],
+ [/(?:en)?saladas? c(?:a?e|ea)sars?\b|c(?:a?e|ea)sars? salads?(?! dressing)/,150,3.5,7,12,1.8,200],[/sop(?:as?|itas?) (?:de )?(?:verduras?|vegetales|legumes)|vegetable soups?/,35,1.2,6,0.8,1.2,300],[/sop(?:as?|itas?) (?:de )?(?:pastas?|fideos?|macarr\w*)/,45,2.5,6.5,1,0.5,300],[/pinas? ?coladas?/,174,0.4,22.7,1.9,0.3,141],[/\bpan(?:es)? de yuca|pandeyucas?/,316,7,38,15,0.5,60],[/\bmini past(?:el|eis) de queijo/,300,18,3,24,0,30],[/\bpast(?:el|eis) de queijo/,308,8,33,16,1.2,80],
  [/arroz (?:(?:blanco|branco|integral) )?(?:en )?(?:crud[oa]|cru)\b|(?:raw|dry|uncooked) (?:(?:white|brown) )?rice/,365,7.1,80,0.7,1.3,60],[/(?:pastas?|macarrao|macarrones|espaguetis?) (?:en )?(?:crud[oa]s?|cr[uo]a?|sec[oa]s?)\b|(?:raw|dry|uncooked) (?:pasta|spaghetti)/,371,13,75,1.5,3.2,80],
  [/(?:frijol(?:es)?|lentejas?|lentilhas?|garbanzos?|feijao) (?:en )?(?:crud[oa]s?|cr[uo]a?|sec[oa]s?)\b|(?:raw|dry|dried|uncooked) (?:beans?|lentils?|chickpeas?)/,345,23,62,1.5,15,60],
  [/tortillas? de (?:maiz|milho)|corn tortillas?(?! chips)/,218,5.7,44.6,2.9,6.3,26],[/tacos? de (?:carne|res|pollo|cerdo|pescado|atun|chorizo|huevos?|papas?|frijol(?:es)?|queso|frango)|(?:beef|chicken|fish|pork) tacos?(?! (?:salad|bell|shell|season))/,210,12,18,10,2.5,95],
@@ -4032,6 +4032,11 @@ var NUMI=new RegExp('^((?:[a-z]+\\s+)+?)('+Object.keys(NUMW).filter(function(w){
 function numI(a,b,w,i,s){var r=s.slice(a.length),m=[1,2,3].some(function(n){var x=r.split(/\s+/).slice(0,n).join(' ');return /s$/.test(x)&&foodOf(x)&&!/\b(?:i|we|my|me|nos|eu|ate|had|com[aeio]\w*|tom[aeo]\w*)\b/.test(x);});
   return /\d/.test(s.replace(new RegExp('\\b(?:de|of|x)\\s+\\d+(?:\\.\\d+)?\\s*'+UNI,'g'),''))||NUMW[s.split(/\s+/)[0]]>1||NUMW[r.split(/\s+/)[0]]!=null||NOCOR.test(w+' '+r)||/^(?:hij|filh|amig|herman|irma|prim[oa]|nin[oa]|kids|friends|sons|daughters|euros|pesos|reais|dol|tandas)/.test(r)||/^(?:(?:pap|batat)as|french|fries|potato|chips)\b/.test(r)||/\b(?:entre l?os|las?|as|das|pelas|at)\s+$/.test(b)||NUMW[w]>6&&/\b(?:around|about|by|after|before|past|since|until|tipo|como|casi|quase|unas|umas|hasta|ate|desde|almost|tarde|late|temprano|early|cedo)\s+$/.test(b)
     ||/\b(?:un[oa]?|uma?|one|half|mitad|metade|some|part[e]?)\b.*\b(?:of|de|d[oa]s)\b/.test(b)||foodOf(b)||!(new RegExp('^'+UNI).test(r)||m)?a:b+NUMW[w]+' ';}
+// «en el desayuno media manzana», «no almoço comi meio prato de arroz»: la mitad también vale a mitad de frase. No en «media hora», «medio hermano» ni si antes ya hay un alimento («chocolate meio amargo»); la pizza lleva su propia cuenta
+// En portugués «médio» es mediano; «una porción media papas» es el tamaño; «one and one half cups» y «half rice half beans» se dejan como estaban
+var MEDI=/^((?:[a-z]+\s+)+?)(medi[oa]|mei[oa]|half)\s+(?:of\s+)?(?:(?:an?|the|my)\s+)?(?=[a-z])/;
+function mediI(a,b,w,i,s){var t=s.slice(a.length),r=t.split(/\s+/),u=b.trim().split(/\s+/);
+  return /\d|\bpizza/.test(s)||S.lang==='pt'&&/^medi/.test(w)||NUMW[u[0]]>1||NUMW[u[u.length-1]]>1||/\b(?:one|the)\s+$/.test(b)||/\b(?:zero|cero|light|diet|sin|sem|without)\b/.test(b)||/\bhalf\b/.test(t)||new RegExp('\\b'+UNI+'\\s+$').test(b)||foodOf(b)||!(new RegExp('^'+UNI).test(t)||foodOf(r[0])||r[1]&&foodOf(r[0]+' '+r[1])&&!foodOf(r[1]))?a:'0.5 ';}
 var NUNI=new RegExp('^(\\d+(?:\\.\\d+)?)\\s+(?!(?:kg|kilo|quilo|g|gr|gram|ml|mili|milli|cc|l|lt|litro|liter|oz|onza|ounce|lb|libra|pound)(?:s|os?|as?|gramos?)?\\b)[a-z]'); // cuenta al inicio («3 slices»), no un peso («250 ml»)
 // Hora aproximada: «sobre las 9 tomé una copa de vino», «lá pelas 9», «around 9 i had…»: el 9 no multiplica la comida. Se quita antes que nada.
 // Con artículo («las 9») no es hora si sigue algo femenino en plural o una medida («sobre las 2 arepas», «cerca de las 3 tazas»). Sin artículo («tipo 9», «about 9») solo si sigue un verbo u otra cantidad: «about 9 almonds» son 9, y «about two 12 oz beers», dos
@@ -4124,7 +4129,7 @@ function localEstimate(desc){
   trozos=[].concat.apply([],trozos.map(function(x){var k=x.match(/^(.*?[a-z].*?\d\s*(?:k?cal|calorias?|calories))\s+([a-z].*\d\s*(?:k?cal|calorias?|calories))\b/);return k&&foodOf(k[1])&&foodOf(k[2])&&foodOf(k[1])!==foodOf(k[2])?[k[1],k[2]]:[x];}));
   trozos.forEach(function(part){
     part=part.trim();if(!part)return;
-    part=part.replace(NUMI,numI);
+    part=part.replace(NUMI,numI).replace(MEDI,mediI);
     var f=nomb(part);if(f&&f[1]===389&&/\d\s*(?:ml|cc|l|lt|litros?)\b/.test(part)&&!/flour|harina|farinha|hojuela|floco|copos/.test(part))f=AVEB;
     if(!f)return;if(typeof f==='string'){falta.push(f);var gx=part.match(/(\d+(?:\.\d+)?)\s*(?:g|gr|gramos?|grams?|gramas?|ml)\b/);its.push({n:nom(part)||f,g:gx?+gx[1]:100,q:1});return;}hit++;
     var m=part.match(/(\d+(?:\.\d+)?)\s*(kg|kilo(?:gramo)?s?|quilos?|g|gr|gramos?|grams?|gramas?|ml|mililitros?|milliliters?|cc|l|lt|litros?|liters?|oz|onzas?|ounces?|lbs?|libras?|pounds?)?\b/),q=1,g=f[6],w=NUMW[part.split(/\s+/)[0]];
