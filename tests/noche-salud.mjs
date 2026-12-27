@@ -14,7 +14,7 @@ const STUB = plat => {
   const H = window.H = { ent: [], reqW: [], falla: 0, d: {}, req: [], L: {}, perm: ['steps', 'calories', 'weight', 'dietaryWater'] }, r = v => new Promise(s => setTimeout(() => s(v), 5)), T = x => +new Date(x);
   const en = o => (H.d[o.dataType] || []).filter(x => T(x.startDate) >= T(o.startDate) && T(x.startDate) < T(o.endDate)).sort((x, y) => T(x.startDate) - T(y.startDate));
   const Health = { isAvailable: () => r({ available: true }), requestAuthorization: () => r({ readAuthorized: H.perm }), checkAuthorization: () => r({ readAuthorized: H.perm }), saveSample: () => r({}),
-    readSamples: async o => { H.req.push(o); const s = en(o).slice(0, o.limit || 100); if (H.lento && o.dataType === 'dietaryWater') await new Promise(x => { H.sigue = x; }); return { samples: o.ascending ? s : s.reverse() }; }, queryWorkouts: o => { H.reqW.push(o.startDate); return H.falla ? Promise.reject(new Error('sin respuesta')) : r({ workouts: H.ent.filter(x => T(x.startDate) >= T(o.startDate) && T(x.startDate) < T(o.endDate)) }); },
+    readSamples: async o => { H.req.push(o); const s = en(o).slice(0, o.limit || 100); if (H.lento && o.dataType === 'dietaryWater') await new Promise(x => { H.sigue = x; }); return { samples: o.ascending ? s : s.reverse() }; }, queryWorkouts: o => { H.reqW.push(o.startDate); return H.falla === 1 || H.falla === 2 && Date.now() - T(o.startDate) > 2 * 864e5 ? Promise.reject(new Error('sin respuesta')) : r({ workouts: H.ent.filter(x => T(x.startDate) >= T(o.startDate) && T(x.startDate) < T(o.endDate)) }); },
     queryAggregated: o => { H.req.push(o); const out = []; for (let t = T(o.startDate); t < T(o.endDate); t += 864e5) { const z = Math.min(t + 864e5, T(o.endDate)), v = en({ ...o, startDate: t, endDate: z }).reduce((a, x) => a + x.value, 0); if (v) out.push({ startDate: new Date(t).toISOString(), endDate: new Date(z).toISOString(), value: v }); } return r({ samples: out }); } };
   const lis = (e, f) => { (H.L[e] = H.L[e] || []).push(f); return Promise.resolve({ remove() {} }); };
   const pl = { Health, App: { addListener: lis, getLaunchUrl: () => Promise.resolve({ url: '' }) }, MokiWidgets: { addListener: lis, update: () => r({}), pasosReloj: () => r({}), takeWater: () => { const i = H.cola; H.cola = []; return r({ items: JSON.stringify(i) }); } } }; H.cola = JSON.parse(sessionStorage.getItem('cola') || '[]'); sessionStorage.removeItem('cola');
@@ -266,6 +266,9 @@ for (const [pa, pb] of [['ios', 'android'], ['android', 'ios'], ['android', 'and
   const A = await equipo({ uid: 'u14f' }); await pone(A); await ev(A, "hcW7='';0"); await A.evaluate(() => { H.falla = 1; }); await lee(A); await A.evaluate(() => { H.falla = 0; }); await lee(A);
   ok(await entra(A) === TRES, `14) tras un fallo de Salud entran ${await entra(A)} y debían entrar ${TRES}`);
   await ev(A, "S.ses=[];AU.uid='u14g';syUnida='u14g';0"); await lee(A); ok(await entra(A) === TRES, `14) otra cuenta en el mismo equipo: entran ${await entra(A)}`); await A.context().close(); }
+{ // si solo falla la lectura de 7 días, los de hoy entran igual, y los demás en la siguiente
+  const A = await equipo({ uid: 'u14h' }); await pone(A); await ev(A, "hcW7='';0"); await A.evaluate(() => { H.falla = 2; }); await lee(A); ok(await entra(A) === HOY, `14) si falla la lectura de 7 días no entra el de hoy: ${await entra(A)}`);
+  await A.evaluate(() => { H.falla = 0; }); await lee(A); ok(await entra(A) === TRES, `14) tras fallar solo la de 7 días entran ${await entra(A)}`); await cierra(A); }
 
 await b.close();
 if (fallas.length) { console.error('✘ Noche salud: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }

@@ -1088,11 +1088,12 @@ function hcSync(){
     safe(Health.readSamples({dataType:'restingHeartRate',startDate:iso(new Date(now-7*864e5)),endDate:iso(now),limit:1000})),
     safe(Health.readSamples({dataType:'heartRate',startDate:iso(new Date(now-6*36e5)),endDate:iso(now),limit:5000})),
     safe(Health.readSamples({dataType:'bodyFat',startDate:iso(since),endDate:iso(now),limit:2e4})),
-    safe(Health.queryWorkouts({startDate:iso(hcW7===w7&&S.hc.day&&S.hc.day.date===td?new Date(addDays(td,-1)+'T00:00:00'):w0)/* 7 días solo en la primera lectura del día de este equipo (y al abrir la app) */,endDate:iso(now),limit:100})),
+    safe(Health.queryWorkouts({startDate:iso(new Date(addDays(td,-1)+'T00:00:00')),endDate:iso(now),limit:100})),
     safe(Health.readSamples({dataType:'dietaryWater',startDate:iso(new Date(a0+'T00:00:00')),endDate:iso(now),limit:5000})),
     safe(Health.readSamples({dataType:'sleep',startDate:iso(new Date(d0-8*864e5)),endDate:iso(now),limit:5000,ascending:true})),
     safe(Health.checkAuthorization({read:HC_READ,write:['dietaryWater']})),
-    safe(Health.readSamples({dataType:'steps',startDate:iso(d0),endDate:iso(d1),limit:5000}))
+    safe(Health.readSamples({dataType:'steps',startDate:iso(d0),endDate:iso(d1),limit:5000})),
+    hcW7===w7&&S.hc.day&&S.hc.day.date===td?null:safe(Health.queryWorkouts({startDate:iso(w0),endDate:iso(now),limit:100})) // 7 días solo en la primera lectura del día de este equipo y al abrir la app; aparte, para que los de hoy entren aunque esta falle
   ]);}).then(function(r){
     if(!hcOn())return; // tocó «Desconectar» mientras se leía
     if(r[10]&&r[10].readAuthorized)hcGSet(r[10].readAuthorized);if(hcOn())S.hc.on=true;/* otro equipo se desconectó: este sigue */ // permisos al día: si quitó «Pasos» en Health Connect, se avisa en la tarjeta
@@ -1107,7 +1108,7 @@ function hcSync(){
     var raw=r[11]&&r[11].samples||[],sh=raw.filter(function(x){return x.sourceId==='com.sec.android.app.shealth';}),prev=S.hc.day&&S.hc.day.date===td?S.hc.day.steps:null,otro=S.hc.day&&S.hc.day.by!==DEV,st=sum(r[1]);
     var ios=Capacitor.getPlatform()==='ios',loc=hcPL();if(st==null&&!ios&&r[1])st=sum({samples:sh.length?sh:raw});/* en iOS no: sumaría iPhone + Watch */hcVac=!!(ios&&r[1]&&st==null&&loc.date===td&&loc.steps>0);var lts=loc.ts;if(st!=null)lts=hcTs=Date.now();if(st==null&&loc.date===td&&!hcSinPasos())st=loc.steps;/* sin permiso de pasos no se usa el valor viejo */if(st!=null)try{localStorage.setItem('mt-hcp',JSON.stringify({date:td,steps:st,ts:lts}));}catch(e){} // si la agregación sale vacía (fuente sin prioridad en Health Connect), suma los registros; Samsung Health primero para no contar doble
     if(prev!=null&&(st==null||(otro&&prev>st)))st=prev;if(hcSinPasos())st=null;/* sin permiso de pasos: la tarjeta pide el permiso en vez de un valor viejo */ // los pasos del día no bajan: el iPad recibe tarde los del iPhone por iCloud y la cuenta ya trae el valor mayor
-    if(r[7]&&r[7].workouts){hcSes(r[7].workouts);hcW7=w7;}
+    if(r[7]&&r[7].workouts)hcSes(r[7].workouts);if(r[12]&&r[12].workouts){hcSes(r[12].workouts);hcW7=w7;}
     S.hc.day={date:td,by:DEV,steps:st,active:sum(r[2]),rhr:r[4]&&r[4].samples[0]?Math.round(r[4].samples[0].value):null,hr:r[5]&&r[5].samples[0]?Math.round(r[5].samples[0].value):null};
     // Menos de 4 días medidos no alcanza para ajustar el plan. La meta es de la cuenta: un equipo sin datos (o con menos) no baja la que midió otro, salvo que ese lleve 7 días sin medir
     if(r[3]){var h=S.hc,nv=wk.length>=4?Math.round(wk.reduce(function(a,y){return a+y.value;},0)/Math.min(7,wk.length)):0;/* el día de 25 h trae un octavo tramo */
