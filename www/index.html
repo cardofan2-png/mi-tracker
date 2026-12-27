@@ -560,6 +560,10 @@ body{background:var(--bg)!important}
 .moki .bar{background:var(--trk)!important}.moki .bar>i{background:var(--p)!important}
 .hh h1.lar{font-size:20px}.moki .row:has(>[data-voz]){grid-template-columns:repeat(3,auto)}.moki .row:has(>[data-voz])>.btn{min-width:44px}
 .moki .mk-l{text-transform:none;letter-spacing:0;white-space:nowrap}
+.mk-f{display:flex;align-items:center;gap:8px;margin-top:12px;min-height:44px;cursor:pointer}.mk-f>div{flex:1;min-width:0}.mk-f .mk-s{margin-top:6px}.mk-u{font-size:13px;opacity:.8;margin-top:1px}.mk-v{flex:none}.moki .mk-f{overflow-wrap:normal;margin-right:-14px}.hf.pth{grid-template-columns:88px minmax(0,1fr) auto}.moki button.ctb{background:var(--p)!important;color:#fff!important}
+.ptn{font-size:15px;color:var(--mu);margin-bottom:6px}.ptn b{font-size:36px;letter-spacing:-1px;color:var(--tx);font-variant-numeric:tabular-nums}.ptp{font:600 16px/1.3 Inter,system-ui,sans-serif;margin:20px 0 4px}
+.prr{padding:7px 0}.prr>div{display:flex;justify-content:space-between;gap:10px;font-size:14px}.prr b{font-weight:600}.prr span{color:var(--mu);white-space:nowrap}.prr u{display:flex;gap:5px;margin-top:7px}.prr i{flex:1;height:7px;border-radius:7px;background:var(--trk)}.prr i.x{background:var(--p)}
+.cta b,.cta p{font-size:16px;line-height:1.5}.cta p{color:var(--tx)!important;margin-top:8px!important}.dbs.cts{height:112px;margin-top:12px}.cts b{font-size:13px}.ctp{margin:0;padding:0 0 0 20px}.ctp li{margin-top:12px;font-size:16px}.ctp small{display:block;font-size:14px;color:var(--mu);margin-top:2px}
 .mk-t,.mk-s{text-wrap:balance}@media(max-width:374px){.moki{padding:18px 122px 18px 18px}.moki .mk-c{right:-10px}.moki .mk-t{font-size:18px;line-height:24px}}
 .hh .hav{width:44px;height:44px;flex:none;border-radius:50%;background:#2b2f5e;display:flex;align-items:center;justify-content:center;padding:0;overflow:hidden}@media(max-width:374px){.hh{gap:8px}.hh .hic{padding:0 10px}}@media(max-width:340px){.hh .hav{display:none}}
 .p3{display:flex;gap:10px;margin:10px 0}.p3>div{flex:1 1 0;min-width:0}.p3 span{display:block;font-size:13px;color:var(--mu)}.p3 b{font-size:18px;font-variant-numeric:tabular-nums}
@@ -1093,7 +1097,8 @@ function hcSync(){
     safe(Health.readSamples({dataType:'sleep',startDate:iso(new Date(d0-8*864e5)),endDate:iso(now),limit:5000,ascending:true})),
     safe(Health.checkAuthorization({read:HC_READ,write:['dietaryWater']})),
     safe(Health.readSamples({dataType:'steps',startDate:iso(d0),endDate:iso(d1),limit:5000})),
-    hcW7===w7&&S.hc.day&&S.hc.day.date===td?null:safe(Health.queryWorkouts({startDate:iso(w0),endDate:iso(now),limit:100})) // 7 días solo en la primera lectura del día de este equipo y al abrir la app; aparte, para que los de hoy entren aunque esta falle
+    hcW7===w7&&S.hc.day&&S.hc.day.date===td?null:safe(Health.queryWorkouts({startDate:iso(w0),endDate:iso(now),limit:100})), // 7 días solo en la primera lectura del día de este equipo y al abrir la app; aparte, para que los de hoy entren aunque esta falle
+    hcW7===w7&&S.hc.day&&S.hc.day.date===td?null:safe(Health.queryAggregated({dataType:'steps',startDate:iso(new Date(addDays(td,-14)+'T00:00:00')),endDate:iso(d0),bucket:'day',aggregation:'sum'})) // pasos de cada día para el puntaje y la carta (mt-pasos, solo aquí)
   ]);}).then(function(r){
     if(!hcOn())return; // tocó «Desconectar» mientras se leía
     if(r[10]&&r[10].readAuthorized)hcGSet(r[10].readAuthorized);if(hcOn())S.hc.on=true;/* otro equipo se desconectó: este sigue */ // permisos al día: si quitó «Pasos» en Health Connect, se avisa en la tarjeta
@@ -1108,6 +1113,7 @@ function hcSync(){
     var raw=r[11]&&r[11].samples||[],sh=raw.filter(function(x){return x.sourceId==='com.sec.android.app.shealth';}),prev=S.hc.day&&S.hc.day.date===td?S.hc.day.steps:null,otro=S.hc.day&&S.hc.day.by!==DEV,st=sum(r[1]);
     var ios=Capacitor.getPlatform()==='ios',loc=hcPL();if(st==null&&!ios&&r[1])st=sum({samples:sh.length?sh:raw});/* en iOS no: sumaría iPhone + Watch */hcVac=!!(ios&&r[1]&&st==null&&loc.date===td&&loc.steps>0);var lts=loc.ts;if(st!=null)lts=hcTs=Date.now();if(st==null&&loc.date===td&&!hcSinPasos())st=loc.steps;/* sin permiso de pasos no se usa el valor viejo */if(st!=null)try{localStorage.setItem('mt-hcp',JSON.stringify({date:td,steps:st,ts:lts}));}catch(e){} // si la agregación sale vacía (fuente sin prioridad en Health Connect), suma los registros; Samsung Health primero para no contar doble
     if(prev!=null&&(st==null||(otro&&prev>st)))st=prev;if(hcSinPasos())st=null;/* sin permiso de pasos: la tarjeta pide el permiso en vez de un valor viejo */ // los pasos del día no bajan: el iPad recibe tarde los del iPhone por iCloud y la cuenta ya trae el valor mayor
+    if(r[13]&&r[13].samples&&!hcSinPasos()){var pd={};r[13].samples.forEach(function(x){if(x.startDate){var d=dstr(new Date(x.startDate));pd[d]=(pd[d]||0)+(x.value||0);}});paPon(pd);}
     if(r[7]&&r[7].workouts)hcSes(r[7].workouts);if(r[12]&&r[12].workouts){hcSes(r[12].workouts);hcW7=w7;}
     S.hc.day={date:td,by:DEV,steps:st,active:sum(r[2]),rhr:r[4]&&r[4].samples[0]?Math.round(r[4].samples[0].value):null,hr:r[5]&&r[5].samples[0]?Math.round(r[5].samples[0].value):null};
     // Menos de 4 días medidos no alcanza para ajustar el plan. La meta es de la cuenta: un equipo sin datos (o con menos) no baja la que midió otro, salvo que ese lleve 7 días sin medir
@@ -1128,13 +1134,14 @@ function avRevisa(){if(LN&&avK&&!document.hidden&&avK!==avAhora())scheduleRemind
 function scheduleReminders(){
   movSync();
   if(!LN)return;var vez=++avN; // si llega otra llamada, esta ya no programa (dejaba vivos avisos recién apagados)
-  var ids=[{id:1},{id:2},{id:3},{id:4},{id:400},{id:401},{id:402},{id:403}];for(var k=0;k<30;k++){ids.push({id:100+k});ids.push({id:200+k});ids.push({id:300+k});}for(k=1000;k<1180;k++)ids.push({id:k});avK=avAhora();
+  var ids=[{id:1},{id:2},{id:3},{id:4},{id:6},{id:400},{id:401},{id:402},{id:403}];for(var k=0;k<30;k++){ids.push({id:100+k});ids.push({id:200+k});ids.push({id:300+k});}for(k=1000;k<1180;k++)ids.push({id:k});avK=avAhora();
   LN.cancel({notifications:ids}).catch(function(){}).then(function(){
     if(!S.notif)return;
     var list=[],n=nextDoseAt(),now=new Date(),P=plan(),t=today(),wl=(S.water[t]||0)/1000;
     var sb=bedAt();if(sb)list.push({id:3,title:T('Moki se prepara para dormir 🌙'),body:T('En 30 minutos es tu hora de dormir: apaga las pantallas y baja las luces.'),largeIcon:isFem()?'mochi_zz_f':'mochi_zz',schedule:{at:sb,allowWhileIdle:true}});
     if(n&&n>now&&S.tr.stage!=='none'&&S.tr.med)list.push({id:1,title:T('Hora de tu aplicación 💉'),body:(S.tr.med||T('Tu dosis'))+' · '+T('sitio sugerido')+': '+T(nextSite()).replace(/\.$/,'')+'. '+T('Sigue la indicación de tu médico.'),schedule:{at:n,allowWhileIdle:true}});
     if(S.fast){var fa=new Date(S.fast.st+S.fast.h*36e5);if(fa>now)list.push({id:4,title:T('Cumpliste tu ayuno ⏳'),body:Tf('Llevas {0} h. Rompe el ayuno con proteína y agua.',[S.fast.h]),schedule:{at:fa,allowWhileIdle:true}});}
+    var lu=wkMon(t),ch=cartaMin(),ya=lu===t&&now.getHours()*60+now.getMinutes()<ch;if(ya?cartaL():sem(lu).dat){var ca=new Date((ya?t:addDays(lu,7))+'T00:00:00');ca.setMinutes(ch);list.push({id:6,title:T('Moki te escribió.').replace(/\.$/,''),body:T('Tu carta de la semana está lista'),schedule:{at:ca,allowWhileIdle:true}});}
     var fw=eatWin();if(fw)for(var fd=0;fd<2;fd++)[[fw[0],T('Abre tu ventana de comida 🍽️'),Tf('Puedes comer hasta las {0}. Empieza con proteína.',[hhmm(fw[1])])],[fw[1]-30,T('Tu ventana de comida cierra en 30 min ⏳'),T('Es buen momento para tu última comida y un vaso de agua.')]].forEach(function(x,k){var at=new Date();at.setDate(at.getDate()+fd);at.setHours(0,((x[0]%1440)+1440)%1440,0,0);if(at>now)list.push({id:400+fd*2+k,title:x[1],body:x[2],schedule:{at:at,allowWhileIdle:true}});});
     // 3 días completos; del 4.º al 14.º, si no vuelve a abrir la app, solo un aviso de agua, uno de comida y los suplementos
     for(var d=0;d<14;d++){var lej=d>2;
@@ -1148,7 +1155,7 @@ function scheduleReminders(){
     // Sin isExactNotification:false el complemento abre «Alarmas y recordatorios» cada vez (la app no pide alarmas exactas: política de Play)
     list.forEach(function(n){n.isExactNotification=false;});
     // iOS guarda 64 avisos por app: primero la dosis y el aviso diario de agua y comida hasta el día 14; luego, los más próximos
-    var pri=function(x){return x.id===1?2:x.id>=1000&&x.id<1040?1:0;};if(IOSN)list=list.sort(function(a,b){return pri(b)-pri(a)||a.schedule.at-b.schedule.at;}).slice(0,60);
+    var pri=function(x){return x.id===1?3:x.id===6?2:x.id>=1000&&x.id<1040?1:0;};if(IOSN)list=list.sort(function(a,b){return pri(b)-pri(a)||a.schedule.at-b.schedule.at;}).slice(0,60);
     return canales().then(function(){if(vez===avN)return LN.schedule({notifications:list});});
   }).catch(function(){});
 }
@@ -2278,7 +2285,7 @@ var auEsp=false; // entrando: hasta que responda (si cambia de dueño, la págin
 function setAU(a){if(a&&borrada())return;AU=a;try{a?localStorage.setItem('mt-auth',JSON.stringify(a)):localStorage.removeItem('mt-auth');}catch(e){}if(VENTA&&a)payLogin();}
 // Lo que vive solo en este equipo (chat, fotos, Salud, lo que no alcanzó a subir) es de una cuenta. Si entra otra, se guarda aparte con su dueño, vuelve cuando el dueño entre,
 // y la app arranca de cero con la cuenta nueva: al recargar mueren también las lecturas de Salud y las respuestas de la IA que venían en camino.
-var LOCK=['mt-state','mt-photos','mt-chat','mt-hcg','mt-hk','mt-hcp','mt-hcno','mt-vivo','mt-pr','mt-kal','mt-pt','mt-cur','mt-ent','mt-mv'];
+var LOCK=['mt-state','mt-photos','mt-chat','mt-hcg','mt-hk','mt-hcp','mt-hcno','mt-vivo','mt-pr','mt-kal','mt-pt','mt-cur','mt-ent','mt-mv','mt-pasos','mt-carta','mt-nopts'];
 // Sin cuenta: los registros son de «local». Al entrar a una cuenta se pregunta de quién son; si son de otra persona, vuelven cuando esa cuenta salga
 // ¿Hay algo de alguien en este equipo? Al rehacer el plan S.onb se apaga, pero los registros siguen ahí
 function hayReg(){return S.onb||SY_ID.concat(SY_DIA).some(function(L){return (S[L]||[]).length;})||Object.keys(S.water||{}).length>0||chat.length>0||PH.length>0||!!(S.hc&&S.hc.on);}
@@ -2954,7 +2961,7 @@ function resumen(d){var M=metaDe(d),k=sumD(d,'k'),hoy=d===today(),q=M.k-k,e=diaE
   if(hoy){h2=q>0?Tf('Te quedan {0} kcal',[kf(q)]):q>=-50?T('Llegaste a tu meta'):Tf('Pasaste tu meta por {0} kcal',[kf(-q)]);p=Tf('Meta de hoy: {0} kcal',[kf(M.k)]);}
   else{h2=e==='n'?T('Sin comidas registradas'):e==='i'?T('Registro incompleto'):e==='q'?T('Por debajo de tu meta'):q>=-50?T('Quedaste en tu meta'):Tf('Pasaste tu meta por {0} kcal',[kf(-q)]);
     p=e==='n'?T('Agrega lo que recuerdes de ese día.'):e==='i'?T('Parece que faltan comidas por anotar.'):e==='q'?Tf('{0} kcal menos que tu meta. ¿Faltó anotar algo?',[kf(q)]):q>=0?Tf('{0} kcal por debajo de {1}',[kf(q),kf(M.k)]):q>=-50?Tf('Muy cerca de {0} kcal.',[kf(M.k)]):T('Un día no define tu progreso.');}
-  return '<section class="hc" id="h-res"><div class="hr">'+ring(k,M.k,96,10,k>M.k+50?'#d97706':'var(--p)','<b class="hk">'+kf(k)+'</b><span class="hs">kcal</span>')+'<div><h2>'+h2+'</h2><p>'+p+'</p></div></div>'+
+  return '<section class="hc" id="h-res"><div class="hr">'+ring(k,M.k,96,10,k>M.k+50?'#d97706':'var(--p)','<b class="hk">'+kf(k)+'</b><span class="hs">kcal</span>')+'<div><h2>'+h2+'</h2><p>'+p+'</p>'+(!hoy&&ptVe()&&puntaje(d).n!=null?'<p><b>'+Tf('Puntaje: {0}',[puntaje(d).n])+'</b></p>':'')+'</div></div>'+
    filaH(T('Proteína'),Math.round(sumD(d,'p')),M.p,'g','#d9468f',0,hoy)+filaH(T('Agua'),(S.water[d]||0)/1000,M.w,'L','#2f80ed',2,hoy)+filaH(T('Actividad'),movD(d),30,'min','#1e9e5a',0,hoy)+
    '<div class="hbs" style="margin-top:10px">'+(S.water[d]?'<button class="hb" data-water="-250" data-wd="'+d+'" aria-label="'+T('Quitar 250 ml de agua')+'">−</button>':'')+'<button class="hb" data-water="250" data-wd="'+d+'" aria-label="'+T('Sumar 250 ml de agua')+'">'+T('Agua')+' +250 ml</button>'+nvB('+ '+T('Actividad'),hoy?'mano':'mano:'+d,'hb')+'</div></section>';}
 // Tarjetas de Hoy: se llenan de color con la meta (el dueño las quiere así, 25-dic-2026). El resumen con barras se ve solo en Historial
@@ -3164,6 +3171,7 @@ function sesPon(s){s._id='s'+Date.now().toString(36)+Math.floor(Math.random()*1e
 function nvClic(q){var a=q[0],x=q[1],W=function(m){modal=m;render();return true;};
   if(a==='dia'||a==='ver'){verD=x<today()?x:today();modal=null;if(tab!=='inicio'){goTab('inicio');history.replaceState(null,'','#inicio');}render();window.scrollTo(0,0);if(a==='dia'){var h=document.querySelector('.hd.on');if(h)h.focus({preventScroll:true});}}
   else if(a==='his'||a==='hoy'){verD=a==='his'?today():null;modal=null;render();window.scrollTo(0,0);var h1=document.querySelector('.hh h1');if(h1){h1.tabIndex=-1;h1.focus({preventScroll:true});}}
+  else if(a==='ptno'){try{if(x==='1')localStorage.setItem('mt-nopts','1');else localStorage.removeItem('mt-nopts');}catch(e){}render();}
   else if(a==='cale'){hMes=null;return W('hist');}
   else if(a==='mes'){var m=new Date((hMes||DV().slice(0,7))+'-01T12:00:00');m.setMonth(m.getMonth()+ +x);hMes=dstr(m).slice(0,7);return W('hist');}
   else if(a==='def')return W('def');
@@ -3197,7 +3205,8 @@ function mvFec(){var e=$('f-d');if(e&&e.value)cf.d=e.value;} // render() rehace 
 function vInicio(){
   var t=today(),d=DV(),hoy=d===t,P=plan(),cw=curW(),now=new Date(),H=hoyMoki(),sk=streak(),hr=now.getHours();
   hisH=verD===t; // Historial abierto en el día de hoy: a medianoche pasa al día nuevo
-  hmV=H.mood+'|'+(H.s>=4); // lo que se ve: diaNuevo solo redibuja si la hora lo cambia
+  paPon((function(o){o[t]=pasosSalud();return o;})({}));
+  hmV=H.mood+'|'+(H.s>=4)+cartaNueva(); // lo que se ve: diaNuevo solo redibuja si la hora lo cambia
   var ic=function(a,n,l){return '<button class="hic" data-nv="'+a+'"'+(l?' aria-label="'+T(l)+'"':'')+'>'+ico('Calendario',22,'currentColor','line')+'<span>'+T(n)+'</span></button>';};
   if(verD)return '<header class="hh"><div><p>'+T('Registro histórico')+'</p><h1>'+largo(d)+'</h1></div>'+ic('cale','Mes','Ver el mes en el calendario')+'</header>'+tira()+resumen(d)+comidasH(d)+(hoy?(sesD(d).length?'<section class="hc"><div class="ht"><h2>'+T('Actividad')+'</h2></div><div class="hses">'+sesD(d).map(sesFila).join('')+'</div></section>':''):mover(d))+nvB(T('Volver a Hoy'),'hoy','btn sec');
   return '<header class="hh"><div><p>'+capi(now.toLocaleDateString(LOC(),{weekday:innerWidth<400?'short':'long',day:'numeric',month:'short'}))+(sk>0?'<span class="hsk" title="'+Tf('{0} días seguidos registrando',[sk])+'">'+ico('Calorías',17,'#ff8a5b','solid')+'<b>'+sk+'</b></span>':'')+'</p><h1'+((S.name||'').length>14?' class="lar"':'')+'>'+(S.name?Tf('Hola, {0}',[esc(S.name)]):T(hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches'))+'</h1></div>'+'<button class="hav" data-tab="perfil" aria-label="'+T('Perfil')+'">'+mface(38)+'</button>'+ic('his','Historial','Registro histórico')+'</header>'+
@@ -3230,10 +3239,103 @@ function jgAbre(){if($('jg'))return;var f=document.createElement('iframe'),th=S.
   document.body.inert=true;document.documentElement.appendChild(f);}
 function jgCierra(){var f=$('jg');if(!f)return false;f.remove();document.body.inert=false;var b=document.querySelector('[data-act=juego]');if(b)b.focus({preventScroll:true});return true;}
 window.addEventListener('mokijuego',jgCierra); // «Volver a MokiFit», desde el marco
+/* ---------- Puntaje del día y carta semanal de Moki ----------
+   Todo sale de lo registrado y se calcula aquí, sin IA ni red: nada nuevo viaja a la nube.
+   Cada hábito vale 25; lo que no se registró no suma, así registrar nunca resta. Por debajo de la meta de comida hay un límite:
+   comer muy poco no puede verse como un buen día. Cuenta hábitos, no mide la salud. */
+Object.assign(I18N,{
+'Puntaje: vas en {0}':['Score: {0} so far','Pontos: {0} até agora'],'Puntaje: {0}':['Score: {0}','Pontos: {0}'],'Ver prioridades':['See priorities','Ver prioridades'],
+'Tu puntaje empieza con tu primera comida':['Your score starts with your first meal','Seus pontos começam com a primeira refeição'],
+'Tu día':['Your day','Seu dia'],'de 100, y el día sigue':['out of 100, and the day isn’t over','de 100, e o dia continua'],
+'Comidas':['Food','Alimentação'],'Movimiento':['Movement','Movimento'],'Sin registrar':['Not logged','Sem registro'],'Empezando':['Starting','Começando'],'Vas bien':['Going well','Indo bem'],'Completo':['Complete','Completo'],
+'Cuenta tus hábitos registrados. No mide tu salud ni reemplaza a tu médico.':['It counts the habits you log. It doesn’t measure your health or replace your doctor.','Conta os hábitos que você registra. Não mede sua saúde nem substitui seu médico.'],
+'Prioridades de la semana':['This week’s priorities','Prioridades da semana'],'Leer la carta de la semana':['Read this week’s letter','Ler a carta da semana'],'Leer carta':['Read letter','Ler carta'],
+'Ocultar el puntaje':['Hide the score','Ocultar os pontos'],'Mostrar el puntaje':['Show the score','Mostrar os pontos'],
+'Moki te escribió. Tu carta de la semana está lista.':['Moki wrote to you. Your weekly letter is ready.','Moki escreveu para você. Sua carta da semana está pronta.'],
+'Tu carta de la semana está lista':['Your weekly letter is ready','Sua carta da semana está pronta'],'Moki te escribió.':['Moki wrote to you.','Moki escreveu para você.'],
+'Carta de Moki':['Letter from Moki','Carta do Moki'],'Semana del {0} al {1}':['Week of {0} to {1}','Semana de {0} a {1}'],'Hola, {0}:':['Hi, {0}:','Olá, {0}:'],'Hola:':['Hi:','Olá:'],
+'El {0} dormiste {1} y llegaste a tu meta de agua.':['On {0} you slept {1} and reached your water goal.','Seu destaque foi {0}: você dormiu {1} e atingiu sua meta de água.'],
+'El {0} dormiste {1}.':['On {0} you slept {1}.','Seu destaque foi {0}: você dormiu {1}.'],'El {0} llegaste a tu meta de agua.':['On {0} you reached your water goal.','Seu destaque foi {0}: você atingiu sua meta de água.'],
+'El {0} te moviste bien.':['On {0} you moved well.','Seu destaque foi {0}: você se movimentou bem.'],
+'Registraste tus comidas {0} días.':['You logged your meals on {0} days.','Você registrou suas refeições em {0} dias.'],'Registraste tus comidas 1 día.':['You logged your meals on 1 day.','Você registrou suas refeições em 1 dia.'],
+'Esta semana sostenemos lo que ya te funciona, con un paso pequeño más.':['This week we keep what already works for you, plus one small step.','Esta semana mantemos o que já funciona para você, com mais um pequeno passo.'],
+'Esta semana vamos con calma: pasos pequeños que puedas sostener.':['This week we take it easy: small steps you can keep up.','Esta semana vamos com calma: pequenos passos que você consiga manter.'],
+'Esta semana hay pocos registros, así que todavía no puedo contarte cómo te fue. No pasa nada: empezamos por conocernos mejor.':['There are few entries this week, so I can’t tell you how it went yet. That’s okay: let’s start by getting to know each other better.','Esta semana há poucos registros, então ainda não posso contar como foi. Tudo bem: começamos nos conhecendo melhor.'],
+'Varios días quedaron con poca comida registrada. Si de verdad comiste tan poco, habla con tu médico.':['Several days have very little food logged. If you really ate that little, talk to your doctor.','Vários dias ficaram com pouca comida registrada. Se você realmente comeu tão pouco, fale com seu médico.'],
+'Tu puntaje, día a día':['Your score, day by day','Seus pontos, dia a dia'],'Tus 3 prioridades':['Your 3 priorities','Suas 3 prioridades'],
+'La semana pasada: {0}':['Last week: {0}','Semana passada: {0}'],'Cuentan tus pasos o el ejercicio que registres.':['Your steps or the exercise you log count.','Contam seus passos ou o exercício que você registrar.'],
+'Llegar a tu meta de comida':['Reach your food goal','Atingir sua meta de comida'],'Dormir 7 h':['Sleep 7 h','Dormir 7 h'],'Llegar a tu meta de agua':['Reach your water goal','Atingir sua meta de água'],'Moverte 20 min':['Move for 20 min','Movimentar-se 20 min'],'Llegar a tu meta de proteína':['Reach your protein goal','Atingir sua meta de proteína'],
+'Registrar una comida':['Log a meal','Registrar uma refeição'],'Registrar tu agua':['Log your water','Registrar sua água'],'Registrar tu sueño':['Log your sleep','Registrar seu sono'],
+'{0} de {1} días':['{0} of {1} days','{0} de {1} dias'],'{0} de {1} noches':['{0} of {1} nights','{0} de {1} noites'],'{0}, {1} días':['{0}, {1} days','{0}, {1} dias'],'{0}, {1} noches':['{0}, {1} nights','{0}, {1} noites']});
+// Pasos de los últimos 40 días, solo en este equipo (mt-pasos: {día: pasos}). La política promete que los del reloj no van a la cuenta: no pasarlos a S
+function paLee(){try{var o=JSON.parse(localStorage.getItem('mt-pasos')||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch(e){return {};}}
+function paPon(n){var o=paLee(),c=0,d,l=addDays(today(),-40);for(d in n){var v=Math.round(+n[d]);if(/^\d{4}-\d\d-\d\d$/.test(d)&&v>0&&v<=200000&&!(o[d]>=v)){o[d]=v;c=1;}}
+  if(!c)return;for(d in o)if(d<l)delete o[d];try{localStorage.setItem('mt-pasos',JSON.stringify(o));}catch(e){}}
+function pasosD(d){return d===today()?+vvSuma(pasosSalud())||0:+paLee()[d]||0;}
+function l01(x){return x>0?Math.min(1,x):0;}
+function movF(d){return l01(Math.max(pasosD(d)/metaP(),movD(d)/30));} // pasos o minutos, el mayor. ponytail: los días pasados usan la meta de pasos de hoy
+function suenoD(d){return ((S.sleep||[]).filter(function(x){return x.d===d;})[0]||{}).min||0;}
+function ptNo(){try{return localStorage.getItem('mt-nopts')==='1';}catch(e){return false;}} // ponytail: se oculta por equipo, no por cuenta
+function ptVe(){return S.onb&&!ptNo()&&plan().bmi>=18.5;} // en bajo peso no se muestra
+// {n: 0–100 o null, p: [comida, agua, movimiento, sueño] de 0 a 1}. Sin comida, o con el día cerrado incompleto (<60 %, igual que diaE), no hay número
+function puntaje(d){
+  var M=metaDe(d),g=+M.k,k=sumD(d,'k'),alto=g+50,bajo=Math.max(g*.85,Math.min(g,S.prof.sex==='F'?1200:1500)),q=l01((k-g*.6)/(bajo-g*.6)),
+    c=k>alto?Math.max(.25,1-.75*(k-alto)/(g*1.5-alto)):l01(k/bajo),p=[c*(.6+.4*l01(sumD(d,'p')/M.p)),l01((S.water[d]||0)/1000/(M.w*.8)),movF(d),l01((suenoD(d)-180)/240)],
+    n=Math.round(Math.min((p[0]+p[1]+p[2]+p[3])*25,k>alto?100:50+50*q));
+  return {n:!(k>0)||d!==today()&&k<g*.6||!isFinite(n)?null:n,p:p};}
+// Semana de lunes a domingo (l = lunes): cuántos días se cumplió cada cosa
+function sem(l){var R={dat:0,com:0,agN:0,suN:0,me:0,q:0,i:0,ag:0,su:0,mo:0,pr:0};
+  for(var j=0;j<7;j++){var d=addDays(l,j);if(d>today())break;var M=metaDe(d),k=sumD(d,'k'),w=(S.water[d]||0)/1000,s=suenoD(d);
+    if(k||w||s)R.dat++;if(k)R.com++;if(w)R.agN++;if(s)R.suN++;
+    if(k>=M.k*.85&&k<=M.k+50)R.me++;else if(k&&k<M.k*.6)R.i++;else if(k&&k<M.k*.85)R.q++;
+    if(w&&w>=M.w-.01)R.ag++;if(s>=420)R.su++;if(movF(d)>=.66)R.mo++;if(k&&sumD(d,'p')>=M.p)R.pr++;}
+  return R;}
+// Catálogo cerrado: ninguna prioridad pide comer menos, ayunar ni compensar con ejercicio
+var PRI={comer:['Llegar a tu meta de comida','me'],sueno:['Dormir 7 h','su',1],agua:['Llegar a tu meta de agua','ag'],mover:['Moverte 20 min','mo'],prote:['Llegar a tu meta de proteína','pr'],rc:['Registrar una comida','com'],ra:['Registrar tu agua','agN'],rs:['Registrar tu sueño','suN',1]};
+function prios(l){var R=sem(l),o=[],sube=function(id,mi,mas){o.push({id:id,a:R[PRI[id][1]],v:Math.min(5,Math.max(mi,R[PRI[id][1]]+mas))});},hay=function(id){return o.some(function(x){return x.id===id;});},
+    quieto=plan().bmi<18.5||(S.sym||[]).some(function(x){return x.d>=l&&x.d<=addDays(l,6)&&+x.i>=7;}); // bajo peso o malestar fuerte: no se le pide moverse
+  if(R.dat<3)return ['rc','ra','rs'].map(function(id){return {id:id,a:R[PRI[id][1]],v:3};});
+  if(R.q>=2)sube('comer',3,2);if(R.suN>=3&&R.su<5)sube('sueno',3,2);if(R.agN>=4&&R.ag<5)sube('agua',3,2);if(!quieto&&R.mo<5)sube('mover',2,1);if(R.com>=4&&R.pr<5)sube('prote',3,2);
+  if(R.com<5)sube('rc',3,2);if(R.agN<4)sube('ra',3,2);if(R.suN<3)sube('rs',3,2);
+  ['sueno','agua','prote','mover','comer'].forEach(function(id){if(!hay(id)&&R[PRI[id][1]]>=5)sube(id,5,0);}); // si faltan, se sostiene lo logrado
+  ['rc','ra','rs'].forEach(function(id){if(!hay(id))sube(id,5,0);});return o.slice(0,3);}
+// La carta no se guarda: se arma igual cada vez con lo registrado. l = lunes de la semana contada, o null si no hay nada
+function cartaL(){if(!S.onb)return null;var l=addDays(wkMon(today()),-7);return sem(l).dat?l:null;}
+function cartaMin(){var w=tmin((S.sleepGoal||{}).wake||'06:30');return Math.min(1380,Math.max(480,w+60));} // 8:00, o 1 h después de despertar
+function cartaNueva(){var l=cartaL(),n=new Date();if(!l||wkMon(today())===today()&&n.getHours()*60+n.getMinutes()<cartaMin())return null;try{return localStorage.getItem('mt-carta')===l?null:l;}catch(e){return null;}}
+function cartaDia(d,o){return new Date(d+'T12:00:00').toLocaleDateString(LOC(),o||{day:'numeric',month:'long'});}
+function cartaHtml(l){var R=sem(l),D=[],mejor=null,h='',f='',j;try{localStorage.setItem('mt-carta',l);}catch(e){}
+  for(j=0;j<7;j++)D.push(addDays(l,j));
+  var agua=function(d){return (S.water[d]||0)/1000>=metaDe(d).w-.01&&S.water[d]>0;},du=function(a,b){return suenoD(b)-suenoD(a);},bien=D.filter(function(d){return suenoD(d)>=420;}).sort(du),dos=bien.filter(agua),W={weekday:'long'};
+  if(dos[0])f=Tf('El {0} dormiste {1} y llegaste a tu meta de agua.',[cartaDia(dos[0],W),hm(suenoD(dos[0]))]);
+  else if(bien[0])f=Tf('El {0} dormiste {1}.',[cartaDia(bien[0],W),hm(suenoD(bien[0]))]);
+  else if((mejor=D.filter(agua)[0]))f=Tf('El {0} llegaste a tu meta de agua.',[cartaDia(mejor,W)]);
+  else if((mejor=D.filter(function(d){return movF(d)>=.66;})[0]))f=Tf('El {0} te moviste bien.',[cartaDia(mejor,W)]);
+  f=f.replace(/(\d) (?=h|min)/g,'$1\u00a0').replace(/(h) (?=\d)/g,'$1\u00a0');
+  if(R.dat<3)h='<p>'+T('Esta semana hay pocos registros, así que todavía no puedo contarte cómo te fue. No pasa nada: empezamos por conocernos mejor.')+'</p>';
+  else h='<p>'+f+(R.com?(f?' ':'')+(R.com===1?T('Registraste tus comidas 1 día.'):Tf('Registraste tus comidas {0} días.',[R.com])):'')+'</p><p>'+T(R.su+R.ag+R.mo+R.me>=10?'Esta semana sostenemos lo que ya te funciona, con un paso pequeño más.':'Esta semana vamos con calma: pasos pequeños que puedas sostener.')+'</p>';
+  if(R.i>=3)h+='<p><b>'+T('Varios días quedaron con poca comida registrada. Si de verdad comiste tan poco, habla con tu médico.')+'</b></p>';
+  var X=D.map(function(d){return puntaje(d).n;}),con=X.filter(function(n){return n!=null;}),mx=Math.max.apply(0,con);
+  return '<h3 style="margin:0 0 2px">'+T('Carta de Moki')+'</h3><p class="mu" style="margin:0 0 14px">'+Tf('Semana del {0} al {1}',[cartaDia(D[0]),cartaDia(D[6])])+'</p>'+
+    '<section class="hc cta"><b>'+(S.name?Tf('Hola, {0}:',[esc(S.name)]):T('Hola:'))+'</b>'+h+'</section>'+
+    (ptVe()&&con.length>=4?'<section class="hc"><h2>'+T('Tu puntaje, día a día')+'</h2><div class="dbs cts">'+D.map(function(d,j){return '<div><b>'+(X[j]==null?'—':X[j])+'</b><i style="height:'+Math.max(4,X[j]||0)*.7+'px;background:'+(X[j]===mx?'var(--p)':'color-mix(in srgb,var(--p) 34%,var(--card))')+'"></i><span>'+diaL(d)+'</span></div>';}).join('')+'</div></section>':'')+
+    '<section class="hc"><h2>'+T('Tus 3 prioridades')+'</h2><ol class="ctp">'+prios(l).map(function(x){var q=PRI[x.id];return '<li><b>'+Tf(q[2]?'{0}, {1} noches':'{0}, {1} días',[T(q[0]),x.v])+'</b><small>'+(x.id==='mover'?T('Cuentan tus pasos o el ejercicio que registres.')+' ':'')+Tf('La semana pasada: {0}',[x.a])+'</small></li>';}).join('')+'</ol></section>'+
+    '<p class="center" style="margin:4px 0 14px;font-weight:700">'+T('Moki mejora contigo.')+'</p><button class="btn" data-close="1">'+T('Entendido')+'</button>';}
+function tudiaHtml(){var t=today(),l=addDays(wkMon(t),-7),R=sem(wkMon(t)),v=ptVe(),X=puntaje(t),C=['#5b3df5','#2f80ed','#1e9e5a','#6366f1'];
+  return '<h3 style="margin:0 0 10px">'+T('Tu día')+'</h3>'+
+    (v?(X.n==null?'<p style="font-size:16px;margin:0 0 10px">'+T('Tu puntaje empieza con tu primera comida')+'</p>':'<div class="ptn"><b>'+X.n+'</b> '+T('de 100, y el día sigue')+'</div>')+
+      ['Comidas','Agua','Movimiento','Sueño'].map(function(n,i){var x=X.p[i],e=i===0?(sumD(t,'k')>metaDe(t).k+50?'Por encima':0):0;return '<div class="hf pth"><span>'+T(n)+'</span><u><i style="width:'+Math.round(x*100)+'%;background:'+C[i]+'"></i></u><b>'+T(e||(x>=.995?'Completo':x>=.5?'Vas bien':x>0||i===3&&suenoD(t)?'Empezando':'Sin registrar'))+'</b></div>';}).join('')+
+      '<p class="mu" style="font-size:13px;line-height:1.45;margin:8px 0 0">'+T('Cuenta tus hábitos registrados. No mide tu salud ni reemplaza a tu médico.')+'</p>':'')+
+    '<h4 class="ptp">'+T('Prioridades de la semana')+'</h4>'+prios(l).map(function(x){var q=PRI[x.id],a=Math.min(x.v,R[q[1]]),b='';for(var i=0;i<x.v;i++)b+='<i'+(i<a?' class="x"':'')+'></i>';
+      return '<div class="prr"><div><b>'+T(q[0])+'</b><span>'+Tf(q[2]?'{0} de {1} noches':'{0} de {1} días',[a,x.v])+'</span></div><u aria-hidden="true">'+b+'</u></div>';}).join('')+
+    (cartaL()?'<button class="btn sec" data-m="carta" style="margin-top:16px">'+T('Leer la carta de la semana')+'</button>':'')+
+    (plan().bmi<18.5?'':'<button class="link2" data-nv="ptno:'+(ptNo()?0:1)+'">'+T(ptNo()?'Mostrar el puntaje':'Ocultar el puntaje')+'</button>');}
 // Línea de Moki: un solo mensaje según lo más urgente del día
 function mokiCard(k,pr,P,cw,pct,H){
-  var lazy=H.lazy,sed=H.sed,expW=H.expW,msg,act='',hh=new Date().getHours();
-  if(lazy){msg=T('Moki se quedó sin energía')+'. '+T('Registra tu '+lazy+' para recargarlo.');act='<button class="btn sm wb" data-m="meal" data-cam="1">📷 '+T('Foto')+'</button><button class="btn sm wb" data-m="meal">✏️ '+T('Escribir')+'</button><button class="btn sm wb" data-m="meal" data-voz="1">🎤 '+T('Hablar')+'</button>';}
+  var lazy=H.lazy,sed=H.sed,expW=H.expW,msg,act='',hh=new Date().getHours(),ca=cartaNueva(),t=today();
+  if(ca&&wkMon(t)!==t&&(lazy||sed||shortSleep()))ca=null; // el lunes la carta va primero; otro día, solo si no hay nada urgente
+  if(ca){msg=T('Moki te escribió. Tu carta de la semana está lista.');act='<button class="btn sm ctb" data-m="carta">'+T('Leer carta')+'</button>';}
+  else if(lazy){msg=T('Moki se quedó sin energía')+'. '+T('Registra tu '+lazy+' para recargarlo.');act='<button class="btn sm wb" data-m="meal" data-cam="1">📷 '+T('Foto')+'</button><button class="btn sm wb" data-m="meal">✏️ '+T('Escribir')+'</button><button class="btn sm wb" data-m="meal" data-voz="1">🎤 '+T('Hablar')+'</button>';}
   else if(sed){msg=T('Moki tiene sed')+'. '+Tf('A esta hora deberías llevar {0} L. ¡Un vaso y lo alivias!',[dc(expW.toFixed(1))]);act='<button class="btn sm wb" data-water="250">💧 +250 ml</button>';}
   else if(shortSleep())msg=T('Dormiste poco. Hoy toma agua, muévete un poco y acuéstate más temprano.');
   else if(k>P.kcal+50)msg=Tf('Hoy te pasaste {0} kcal. Mañana es otro día: no te castigues.',[kf(k-P.kcal)]);
@@ -3243,8 +3345,9 @@ function mokiCard(k,pr,P,cw,pct,H){
   else msg=Tf('¡Vas muy bien! Te quedan {0} kcal hoy.',[kf(P.kcal-k)]);
   msg=msg.replace(/(\d) (?=(g|kcal|L)\b)/g,'$1\u00a0');
   var line=kM()?T(rM()?'Rango de peso estable':'Rango de mantenimiento')+': '+fW(S.prof.target-KEEPB)+' – '+fW(S.prof.target+KEEPB):P.stop==='bajo'?fW(cw):fW(cw)+' · '+Tf('{0}% del camino a {1}',[Math.round(pct),fW(S.prof.target)]);
-  return '<div class="moki"><span class="mk-c">'+cat(150,H.s,H.mood)+'</span><div class="mk-l">'+T('Moki mejora contigo.').replace(/\.$/,'')+'</div><div class="mk-t">'+msg+'</div>'+(act?'<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">'+act+'</div>':'')+
-   '<div class="bar" style="background:rgba(255,255,255,.25);height:8px;margin-top:14px"><i style="width:'+pct+'%;background:#fff"></i></div><div class="mk-s">'+line+'</div>'+
+  var X=ptVe()?puntaje(t):null,ver='<svg class="mk-v" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'; // sin puntaje (oculto o en bajo peso) vuelve la barra del peso
+  return '<div class="moki"><span class="mk-c">'+(ca?cat(150,4,null):cat(150,H.s,H.mood))+'</span><div class="mk-l">'+T('Moki mejora contigo.').replace(/\.$/,'')+'</div><div class="mk-t">'+msg+'</div>'+(act?'<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">'+act+'</div>':'')+
+   '<div class="mk-f" data-m="tudia" role="button" tabindex="0"><div>'+(X&&X.n==null?'':'<div class="bar" style="height:8px"><i style="width:'+(X?X.n:pct)+'%"></i></div>')+'<div class="mk-s">'+(X?X.n==null?T('Tu puntaje empieza con tu primera comida'):Tf('Puntaje: vas en {0}',[X.n]):line)+'</div><div class="mk-u">'+T('Ver prioridades')+'</div></div>'+ver+'</div>'+
    (!kM()&&lvl()>=4?'<button class="btn sm wb" data-act="tokeep" style="margin-top:10px">🎉 '+T('Pasar al plan de mantenimiento')+'</button>':'')+'</div>';
 }
 // Tarjetas de color de Hoy (estilo «tarjetas»)
@@ -3460,6 +3563,8 @@ function vModal(){
   if(m==='fast') h=fastModal();
   if(m==='bodyrev') h=bodyModal();
   if(m==='legal') h=legalModal();
+  if(m==='tudia') h=tudiaHtml();
+  if(m==='carta') h=cartaL()?cartaHtml(cartaL()):tudiaHtml();
   if(m==='ciclo') h=cicloModal();
   if(m==='water') h='<h3 style="margin-bottom:14px">'+T('Agua')+(tab==='inicio'&&verD?' · '+esc(largo(DV())):'')+'</h3><div class="grid3">'+[[250,'Vaso'],[500,'Botella'],[1000,'1 litro']].map(function(x){return '<button class="act" data-water="'+x[0]+'" data-wd="'+(tab==='inicio'?DV():today())+'" data-close="1"><span>💧</span>'+x[1]+'<br><span class="mu">'+x[0]+' ml</span></button>';}).join('')+'</div>';
   if(m==='inv') h='<h3 style="margin-bottom:14px">Inventario de la pluma</h3><div class="grid2">'+field('Dosis restantes','<input id="f-n" type="text" autocomplete="off" inputmode="numeric" value="'+esc(S.inv.n)+'">')+field('Caducidad','<input id="f-e" type="date" value="'+esc(S.inv.exp)+'">')+'</div><p class="mu">Cada aplicación que registras se descuenta sola.</p><button class="btn" data-act="inv">Guardar</button>';
@@ -4771,7 +4876,7 @@ document.addEventListener('click',function(e){
   if(a==='hcpasos'){Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true}).then(function(st){hcGSet(st.readAuthorized);if((st.readAuthorized||[]).indexOf('steps')<0)throw 0;return hcSync();}).catch(function(){return hcPerm();}).catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');}).then(function(){if(!syEscribe())render();});return;} // primero la ventana de Android; si ya la negó dos veces, directo a los permisos de MokiFit
   if(a==='hcset'){hcPerm().catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');render();});return;}
   if(a==='vivo'){vvArranca(1);return;}
-  if(a==='hcoff'){vvPara();VV={};if(!(S.hc&&S.hc.on&&S.hc.avgActive>0&&S.hc.avgBy&&S.hc.avgBy!==DEV))S.hc={on:false};/* lo que mide otro equipo de la cuenta no se borra */try{localStorage.removeItem('mt-vivo');localStorage.removeItem('mt-hcg');localStorage.removeItem('mt-hcp');}catch(e){}prBorra();hcNo(1);hcErr='';save();return;}
+  if(a==='hcoff'){vvPara();VV={};if(!(S.hc&&S.hc.on&&S.hc.avgActive>0&&S.hc.avgBy&&S.hc.avgBy!==DEV))S.hc={on:false};/* lo que mide otro equipo de la cuenta no se borra */try{localStorage.removeItem('mt-vivo');localStorage.removeItem('mt-hcg');localStorage.removeItem('mt-hcp');localStorage.removeItem('mt-pasos');}catch(e){}prBorra();hcNo(1);hcErr='';save();return;}
   if(a==='notif'){if(S.notif){S.notif=false;save();return;}LN.requestPermissions().then(function(p){S.notif=p.display==='granted';if(!S.notif)payToast(T('El teléfono tiene bloqueados los avisos de MokiFit. Actívalos en Ajustes › Notificaciones.'));save();}).catch(function(){});return;}
   if(a==='ciclohoy'&&cicOn()){var cg=cicDias(S.ciclo.last,today());if(cg>0){cyU={last:S.ciclo.last,len:S.ciclo.len,t:T('Listo: anotamos que hoy empezó tu regla.')};if(cg>=21&&cg<=45)S.ciclo.len=Math.round((S.ciclo.len*2+cg)/3);/* aprende su ciclo real */S.ciclo.last=today();toastNoUndo=false;toast=cyU.t;clearTimeout(toastT);toastT=setTimeout(function(){toast=null;cyU=null;var x=$('toast');if(x)x.remove();},6000);save();}return;}
   if(a==='clearchat'){chat=[];try{localStorage.removeItem('mt-chat');}catch(e){}render();return;}
@@ -5190,7 +5295,7 @@ function alCard(){
     '<div class="mu sqmm">'+T('Mín. 5 · Máx. 50')+'</div>'+
     '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sec sm f" data-m="squat" id="sq-go">'+Tf('Hacer {0} sentadillas',[n])+'</button>'+(m.on?'<button class="btn sec sm f" data-act="alpausa" data-p="'+(ps?1:0)+'">'+T(ps?'Reanudar':'Pausar 2 h')+'</button>':'')+'</div>');
 }
-function alAbrir(k){if(!S.onb)return;jgCierra();var v=k==='mov'?'squat':'water';if(modal&&modal!==v){alVer(k);return;}alFin();verD=null;modal=k==='mov'?'squat':'water';render();destello(k);}
+function alAbrir(k){if(!S.onb)return;jgCierra();if(k==='carta'){if(modal)return;alFin();verD=null;if(tab!=='inicio')goTab('inicio');modal='carta';render();return;}var v=k==='mov'?'squat':'water';if(modal&&modal!==v){alVer(k);return;}alFin();verD=null;modal=k==='mov'?'squat':'water';render();destello(k);}
 function alClick(a,d){
   if(a==='alx'){alFin();return true;}
   if(a==='alir'){var k=ALR&&ALR.k;alFin();if(k)alAbrir(k);return true;}
@@ -5206,8 +5311,8 @@ function alClick(a,d){
   return false;
 }
 // Con la app abierta la notificación se ve como alerta de color; al tocarla, abre agua o sentadillas
-function alTipo(n){var i=+(n&&n.id);return i>=100&&i<130||i>=1000&&i<1020?'agua':i>=500&&i<510?'mov':'';}
-function alVer(k){if(document.hidden||!S.onb||!k||modal==='squat')return;
+function alTipo(n){var i=+(n&&n.id);return i>=100&&i<130||i>=1000&&i<1020?'agua':i>=500&&i<510?'mov':i===6?'carta':'';}
+function alVer(k){if(document.hidden||!S.onb||!k||modal==='squat')return;if(k==='carta'){if(!modal&&!syEscribe())render();return;}
   if(ALR&&ALR.k!==k){setTimeout(function(){alVer(k);},12500);return;} // una a la vez
   var bt=!modal; // con una ventana abierta no se ofrece el botón: se perdería lo escrito
   if(k==='agua')alerta(k,T('Hora de tomar agua'),T('Toma un vaso de agua y regístralo en MokiFit.'),bt&&T('Registrar agua'));
@@ -5300,7 +5405,7 @@ render();
 // Medianoche con la app abierta: «Hoy» pasa al día nuevo (si está escribiendo, espera a que termine)
 function diaK(){var n=nextDoseAt();return today()+(n&&n<=new Date()?' vencida':'');} // también al vencer la dosis: cambian la fecha, la tarjeta de Hoy y el aviso
 if(S.onb&&S.weights.length&&!(S.metas||[]).length){var PM=plan();S.metas=[{d:addDays(today(),-1),k:PM.kcal,p:PM.prot,g:PM.tdee,w:PM.water}];} // los días anteriores conservan la meta con la que se llegó aquí
-var diaV=diaK(),hmV='';function diaNuevo(){if(document.hidden||!S.onb||syEscribe())return;if(diaK()!==diaV){if(verD===addDays(today(),-1)&&hisH)verD=today();return render();}if(tab!=='inicio'||$('jg'))return;var H=hoyMoki(),k=H.mood+'|'+(H.s>=4);if(hmV&&k!==hmV)render();hmV=k;} // el ánimo de Moki cambia con la hora (sed desde las 10)
+var diaV=diaK(),hmV='';function diaNuevo(){if(document.hidden||!S.onb||syEscribe())return;if(diaK()!==diaV){if(verD===addDays(today(),-1)&&hisH)verD=today();return render();}if(tab!=='inicio'||$('jg'))return;var H=hoyMoki(),k=H.mood+'|'+(H.s>=4)+cartaNueva();if(hmV&&k!==hmV)render();hmV=k;} // el ánimo de Moki cambia con la hora (sed desde las 10)
 // Al volver a la app el mismo día, Hoy y Ayuno ponen al día la hora, el saludo y las cuentas
 var minV=nowT();function horaVuelta(){if(document.hidden||nowT()===minV||!S.onb||syEscribe()||$('jg')||!(tab==='inicio'||document.querySelector('.fhero')))return;var y=scrollY;render();scrollTo(0,y);}
 setInterval(diaNuevo,15000);document.addEventListener('visibilitychange',function(){diaNuevo();horaVuelta();});
