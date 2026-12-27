@@ -4032,7 +4032,7 @@ function numI(a,b,w,i,s){var r=s.slice(a.length),m=[1,2,3].some(function(n){var 
 // En portugués «médio» es mediano; «una porción media papas» es el tamaño; «one and one half cups» y «half rice half beans» se dejan como estaban
 var MEDI=/^((?:[a-z]+\s+)+?)(medi[oa]|mei[oa]|half)\s+(?:of\s+)?(?:(?:an?|the|my)\s+)?(?=[a-z])/;
 function mediI(a,b,w,i,s){var t=s.slice(a.length),r=t.split(/\s+/),u=b.trim().split(/\s+/);
-  return /\d|\bpizza/.test(s)||S.lang==='pt'&&/^medi/.test(w)||NUMW[u[0]]>1||NUMW[u[u.length-1]]>1||/\b(?:one|the)\s+$/.test(b)||/\b(?:zero|cero|light|diet|sin|sem|without)\b/.test(b)||/\bhalf\b/.test(t)||new RegExp(UNI+'\\s+$').test(b)||foodOf(b)||!(new RegExp('^'+UNI).test(t)||foodOf(r[0])||r[1]&&foodOf(r[0]+' '+r[1])&&!foodOf(r[1]))?a:'0.5 ';}
+  return /\d|\bpizza/.test(s)||S.lang==='pt'&&/^medi/.test(w)||NUMW[u[0]]>1||NUMW[u[u.length-1]]>1||/\b(?:one|the)\s+$/.test(b)||/\b(?:zero|cero|light|diet|sin|sem|without)\b/.test(b)||/\bhalf\b/.test(t)||new RegExp('\\b'+UNI+'\\s+$').test(b)||foodOf(b)||!(new RegExp('^'+UNI).test(t)||foodOf(r[0])||r[1]&&foodOf(r[0]+' '+r[1])&&!foodOf(r[1]))?a:'0.5 ';}
 var NUNI=new RegExp('^(\\d+(?:\\.\\d+)?)\\s+(?!(?:kg|kilo|quilo|g|gr|gram|ml|mili|milli|cc|l|lt|litro|liter|oz|onza|ounce|lb|libra|pound)(?:s|os?|as?|gramos?)?\\b)[a-z]'); // cuenta al inicio («3 slices»), no un peso («250 ml»)
 // Hora aproximada: «sobre las 9 tomé una copa de vino», «lá pelas 9», «around 9 i had…»: el 9 no multiplica la comida. Se quita antes que nada.
 // Con artículo («las 9») no es hora si sigue algo femenino en plural o una medida («sobre las 2 arepas», «cerca de las 3 tazas»). Sin artículo («tipo 9», «about 9») solo si sigue un verbo u otra cantidad: «about 9 almonds» son 9, y «about two 12 oz beers», dos
