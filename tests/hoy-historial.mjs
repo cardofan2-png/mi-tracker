@@ -84,6 +84,14 @@ await ev(p, `modal=null;S.meals=[{_id:'te',d:addDays(today(),-2),t:'09:00',n:'T�
 ok(await ev(p, `LOCK.indexOf('mt-cur')>0`), '6 el cronómetro pasa a la cuenta de otra persona');
 ok(!p.errs.length, '1-6 errores: ' + p.errs.join(' | '));
 
+/* 6c) 27-dic (escaneo): «Agua» abierta desde anoche suma en el día de hoy; un sueño sin duración explica por qué no guarda; un síntoma con solo una nota no sale con dos puntos seguidos */
+p = await abre({ sym: [{ _id: 'n', d: HOY, t: '15:00', s: [], i: 0, note: 'Solo nota' }] });
+await ev(p, `modal='water';render()`); await p.clock.setSystemTime(new Date(D(1) + 'T08:00:00-05:00')); await clic(p, '.sheet [data-water="250"]'); ok(await ev(p, `S.water['${D(1)}']===250&&!S.water['${HOY}']`), '6c el agua fue al día anterior: ' + J(await ev(p, 'S.water')));
+await ev(p, `verD='${D(-2)}';modal='water';render()`); await clic(p, '.sheet [data-water="500"]'); ok(await ev(p, `S.water['${D(-2)}']`) === 500, '6c el agua de un día abierto en Historial va a otro día');
+await ev(p, `verD=null;modal='sleep';render()`); await p.fill('#s-bed', '07:00'); await p.fill('#s-wake', '07:00'); await clic(p, '[data-act=sleepsave]'); ok(/Revisa las horas/.test(await txt(p, '#falta')) && !(await ev(p, 'S.sleep.length')), '6c el sueño sin duración no explica por qué no guarda');
+await ev(p, `modal=null;goTab('tratamiento');render()`); { const t = await ev(p, 'vTrat()'); ok(/Solo nota/.test(t) && !/·\s*·/.test(t.replace(/<[^>]*>/g, '')), '6c doble separador en un síntoma con solo nota'); }
+ok(!p.errs.length, '6c errores: ' + p.errs.join(' | '));
+
 /* 7) Peso dudoso y ritmo real */
 const pesa = L => L.map(([n, kg]) => ({ d: D(n), kg }));
 p = await abre({ weights: pesa([[-40, 85], [-28, 84.4], [-21, 84.3], [-14, 77], [-7, 84.4], [0, 84.3]]) });

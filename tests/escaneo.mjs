@@ -494,6 +494,15 @@ for (const [lang, L] of [
   p = await abrir({ lang });
   for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `27-dic (4 p. m.) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
   ok(!p.errs.length, 'Errores 27-dic (4 p. m.): ' + p.errs.join(' | ')); await p.context().close(); }
+/* ---------- 27-dic-2026 (escaneo de las 6:23 p. m.) ---------- */
+// Sin fila propia ganaba el ingrediente con su porción de 150 g por pieza: «6 albóndigas de carne» eran 2.250 kcal; «un scoop de creatina», 120 kcal y 24 g de proteína; «2 peanut butter cups», dos tazas de crema de maní
+{ for (const [lang, L] of [['es', [['6 albóndigas de carne', 432], ['200 g de albóndigas', 480], ['10 almendras', 69], ['8 piezas de sushi de salmón', 360], ['un rollo de sushi', 360], ['10 gyozas de cerdo', 440], ['10 raviolis de carne', 440], ['un scoop de creatina', 0], ['un scoop de whey y un scoop de creatina', 120], ['un scoop de pre entreno', 0], ['pre entreno 2 huevos', 143], ['un scoop de colágeno', 35], ['un scoop de proteína', 120], ['vinagre de manzana', 3], ['una manzana', 94], ['arroz de coliflor', 30], ['2 quesadillas de queso', 696]]],
+    ['pt', [['5 almôndegas de carne', 360], ['10 sushis de salmão', 450], ['1 scoop de creatina', 0], ['arroz de couve-flor', 30]]],
+    ['en', [['5 beef meatballs', 360], ['10 almonds', 69], ['salmon sushi 8 pieces', 360], ['6 chicken dumplings', 264], ['2 peanut butter cups', 216], ["reese's peanut butter cups", 216], ['pre workout banana', 107], ['greek salad', 210], ['greek yogurt', 146], ['taco salad', 423]]]]) {
+    p = await abrir({ lang });
+    for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `27-dic (escaneo) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
+    if (lang === 'es') { const r = await ev(p, `offG('0,5 kg')`); ok(r === 500, '27-dic (escaneo): porción «0,5 kg»: ' + r); }
+    ok(!p.errs.length, 'Errores 27-dic (escaneo): ' + p.errs.join(' | ')); await p.context().close(); } }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
