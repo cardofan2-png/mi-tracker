@@ -11,10 +11,10 @@ const b = await chromium.launch({ proxy: { server: 'http://127.0.0.1:9' } /* nin
 const BASE = { onb: true, lang: 'es', units: 'met', name: 'Ana', legal: true, catLvl: 9, prof: { h: 168, age: 35, sex: 'F', act: 1.375, goal: 'lose', rate: .5, target: 60 }, weights: [{ d: '2026-10-01', kg: 72 }], tr: { stage: 'none' } };
 // Health se comporta como el complemento: en Android corta por las muestras más viejas y los «días» agregados son tramos de 24 h
 const STUB = plat => {
-  const H = window.H = { d: {}, req: [], L: {}, perm: ['steps', 'calories', 'weight', 'dietaryWater'] }, r = v => new Promise(s => setTimeout(() => s(v), 5)), T = x => +new Date(x);
+  const H = window.H = { ent: [], reqW: [], falla: 0, d: {}, req: [], L: {}, perm: ['steps', 'calories', 'weight', 'dietaryWater'] }, r = v => new Promise(s => setTimeout(() => s(v), 5)), T = x => +new Date(x);
   const en = o => (H.d[o.dataType] || []).filter(x => T(x.startDate) >= T(o.startDate) && T(x.startDate) < T(o.endDate)).sort((x, y) => T(x.startDate) - T(y.startDate));
   const Health = { isAvailable: () => r({ available: true }), requestAuthorization: () => r({ readAuthorized: H.perm }), checkAuthorization: () => r({ readAuthorized: H.perm }), saveSample: () => r({}),
-    readSamples: async o => { H.req.push(o); const s = en(o).slice(0, o.limit || 100); if (H.lento && o.dataType === 'dietaryWater') await new Promise(x => { H.sigue = x; }); return { samples: o.ascending ? s : s.reverse() }; }, queryWorkouts: () => r({ workouts: [] }),
+    readSamples: async o => { H.req.push(o); const s = en(o).slice(0, o.limit || 100); if (H.lento && o.dataType === 'dietaryWater') await new Promise(x => { H.sigue = x; }); return { samples: o.ascending ? s : s.reverse() }; }, queryWorkouts: o => { H.reqW.push(o.startDate); return H.falla ? Promise.reject(new Error('sin respuesta')) : r({ workouts: H.ent.filter(x => T(x.startDate) >= T(o.startDate) && T(x.startDate) < T(o.endDate)) }); },
     queryAggregated: o => { H.req.push(o); const out = []; for (let t = T(o.startDate); t < T(o.endDate); t += 864e5) { const z = Math.min(t + 864e5, T(o.endDate)), v = en({ ...o, startDate: t, endDate: z }).reduce((a, x) => a + x.value, 0); if (v) out.push({ startDate: new Date(t).toISOString(), endDate: new Date(z).toISOString(), value: v }); } return r({ samples: out }); } };
   const lis = (e, f) => { (H.L[e] = H.L[e] || []).push(f); return Promise.resolve({ remove() {} }); };
   const pl = { Health, App: { addListener: lis, getLaunchUrl: () => Promise.resolve({ url: '' }) }, MokiWidgets: { addListener: lis, update: () => r({}), pasosReloj: () => r({}), takeWater: () => { const i = H.cola; H.cola = []; return r({ items: JSON.stringify(i) }); } } }; H.cola = JSON.parse(sessionStorage.getItem('cola') || '[]'); sessionStorage.removeItem('cola');
@@ -249,6 +249,23 @@ for (const [n, html] of [['nueva', ACT], ['publicada', PUB]]) { if (!html) conti
   for (let i = 0; i < 12; i++) { await A.clock.fastForward(60000); await A.waitForTimeout(40); }
   ok(await ev(A, 'S.weights.some(w=>w.kg===71.3)') && await ev(A, 'S.water[today()]||0') === 500, `13b: en 12 min no leyó Salud: pesos ${await ev(A, 'JSON.stringify(S.weights.map(w=>w.kg))')}, agua ${await ev(A, 'S.water[today()]||0')}`);
   await cierra(A, B); }
+
+// 14) Turno 27-dic: los entrenos del reloj de los últimos 7 días entran aunque otro equipo de la cuenta haya leído Salud antes ese día
+const ENT = [5, 3, 0].map((n, i) => ({ startDate: dia(HOY, -n) + 'T12:00:00Z', duration: 1800 + i * 60, workoutType: 'running' })), entra = p => ev(p, "S.ses.filter(s=>s.src==='hc').map(s=>s.d).sort().join()"), TRES = ENT.map(x => x.startDate.slice(0, 10)).join();
+const pone = (p, e = ENT) => p.evaluate(e => { H.ent = e; H.reqW = []; }, e);
+for (const [pa, pb] of [['ios', 'android'], ['android', 'ios'], ['android', 'android']]) { // A no tiene reloj y lee primero; B es el del reloj
+  const uid = 'u14' + pa + pb, n = pa + ' y ' + pb, A = await equipo({ uid, plat: pa }); await lee(A); await baja(A);
+  const B = await equipo({ uid, plat: pb, ahora: HOY + 'T15:20:00-05:00' }); await pone(B); await ev(B, "S.hc.day&&S.hc.day.date===today()||(S.hc.day={date:today(),by:'otro',steps:1});hcW7='';0"); await lee(B);
+  ok(await entra(B) === TRES, `14) ${n}: entran ${await entra(B)} y debían entrar ${TRES}`);
+  // la segunda lectura del mismo equipo vuelve a ser corta, aunque el día quede a nombre del otro
+  await ev(B, "S.hc.day.by='otro';0"); await B.evaluate(() => { H.reqW = []; }); await lee(B); ok(await B.evaluate(() => H.reqW.length === 1 && Date.now() - new Date(H.reqW[0]) < 2 * 864e5), `14) ${n}: cada lectura vuelve a pedir 7 días`);
+  // lo borrado no vuelve con la lectura larga
+  await ev(B, "(function(){var s=S.ses.filter(function(x){return x.src==='hc';})[0];S._del=S._del||{};S._del['ses:'+s._id]=Date.now();S.ses=S.ses.filter(function(x){return x!==s;});hcW7='';})();0"); await lee(B); ok((await entra(B)).split(',').length === 2, `14) ${n}: vuelve un entreno borrado: ${await entra(B)}`);
+  await baja(B); await baja(A); ok((await entra(A)).split(',').length === 2, `14) ${n}: no llegan al otro equipo: ${await entra(A)}`); await quietos(`14) ${n}`, A, B); await cierra(A, B); }
+{ // si la primera lectura del día falla, la siguiente vuelve a pedir los 7 días; y otra cuenta en el mismo equipo también
+  const A = await equipo({ uid: 'u14f' }); await pone(A); await ev(A, "hcW7='';0"); await A.evaluate(() => { H.falla = 1; }); await lee(A); await A.evaluate(() => { H.falla = 0; }); await lee(A);
+  ok(await entra(A) === TRES, `14) tras un fallo de Salud entran ${await entra(A)} y debían entrar ${TRES}`);
+  await ev(A, "S.ses=[];AU.uid='u14g';syUnida='u14g';0"); await lee(A); ok(await entra(A) === TRES, `14) otra cuenta en el mismo equipo: entran ${await entra(A)}`); await A.context().close(); }
 
 await b.close();
 if (fallas.length) { console.error('✘ Noche salud: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
