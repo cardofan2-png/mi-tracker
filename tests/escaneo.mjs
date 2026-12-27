@@ -467,6 +467,14 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
     // código de barras: la porción en onzas o cc no se leía y se guardaban 100 g; si también trae gramos o ml, mandan esos
     if (lang === 'es') for (const [t, g] of [['8 fl oz', 236.6], ['1 vaso (200 cc)', 200], ['2 oz', 56.7], ['1 oz (28 g)', 28], ['8 fl oz (240 ml)', 240], ['33 cl', 330], ['1/2 oz', 0], ['1 galleta', 0]]) { const r = await ev(p, `offG(${JSON.stringify(t)})`); ok(Math.abs(r - g) < .1, `26-dic (escaneo): porción «${t}»: ${r}; esperado ${g}`); }
     ok(!p.errs.length, 'Errores 26-dic (escaneo): ' + p.errs.join(' | ')); await p.context().close(); } }
+/* ---------- 27-dic-2026 (turno de las 5 a. m.) ---------- */
+// «no café da manhã dois ovos» contaba una taza de café (2 kcal) y perdía los huevos; el café que sí se toma sigue contando
+{ p = await abrir({ lang: 'pt' });
+  for (const [t, k] of [['no café da manhã dois ovos', 143], ['No café da manhã comi dois ovos', 143], ['hoje no café da manhã comi uma banana', 107], ['no meu café da manhã dois ovos', 143], ['pro café da manhã dois ovos', 143], ['às 8 no café da manhã dois ovos', 143], ['no café da manhã às 8 dois ovos', 143], ['café da manhã: dois ovos', 143], ['café da manhã - 2 ovos e pão', 223], ['no café da manhã 200 g de iogurte', 122], ['no café da manhã um pão francês com manteiga', 250],
+    ['no pequeno-almoço dois ovos', 143], ['no café da tarde dois ovos', 143], ['no café dois ovos', 143], ['hoje no café comi dois ovos', 143], ['comi dois ovos no café da manhã', 143], ['arroz no café da manhã 200 g', 260],
+    ['no café da manhã um café e dois ovos', 145], ['no café da manhã café com leite e pão', 180], ['no café com leite', 101], ['no café preto sem açúcar', 2], ['um café e dois pães', 161], ['tomei café da manhã e depois um café', 2]]) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `27-dic pt: «${t}»: ${r} kcal; esperado ${k}`); }
+  ok(await ev(p, "localEstimate('no café da manhã dois ovos').it.map(x=>x.n).join()") === 'Ovos', '27-dic pt: el nombre guardado no es «Ovos»');
+  ok(!p.errs.length, 'Errores 27-dic: ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
