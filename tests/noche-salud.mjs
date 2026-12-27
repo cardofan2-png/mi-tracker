@@ -284,8 +284,8 @@ for (const orden of ['los dos lo tienen', 'el otro no lo ha subido', 'el otro lo
   await quietos(n, A, B); await cierra(A, B); }
 // no se lleva lo que la persona no borró: reinicio enseguida, series cortas seguidas, otro tipo a la misma hora (lo tapaba el borrado)
 const tipo = (w, workoutType) => ({ ...w, workoutType });
-for (const [n, L, cual, quedan] of [['reinicio', [W15(0, 1), W15(2, 40), W15(50, 1)], 1, '1,40'], ['1 y 3 min', [W15(0, 1), W15(2, 3)], 1, '3'], ['series de 2 min', [W15(0, 2), W15(2, 2), W15(4, 2)], 2, '2,2'], ['otro tipo', [tipo(W15(0, 45), 'strengthTraining'), tipo(W15(1, 46), 'other')], 46, '45']]) {
-  const A = await equipo({ uid: 'u15z' + cual + L.length }); await pone(A, L); await ev(A, "hcW7='';0"); await lee(A);
+for (const [n, L, cual, quedan] of [['reinicio', [W15(0, 1), W15(2, 40), W15(50, 1)], 1, '1,40'], ['1 y 3 min', [W15(0, 1), W15(2, 3)], 1, '3'], ['series de 2 min', [W15(0, 2), W15(2, 2), W15(4, 2)], 2, '2,2'], ['series de 1:30', [{ startDate: LUN + 'T12:00:30Z', duration: 90, workoutType: 'running' }, { startDate: LUN + 'T12:02:00Z', duration: 90, workoutType: 'running' }], 2, '2'], ['otro tipo', [tipo(W15(0, 45), 'strengthTraining'), tipo(W15(1, 46), 'other')], 46, '45']]) {
+  const A = await equipo({ uid: 'u15z' + n.replace(/\W/g, '') }); await pone(A, L); await ev(A, "hcW7='';0"); await lee(A);
   await toca(A, { del: 'ses', i: await ev(A, `S.ses.filter(s=>s.m===${cual})[0]._id`) }); await A.clock.fastForward(1500); await toca(A, { act: 'delok' }); await baja(A); await ev(A, "hcW7='';0"); await lee(A);
   const q = await ev(A, "S.ses.map(s=>s.m).sort().join()"); ok(q === quedan, `15) ${n}: el borrado se lleva otro entreno: queda ${q} y debía quedar ${quedan}`); await cierra(A); }
 

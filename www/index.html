@@ -2360,7 +2360,7 @@ function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;
   return snap;}
 // El mismo entreno del reloj leído por otro equipo empieza 1 o 2 min distinto y trae otro _id: si la persona borró uno (_del «hcx:minuto:duración:tipo»), su gemelo tampoco vuelve. Mismo tipo, duración parecida y a la misma hora, para no llevarse otra serie corta ni el que se empezó de nuevo enseguida
 function sesHcx(del){var l=[];for(var q in del||{})if(!q.indexOf('hcx:')){var p=q.split(':');l.push({i:+p[1],m:+p[2],a:p[3],t:del[q]});}return l;}
-function sesGem(l,x){if(!l.length||!x||x.src!=='hc')return 0;var i=+String(x._id).slice(2);return l.reduce(function(t,p){var n=Math.abs(p.i-i);return p.a===x.a&&n<=2&&n<Math.min(p.m,x.m)&&Math.abs(p.m-x.m)<=Math.max(2,p.m*.15)?Math.max(t,p.t):t;},0);}
+function sesGem(l,x){if(!l.length||!x||x.src!=='hc')return 0;var i=+String(x._id).slice(2);return l.reduce(function(t,p){var n=Math.abs(p.i-i);return p.a===x.a&&n<=2&&n+1<Math.min(p.m,x.m)/* +1: los minutos van redondeados */&&Math.abs(p.m-x.m)<=Math.max(2,p.m*.15)?Math.max(t,p.t):t;},0);}
 // Une dos estados ya marcados. a = este equipo, b = la nube. Pura: no toca a ni b.
 function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringify(b));
   var nuevo=(b._t||0)>(a._t||0),r=nuevo?b:a,o=nuevo?a:b,del={},k;
