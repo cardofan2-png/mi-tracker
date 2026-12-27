@@ -8,6 +8,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      reloj_borrador:
+        description: 'Solo el reloj, como borrador (para que Play muestre una declaración nueva)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency: { group: play-interna, cancel-in-progress: false }
@@ -31,7 +36,7 @@ jobs:
           printf 'Versión de prueba: mejoras y correcciones de MokiFit.' > notas/whatsnew-es-419
           printf 'Test build: MokiFit improvements and fixes.' > notas/whatsnew-en-US
       - name: Teléfono → prueba interna
-        if: steps.sa.outputs.ok == 'si'
+        if: steps.sa.outputs.ok == 'si' && !inputs.reloj_borrador
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -48,5 +53,5 @@ jobs:
           packageName: com.ricardo.mitracker
           releaseFiles: aab/Mokifit-Reloj-PlayStore-*.aab
           tracks: wear:internal
-          status: completed
+          status: ${{ inputs.reloj_borrador && 'draft' || 'completed' }}
           whatsNewDirectory: notas

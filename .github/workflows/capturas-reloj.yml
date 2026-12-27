@@ -6,6 +6,8 @@ on:
   push:
     branches: [capturas-reloj]
   workflow_dispatch:
+    inputs:
+      video: { description: 'Solo grabar el video de medir un ejercicio (declaración de Google Play)', type: boolean, default: false }
 permissions: { contents: write, actions: read }
 jobs:
   wear:
@@ -39,7 +41,7 @@ jobs:
           profile: ${{ matrix.perfil }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash scripts/capturas-reloj.sh android/wear/build/outputs/apk/debug/wear-debug.apk
+          script: bash scripts/${{ inputs.video && 'video-reloj' || 'capturas-reloj' }}.sh android/wear/build/outputs/apk/debug/wear-debug.apk
       - name: Nombre según el tamaño
         if: always() && matrix.prefijo != ''
         run: |
