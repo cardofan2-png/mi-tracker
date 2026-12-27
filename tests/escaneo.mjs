@@ -480,6 +480,11 @@ ok(!p.errs.length, 'Errores escaneo 22-dic: ' + p.errs.join(' | ')); await p.con
   // en español e inglés «no café con leche» niega: no se cuenta la leche
   for (const [t, k] of [['no café con leche y pan', 80], ['no café con leche hoy', 0], ['no café, dos huevos', 143], ['no café té con leche', 149]]) { const r = await ev(p, `(S.lang='es',localEstimate(${JSON.stringify(t)})||{kcal:0}).kcal`); ok(Math.abs(r - k) <= 2, `27-dic es: «${t}»: ${r} kcal; esperado ${k}`); }
   ok(!p.errs.length, 'Errores 27-dic: ' + p.errs.join(' | ')); await p.context().close(); }
+/* ---------- 27-dic-2026 (turno de las 4 p. m.) ---------- */
+// «mini pastel de queijo» sigue pesando 30 g sin lookbehind (los iPhone con iOS 15.5 a 16.3 no lo entienden y la app no abría)
+{ p = await abrir({ lang: 'pt' });
+  for (const [t, k] of [['mini pastel de queijo', 90], ['comi 2 mini pastéis de queijo', 180], ['pastel de queijo', 246], ['2 pastéis de queijo', 493]]) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `27-dic pastel: «${t}»: ${r} kcal; esperado ${k}`); }
+  await p.context().close(); }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
