@@ -4558,22 +4558,25 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',functio
 var foco=null,focoB=null;
 function focoDe(e){if(!e||!/^(BUTTON|A|DIV)$/.test(e.tagName))return null;var s=e.tagName+[].filter.call(e.attributes,function(a){return /^data-(?!meta)/.test(a.name);}).map(function(a){return '['+a.name+'='+JSON.stringify(a.value)+']';}).join('');
   return /\[/.test(s)?[s,[].indexOf.call(document.querySelectorAll(s),e)]:null;}
-// Deslizar hacia abajo cierra la ventana, como con la ✕. Solo si ya está arriba del todo; el ejercicio en marcha no, para no cortarlo sin querer
+// Deslizar hacia abajo cierra la ventana, como con la ✕. Solo si ya está arriba del todo; un ejercicio o unas sentadillas en marcha no, para no cortarlos sin querer
 function hojaBaja(h){
   var o=null,q=matchMedia('(prefers-reduced-motion:reduce)').matches;
   function pon(y,t){h.style.animation='none';h.style.transition=t&&!q?'transform .2s ease-out':'none';h.style.transform=y?'translateY('+y+'px)':'';}
   function fin(e){var a=o;o=null;if(!a||!a.on)return;
-    if(e.type!=='touchend'||!(a.y>110||a.y>40&&a.v>.5)){pon(0,1);return;}
+    if(e.type!=='touchend'||!(a.y>110||a.y>40&&a.v>.5&&e.timeStamp-a.t<100)){pon(0,1);return;}
     pon(innerHeight,1);setTimeout(function(){if(!h.isConnected)return;h.querySelector('.mx').click();if(h.isConnected)pon(0);},q?0:180);}
-  h.addEventListener('touchstart',function(e){if(o&&o.on)pon(0,1);o=null;var x=e.target,t=e.touches[0];if(e.touches.length>1||x.closest('input,select,textarea,canvas,.ruler'))return;
+  h.addEventListener('touchstart',function(e){if(o&&o.on)pon(0,1);o=null;var x=e.target,t=e.touches[0];if(e.touches.length>1||SQ&&SQ.on||x.closest('input,select,textarea,canvas,.ruler'))return;
     for(;x&&x!==h.parentNode;x=x.parentElement)if(x.scrollTop>0)return;
-    o={x0:t.clientX,y0:t.clientY,y:0,v:0,t:e.timeStamp};},{passive:true});
-  h.addEventListener('touchmove',function(e){if(!o)return;var t=e.touches[0],y=t.clientY-o.y0,x=Math.abs(t.clientX-o.x0),d=e.timeStamp-o.t;
-    if(!o.on){if(e.touches.length<2&&x<4&&Math.abs(y)<4)return;/* el iPhone avisa desde 1 px: aún no se sabe hacia dónde va */if(e.touches.length>1||y<=0||x>y||!e.cancelable){o=null;return;}}
+    o={x0:t.clientX,y0:t.clientY,y:0,v:0,t:e.timeStamp};
+    x=e.target;['touchmove','touchend','touchcancel'].forEach(function(n){x.addEventListener(n,fuera,{passive:false});}); // si la ventana se repinta a mitad del gesto, lo tocado sale de la página y sus avisos ya no llegan a h
+    },{passive:true});
+  function fuera(e){if(!h.contains(this))(e.type==='touchmove'?mueve:fin)(e);if(e.type!=='touchmove')['touchmove','touchend','touchcancel'].forEach(function(n){this.removeEventListener(n,fuera);},this);}
+  function mueve(e){if(!o)return;var t=e.touches[0],y=t.clientY-o.y0,x=Math.abs(t.clientX-o.x0),d=e.timeStamp-o.t;
+    if(!o.on){if(e.touches.length<2&&x<8&&Math.abs(y)<8)return;/* el iPhone avisa desde 1 px: aún no se sabe hacia dónde va */if(e.touches.length>1||y<=0||x>y||!e.cancelable){o=null;return;}
+      var c=document.activeElement;if(c&&c!==h&&h.contains(c)&&/^(INPUT|TEXTAREA)$/.test(c.tagName)){c.blur();o=null;return;}} // escribiendo: el primer deslizamiento solo guarda el teclado
     if(e.cancelable)e.preventDefault(); // desde el primer movimiento: después el navegador ya está desplazando y no deja
-    if(!o.on&&y<6)return;
-    if(d>0)o.v=(y-o.y)/d;o.t=e.timeStamp;o.on=1;o.y=Math.max(0,y);pon(o.y);},{passive:false});
-  h.addEventListener('touchend',fin);h.addEventListener('touchcancel',fin);
+    if(d>0)o.v=(y-o.y)/d;o.t=e.timeStamp;o.on=1;o.y=Math.max(0,y);pon(o.y);}
+  h.addEventListener('touchmove',mueve,{passive:false});h.addEventListener('touchend',fin);h.addEventListener('touchcancel',fin);
 }
 function focoPon(era,f){var h=document.querySelector('.sheet'),q=h||!era?f:foco,L=q&&(h||document).querySelectorAll(q[0]),e=L&&(L[h?0:q[1]]||L[0]);
   if(h){if(modal!=='mvrun')hojaBaja(h);if(!h.querySelector('input:focus,textarea:focus')){e=era&&e||h.querySelector('.mx');if(e)e.focus({preventScroll:true});}}
