@@ -146,14 +146,17 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
   // Pasos del día: otro equipo atrasado no los baja; el mismo equipo sí los corrige
   const pasos = (by, n, t) => ({ _t: t, hc: { on: true, day: { date: D, by, steps: n } } });
   assert.equal(sy.syFusion(pasos('ipad', 3000, 9), pasos('android', 8000, 5)).hc.day.steps, 8000); assert.equal(sy.syFusion(pasos('x', 8000, 9), pasos('x', 16000, 5)).hc.day.steps, 8000);
-  // 28-dic: un cambio cualquiera (agua) en un equipo atrasado no borra los pasos ni baja la meta que midió otro; «Desconectar» y la corrección del mismo equipo sí valen
-  { const dia = n => new Date(Date.parse(D) + n * 864e5).toISOString().slice(0, 10), hc = (n, o = {}) => ({ on: true, day: { date: dia(n), by: 'iphone', ts: 100 + n, steps: 8000 }, avgActive: 300, avgBy: 'iphone', avgD: dia(n), avgT: 100 + n, ...o });
-    const une = (viejo, bueno, m) => { const x = { _t: 9, water: { [D]: 250 }, hc: viejo }, y = { _t: 5, water: {}, hc: bueno }, p = sy.syFusion(x, y), q = sy.syFusion(y, x); assert.equal(sy.syCan(p), sy.syCan(q), m + ': los dos equipos no llegan a lo mismo'); assert.equal(p.water[D], 250); return p.hc || {}; };
-    for (const [m, v] of [['ayer', hc(-1, { avgActive: 100 })], ['hace 10 días', hc(-10, { avgActive: 500 })], ['sin Salud', undefined], ['conectado sin leer', { on: true }], ['versión anterior', { on: true, day: { date: dia(-1), by: 'iphone', steps: 3000 }, avgActive: 100 }], ['misma mañana', hc(0, { day: { date: D, by: 'iphone', ts: 50, steps: 900 }, avgActive: 100, avgT: 50 })], ['otro teléfono que midió menos', hc(0, { day: { date: D, by: 'android', ts: 900, steps: 200 }, avgActive: 90, avgBy: 'android', avgT: 900 })], ['reloj adelantado', hc(4000)]]) {
-      const h = une(v, hc(0), m); assert.equal(h.day && h.day.date, D, m + ': se perdió el día'); assert.equal(h.day.steps, 8000, m + ': pasos'); assert.equal(h.avgActive, 300, m + ': la meta de todos cambió'); assert.equal(h.avgBy, 'iphone', m); }
-    assert.deepEqual(une({ on: false }, hc(0), 'desconectar'), { on: false }); // si no, «Desconectar» no duraría
-    assert.equal(une(hc(0, { avgActive: 0, avgT: 200 }), hc(0), 'dejó de medir').avgActive, 0); assert.equal(une(hc(0), hc(0, { avgActive: 0, avgT: 200 }), 'dejó de medir, al revés').avgActive, 0);
-    assert.equal(une(hc(0, { avgActive: 90, avgBy: 'android' }), hc(-9), 'quien medía ya no está').avgActive, 90); ok1('Salud: un equipo atrasado no borra los pasos ni baja la meta de la cuenta'); }
+  // 28-dic: un cambio cualquiera (agua) en un equipo atrasado no borra los pasos ni cambia la meta de la cuenta, ni revive lo de quien desconectó Salud
+  { const hc = (steps, avg, by = 'iphone', d = D) => ({ on: true, day: { date: d, by, steps }, avgActive: avg, avgBy: by, avgD: d }), AY = '2026-12-01';
+    const lee = (hc, t, kt = {}) => ({ _t: t, _kt: kt, meals: [], water: {}, ...(hc ? { hc } : {}) }), cambia = (x, f, t) => { const p = sy.syMarca(x, null, x._t); f(x); x._t = t; sy.syMarca(x, p, t); return x; };
+    const agua = (hc, t0, t) => cambia(lee(hc, t0), x => { x.water[D] = 250; }, t), mide = (hc, t) => cambia(lee(undefined, 1), x => { x.hc = hc; }, t);
+    const une = (x, y, m) => { const p = sy.syFusion(x, y), q = sy.syFusion(y, x); assert.equal(sy.syCan(p), sy.syCan(q), m + ': los dos equipos no llegan a lo mismo'); for (const z of [x, y]) assert.equal(sy.syCan(sy.syFusion(p, z)), sy.syCan(p), m + ': se subirían sin fin'); return p; };
+    for (const [m, v] of [['ayer', hc(900, 100, 'iphone', AY)], ['misma mañana', hc(900, 100)], ['midió más otro día', hc(9000, 500, 'android', AY)], ['sin Salud', undefined], ['desconectado hace días', { on: false }]]) for (const kt of [1, 0]) {
+      const bueno = kt ? mide(hc(8000, 300), 500) : lee(hc(8000, 300), 500), r = une(agua(v, 100, 900), bueno, m); assert.deepEqual(r.hc, hc(8000, 300), m + (kt ? '' : ' (leído con la versión anterior)') + ': se perdió lo medido'); assert.equal(r.water[D], 250); }
+    // desconectó el iPhone, después midió el Android: el computador atrasado no devuelve la meta del iPhone, aunque anote agua
+    assert.deepEqual(une(agua(hc(8000, 400, 'iphone', AY), 100, 900), mide({ on: false }, 500), 'desconectar').hc, { on: false }); assert.equal(une(agua(hc(8000, 400), 100, 900), mide(hc(50, 90, 'android', D), 600), 'desconectar y medir').hc.avgActive, 90);
+    // pasos unidos de dos equipos: la hora de lo leído sigue valiendo en la siguiente unión
+    const u = une(mide(hc(3000, 100, 'ipad'), 700), mide(hc(8000, 100, 'iphone'), 500), 'dos leen'); assert.equal(u.hc.day.steps, 8000); u._t = 5000; assert.equal(une(u, mide(hc(8500, 120, 'iphone'), 800), 'lectura siguiente').hc.avgActive, 120, 'la unión cuenta como lectura nueva'); ok1('Salud: un equipo atrasado no borra los pasos ni cambia la meta de la cuenta, ni revive lo desconectado'); }
   assert.equal(sy.syFusion({ _t: 1, waterX: { [D]: 500 } }, { _t: 2, waterX: { [D]: 250 } }).waterX[D], 500);
   ok1('Salud: el «−» se respeta al volver a la app; solo entra agua de otras apps'); }
 
