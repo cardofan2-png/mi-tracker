@@ -3869,8 +3869,9 @@ function estimate(desc){
    Referencia: valores típicos de tablas USDA FoodData Central. */
 var FOODS=[
  // piezas y platos que se contaban como su ingrediente: «6 albóndigas de carne» eran 6 porciones de carne (2.250) y «un scoop de creatina», proteína (USDA FDC; pesos por pieza típicos)
- // Batido de proteína = un scoop de 30 g en agua (120 kcal). Con «30 g» es el polvo: va en la fila de proteína en polvo
- [/(?:BATP)(?!.*\b\d{1,2}(?:\.\d+)? ?(?:g|gr|gramos?|grams?|gramas?)\b)/,40,8,0.8,0.6,0,300],
+ // Batido de proteína = un scoop de 30 g en agua (120 kcal). Con «30 g» es el polvo: va en la fila de proteína en polvo.
+ // Si la frase ya trae los scoops o el polvo, el batido no se cuenta aparte (BATN)
+ [/(?:BATP)(?!(?:(?!\d ?(?:ml|cc|oz)\b).)*\b\d{1,2}(?:\.\d+)? ?(?:g|gr|gramos?|grams?|gramas?)\b)/,40,8,0.8,0.6,0,300],
  [/(?:scoops? (?:(?:de|of) )?)?creatin[ae]\b|scoops? (?:(?:de|of) )?(?:pre[ -]?(?:entreno|treino|workout)|bcaas?)\b/,0,0,0,0,0,5],[/(?:scoops? (?:(?:de|of) )?)?(?:colageno|collagen)\b(?! (?:protein )?bars?\b)/,350,88,0,0,0,10],
  [/(?:sopa|caldo) de (?:albondigas?|almondegas?)\b|meatball soup\b/,60,4,5,2.6,1,300],[/(?:(?:beef|turkey|chicken|pork) )?meatballs?\b(?! (?:subs?|pi[z]zas?|sandwich\w*)\b)|(?:albondigas?|almondegas?)\b(?: de (?:carne|res|pollo|frango|cerdo|porco|pavo|peru)\b)?/,240,16,8,16,0.8,120,30],
  [/(?:(?:chicken|pork|beef|shrimp|cheese|vegetable) )?(?:dumplings?|gyozas?|raviolis?)\b(?: de (?:carne|res|cerdo|porco|pollo|frango|queso|queijo|camaron|camarao)\b)?/,200,9,24,7,1.2,200,22],
@@ -3928,7 +3929,7 @@ var FOODS=[
  [/yogur griego|iogurte grego|greek/,97,9,3.6,5,0,150],[/yogur|yogurt|iogurte/,61,3.5,4.7,3.3,0,150],[/leche|milk|leite/,61,3.2,4.8,3.3,0,240],
  [/queso|cheese|queijo/,300,18,3,24,0,30],[/mantequilla|butter\b|manteiga/,717,0.9,0.1,81,0,14],[/aceite|oil|azeite|oleo/,884,0,0,100,0,14],
  [/almendra|almond|amendoa/,579,21,22,50,12.5,30,1.2],[/nuez|nueces|walnut|castanha|macadamia/,654,15,14,65,6.7,30,5],[/\bmani(es)?\b|peanut|amendoim/,567,26,16,49,8.5,30,1],
- [/proteina en polvo|whey|scoop|protein powder|proteina em po/,400,80,8,6,0,30],[/BATP/,400,80,8,6,0,30],[/galleta|cookie|biscoito/,480,6,65,22,2,10],[/azucar|sugar|acucar/,387,0,100,0,0,5],
+ [/proteina en polvo|whey|scoop|protein powder|proteina em po/,400,80,8,6,0,30],[/(?:BATP)/,400,80,8,6,0,30],[/galleta|cookie|biscoito/,480,6,65,22,2,10],[/azucar|sugar|acucar/,387,0,100,0,0,5],
  [/pizza/,266,11,33,10,2.3,110],[/hamburguesa|burger/,254,13,30,9,1,220],[/bandeja paisa/,140,7,12,7,2,800],
  [/\b(te|tea|cha)\b|aromatica|infusion/,1,0,0.2,0,0,240],[/vino|wine|vinho/,85,0.1,2.6,0,0,150],
  [/cafe con leche|latte|cafe com leite/,42,2.2,3.4,2.1,0,240],[/cafe|tinto|coffee|descafeinad|decaf/,1,0.1,0,0,0,240],
@@ -3940,8 +3941,8 @@ FOODS.unshift([new RegExp('(?:(?:'+RELLENO+')(?:[¦¤]| ¤)?(?: ~?and)? )*(?:san
 var NUMW={un:1,uno:1,una:1,one:1,a:1,um:1,uma:1,dos:2,dois:2,duas:2,two:2,tres:3,three:3,cuatro:4,four:4,quatro:4,cinco:5,five:5,seis:6,six:6,siete:7,sete:7,seven:7,ocho:8,oito:8,eight:8,nueve:9,nove:9,nine:9,diez:10,dez:10,ten:10,onze:11,eleven:11,doze:12,twelve:12,quinze:15,fifteen:15,veinte:20,vinte:20,twenty:20,treinta:30,trinta:30,thirty:30,cincuenta:50,cinquenta:50,fifty:50,cien:100,cem:100,ciento:100,cento:100,cuarenta:40,quarenta:40,forty:40,sesenta:60,sessenta:60,sixty:60,setenta:70,seventy:70,ochenta:80,oitenta:80,eighty:80,noventa:90,ninety:90,docena:12,duzia:12,dozen:12,media:0.5,medio:0.5,half:0.5,meia:0.5,meio:0.5};
 'doscient trescient cuatrocient quinient seiscient setecient ochocient novecient duzent trezent quatrocent quinhent seiscent setecent oitocent novecent'.split(' ').forEach(function(x,i){NUMW[x+'os']=NUMW[x+'as']=(i%8+2)*100;});
 // FRU y FRI: las frutas y el café de la tabla, en español o portugués y en inglés
-var BATP='(?:batid[oa]s?|licuados?|shakes?|vitaminas?|smoothies?) (?:(?:de|con|com) (?:proteinas?|whey)|proteic[oa]s?)\\b|(?:whey |protein )+(?:shakes?|smoothies?)\\b';
-FOODS.forEach(function(F){if(/FR[UI]|BATP/.test(F[0].source))F[0]=new RegExp(F[0].source.replace(/BATP/g,BATP).replace(/FRU/g,'fresas?|morangos?|mango|manga|cafe|naranja|laranja|mandarina|banan[oa]|platano|manzana|maca|pina|abacaxi|papaya|mamao').replace(/FRI/g,'strawberry|mango|coffee|orange|banana|apple|pineapple'));});
+var BATP='(?:(?:batid[oa]s?|licuados?|shakes?|vitaminas?|smoothies?) (?:(?:de|con|com) (?:proteinas?|whey)|proteic[oa]s?)\\b|(?:whey |protein )+(?:shakes?|smoothies?)\\b)(?!.*(?:\\.\\s+[a-z]|\\b(?:en|in|no|em) (?:\\d+ ?ml (?:de |of )?)?(?:leche|milk|leite)\\b))',BATN=false;
+FOODS.forEach(function(F){F.bat=/BATP/.test(F[0].source);if(F.bat||/FR[UI]/.test(F[0].source))F[0]=new RegExp(F[0].source.replace(/BATP/g,BATP).replace(/FRU/g,'fresas?|morangos?|mango|manga|cafe|naranja|laranja|mandarina|banan[oa]|platano|manzana|maca|pina|abacaxi|papaya|mamao').replace(/FRI/g,'strawberry|mango|coffee|orange|banana|apple|pineapple'));});
 // Una taza de queso rallado, pollo picado o arroz crudo no pesa 240 g (USDA). ponytail: el arroz cocido (158 g) queda por decidir
 var TAZA=[[/^queso\|/,113,/rallad|ralad|shredded|grated/],[/^\(\?:sugar\|oatmeal/,100],[/^\(\?:pastas\?/,100],[/^pechuga/,140],[/^arroz \(/,185]];
 var UNITG={taza:240,cup:240,xicara:240,vaso:240,glass:240,copo:240,cucharada:14,tbsp:14,tablespoon:14,teaspoon:5,colher:14,cucharadita:5,tsp:5,lata:350,can:350,tajada:30,slice:30,fatia:30,rebanada:30};
@@ -4042,7 +4043,7 @@ function sinNeg(n){
 // de palabra («repollo» no es pollo, «espinaca» no es piña). Es la única búsqueda: la usan el escáner y el texto escrito.
 function foodOf(n){
   n=sinNeg(n);var best=null,pos=1e9,sal=null;
-  FOODS.forEach(function(F){var re=new RegExp(F[0].source,'g'),m;while((m=re.exec(n))){if(m.index>=pos)break;if(!m.index||!/[a-z]/.test(n[m.index-1])){
+  FOODS.forEach(function(F){if(BATN&&F.bat)return;var re=new RegExp(F[0].source,'g'),m;while((m=re.exec(n))){if(m.index>=pos)break;if(!m.index||!/[a-z]/.test(n[m.index-1])){
     if(F[0].source.indexOf('ensalada')===0)sal=F;else{best=F;pos=m.index;}break;}re.lastIndex=m.index+1;}});
   return best||sal;} // «ensalada de pollo» es pollo: la ensalada solo cuenta si no hay otro alimento
 // Cantidades escritas: 1,5 → 1.5 (la coma no separa alimentos), 1/2 y ½ → 0.5, y los porcentajes («0% grasa») no son cantidad
@@ -4198,7 +4199,7 @@ var CORTE=new RegExp('\\s+(?=\\d|(?:'+Object.keys(NUMW).filter(function(w){retur
  nocor=function(u,x){return NOCOR.test(x)&&!(/^\S+\s+(?:quesos|queijos|cheeses?|carnes|meats?)\b/.test(x)&&!/pizza|burg|pasta|lasa|empanada/.test(u));}, // «1 pizza cuatro quesos» es una variedad; «2 panes 3 quesos» no
  PREF=new RegExp('^(?:(?:yo|eu|i|hoy|hoje|today|me|nos|for|para|el|desayuno|almuerzo|cena|merienda|breakfast|lunch|dinner|snack|almoco|jantar|lanche|comi|comimos|almorce|desayune|cene|tome|bebi|almocei|jantei|tomei|had|ate|drank|eat|as|os|los|las|the|my|mis|meus|minhas)\\s+)+(?='+NUMS+'\\s)'); // «comí dos huevos», «as duas bananas»
 // Ningún alimento se calla. Todos los que nombra el trozo: [fila, inicio, fin]
-function comidas(p){var L=[],o=[],z=0;FOODS.forEach(function(F,k){var re=new RegExp(F[0].source,'g'),m;while((m=re.exec(p))){if(!m[0])break;if(!m.index||!/[a-z]/.test(p[m.index-1])){var e=m.index+m[0].length;while(/[a-z]/.test(p[e]||''))e++;L.push([F,m.index,e,p.slice(m.index,e),k]);}else re.lastIndex=m.index+1;}});
+function comidas(p){var L=[],o=[],z=0;FOODS.forEach(function(F,k){if(BATN&&F.bat)return;var re=new RegExp(F[0].source,'g'),m;while((m=re.exec(p))){if(!m[0])break;if(!m.index||!/[a-z]/.test(p[m.index-1])){var e=m.index+m[0].length;while(/[a-z]/.test(p[e]||''))e++;L.push([F,m.index,e,p.slice(m.index,e),k]);}else re.lastIndex=m.index+1;}});
   L.sort(function(a,b){return a[1]-b[1]||a[4]-b[4];}).forEach(function(x){if(x[1]>=z){o.push(x);z=x[2];}});return o;}
 // Dos alimentos que juntos son uno: «jugo naranja», «hamburguesa pollo». En inglés el sustantivo va pegado («chicken soup»): solo se separan tres o más
 var SABOR=/^(?:jugo|.yogur|yogur|.galleta|galleta|.b\(te|leche|.leche|malteada|proteina|\(\?:\(\?:strawberry)/,FRUTA=/^(?:banano|manzana|naranja|mandarina|fresa|mango|papaya|pina|avena|almendra|.bmani|nuez|zanahoria|tomate)|de coco/,
@@ -4242,13 +4243,13 @@ function platos(t){var FIN='(?=\\s*(?:$|[,+.]|(?:y|e|and|con|com|with|sin|sem|wi
   return t.replace(new RegExp('\\b(?:(0\\.\\d+)|(medio|meio|half(?: an?)?)|(?:(?:una?|um|1) )?(cuarto|quarto|quarter))\\s+(?:(?:de|of)\\s+)?(?:(?:una?|um)\\s+)?(?:(?:whole|roast|roasted|rotisserie) )*(pollo|frango|chicken)\\b'+FIN,'g'),function(a,n,m,c,x){return (n||(m?.5:.25))+' ~w '+x;})
     .replace(new RegExp('(^\\s*|[,+]\\s*|\\b(?:y|e|and|un|um|one|a|\\d+|comi|almorce|cene|ate)\\s+)(?:(pollos?|frangos?)((?: asados?| assados?)?) (?:enter|inteir|complet)os?|whole ((?:(?:roast|roasted|rotisserie|grilled) )?)(chickens?))\\b'+FIN,'g'),function(a,i,x,y,z,w){return i+(x?'~w '+x+y:z+'~w '+w);})
     .replace(/\b(?:(?:1|una?)\s+)?tortilla (?:francesa )?de (\d+|dos|tres|cuatro) huevos\b/g,'$1 huevos');}
-var BATS=new RegExp(BATP),BATR=new RegExp('(?:'+BATP+')[^,]*?(?:\\b(?:con|com|with)\\b|[(:+]).*?(?:\\bwhey\\b|proteina e[nm] po|protein powder|\\bscoops?\\b(?! (?:(?:de|of) )?(?:creat|cola|coll|pre|bcaa|ave|oat)))');
 // "3 huevos y 200 g de aguacate" → suma de nutrientes; null si no reconoce nada. falta: lo que no está en la tabla; ia: si vale preguntar
 function localEstimate(desc){
   var tot=[0,0,0,0,0],hit=0,falta=[],its=[],sup=[];
   var D=desc.normalize('NFC'),N=nrm(D),org=function(x){x=x.replace(/~/g,'').replace(/¦/g,',').replace(/¤/g,'&').replace(/[\uE000-\uE009]/g,function(c){return c.charCodeAt(0)-0xE000;});var i=N.length===D.length?N.indexOf(x):-1;return i<0?'':D.substr(i,x.length);},
     nom=function(x){x=x.replace(/\(.*?\)|[()]|~[hw]\b/g,' ').replace(/\b(?:de\s+)?\d+(?:\.\d+)?\s*(?:k?cal|calorias?|calories)\b/g,' ').replace(new RegExp('(?:\\b(?:de|of|x)\\s+)?\\b\\d+(?:\\.\\d+)?\\s*'+UNI,'g'),' ').replace(/\b\d+(?:\.\d+)?\b/g,' ').replace(/\s+/g,' ').trim();var w=x.split(' ');while(w.length>1&&(NUMW[w[0]]!=null||/^(?:i|yo|eu|me|hoy|hoje|today|an|comi|comimos|desayune|almorce|cene|tome|bebi|almocei|jantei|tomei|had|ate|drank|quiero|quero)$/.test(w[0])))w.shift();while(w.length>1&&/^(?:en|em|in|on|no|na|al|a|las?|los|para|sobre)$/.test(w[w.length-1]))w.pop();x=w.join(' ');
       x=x.replace(new RegExp('^'+UNI+'\\s+(?=(?:de|of)\\b)'),'').replace(/^(?:de|of)\s+/,'');x=org(x)||org(x.replace(/^zero | zero\b.*/g,''))||/\blatte\b/.test(x)&&org((N.match(/\b(?:cafes? (?:(?:con )?leche|(?:com )?leite)|coffees? with milk)\b/)||[''])[0])||x;return x.charAt(0).toUpperCase()+x.slice(1);};
+  BATN=/\bwhey\b|\bproteina e[nm] po|\bprotein powder|\bscoops?\b(?! (?:(?:de|of) )?creat)/.test(N.replace(new RegExp(BATP,'g'),''));
   // «2 huevos 1 arepa» (dictado): también separa ante un número si a cada lado hay un alimento; «jugo de 2 naranjas» no
   // y tras cada medida si la cantidad va después: «café 1 taza pan 1 tajada»
   var trozos=[];sinNeg(platos(cant(nrm(D.replace(/(^|[\s,;])[àÀ]s(?=\s+(?:\d|(?:uma|duas|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze)\b))(?!\s+[2-6]\s+[a-zà-ú]{2,}s\b)/g,'$1a las'))))) // «às 12» (hora) no es «as 12»
@@ -4258,7 +4259,6 @@ function localEstimate(desc){
     if(u!=null&&!(q0&&!nocor(u,x)&&!/^\d+(?:\.\d+)?\s*(?:k?cal|calor)/.test(x)&&nomb(x)&&nomb(u)&&nomb(x)!==nomb(u)&&!/\b(de|of|x|por|cada|each|the|las?|los|as|os|a|an)$/.test(u)))trozos[trozos.length-1]=u=u+' '+x;else trozos.push(u=x);});});});
   // «huevos 140 kcal arepa 180 kcal»: cada alimento con sus kcal
   trozos=[].concat.apply([],trozos.map(function(x){var k=x.match(/^(.*?[a-z].*?\d\s*(?:k?cal|calorias?|calories))\s+([a-z].*\d\s*(?:k?cal|calorias?|calories))\b/);return k&&foodOf(k[1])&&foodOf(k[2])&&foodOf(k[1])!==foodOf(k[2])?[k[1],k[2]]:[x];}));
-  if(BATR.test(N))trozos=trozos.filter(function(x){return !BATS.test(x);}); // «batido de proteína con 2 scoops de whey y leche»: el polvo ya va en la lista
   trozos.forEach(function(part){
     part=part.trim();if(!part)return;
     part=part.replace(NUMI,numI).replace(MEDI,mediI);
@@ -4282,7 +4282,8 @@ function localEstimate(desc){
     for(var j=0;j<5;j++)tot[j]+=f[j+1]*g/100;
     its.push({n:nom(part)||part,g:g,kcal:f[1],p:f[2],c:f[3],f:f[4],fi:f[5]});if(pi&&pi.t)its[its.length-1].sup=pizTxt(sup.slice(-1));
   });
-  if(!hit||falta.length&&!Math.round(tot[0]))return null; // «proteína y creatina»: mejor pedir los números que guardar 0 kcal
+  BATN=false;
+  if(!hit||!Math.round(tot[0])&&falta.some(function(x){return /\bprotein/.test(x);}))return null; // «proteína y creatina»: mejor pedir los números que guardar 0 kcal
   return {it:its,sup:pizTxt(sup),falta:falta.map(function(x){return org(x)||x;}),ia:falta.some(function(x){return (x.match(/[a-z]{3,}/g)||[]).some(function(w){return !RELL.test(w)&&!POCO.test(w);});}),
     nombre:desc,kcal:Math.round(tot[0]),proteina_g:Math.round(tot[1]),carbohidratos_g:Math.round(tot[2]),grasas_g:Math.round(tot[3]),fibra_g:Math.round(tot[4])};
 }
