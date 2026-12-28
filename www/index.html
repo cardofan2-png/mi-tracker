@@ -1116,7 +1116,7 @@ function hcSync(){
     var raw=r[11]&&r[11].samples||[],sh=raw.filter(function(x){return x.sourceId==='com.sec.android.app.shealth';}),prev=S.hc.day&&S.hc.day.date===td?S.hc.day.steps:null,otro=S.hc.day&&S.hc.day.by!==DEV,st=sum(r[1]);
     var ios=Capacitor.getPlatform()==='ios',loc=hcPL();if(st==null&&!ios&&r[1])st=sum({samples:sh.length?sh:raw});/* en iOS no: sumaría iPhone + Watch */hcVac=!!(ios&&r[1]&&st==null&&loc.date===td&&loc.steps>0);var lts=loc.ts;if(st!=null)lts=hcTs=Date.now();if(st==null&&loc.date===td&&!hcSinPasos())st=loc.steps;/* sin permiso de pasos no se usa el valor viejo */if(st!=null)try{localStorage.setItem('mt-hcp',JSON.stringify({date:td,steps:st,ts:lts}));}catch(e){} // si la agregación sale vacía (fuente sin prioridad en Health Connect), suma los registros; Samsung Health primero para no contar doble
     if(prev!=null&&(st==null||(otro&&prev>st)))st=prev;if(hcSinPasos())st=null;/* sin permiso de pasos: la tarjeta pide el permiso en vez de un valor viejo */ // los pasos del día no bajan: el iPad recibe tarde los del iPhone por iCloud y la cuenta ya trae el valor mayor
-    if(r[13]&&r[13].samples&&!hcSinPasos()){hcP7=w7;var pd={};r[13].samples.forEach(function(x){if(x.startDate){var a=+new Date(x.startDate),z=+new Date(x.endDate),d=dstr(new Date(z>a?(a+z)/2:a));/* el centro del tramo: Android usa tramos de 24 h y con el cambio de hora empiezan la noche anterior */pd[d]=(pd[d]||0)+(x.value||0);}});paPon(pd);if(!r[13].samples.length&&Capacitor.getPlatform()!=='ios')paSueltos(td);}
+    if(r[13]&&r[13].samples&&!hcSinPasos()){if(r[13].samples.length||Capacitor.getPlatform()!=='ios')hcP7=w7;/* iPhone sin permiso responde vacío: se vuelve a pedir */var pd={};r[13].samples.forEach(function(x){if(x.startDate){var a=+new Date(x.startDate),z=+new Date(x.endDate),d=dstr(new Date(z>a?(a+z)/2:a));/* el centro del tramo: Android usa tramos de 24 h y con el cambio de hora empiezan la noche anterior */pd[d]=(pd[d]||0)+(x.value||0);}});paPon(pd);if(!r[13].samples.length&&Capacitor.getPlatform()!=='ios')paSueltos(td);}
     if(r[7]&&r[7].workouts)hcSes(r[7].workouts);if(r[12]&&r[12].workouts){hcSes(r[12].workouts);hcW7=w7;}
     S.hc.day={date:td,by:DEV,steps:st,active:sum(r[2]),rhr:r[4]&&r[4].samples[0]?Math.round(r[4].samples[0].value):null,hr:r[5]&&r[5].samples[0]?Math.round(r[5].samples[0].value):null};
     // Menos de 4 días medidos no alcanza para ajustar el plan. La meta es de la cuenta: un equipo sin datos (o con menos) no baja la que midió otro, salvo que ese lleve 7 días sin medir
@@ -3266,6 +3266,7 @@ Object.assign(I18N,{
 'El {0} dormiste {1}.':['On {0} you slept {1}.','Seu destaque foi {0}: você dormiu {1}.'],'El {0} llegaste a tu meta de agua.':['On {0} you reached your water goal.','Seu destaque foi {0}: você atingiu sua meta de água.'],
 'El {0} te moviste bien.':['On {0} you moved well.','Seu destaque foi {0}: você se movimentou bem.'],
 'Registraste tus comidas {0} días.':['You logged your meals on {0} days.','Você registrou suas refeições em {0} dias.'],'Registraste tus comidas 1 día.':['You logged your meals on 1 day.','Você registrou suas refeições em 1 dia.'],
+'Esta semana sostenemos lo que ya te funciona.':['This week we keep what already works for you.','Esta semana mantemos o que já funciona para você.'],
 'Esta semana sostenemos lo que ya te funciona, con un paso pequeño más.':['This week we keep what already works for you, plus one small step.','Esta semana mantemos o que já funciona para você, com mais um pequeno passo.'],
 'Esta semana vamos con calma: pasos pequeños que puedas sostener.':['This week we take it easy: small steps you can keep up.','Esta semana vamos com calma: pequenos passos que você consiga manter.'],
 'Esta semana hay pocos registros, así que todavía no puedo contarte cómo te fue. No pasa nada: empezamos por conocernos mejor.':['There are few entries this week, so I can’t tell you how it went yet. That’s okay: let’s start by getting to know each other better.','Esta semana há poucos registros, então ainda não posso contar como foi. Tudo bem: começamos nos conhecendo melhor.'],
@@ -3298,7 +3299,7 @@ function puntaje(d){
 // Semana de lunes a domingo (l = lunes): cuántos días se cumplió cada cosa
 function sem(l){var R={dat:0,com:0,agN:0,suN:0,me:0,q:0,i:0,ag:0,su:0,mo:0,pr:0};
   for(var j=0;j<7;j++){var d=addDays(l,j);if(d>today())break;var M=metaDe(d),k=sumD(d,'k'),w=(S.water[d]||0)/1000,s=suenoD(d);
-    if(k||w||s)R.dat++;if(k)R.com++;if(w)R.agN++;if(s)R.suN++;
+    if(k||w||s||movD(d))R.dat++;if(k)R.com++;if(w)R.agN++;if(s)R.suN++;
     if(k>=M.k*.85&&k<=tope(M.k))R.me++;else if(k&&k<M.k*.6)R.i++;else if(k&&k<M.k*.85)R.q++;
     if(w&&w>=M.w-.01)R.ag++;if(s>=420)R.su++;if(movF(d)>=.66)R.mo++;if(k&&sumD(d,'p')>=M.p)R.pr++;}
   return R;}
@@ -3314,11 +3315,11 @@ function prios(l){var R=sem(l),o=[],sube=function(id,mi,mas){o.push({id:id,a:R[P
 // La carta no se guarda: se arma igual cada vez con lo registrado. l = lunes de la semana contada, o null si no hay nada
 function cartaL(){if(!S.onb)return null;var l=addDays(wkMon(today()),-7);return sem(l).dat?l:null;}
 function cartaMin(){var w=tmin((S.sleepGoal||{}).wake||'06:30');return w+60>1380?480:Math.max(480,w+60);} // 8:00, o 1 h después de despertar
-function cartaNueva(){var t=today(),n=new Date();try{if(localStorage.getItem('mt-carta')===addDays(wkMon(t),-7))return null;}catch(e){return null;}return wkMon(t)===t&&n.getHours()*60+n.getMinutes()<cartaMin()?null:cartaL();} // lo barato primero: diaNuevo la llama cada 15 s
-function cartaNuevaHoy(lu){return cartaL()&&localStorage.getItem('mt-carta')!==addDays(lu,-7);} // el aviso del lunes sobra si ya la leyó
+function cartaNueva(){var t=today(),n=new Date();try{if((localStorage.getItem('mt-carta')||'')>=addDays(wkMon(t),-7))return null;}catch(e){return null;}return wkMon(t)===t&&n.getHours()*60+n.getMinutes()<cartaMin()?null:cartaL();} // lo barato primero: diaNuevo la llama cada 15 s
+function cartaNuevaHoy(lu){return cartaL()&&(localStorage.getItem('mt-carta')||'')<addDays(lu,-7);} // el aviso del lunes sobra si ya la leyó
 function cartaRango(a,b){var j=a.slice(0,7)===b.slice(0,7),n={day:'numeric'};return li()===0&&j?[cartaDia(a),cartaDia(b,n)]:[j?cartaDia(a,n):cartaDia(a),cartaDia(b)];} // el mes se dice una vez
 function cartaDia(d,o){return new Date(d+'T12:00:00').toLocaleDateString(LOC(),o||{day:'numeric',month:'long'});}
-function cartaHtml(l){var R=sem(l),D=[],mejor=null,h='',f='',j;try{if(localStorage.getItem('mt-carta')!==l){localStorage.setItem('mt-carta',l);scheduleReminders();}}catch(e){}
+function cartaHtml(l){var R=sem(l),D=[],mejor=null,h='',f='',j;try{if((localStorage.getItem('mt-carta')||'')<l){localStorage.setItem('mt-carta',l);scheduleReminders();}}catch(e){}
   for(j=0;j<7;j++)D.push(addDays(l,j));
   var agua=function(d){return (S.water[d]||0)/1000>=metaDe(d).w-.01&&S.water[d]>0;},du=function(a,b){return suenoD(b)-suenoD(a);},bien=D.filter(function(d){return suenoD(d)>=420;}).sort(du),dos=bien.filter(agua),W={weekday:'long'};
   if(dos[0])f=Tf('El {0} dormiste {1} y llegaste a tu meta de agua.',[cartaDia(dos[0],W),hm(suenoD(dos[0]))]);
@@ -3327,7 +3328,7 @@ function cartaHtml(l){var R=sem(l),D=[],mejor=null,h='',f='',j;try{if(localStora
   else if((mejor=D.filter(function(d){return movF(d)>=.66;})[0]))f=Tf('El {0} te moviste bien.',[cartaDia(mejor,W)]);
   f=f.replace(/(\d) (?=h|min)/g,'$1\u00a0').replace(/(h) (?=\d)/g,'$1\u00a0');
   if(R.dat<3)h='<p>'+T('Esta semana hay pocos registros, así que todavía no puedo contarte cómo te fue. No pasa nada: empezamos por conocernos mejor.')+'</p>';
-  else h='<p>'+f+(R.com?(f?' ':'')+(R.com===1?T('Registraste tus comidas 1 día.'):Tf('Registraste tus comidas {0} días.',[R.com])):'')+'</p><p>'+T(R.su+R.ag+R.mo+R.me>=10?'Esta semana sostenemos lo que ya te funciona, con un paso pequeño más.':'Esta semana vamos con calma: pasos pequeños que puedas sostener.')+'</p>';
+  else h='<p>'+f+(R.com?(f?' ':'')+(R.com===1?T('Registraste tus comidas 1 día.'):Tf('Registraste tus comidas {0} días.',[R.com])):'')+'</p><p>'+T(R.su+R.ag+R.mo+R.me>=10?prios(l).every(function(x){return x.a>=x.v;})?'Esta semana sostenemos lo que ya te funciona.':'Esta semana sostenemos lo que ya te funciona, con un paso pequeño más.':'Esta semana vamos con calma: pasos pequeños que puedas sostener.')+'</p>';
   if(R.i>=3)h+='<p><b>'+T('Varios días quedaron con poca comida registrada. Si de verdad comiste tan poco, habla con tu médico.')+'</b></p>';
   var X=D.map(function(d){return puntaje(d).n;}),con=X.filter(function(n){return n!=null;}),mx=Math.max.apply(0,con);
   return '<h3 style="margin:0 0 2px">'+T('Carta de Moki')+'</h3><p class="mu" style="margin:0 0 14px">'+Tf('Semana del {0} al {1}',cartaRango(D[0],D[6]))+'</p>'+
@@ -3338,7 +3339,7 @@ function cartaHtml(l){var R=sem(l),D=[],mejor=null,h='',f='',j;try{if(localStora
 function tudiaHtml(){var t=today(),l=addDays(wkMon(t),-7),R=sem(wkMon(t)),v=ptVe(),X=puntaje(t),C=['#5b3df5','#2f80ed','#1e9e5a','#6366f1'];
   return '<h3 style="margin:0 0 12px">'+T('Tu día')+'</h3>'+
     (v?'<div class="ptn">'+ring(X.n||0,100,116,9,'var(--p)','<span class="ptc" aria-hidden="true">'+mface(74)+'</span>')+(X.n==null?'<p>'+T('Tu puntaje empieza con tu primera comida')+'</p>':'<p><b>'+X.n+'</b>'+T('de 100, y el día sigue')+'</p>')+'</div>'+
-      ['Comidas','Agua','Movimiento','Sueño'].map(function(n,i){var x=X.p[i],e=i===0?(sumD(t,'k')>tope(metaDe(t).k)?'Por encima':0):0;return '<div class="hf ptf"><span>'+T(n)+'</span><u><i style="width:'+Math.round(x*100)+'%;background:'+C[i]+'"></i></u><b>'+T(e||(x>=.995?'Completo':x>=.5?'Vas bien':x>0||i===3&&suenoD(t)?'Empezando':'Sin registrar'))+'</b></div>';}).join('')+
+      ['Comidas','Agua','Movimiento','Sueño'].map(function(n,i){var x=i===1?l01((S.water[t]||0)/1000/(metaDe(t).w-.01)):X.p[i]/* el puntaje llena el agua al 80 %; aquí «Completo» es la meta entera */,e=i===0?(sumD(t,'k')>tope(metaDe(t).k)?'Por encima':0):0;return '<div class="hf ptf"><span>'+T(n)+'</span><u><i style="width:'+Math.round(x*100)+'%;background:'+C[i]+'"></i></u><b>'+T(e||(x>=.995?'Completo':x>=.5?'Vas bien':x>0||i===3&&suenoD(t)?'Empezando':'Sin registrar'))+'</b></div>';}).join('')+
       '<p class="mu" style="font-size:13px;line-height:1.45;margin:8px 0 0">'+T('Cuenta tus hábitos registrados. No mide tu salud ni reemplaza a tu médico.')+'</p>':'')+
     '<h4 class="ptp">'+T('Prioridades de la semana')+'</h4>'+prios(l).map(function(x){var q=PRI[x.id],a=Math.min(x.v,R[q[1]]),b='';for(var i=0;i<x.v;i++)b+='<i'+(i<a?' class="x"':'')+'></i>';
       return '<div class="prr"><div><b>'+T(q[0])+'</b><span>'+Tf(q[2]?'{0} de {1} noches':'{0} de {1} días',[a,x.v])+'</span></div><u aria-hidden="true">'+b+'</u></div>';}).join('')+
@@ -3402,7 +3403,7 @@ function actTile(){var g=hcG(),d=hcOn()&&S.hc.day&&S.hc.day.date===today()?S.hc.
    (NATIVE&&!on?'<button class="tp" data-act="hc" style="margin-top:12px;background:var(--p)">'+T('Conectar')+'</button>'+hcHelp():on&&!hkAqui()?'<button class="tp" data-act="hc" style="margin-top:10px;background:var(--p);white-space:normal;min-height:44px;width:100%">'+T('Conectar Apple Salud aquí')+'</button>':on?'<button class="x" data-act="hcsync" aria-label="'+T('Sincronizar')+'" style="position:absolute;right:6px;bottom:6px;width:44px;height:44px">↻</button>'+(hcVac?'<div class="tm" role="alert" style="margin-top:8px;font-size:13px;padding-right:40px">'+T('Salud no envía pasos · revisa el permiso de Pasos')+'</div>':'')+vvBtn()+(d.date&&sv==null?(g&&g.indexOf('steps')<0?'<button class="tp" data-act="hcpasos" style="margin-top:10px;background:var(--p);white-space:normal;min-height:44px;width:100%">'+T('Permitir pasos')+'</button>'+(hcErr?'<div class="tm" role="alert" style="margin-top:6px;font-size:12px">'+esc(hcErr)+'</div>':''):'<div class="tm" style="margin-top:8px;font-size:13px;padding-right:40px">'+T(/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)?'Sin pasos · activa Salud en iCloud':/SM-|Samsung/i.test(navigator.userAgent)?'Sin pasos hoy · Samsung Health › Ajustes › Health Connect':'Sin pasos hoy · revisa Health Connect')+'</div>'):''):'<div class="tm" style="margin-top:10px;font-size:12px">'+T('Se llena con tu reloj en la app del teléfono.')+'</div>'),'','','',{f:st/mt,c:'#1e9e5a'});}
 function vTrat(){
   var tl=S.doses.map(function(x){return{d:x.d,t:x.t||'',ic:'Dosis',h:T('Aplicación')+' · '+esc(x.med)+(x.mg?' '+dc(esc(x.mg))+' mg':''),s:esc(x.site||''),k:'doses',i:S.doses.indexOf(x)};})
-   .concat(S.sym.map(function(x){return{d:x.d,t:x.t||'',ic:'Síntomas',h:x.s.length?esc(x.s.map(function(q){return T(q);}).join(', ')):T('Sin síntomas'),s:[x.i?Tf('Intensidad: {0}/10',[x.i]):'',esc(x.note||'')].filter(Boolean).join(' · '),k:'sym',i:S.sym.indexOf(x)};}))
+   .concat(S.sym.map(function(x){return{d:x.d,t:x.t||'',ic:'Síntomas',h:x.s.length?esc(x.s.map(function(q){return T(q);}).join(', ')):T(x.note?'Nota':'Sin síntomas'),s:[x.i?Tf('Intensidad: {0}/10',[x.i]):'',esc(x.note||'')].filter(Boolean).join(' · '),k:'sym',i:S.sym.indexOf(x)};}))
    .concat((S.bowel||[]).map(function(x){return{d:x.d,t:x.t||'',ic:'Digestión',h:T('Deposición')+' · '+T('Tipo')+' '+x.b,s:T(BRISTOL[x.b-1][0]),k:'bowel',i:S.bowel.indexOf(x)};}))
    .sort(function(a,b){return (a.d+a.t)<(b.d+b.t)?1:-1;});
   var bg=bowelGap();
@@ -3435,7 +3436,7 @@ var SYMTIPS={'Náuseas':['Come porciones pequeñas y despacio; para cuando te si
  'Poco apetito':['Es un efecto esperado: prioriza la proteína en cada comida.','Haz comidas pequeñas y frecuentes.','Sigue tomando agua aunque no tengas sed.']};
 function symTile(){var x=S.sym.slice().sort(function(a,b){return (a.d+(a.t||''))<(b.d+(b.t||''))?1:-1;})[0],lv,sub;
   if(!x){lv=T('Sin registros');sub=T('¿Cómo te sientes hoy?');}
-  else if(!x.s.length){lv=T('Sin síntomas');sub=fmt(x.d);}
+  else if(!x.s.length){lv=T(x.note?'Nota':'Sin síntomas');sub=fmt(x.d);}
   else{lv=T(!x.i||x.i<=3?'Leves':x.i<=6?'Moderados':'Fuertes');sub=esc(T(x.s[0]))+(x.i?' '+x.i+'/10':'')+' · '+fmt(x.d);}
   return tile('<span class="row" style="gap:8px"><span class="ict onc">'+ico('Síntomas',18,'#fff')+'</span>'+T('Síntomas')+'</span>','<div class="tb" style="font-size:clamp(20px,6.4vw,30px);white-space:nowrap">'+lv+'</div><div class="tm">'+sub+'</div><button class="tp tpa" data-m="sym" style="margin-top:14px">+ '+T('Registrar')+'</button>','linear-gradient(135deg,#ff7a45,#c2410c)');}
 function trTools(bg){
@@ -3531,8 +3532,8 @@ function EYE(){return '<button type="button" class="eye" data-act="eye" aria-pre
 function delReg(D){if(D.L==='fotos'){D.x=D.x||PH[D.i];return PH.filter(function(x){return D.x&&x.d===D.x.d&&x.img===D.x.img;})[0];}/* la foto misma: no tiene _id */return (S[D.L]||[]).filter(function(x){return String(syKey(D.L,x))===D.i;})[0];}
 function trasDel(){if(modal==='iaok')tmp.iaF=tmp.iaQ=null;/* dijo que no: ni la foto ni la pregunta se quedan esperando otro sí */return modal==='borrar'&&tmp.del&&tmp.del.L==='supp'?'supp':modal==='receta'&&tmp.rback?'despensa':tmp.dBack&&tmp.dBack===modal?(tmp.dBack=null,'despensa'):null;} // y del aviso de la IA o del límite, a «Lo que tengo a la mano» // los suplementos se borran desde su lista: al terminar o cancelar se vuelve a ella
 function dosisInv(x){return x.iv!=null&&x.iv===(S.inv.k||1);}
-function delTxt(L,x){return L==='supp'?TS(x.n)+(x.t?' · '+x.t:''):(L==='fotos'?T('Foto'):L==='weights'?fW(x.kg):L==='doses'?T('Aplicación')+(x.med?' · '+T(x.med):'')+(x.mg?' '+dc(x.mg)+' mg':''):L==='ses'?T(MET[x.a].n)+' · '+x.m+' min':L==='sym'?(x.s.length?x.s.map(function(q){return T(q);}).join(', '):T('Sin síntomas')):T('Deposición')+' · '+T('Tipo')+' '+x.b)+' · '+fmtY(x.d)+(x.t?' · '+x.t:'');}
-function field(lbl,inp){return '<div style="margin-bottom:12px"><label class="l">'+lbl+'</label>'+inp+'</div>';}
+function delTxt(L,x){return L==='supp'?TS(x.n)+(x.t?' · '+x.t:''):(L==='fotos'?T('Foto'):L==='weights'?fW(x.kg):L==='doses'?T('Aplicación')+(x.med?' · '+T(x.med):'')+(x.mg?' '+dc(x.mg)+' mg':''):L==='ses'?T(MET[x.a].n)+' · '+x.m+' min':L==='sym'?(x.s.length?x.s.map(function(q){return T(q);}).join(', '):T(x.note?'Nota':'Sin síntomas')):T('Deposición')+' · '+T('Tipo')+' '+x.b)+' · '+fmtY(x.d)+(x.t?' · '+x.t:'');}
+function field(lbl,inp){return '<div style="margin-bottom:12px"><label class="l"'+((inp.match(/^<(?:input|select|textarea)\b[^>]*? id="[^"]+"/)||[''])[0].replace(/^.* id=/,' for='))+'>'+lbl+'</label>'+inp+'</div>';}
 // Ícono de Medidas: silueta con cinta métrica en la cintura
 // Ícono de Peso: báscula de baño con pantalla
 function vModal(){
@@ -3739,9 +3740,9 @@ function reportPDF(){
     D.line('0.9 0.9 0.94 RG 0.5 w '+D.M+' '+y0+' m '+(D.M+cw)+' '+y0+' l S\n0.36 0.24 0.96 RG 2 w '+ws.map(function(w,i){return px(w.d)+' '+py(w.kg)+(i?' l':' m');}).join(' ')+' S\n');D.y(y0-4);
     D.ln(9,fmtY(ws[0].d)+': '+fW(ws[0].kg)+'   ->   '+fmtY(ws[ws.length-1].d)+': '+fW(ws[ws.length-1].kg));
     D.row([T('Fecha'),T('Peso'),'',''],true);ws.slice(-10).reverse().forEach(function(w){D.row([fmtY(w.d),fW(w.kg),'','']);});}
-  var sy=S.sym.filter(function(x){return x.d>=since&&x.s.length;}),cnt={};sy.forEach(function(x){x.s.forEach(function(s){cnt[s]=(cnt[s]||0)+1;});});
+  var sy=S.sym.filter(function(x){return x.d>=since&&(x.s.length||x.note);}),cnt={};sy.forEach(function(x){x.s.forEach(function(s){cnt[s]=(cnt[s]||0)+1;});});
   D.h2(T('Síntomas (últimos 90 días)'));if(!sy.length)D.ln(10,T('Sin síntomas registrados.'));else{D.ln(10,Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a];}).map(function(s){return T(s)+': '+cnt[s];}).join(' · '));
-    sy.slice(-8).reverse().forEach(function(x){D.ln(9,fmtY(x.d)+' - '+x.s.map(T).join(', ')+(x.i?' ('+x.i+'/10)':'')+(x.note?' - '+x.note:''));});}
+    sy.slice(-8).reverse().forEach(function(x){D.ln(9,fmtY(x.d)+' - '+(x.s.map(T).join(', ')||T('Nota'))+(x.i?' ('+x.i+'/10)':'')+(x.note?' - '+x.note:''));});}
   var bw=(S.bowel||[]).filter(function(x){return x.d>=addDays(today(),-30);});if(bw.length){D.h2(T('Deposiciones (últimos 30 días)'));D.ln(10,Tf('{0} registros',[bw.length])+' · '+[1,2,3,4,5,6,7].filter(function(t){return bw.some(function(x){return x.b===t;});}).map(function(t){return T('Tipo')+' '+t+': '+bw.filter(function(x){return x.b===t;}).length;}).join(' · '));}
   var ml=measSorted();if(ml.length){var f=ml[0],l=ml[ml.length-1];D.h2(T('Medidas corporales'));D.row(['',fmtY(f.d),fmtY(l.d),T('Cambio')],true);MEAS.forEach(function(m){var lm=ml.filter(function(x){return x[m[0]]!=null;}),A=lm[0],B=lm[lm.length-1];if(!A)return;var v=function(x,h){return fL(x[m[0]])+(x.d!==h.d?' ('+fmt(x.d)+')':'');},dl=B[m[0]]-A[m[0]];D.row([T(m[1]),v(A,f),v(B,l),Math.abs(dl)<.05?'-':(dl>0?'+':'-')+fL(Math.abs(dl))]);});}
   var bl=(S.body||[]).slice().sort(byD),b=bl[bl.length-1];if(b){D.h2(T('Composición corporal'));D.ln(10,Tf('Lectura del {0}',[fmtY(b.d)]));BODYF.forEach(function(x){if(b[x[0]]!=null)D.row([T(x[1]),fBody(x[0],b[x[0]]),'','']);});}
@@ -3877,9 +3878,16 @@ var FOODS=[
  [/(?:sopa|caldo) de (?:albondigas?|almondegas?)\b|meatball soup\b/,60,4,5,2.6,1,300],[/(?:(?:beef|turkey|chicken|pork) )?meatballs?\b(?! (?:subs?|pi[z]zas?|sandwich\w*)\b)|(?:albondigas?|almondegas?)\b(?: de (?:carne|res|pollo|frango|cerdo|porco|pavo|peru)\b)?/,240,16,8,16,0.8,120,30],
  [/(?:(?:chicken|pork|beef|shrimp|cheese|vegetable) )?(?:dumplings?|gyozas?|raviolis?)\b(?: de (?:carne|res|cerdo|porco|pollo|frango|queso|queijo|camaron|camarao)\b)?/,200,9,24,7,1.2,200,22],
  [/(?:(?:spicy )?(?:salmon|tuna) )?sushi rolls?\b|(?:rollos?|rolos?) de sushi\b(?: de (?:salmon|atun|salmao|atum)\b)?/,150,6,27,2,0.6,240,240],[/(?:(?:salmon|tuna) )?(?:sushis?|nigiris?)\b(?! rice\b)(?: de (?:salmon|atun|salmao|atum)\b)?/,150,6,27,2,0.6,240,30],
- [/(?:reese.?s )?peanut butter cups?\b(?! of\b)/,515,10,55,30,47,42,21],[/vinagre (?:balsamico )?de [a-z]+\b|(?:apple cider|cider|wine|balsamic|rice) vinegar\b/,21,0,0.9,0,0.4,15],
+ [/(?:reese.?s )?peanut butter cups?\b(?! (?:of|ice ?cream)\b)/,515,10,55,30,47,42,21],[/vinagre (?:balsamico )?de [a-z]+\b|(?:apple cider|cider|wine|balsamic|rice) vinegar\b/,21,0,0.9,0,0.4,15],
  [/arroz de (?:coliflor|couve[ -]?flor)\b|cauliflower rice\b/,25,2,5,0.3,2,120],[/greek salads?\b/,105,3.5,5,8,3,200],[/taco salads?\b/,141,6.7,11.9,7.5,1.7,300],
  [/(?:(?:cheese|chicken|beef|steak|ham) )?quesadillas?\b(?: de (?:queso|pollo|carne|res|jamon)\b)?/,290,13,27,14,2,120],
+ // escaneo 28-dic-2026: «2 scoops of ice cream» eran proteína en polvo (48 g); «papas margarita», papa cocida; «café mocha», café negro; «pizza rolls 6», seis tajadas (USDA FDC y etiquetas típicas)
+ [/(?:scoops? (?:of )?)?(?:(?:chocolate|vanilla|mint|caramel|pistachio|peanut butter cups?) )*ice ?creams?\b(?! (?:sandwich\w*|cones?|bars?|ca[k]es?)\b)|^(?:(?:\d+(?:\.\d+)?|una?|uma?|dos|dois|duas|tres|el|o) )?(?:(?:bolas?|copas?|porcion(?:es)?|vasos?) de )?(?:helados?|sorvetes?)(?: de (?:chocolate|vain?i(?:ll|lh)a|baunilha))?$/,207,3.5,23.6,11,0.7,100,66],
+ [/papas? (?:sabritas|margaritas?|lay.?s|ruffles|pringles|chips|de bolsa)\b|batatas? (?:chips|ruffles|lay.?s|pringles|de pacote)\b/,536,7,53,35,4.8,30],
+ [/(?:(?:cafes?|coffee) )?(?:moc(?:h?a|c?h?ac+ino)s?)(?: lattes?)?\b(?! (?:frap|ca[k]e|cookie|ice|cheese))/,80,3.6,11,2.6,0.5,360],[/(?:(?:green tea|coffee|caramel|mocha|vanilla|cafe) )*frap(?:p?uc+ino|p?e)s?\b(?: de cafe\b)?/,75,1.2,13,2.2,0.1,400],
+ [/cafes? irlandes(?:es)?\b|irish coffees?\b/,88,0.4,4,4,0,240],[/tintos? de verano\b/,50,0,6,0,0,250],
+ [/pi[z]za (?:rolls?|bites?)\b/,260,8,31,11,2,85,14],[/huevos (?:rancheros|divorciados)\b/,160,8,10,10,1.8,250,125],[/eggs? benedict\b/,280,13,11,20,0.6,250,125],
+ [/tortas? de (?:jamon|milanesa|pierna)\b/,240,12,27,9,2,200],[/bocadillos? de (?:jamon(?: (?:serrano|iberico|york))?|lomo|chorizo|atun|calamares|tortilla|pollo)\b/,240,12,27,9,2,160],
  // en inglés el plato va al final: «3 sugar cookies» son galletas y «chicken pizza» es pizza, no azúcar ni pollo
  [/(?:(?:sugar|oatmeal|peanut butter|butter) cookies? )(?:lattes?|mochas?|frap\w*|cappuccinos?|cold brews?|coffees?)\b(?! ?ca[k]es?)/,42,2.2,3.4,2.1,0,240],[/(?:sugar|oatmeal|peanut butter|butter) cookies?\b(?! (?:milk ?)?shakes?| (?:lattes?|mochas?|frap|cappuccinos?|cold brews?|coffees?)\b(?! ?ca[k]es?)| ice cream(?! sandwich))/,480,6,65,22,2,10],[/(?:(?:bbq|buffalo) )?(?:chicken|ham|sausage|beef|tuna|egg|tomato|spinach)(?:(?: and | & | )(?:chicken|ham|sausage|beef|tuna|egg|tomato|spinach))* pizzas?/,266,11,33,10,2.3,110],
  // postres, bebidas y platos que se contaban como su fruta, su café o su carne; caldos, crudos y tortillas de maíz (USDA FDC; saltinas y maduro frito contrastados en la web el 19-dic-2026)
@@ -3926,7 +3934,7 @@ var FOODS=[
  [/naranja|orange|laranja/,47,0.9,12,0.1,2.4,150],[/mandarina|tangerine/,53,0.8,13,0.3,1.8,90],[/fresa|strawberr|morango/,32,0.7,7.7,0.3,2,150,12],
  [/mango|manga/,60,0.8,15,0.4,1.6,200],[/papaya|mamao/,43,0.5,11,0.3,1.7,150],[/pina|pineapple|abacaxi/,50,0.5,13,0.1,1.4,150],
  [/tomate|tomato/,18,0.9,3.9,0.2,1.2,120],[/brocoli|broccoli/,35,2.4,7,0.4,3.3,100],[/zanahoria|carrot|cenoura/,41,0.9,10,0.2,2.8,60],
- [/ensalada|lechuga|verdura|vegetal|salad|alface|salada/,20,1.5,3.5,0.2,1.8,100],
+ [/ensalada|lechuga|verdura|vegetal|\bsalad(?:s|as?)?\b|alface/,20,1.5,3.5,0.2,1.8,100],
  [/yogur griego|iogurte grego|greek/,97,9,3.6,5,0,150],[/yogur|yogurt|iogurte/,61,3.5,4.7,3.3,0,150],[/leche|milk|leite/,61,3.2,4.8,3.3,0,240],
  [/queso|cheese|queijo/,300,18,3,24,0,30],[/mantequilla|butter\b|manteiga/,717,0.9,0.1,81,0,14],[/aceite|oil|azeite|oleo/,884,0,0,100,0,14],
  [/almendra|almond|amendoa/,579,21,22,50,12.5,30,1.2],[/nuez|nueces|walnut|castanha|macadamia/,654,15,14,65,6.7,30,5],[/\bmani(es)?\b|peanut|amendoim/,567,26,16,49,8.5,30,1],
@@ -4101,11 +4109,12 @@ function despt(a,i,s){var b=s.slice(0,i).split(SEP).pop(),c=s.slice(i+a.length);
   if(/^de /.test(a)&&new RegExp('\\b(?:bolos?|sorvetes?|pudim|pudins|mousses?|tortas?|licor|'+UNI+')\\s*$').test(b)||/tarde/.test(a)&&/\bum\s*$/.test(b))return a;
   return foodOf(c.split(SEP)[0])&&!(foodOf(b)&&/^\s*\d/.test(c))?' , ':' ';} // «arroz no café da manhã 200 g»: los gramos son del arroz; el resto del análisis ya separa «arroz 2 ovos»
 // «1 rollo de sushi de 8 piezas», «sushi 8 piezas», «8 pieces of sushi roll»: mandan las piezas
+var HELN=new RegExp('\\b((?:[a-z]+ )?ice creams?),? \\(?('+NUMS+') scoops?\\b\\)?','g');
 var PZS='(?:pieces?|piezas?|pedazos?|pecas?)',SUSHI='(?:(?:spicy )?(?:salmon|tuna) )?(?:(?:rollos?|rolos?) de )?sushis?(?: rolls?)?\\b(?: de (?:salmon|atun|salmao|atum)\\b)?',SUSN=new RegExp('(?:\\b('+NUMS+') )?\\b'+SUSHI+',? \\(?((?:de|of|con|com|with) )?(\\d+) '+PZS+'\\b(?!\\s+(?:de|of)\\b(?! (?:salmon|tuna|atun|salmao|atum)\\b))\\)?(?: (each|cada un[oa]?|cada um))?','g'),SUSP=new RegExp('\\b(\\d+)[ -]'+PZS+' (?:(?:de|of) )?(?:(?:un|a|the) )?(?:(?:rollos?|rolos?) de sushi|(?:(?:spicy )?(?:salmon|tuna) )?sushi rolls?)\\b','g');
 // «un plato de albóndigas» es una porción; «una caja de 20 gyozas» y «6 gyozas del paquete» son piezas; «2 platos de 6 albóndigas» son 12
 var RECIP='(?:porcion(?:es)?|porc(?:ao|oes)|servings?|plat(?:o|e)s?|pratos?|bowls?|bol(?:es)?|tazon(?:es)?|tigelas?|bandejas?|trays?|box(?:es)?|cajas?|caixas?|paquetes?|pacotes?|packs?|combinados?|sides?|orden(?:es)?|orders?)\\b',NUMSA=NUMS.replace(/\|(?:un[oa]?|one|a|uma?)(?=[|)])/g,''),ENVAS=new RegExp('^(?:\\S+ ){0,2}'+RECIP+'(?!.*\\b'+NUMSA+'\\b)'),RECN=new RegExp('\\b(?:('+NUMS+') )?'+RECIP+' (?:de|of|con|com|with) ('+NUMSA+') (?=(?:(?!(?:y|e|and|con|com|with) )[a-z]+ ){0,3}(?:albondig|almondeg|meatball|gyoza|guioza|dumpling|raviol|nigiri|sushi))','g');
 function cant(t){
-  t=t.replace(SUSN,function(a,n,de,p,ca){var q=+n||NUMW[n];return ((de||ca)&&q>1?q*p:p)+' sushis';}).replace(SUSP,'$1 sushis').replace(RECN,function(a,n,m){return (n?+n||NUMW[n]:1)*(+m||NUMW[m])+' ';}).replace(/\b(chicken|beef|steak|ham) and cheese (?=quesadilla)/g,'$1 ');
+  t=t.replace(SUSN,function(a,n,de,p,ca){var q=+n||NUMW[n];return ((de||ca)&&q>1?q*p:p)+' sushis';}).replace(HELN,'$2 scoops of $1').replace(SUSP,'$1 sushis').replace(RECN,function(a,n,m){return (n?+n||NUMW[n]:1)*(+m||NUMW[m])+' ';}).replace(/\b(chicken|beef|steak|ham) and cheese (?=quesadilla)/g,'$1 ');
   t=t.replace(PZCOMI,function(a,p,n,u,i,s){var F=foodOf(s.slice(i+a.length).split(/[,.;]|\b(?:y|e|and|con|com|with)\b/)[0]);if(F||/\b(?:slices?|tajadas?|fatias?|porcion(?:es)?|porc(?:ao|oes)|pedazos?|pedacos?|pieces?)\s+(?:de|da|of)\s+(?:[a-z]+\s+){0,2}$/.test(s.slice(0,i)+a.slice(0,a.indexOf('pizza')))||/\b(?:medi[oa]|mei[oa]|half|mitad|metade)\b/.test(a)||/^p(?:ie|ed)/.test(u)&&/\b(?:wings?|alitas?|asinhas?|nuggets?|chicken|pollo|frango)\b/.test(p))return a; /* «comí 2 tajadas de pizza y comí 3 tajadas de pizza» son 5; «2 tajadas de pan», «pizza y alitas y comí 6 pedazos» son otra cosa */return (+n||NUMW[n]||n)+' '+u+' de '+p;});
   t=t.replace(/(\d)-(?=oz\b)/g,'$1 ').replace(HAPR,horaSep).replace(HAPF,horaAlFin).replace(HAPN,horaApr).replace(PARAMI,'$2 $1').replace(DESG,desglose).replace(PIDO,pidio).replace(DELOS,pidio);
   var u=t.replace(MISMO,'$1$2$3'),v=u.replace(PIDO,pidio);if(u!==t&&v!==u)t=v; // «pedí dos arepas y comí una arepa»
@@ -4918,7 +4927,7 @@ document.addEventListener('click',function(e){
   if(a==='hcpasos'){Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true}).then(function(st){hcGSet(st.readAuthorized);if((st.readAuthorized||[]).indexOf('steps')<0)throw 0;return hcSync();}).catch(function(){return hcPerm();}).catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');}).then(function(){if(!syEscribe())render();});return;} // primero la ventana de Android; si ya la negó dos veces, directo a los permisos de MokiFit
   if(a==='hcset'){hcPerm().catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');render();});return;}
   if(a==='vivo'){vvArranca(1);return;}
-  if(a==='hcoff'){vvPara();VV={};if(!(S.hc&&S.hc.on&&S.hc.avgActive>0&&S.hc.avgBy&&S.hc.avgBy!==DEV))S.hc={on:false};/* lo que mide otro equipo de la cuenta no se borra */try{localStorage.removeItem('mt-vivo');localStorage.removeItem('mt-hcg');localStorage.removeItem('mt-hcp');localStorage.removeItem('mt-pasos');}catch(e){}prBorra();hcNo(1);hcErr='';save();return;}
+  if(a==='hcoff'){vvPara();VV={};if(!(S.hc&&S.hc.on&&S.hc.avgActive>0&&S.hc.avgBy&&S.hc.avgBy!==DEV))S.hc={on:false};/* lo que mide otro equipo de la cuenta no se borra */try{localStorage.removeItem('mt-vivo');localStorage.removeItem('mt-hcg');localStorage.removeItem('mt-hcp');localStorage.removeItem('mt-pasos');}catch(e){}hcP7='';prBorra();hcNo(1);hcErr='';save();return;}
   if(a==='notif'){if(S.notif){S.notif=false;save();return;}LN.requestPermissions().then(function(p){S.notif=p.display==='granted';if(!S.notif)payToast(T('El teléfono tiene bloqueados los avisos de MokiFit. Actívalos en Ajustes › Notificaciones.'));save();}).catch(function(){});return;}
   if(a==='ciclohoy'&&cicOn()){var cg=cicDias(S.ciclo.last,today());if(cg>0){cyU={last:S.ciclo.last,len:S.ciclo.len,t:T('Listo: anotamos que hoy empezó tu regla.')};if(cg>=21&&cg<=45)S.ciclo.len=Math.round((S.ciclo.len*2+cg)/3);/* aprende su ciclo real */S.ciclo.last=today();toastNoUndo=false;toast=cyU.t;clearTimeout(toastT);toastT=setTimeout(function(){toast=null;cyU=null;var x=$('toast');if(x)x.remove();},6000);save();}return;}
   if(a==='clearchat'){chat=[];try{localStorage.removeItem('mt-chat');}catch(e){}render();return;}

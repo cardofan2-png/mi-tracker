@@ -289,6 +289,13 @@ for (const [n, L, cual, quedan] of [['reinicio', [W15(0, 1), W15(2, 40), W15(50,
   await toca(A, { del: 'ses', i: await ev(A, `S.ses.filter(s=>s.m===${cual})[0]._id`) }); await A.clock.fastForward(1500); await toca(A, { act: 'delok' }); await baja(A); await ev(A, "hcW7='';0"); await lee(A);
   const q = await ev(A, "S.ses.map(s=>s.m).sort().join()"); ok(q === quedan, `15) ${n}: el borrado se lleva otro entreno: queda ${q} y debía quedar ${quedan}`); await cierra(A); }
 
+/* 16) Pasos de los días anteriores (puntaje y carta): vuelven al reconectar Salud el mismo día, y en iPhone entran aunque el permiso llegue después de la primera lectura */
+{ const pas = [1, 2, 3].map(n => ({ startDate: dia(HOY, -n) + 'T17:00:00Z', value: 9000 })), n = p => ev(p, 'Object.keys(paLee()).filter(function(d){return d<today()&&paLee()[d]===9000;}).length');
+  for (const plat of ['ios', 'android']) { const A = await equipo({ plat, d: { steps: pas } }); await lee(A); ok(await n(A) === 3, `16) preparación (${plat}): ${await n(A)}`);
+    await toca(A, { act: 'hcoff' }); ok(await n(A) === 0, `16) ${plat}: desconectar no borra los pasos`); await toca(A, { act: 'hc' }); await A.waitForTimeout(400); await lee(A); ok(await n(A) === 3, `16) ${plat}: al reconectar no vuelven los pasos de días anteriores: ${await n(A)}`); await cierra(A); }
+  const B = await equipo({ plat: 'ios' }); await lee(B); await B.evaluate(s => { H.d.steps = s; }, pas); await lee(B); ok(await n(B) === 3, `16) iPhone: con el permiso tardío no entran los días anteriores: ${await n(B)}`);
+  const q = () => B.evaluate(() => H.req.filter(o => o.dataType === 'steps' && o.bucket === 'day' && Date.now() - new Date(o.startDate) > 10 * 864e5).length), q0 = await q(); await lee(B); ok(await q() === q0, '16) iPhone: vuelve a pedir los días anteriores en cada lectura'); await cierra(B); }
+
 await b.close();
 if (fallas.length) { console.error('✘ Noche salud: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Salud: meta por cuenta, cambio de horario, agua de otras apps, sueño, plan sin déficit, último kilo, medicamento e IMC' + (PUB ? ', también con la versión publicada.' : '.'));
