@@ -100,8 +100,14 @@ for (const [m, act, id, lista] of [['dose', 'dose', 'f-d', 'doses'], ['weight', 
   await p.clock.setSystemTime(new Date(D(1) + 'T08:00:00-05:00')); await clic(p, act_);
   ok(/Abriste esta ventana otro día/.test(await txt(p, '#falta')) && await ev(p, `JSON.stringify(S.${lista})`) === n0, l + 'guardó en ayer sin avisar: ' + await ev(p, `JSON.stringify(S.${lista})`));
   if (!(await p.$('#' + id))) continue;
+  await clic(p, act_); ok(await ev(p, `JSON.stringify(S.${lista})`) === n0, l + 'un doble toque se salta el aviso'); await p.clock.runFor(700);
   if (caso === 'otra') await p.fill('#' + id, D(1)); await clic(p, act_); const f = caso === 'otra' ? D(1) : HOY;
   ok(!(await p.$('#falta')) && await ev(p, `S.${lista}.some(function(x){return x.d==='${f}';})`), l + 'no guardó: ' + await ev(p, `JSON.stringify(S.${lista})`)); ok(!p.errs.length, l + p.errs.join(' | ')); await p.context().close(); }
+
+// si algo redibuja la ventana al día siguiente, la fecha sin tocar pasa a hoy; la elegida se conserva
+for (const toca of [false, true]) { const l = `6d redibujo (${toca ? 'fecha elegida' : 'sin tocar'}): `, f = toca ? D(-3) : D(1); p = await abre({ weights: [{ d: D(-40), kg: 84 }, { d: HOY, kg: 83.8 }] });
+  await nv(p, 'mano:'); if (toca) await p.fill('#f-d', f); await p.clock.setSystemTime(new Date(D(1) + 'T08:00:00-05:00')); await nv(p, 'mm:1'); await nv(p, 'mm:1'); ok(await p.inputValue('#f-d') === f, l + 'actividad con fecha ' + await p.inputValue('#f-d'));
+  await ev(p, `modal='weight';tmp.md=null;render()`); if (toca) await p.fill('#f-d', f); else await p.clock.setSystemTime(new Date(D(2) + 'T08:00:00-05:00')); await ev(p, `setUnits('imp');render()`); await ev(p, `setUnits('met');render()`); ok(await p.inputValue('#f-d') === (toca ? f : D(2)), l + 'peso con fecha ' + await p.inputValue('#f-d')); ok(!p.errs.length, l + p.errs.join(' | ')); await p.context().close(); }
 
 /* 7) Peso dudoso y ritmo real */
 const pesa = L => L.map(([n, kg]) => ({ d: D(n), kg }));
