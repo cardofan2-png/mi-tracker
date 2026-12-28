@@ -100,10 +100,13 @@ for (const [m, act, id, lista] of [['dose', 'dose', 'f-d', 'doses'], ['weight', 
   await p.clock.setSystemTime(new Date(D(1) + 'T08:00:00-05:00')); await clic(p, act_);
   ok(/Abriste esta ventana otro día/.test(await txt(p, '#falta')) && await ev(p, `JSON.stringify(S.${lista})`) === n0, l + 'guardó en ayer sin avisar: ' + await ev(p, `JSON.stringify(S.${lista})`));
   if (!(await p.$('#' + id))) continue;
-  await clic(p, act_); ok(await ev(p, `JSON.stringify(S.${lista})`) === n0, l + 'un doble toque se salta el aviso'); await p.clock.runFor(700);
+  await clic(p, act_); ok(await ev(p, `JSON.stringify(S.${lista})`) === n0 && !!(await p.$('#falta')), l + 'un doble toque se salta o borra el aviso'); await p.clock.runFor(700);
   if (caso === 'otra') await p.fill('#' + id, D(1)); await clic(p, act_); const f = caso === 'otra' ? D(1) : HOY;
   ok(!(await p.$('#falta')) && await ev(p, `S.${lista}.some(function(x){return x.d==='${f}';})`), l + 'no guardó: ' + await ev(p, `JSON.stringify(S.${lista})`)); ok(!p.errs.length, l + p.errs.join(' | ')); await p.context().close(); }
 
+// actividad: tras el aviso se puede elegir hoy; y si se deja en ayer, cambiar los minutos no la mueve
+p = await abre(); await nv(p, 'mano:'); await p.clock.setSystemTime(new Date(D(1) + 'T08:00:00-05:00')); await clic(p, '[data-act=mvman]'); ok(await p.evaluate(() => document.querySelector('#f-d').max) === D(1), '6d actividad: tras el aviso no deja elegir hoy');
+await p.clock.runFor(700); await nv(p, 'mm:1'); ok(await p.inputValue('#f-d') === HOY, '6d actividad: la fecha ya revisada se movió'); await clic(p, '[data-act=mvman]'); ok(await ev(p, `S.ses.length===1&&S.ses[0].d==='${HOY}'`), '6d actividad: no guardó'); ok(!p.errs.length, '6d ' + p.errs.join(' | ')); await p.context().close();
 // si algo redibuja la ventana al día siguiente, la fecha sin tocar pasa a hoy; la elegida se conserva
 for (const toca of [false, true]) { const l = `6d redibujo (${toca ? 'fecha elegida' : 'sin tocar'}): `, f = toca ? D(-3) : D(1); p = await abre({ weights: [{ d: D(-40), kg: 84 }, { d: HOY, kg: 83.8 }] });
   await nv(p, 'mano:'); if (toca) await p.fill('#f-d', f); await p.clock.setSystemTime(new Date(D(1) + 'T08:00:00-05:00')); await nv(p, 'mm:1'); await nv(p, 'mm:1'); ok(await p.inputValue('#f-d') === f, l + 'actividad con fecha ' + await p.inputValue('#f-d'));

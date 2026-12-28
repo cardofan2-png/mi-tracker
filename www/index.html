@@ -3208,7 +3208,7 @@ function nvClic(q){var a=q[0],x=q[1],W=function(m){modal=m;render();return true;
   else if(a==='psi'){var z=tmp.wp;S.weights=S.weights.filter(function(w){return w.d!==z.d;});S.weights.push({d:z.d,kg:z.kg,ok:1});modal=null;save();}
   else if(a==='pno'){tmp.mw=tmp.wp.kg;tmp.md=tmp.wp.d;return W('weight');}
   return true;}
-function fTocada(){var e=$('f-d');return e&&e.value&&e.value!==e.defaultValue?e.value:'';} // la fecha que la persona cambió; sin tocar, la ventana se redibuja con la de hoy
+function fTocada(){var e=$('f-d');return e&&e.value&&(e.visto||e.value!==e.defaultValue)?e.value:'';} // la fecha que la persona cambió o ya revisó tras el aviso; sin tocar, la ventana se redibuja con la de hoy
 function mvFec(){cf.d=fTocada()||cf.d;} // render() rehace la ventana: la fecha elegida no se pierde
 function vInicio(){
   var t=today(),d=DV(),hoy=d===t,P=plan(),cw=curW(),now=new Date(),H=hoyMoki(),sk=streak(),hr=now.getHours();
@@ -4783,10 +4783,11 @@ document.addEventListener('input',function(e){
 });
 // Por qué no se guardó: aviso encima del botón; se quita con el próximo toque o letra
 function falta(b,t){b.insertAdjacentHTML('beforebegin','<div class="alert" id="falta" role="alert" style="margin:0 0 10px">'+T(t)+'</div>');}
-function faltaX(){var f=$('falta');if(f)f.remove();}
+var avT=-1e3;function faltaX(){var f=$('falta');if(f)f.remove();}
 document.addEventListener('input',faltaX);
 document.addEventListener('click',function(e){
   if(e.isTrusted&&performance.now()-borT<400)return; // Escape sí pasa
+  if(performance.now()-avT<600)return; // doble toque: que alcance a leer el aviso
   faltaX();if(e.target.classList&&e.target.classList.contains('ov')){modal=trasDel();pend=null;phSt=null;tmp.sym=[];render();return;}
   var b=e.target.closest('button,[data-tab],[data-m]');if(!b)return;focoB=b;setTimeout(function(){focoB=null;},0); // iPhone no da el foco al botón que se toca
   var d=b.dataset;
@@ -4924,8 +4925,7 @@ document.addEventListener('click',function(e){
   var fut=['dose','weight','meas','bowel','bodysave','sleepsave','mvman','pfecha'].indexOf(a)>=0&&($('f-d')||$('s-d'));
   if(fut){fut.setCustomValidity(fut.value>today()?T('Esa fecha todavía no llega.'):'');if(!fut.reportValidity()){fut.oninput=function(){fut.setCustomValidity('');};return;}}
   // Ventana abierta desde otro día sin tocar la fecha: la dosis o el peso de hoy quedaban en ayer. Avisa una vez; no cambia la fecha, porque pudo ser anoche. diaV: día en que se dibujó
-  if(fut&&Date.now()-fut.visto<600)return; // doble toque: que alcance a leerlo
-  if(fut&&a!=='pfecha'&&!fut.visto&&fut.value===fut.defaultValue&&fut.value===diaV.slice(0,10)&&fut.value<today()){fut.visto=Date.now();falta(b,'Abriste esta ventana otro día: revisa cuándo fue y vuelve a guardar.');return;}
+  if(fut&&a!=='pfecha'&&!fut.visto&&fut.value===fut.defaultValue&&fut.value===diaV.slice(0,10)&&fut.value<today()){fut.visto=1;avT=performance.now();if(fut.max)fut.max=today();falta(b,'Abriste esta ventana otro día: revisa cuándo fue y vuelve a guardar.');return;}
   if(a==='meal'){var pos=function(id){return Math.max(0,Math.round(ent(($(id)||{}).value,0)));},n=$('f-n').value.trim(),k=pos('f-k')||(!n||['f-p','f-c','f-f'].filter(pos).length>1?4*pos('f-p')+4*pos('f-c')+9*pos('f-f'):0);if(!n&&k)n=T('Comida');if(!n)return;if(!k){b.disabled=true;quickAdd(n,$('ai-msg'),function(){modal=null;});return;}if(k>9999||/^\s*\d[.,]\d{1,2}\s*$/.test($('f-k').value)){falta(b,'Revisa las calorías: escribe un número entero, por ejemplo 450.');return;}S.meals.push({d:fcD(),t:fcT(),y:comY==null?undefined:comY,n:n,k:k,p:pos('f-p'),c:pos('f-c'),f:pos('f-f'),fi:pos('f-fi')});if(tab==='inicio')verD=verD||fcD()<today()?fcD():null;else if(fcD()<today())payToast('✓ '+esc(n)+' · '+largo(fcD()));}
   else if(a==='dose'){var s=document.querySelector('[data-site].on');var dz={d:$('f-d').value||today(),t:$('f-t').value||nowT(),site:s?s.dataset.site:'',med:S.tr.med,mg:S.tr.mg};if(S.inv.n>0)dz.iv=S.inv.k=S.inv.k||1;/* salió de este conteo del inventario */S.doses.push(dz);S.doses.sort(function(x,y){return (x.d+x.t)<(y.d+y.t)?-1:1;});if(S.inv.n>0)S.inv.n--;if(S.tr.stage==='start')S.tr.stage='using';}
   else if(a==='msave'){var me=miIdx()<0?null:S.meals[miIdx()];if(!SC||!SC.ed||SC.esp||!SC.items.length)return;if(me&&!SC.items.some(function(x){return +x.g>0;})){payToast(T('Escribe cuántos gramos comiste.'));render();return;}if(me){var tt=scTot(),ci=JSON.stringify(SC.items.map(scV))!==SC.i0; // solo lo que la persona cambió: lo demás pudo corregirse en otro equipo con la hoja abierta
