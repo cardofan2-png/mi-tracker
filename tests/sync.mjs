@@ -146,6 +146,14 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
   // Pasos del día: otro equipo atrasado no los baja; el mismo equipo sí los corrige
   const pasos = (by, n, t) => ({ _t: t, hc: { on: true, day: { date: D, by, steps: n } } });
   assert.equal(sy.syFusion(pasos('ipad', 3000, 9), pasos('android', 8000, 5)).hc.day.steps, 8000); assert.equal(sy.syFusion(pasos('x', 8000, 9), pasos('x', 16000, 5)).hc.day.steps, 8000);
+  // 28-dic: un cambio cualquiera (agua) en un equipo atrasado no borra los pasos ni baja la meta que midió otro; «Desconectar» y la corrección del mismo equipo sí valen
+  { const dia = n => new Date(Date.parse(D) + n * 864e5).toISOString().slice(0, 10), hc = (n, o = {}) => ({ on: true, day: { date: dia(n), by: 'iphone', ts: 100 + n, steps: 8000 }, avgActive: 300, avgBy: 'iphone', avgD: dia(n), avgT: 100 + n, ...o });
+    const une = (viejo, bueno, m) => { const x = { _t: 9, water: { [D]: 250 }, hc: viejo }, y = { _t: 5, water: {}, hc: bueno }, p = sy.syFusion(x, y), q = sy.syFusion(y, x); assert.equal(sy.syCan(p), sy.syCan(q), m + ': los dos equipos no llegan a lo mismo'); assert.equal(p.water[D], 250); return p.hc || {}; };
+    for (const [m, v] of [['ayer', hc(-1, { avgActive: 100 })], ['hace 10 días', hc(-10, { avgActive: 500 })], ['sin Salud', undefined], ['conectado sin leer', { on: true }], ['versión anterior', { on: true, day: { date: dia(-1), by: 'iphone', steps: 3000 }, avgActive: 100 }], ['misma mañana', hc(0, { day: { date: D, by: 'iphone', ts: 50, steps: 900 }, avgActive: 100, avgT: 50 })], ['otro teléfono que midió menos', hc(0, { day: { date: D, by: 'android', ts: 900, steps: 200 }, avgActive: 90, avgBy: 'android', avgT: 900 })], ['reloj adelantado', hc(4000)]]) {
+      const h = une(v, hc(0), m); assert.equal(h.day && h.day.date, D, m + ': se perdió el día'); assert.equal(h.day.steps, 8000, m + ': pasos'); assert.equal(h.avgActive, 300, m + ': la meta de todos cambió'); assert.equal(h.avgBy, 'iphone', m); }
+    assert.deepEqual(une({ on: false }, hc(0), 'desconectar'), { on: false }); // si no, «Desconectar» no duraría
+    assert.equal(une(hc(0, { avgActive: 0, avgT: 200 }), hc(0), 'dejó de medir').avgActive, 0); assert.equal(une(hc(0), hc(0, { avgActive: 0, avgT: 200 }), 'dejó de medir, al revés').avgActive, 0);
+    assert.equal(une(hc(0, { avgActive: 90, avgBy: 'android' }), hc(-9), 'quien medía ya no está').avgActive, 90); ok1('Salud: un equipo atrasado no borra los pasos ni baja la meta de la cuenta'); }
   assert.equal(sy.syFusion({ _t: 1, waterX: { [D]: 500 } }, { _t: 2, waterX: { [D]: 250 } }).waterX[D], 500);
   ok1('Salud: el «−» se respeta al volver a la app; solo entra agua de otras apps'); }
 
