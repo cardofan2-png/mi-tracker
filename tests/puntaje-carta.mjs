@@ -52,7 +52,7 @@ const BUENA = { meals: [0, 1, 2, 3, 4, 5, 6, 7].map(n => come(n, n === 7 ? 900 :
 p = await abre(BUENA);
 ok(/Moki te escribió/.test(await txt(p, '.moki')) && /Puntaje: vas en \d+/.test(await txt(p, '.moki')) && !/camino a/.test(await txt(p, '.moki')), '3 tarjeta: ' + await txt(p, '.moki')); await foto(p, 'hoy-carta');
 await clic(p, '.moki [data-m=carta]'); let c = await txt(p, '.sheet'); await foto(p, 'carta');
-ok(/Semana del 14 de diciembre al 20 de diciembre/.test(c) && /Hola, Laura/.test(c) && /miércoles dormiste 7\s?h\s?40\s?min y llegaste a tu meta de agua/.test(c) && /comidas 7 días/.test(c), '3 carta: ' + c); ok(/Moki mejora contigo\./.test(c), '3 falta la frase firma');
+ok(/Semana del 14 al 20 de diciembre/.test(c) && /Hola, Laura/.test(c) && /miércoles dormiste 7\s?h\s?40\s?min y llegaste a tu meta de agua/.test(c) && /comidas 7 días/.test(c), '3 carta: ' + c); ok(/Moki mejora contigo\./.test(c), '3 falta la frase firma');
 ok((await p.$$('.cts>div')).length === 7 && (await p.$$('.ctp li')).length === 3, '3 gráfica o prioridades'); ok(!/undefined|NaN|null/.test(c), '3 texto roto');
 await clic(p, '.sheet .btn[data-close]'); ok(!/te escribió/.test(await txt(p, '.moki')), '3 la carta leída sigue anunciada'); await foto(p, 'hoy');
 await clic(p, '.moki .mk-f'); c = await txt(p, '.sheet'); await foto(p, 'tu-dia'); ok(/de 100, y el día sigue/.test(c) && /No mide tu salud/.test(c) && (await p.$$('.prr')).length === 3 && /de \d (días|noches)/.test(c), '3 Tu día: ' + c);
