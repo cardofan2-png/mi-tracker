@@ -503,6 +503,15 @@ for (const [lang, L] of [
     for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `27-dic (escaneo) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
     if (lang === 'es') { const r = await ev(p, `offG('0,5 kg')`); ok(r === 500, '27-dic (escaneo): porción «0,5 kg»: ' + r); }
     ok(!p.errs.length, 'Errores 27-dic (escaneo): ' + p.errs.join(' | ')); await p.context().close(); } }
+/* ---------- 28-dic-2026 (turno de la 1 a. m.) ---------- */
+// «batido de proteína y creatina» guardaba 0 kcal (el batido no estaba en la tabla) y «300 ml de batido de whey», 1.200 (se pesaba como polvo)
+for (const [lang, L] of [
+  ['es', [['batido de proteína y creatina', 120], ['batido de proteína', 120], ['300 ml de batido de whey', 120], ['batido de proteína de 30 g y creatina', 120], ['2 batidos de proteína', 240], ['batido de proteína con 5 g de creatina', 120], ['batido de proteína con leche y creatina', 266], ['batido de proteína con 2 scoops de whey', 240], ['batido de proteína (1 scoop de whey, 1 banano)', 227], ['batido de whey con un scoop de creatina', 120], ['proteína y creatina', null], ['un scoop de creatina', 0]]],
+  ['en', [['protein shake with creatine', 120], ['2 protein shakes', 240], ['whey protein shake', 120], ['protein shake 30g protein', 120], ['strawberry smoothie with protein powder', 330]]],
+  ['pt', [['shake de proteína com creatina', 120], ['300 ml de shake de whey', 120], ['vitamina de banana com creatina', 210]]]]) {
+  p = await abrir({ lang });
+  for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{kcal:null}).kcal`); ok(k === null ? r === null : r !== null && Math.abs(r - k) <= 2, `28-dic (1 a. m.) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
+  ok(!p.errs.length, 'Errores 28-dic (1 a. m.): ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
