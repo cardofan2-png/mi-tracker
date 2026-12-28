@@ -3943,7 +3943,7 @@ var NUMW={un:1,uno:1,una:1,one:1,a:1,um:1,uma:1,dos:2,dois:2,duas:2,two:2,tres:3
 // FRU y FRI: las frutas y el café de la tabla, en español o portugués y en inglés
 var BATP='(?:(?:batid[oa]s?|licuados?|shakes?|vitaminas?|smoothies?) (?:(?:de|con|com) (?:proteinas?|whey)|proteic[oa]s?)\\b|(?:whey |protein )+(?:shakes?|smoothies?)\\b)',BATN=false,
  // «batido de proteína en un vaso de leche»: la leche es otro ingrediente, como «con un vaso de leche»
- BATL=new RegExp('('+BATP+'(?: (?:de|sabor) [a-z]+)?) (en|in|no|na|em|num|numa) (?=(?:(?!(?:con|com|with|y|e|and)\\b)[^\\s,;]+ ){0,4}(?:leche|milk|leite)\\b)','g');
+ BATL=new RegExp('('+BATP+'(?: (?!(?:con|com|with|y|e|and|en|in|on|no|na|em|num|numa)\\b)(?:[^\\s,;.]|\\.\\d)+){0,4}) (en|in|on|no|na|em|num|numa) (?=(?:(?!(?:con|com|with|y|e|and)\\b)[^\\s,;]+ ){0,4}(?:leche|milk|leite)\\b)','g');
 BATP='(?:'+BATP+')(?!.*\\.\\s+[a-z])'; // con punto y otra comida detrás, el peso puede ser de la otra
 FOODS.forEach(function(F){F.bat=/BATP/.test(F[0].source);if(F.bat||/FR[UI]/.test(F[0].source))F[0]=new RegExp(F[0].source.replace(/BATP/g,BATP).replace(/FRU/g,'fresas?|morangos?|mango|manga|cafe|naranja|laranja|mandarina|banan[oa]|platano|manzana|maca|pina|abacaxi|papaya|mamao').replace(/FRI/g,'strawberry|mango|coffee|orange|banana|apple|pineapple'));});
 // Una taza de queso rallado, pollo picado o arroz crudo no pesa 240 g (USDA). ponytail: el arroz cocido (158 g) queda por decidir
