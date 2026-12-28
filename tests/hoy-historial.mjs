@@ -92,6 +92,17 @@ await ev(p, `verD=null;modal='sleep';render()`); await p.fill('#s-bed', '07:00')
 await ev(p, `modal=null;goTab('tratamiento');render()`); { const t = await ev(p, 'vTrat()'); ok(/Solo nota/.test(t) && !/·\s*·/.test(t.replace(/<[^>]*>/g, '')), '6c doble separador en un síntoma con solo nota'); }
 ok(!p.errs.length, '6c errores: ' + p.errs.join(' | '));
 
+/* 6d) 28-dic (5 a. m.): «Registrar aplicación», peso, sueño… abiertos desde anoche avisan antes de guardar en el día de ayer; con la fecha tocada, el mismo día o un segundo toque, guardan */
+for (const [m, act, id, lista] of [['dose', 'dose', 'f-d', 'doses'], ['weight', 'weight', 'f-d', 'weights'], ['sleep', 'sleepsave', 's-d', 'sleep']]) for (const caso of ['otra', 'igual', 'hoy']) {
+  p = await abre({ tr: { stage: 'using', med: 'Ozempic', mg: 0.5 }, weights: [{ d: D(-40), kg: 84 }, { d: HOY, kg: 83.8 }] });
+  await ev(p, `modal='${m}';render()`); const n0 = await ev(p, `window.J0=JSON.stringify(S.${lista})`), l = `6d ${m} (${caso}): `, act_ = `[data-act=${act}]`;
+  if (caso === 'hoy') { await clic(p, act_); ok(!(await p.$('#falta')) && await ev(p, `JSON.stringify(S.${lista})!==J0||modal!=='${m}'`), l + 'avisa el mismo día'); continue; }
+  await p.clock.setSystemTime(new Date(D(1) + 'T08:00:00-05:00')); await clic(p, act_);
+  ok(/Abriste esta ventana otro día/.test(await txt(p, '#falta')) && await ev(p, `JSON.stringify(S.${lista})`) === n0, l + 'guardó en ayer sin avisar: ' + await ev(p, `JSON.stringify(S.${lista})`));
+  if (!(await p.$('#' + id))) continue;
+  if (caso === 'otra') await p.fill('#' + id, D(1)); await clic(p, act_); const f = caso === 'otra' ? D(1) : HOY;
+  ok(!(await p.$('#falta')) && await ev(p, `S.${lista}.some(function(x){return x.d==='${f}';})`), l + 'no guardó: ' + await ev(p, `JSON.stringify(S.${lista})`)); ok(!p.errs.length, l + p.errs.join(' | ')); await p.context().close(); }
+
 /* 7) Peso dudoso y ritmo real */
 const pesa = L => L.map(([n, kg]) => ({ d: D(n), kg }));
 p = await abre({ weights: pesa([[-40, 85], [-28, 84.4], [-21, 84.3], [-14, 77], [-7, 84.4], [0, 84.3]]) });
