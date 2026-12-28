@@ -156,7 +156,13 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
     // desconectó el iPhone, después midió el Android: el computador atrasado no devuelve la meta del iPhone, aunque anote agua
     assert.deepEqual(une(agua(hc(8000, 400, 'iphone', AY), 100, 900), mide({ on: false }, 500), 'desconectar').hc, { on: false }); assert.equal(une(agua(hc(8000, 400), 100, 900), mide(hc(50, 90, 'android', D), 600), 'desconectar y medir').hc.avgActive, 90);
     // pasos unidos de dos equipos: la hora de lo leído sigue valiendo en la siguiente unión
-    const u = une(mide(hc(3000, 100, 'ipad'), 700), mide(hc(8000, 100, 'iphone'), 500), 'dos leen'); assert.equal(u.hc.day.steps, 8000); u._t = 5000; assert.equal(une(u, mide(hc(8500, 120, 'iphone'), 800), 'lectura siguiente').hc.avgActive, 120, 'la unión cuenta como lectura nueva'); ok1('Salud: un equipo atrasado no borra los pasos ni cambia la meta de la cuenta, ni revive lo desconectado'); }
+    const u = une(mide(hc(3000, 100, 'ipad'), 700), mide(hc(8000, 100, 'iphone'), 500), 'dos leen'); assert.equal(u.hc.day.steps, 8000); u._t = 5000; assert.equal(une(u, mide(hc(8500, 120, 'iphone'), 800), 'lectura siguiente').hc.avgActive, 120, 'la unión cuenta como lectura nueva'); 
+    // leer Salud solo, sin haber visto la nube: no le gana a lo que otro equipo midió o desconectó después, tampoco si luego anota agua; sí a la copia de la que partió
+    const ln = src.slice(src.indexOf('function persist('), src.indexOf('\n', src.indexOf('function persist('))), app = new Function('S', 'agua', src.slice(a, z) + 'var metaHoy=function(){},guarda=metaHoy,render=metaHoy,syEscribe=metaHoy;' + ln + ';sySnap=syMarca(S,null,S._t);S.hc=Object.assign({},S.hc,{day:{date:"' + D + '",by:"ipad",steps:4000},last:9});persist(true);if(agua){S.water={"' + D + '":250};persist();}return S;');
+    for (const kt of [{}, { hc: { t: 90, h: sy.syMarca(lee(hc(900, 500, 'iphone', AY), 100), null, 100)._k.hc } }]) for (const w of [0, 1]) { const auto = () => app(lee(hc(900, 500, 'iphone', AY), 100, C(kt)), w), m = 'lectura sin red' + (w ? ' y agua' : '');
+      assert.equal(une(auto(), mide(hc(8000, 200), 500), m).hc.avgActive, 200, m + ': volvió la meta vieja'); assert.deepEqual(une(auto(), mide({ on: false }, 500), m).hc, { on: false }, m + ': revivió lo desconectado');
+      const otro = agua(hc(900, 500, 'iphone', AY), 100, 1000); otro._kt = Object.assign({}, otro._kt, C(kt)); assert.equal(une(auto(), otro, m).hc.day.steps, 4000, m + ': se perdió la lectura'); }
+    ok1('Salud: un equipo atrasado no borra los pasos ni cambia la meta de la cuenta, ni revive lo desconectado'); }
   assert.equal(sy.syFusion({ _t: 1, waterX: { [D]: 500 } }, { _t: 2, waterX: { [D]: 250 } }).waterX[D], 500);
   ok1('Salud: el «−» se respeta al volver a la app; solo entra agua de otras apps'); }
 
