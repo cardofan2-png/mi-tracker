@@ -105,16 +105,19 @@ for (const [m, act, id, lista] of [['dose', 'dose', 'f-d', 'doses'], ['weight', 
   ok(!(await p.$('#falta')) && await ev(p, `S.${lista}.some(function(x){return x.d==='${f}';})`), l + 'no guardó: ' + await ev(p, `JSON.stringify(S.${lista})`)); ok(!p.errs.length, l + p.errs.join(' | ')); await p.context().close(); }
 
 // 28-dic (1 p. m.): la comida escrita también avisa; si se deja en ayer conserva la hora de anoche, y la abierta a propósito en un día anterior no avisa
-for (const caso of ['ayer', 'otra', 'antes', 'texto', 'hoy', 'historial']) { const l = `6d comida (${caso}): `; p = await abre({ meals: [come(-3, 500)] });
-  if (caso === 'historial') { await nv(p, 'his'); await clic(p, `.hd[data-nv="dia:${D(-2)}"]`); await clic(p, '#h-com [data-m=meal]'); } else await clic(p, '[data-m=meal]');
+for (const caso of ['ayer', 'otra', 'antes', 'texto', 'widget', 'redibujo', 'hoy', 'historial']) { const l = `6d comida (${caso}): `; p = await abre({ meals: [come(-3, 500)] });
+  if (caso === 'historial') { await nv(p, 'his'); await clic(p, `.hd[data-nv="dia:${D(-2)}"]`); await clic(p, '#h-com [data-m=meal]'); } else if (caso === 'widget') await ev(p, `deep('mokifit://foto')`); else await clic(p, '[data-m=meal]');
+  if (caso === 'redibujo') { await p.clock.setSystemTime(new Date(D(1) + 'T07:59:00-05:00')); await ev(p, 'render()'); } // p. ej. una foto analizada y descartada
   await p.evaluate(k => { document.querySelector('.sheet details').open = true; document.getElementById('f-n').value = k ? 'Sopa' : '2 huevos cocidos'; document.getElementById('f-k').value = k; }, caso === 'texto' ? '' : '450');
   if (caso !== 'hoy') await p.clock.setSystemTime(new Date(D(1) + 'T08:00:00-05:00')); if (caso === 'antes') await p.fill('#c-d', D(1));
   const pon = async () => { await clic(p, '[data-act=meal]'); await p.clock.runFor(700); await p.waitForTimeout(100); }, nuevas = () => ev(p, `S.meals.filter(function(m){return m.d!=='${D(-3)}';})`); await pon();
-  if (['ayer', 'otra', 'texto'].includes(caso)) { ok(/Abriste esta ventana otro día/.test(await txt(p, '#falta')) && !(await nuevas()).length, l + 'guardó en ayer sin avisar: ' + J(await nuevas())); if (!(await p.$('#c-d'))) continue; if (caso === 'otra') await p.fill('#c-d', D(1)); await pon(); }
-  const R = await nuevas(), q = { ayer: [HOY, '17:0'], texto: [HOY, '17:0'], otra: [D(1), '08:0'], antes: [D(1), '08:0'], hoy: [HOY, '17:0'], historial: [D(-2), '12:30'] }[caso];
+  if (['ayer', 'otra', 'texto', 'widget', 'redibujo'].includes(caso)) { ok(/Abriste esta ventana otro día/.test(await txt(p, '#falta')) && !(await nuevas()).length, l + 'guardó en ayer sin avisar: ' + J(await nuevas())); if (!(await p.$('#c-d'))) continue; if (caso === 'otra') await p.fill('#c-d', D(1)); await pon(); }
+  const R = await nuevas(), q = { ayer: [HOY, '17:0'], widget: [HOY, '17:0'], redibujo: [HOY, '17:0'], texto: [HOY, '17:0'], otra: [D(1), '08:0'], antes: [D(1), '08:0'], hoy: [HOY, '17:0'], historial: [D(-2), '12:30'] }[caso];
   ok(R.length === 1 && R[0].d === q[0] && R[0].t.startsWith(q[1]), l + 'quedó mal: ' + J(R)); ok(!p.errs.length, l + p.errs.join(' | ')); await p.context().close(); }
 // elegir hoy ANTES de guardar también vale en actividad y en «¿De qué fecha es?»: el tope ya no es el del día en que se abrió
 p = await abre(); await nv(p, 'mano:'); await p.clock.setSystemTime(new Date(D(1) + 'T08:00:00-05:00')); await p.fill('#f-d', D(1)); await clic(p, '[data-act=mvman]'); ok(await ev(p, `S.ses.length===1&&S.ses[0].d==='${D(1)}'`), '6d actividad: no deja guardar en hoy'); await p.context().close();
+p = await abre({ weights: [{ d: D(-40), kg: 84 }, { d: HOY, kg: 83 }] }); await nv(p, 'pf:' + HOY); await p.clock.setSystemTime(new Date(D(1) + 'T08:00:00-05:00')); await p.evaluate(() => { document.activeElement.blur(); document.querySelector('#f-d').focus(); }); ok(await p.evaluate(() => document.querySelector('#f-d').max) === D(1), '6d fecha del peso: el calendario no ofrece hoy');
+await p.evaluate(m => { const e = document.querySelector('#f-d'); e.max = m; e.value = '2026-12-21'; }, HOY); await clic(p, '[data-act=pfecha]'); ok(await ev(p, `S.weights.some(function(w){return w.d==='${D(1)}'&&w.kg===83;})`), '6d fecha del peso: no deja guardar en hoy'); await p.context().close();
 
 // actividad: tras el aviso se puede elegir hoy; y si se deja en ayer, cambiar los minutos no la mueve
 p = await abre(); await nv(p, 'mano:'); await p.clock.setSystemTime(new Date(D(1) + 'T08:00:00-05:00')); await clic(p, '[data-act=mvman]'); ok(await p.evaluate(() => document.querySelector('#f-d').max) === D(1), '6d actividad: tras el aviso no deja elegir hoy');
