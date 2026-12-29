@@ -4800,7 +4800,7 @@ var avT=-1e3;function faltaX(){var f=$('falta');if(f)f.remove();}
 document.addEventListener('input',faltaX);
 document.addEventListener('click',function(e){
   if(e.isTrusted&&performance.now()-borT<400)return; // Escape sí pasa
-  if(performance.now()-avT<600)return; // doble toque: que alcance a leer el aviso
+  if(performance.now()-avT<600){if(e.target.closest('[type=submit]'))e.preventDefault();return;} // doble toque o doble Intro: que alcance a leer el aviso
   faltaX();if(e.target.classList&&e.target.classList.contains('ov')){modal=trasDel();pend=null;phSt=null;tmp.sym=[];render();return;}
   var b=e.target.closest('button,[data-tab],[data-m]');if(!b)return;focoB=b;setTimeout(function(){focoB=null;},0); // iPhone no da el foco al botón que se toca
   var d=b.dataset;
@@ -4808,7 +4808,7 @@ document.addEventListener('click',function(e){
   if(d.act==='eye'){var pi=b.previousElementSibling,sh=pi.type==='password';pi.type=sh?'text':'password';b.setAttribute('aria-pressed',sh);b.innerHTML=eyeSvg(sh);pi.focus({preventScroll:true});return;}
   if(/^(signup|signin|delacc)$/.test(d.act||''))[].forEach.call(document.querySelectorAll('.pw input'),function(i){i.type='password';}); // el gestor de contraseñas guarda solo campos ocultos
   if(d.mic){voz(b);return;}
-  if((/^rep:/.test(d.nv||'')||/^(aicam|aigal|bc)$/.test(d.act||'')||b.closest('#bcf'))&&otroDia($('c-d'),b.closest('.arp,.row')||b)){e.preventDefault();return;} // repetir, foto y código de barras: el «clic» del botón también llega con Intro
+  if((/^rep:/.test(d.nv||'')||/^(aicam|aigal|fotoinp|bc)$/.test(d.act||'')||b.closest('#bcf'))&&otroDia($('c-d'),b.closest('.arp,.row')||b)){e.preventDefault();return;} // repetir, foto y código de barras: el «clic» del botón también llega con Intro
   if(d.nv&&nvClic(d.nv.split(':')))return;
   if(d.rep!=null){tmp.rep=d.rep==='foto'?{k:'foto',t:pend?JSON.stringify({n:pend.n,k:pend.k,p:pend.p,c:pend.c,f:pend.f}):''}:{k:'chat',t:(chat[+d.rep]||{}).content||''};tmp.repPrev=modal;modal='rep';render();return;}
   if(d.repm){var R=tmp.rep||{};modal=tmp.repPrev||null;tmp.rep=null;
