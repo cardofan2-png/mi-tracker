@@ -104,6 +104,13 @@ for (const [m, act, id, lista] of [['dose', 'dose', 'f-d', 'doses'], ['weight', 
   if (caso === 'otra') await p.fill('#' + id, D(1)); await clic(p, act_); const f = caso === 'otra' ? D(1) : HOY;
   ok(!(await p.$('#falta')) && await ev(p, `S.${lista}.some(function(x){return x.d==='${f}';})`), l + 'no guardó: ' + await ev(p, `JSON.stringify(S.${lista})`)); ok(!p.errs.length, l + p.errs.join(' | ')); await p.context().close(); }
 
+// 29-dic: dosis y deposición abiertas ayer: al elegir hoy, la hora sin tocar pasa a la actual (quedaba en el futuro y corría la próxima dosis); si se vuelve a ayer, vuelve la de ayer; la escrita a mano se respeta
+for (const [m, lista] of [['dose', 'doses'], ['bowel', 'bowel']]) for (const caso of ['hoy', 'antes', 'vuelve', 'amano', 'mismodia']) { const l = `6d hora ${m} (${caso}): `;
+  p = await abre({ tr: { stage: 'using', med: 'Ozempic', mg: 0.5 } }); await ev(p, `modal='${m}';render()`); if (m === 'bowel') await clic(p, '[data-bt="4"]'); const g = () => clic(p, `[data-act=${m}]`), hora = () => p.inputValue('#f-t'), era = await hora();
+  if (caso !== 'mismodia') await p.clock.setSystemTime(new Date(D(1) + 'T08:00:00-05:00')); if (!['antes', 'mismodia'].includes(caso)) { await g(); await p.clock.runFor(700); }
+  if (caso === 'amano') await p.fill('#f-t', '07:15'); await p.fill('#f-d', caso === 'mismodia' ? D(-1) : D(1)); if (caso === 'mismodia') await p.fill('#f-d', HOY); if (caso === 'vuelve') await p.fill('#f-d', HOY); await g();
+  const q = { hoy: [D(1), '08:00'], antes: [D(1), '08:00'], vuelve: [HOY, era], amano: [D(1), '07:15'], mismodia: [HOY, era] }[caso], r = await ev(p, `S.${lista}[0]||{}`); ok(r.d === q[0] && r.t === q[1], l + `quedó ${r.d} ${r.t} y debía ser ${q}`); ok(!p.errs.length, l + p.errs.join(' | ')); await p.context().close(); }
+
 // 28-dic (1 p. m.): la comida escrita también avisa; si se deja en ayer conserva la hora de anoche, y la abierta a propósito en un día anterior no avisa
 for (const caso of ['ayer', 'otra', 'antes', 'texto', 'widget', 'redibujo', 'sinhora', 'hoy', 'historial']) { const l = `6d comida (${caso}): `; p = await abre({ meals: [come(-3, 500)] });
   if (caso === 'historial') { await nv(p, 'his'); await clic(p, `.hd[data-nv="dia:${D(-2)}"]`); await clic(p, '#h-com [data-m=meal]'); } else if (caso === 'widget') await ev(p, `deep('mokifit://foto')`); else await clic(p, '[data-m=meal]');

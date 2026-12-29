@@ -3160,7 +3160,7 @@ function comQue(){var h={},f=fcD(),y=comY==null?tyH(fcT()):comY,R=S.meals.slice(
   return '<div class="grid2">'+field(T('Día'),'<input id="c-d" type="date" max="'+today()+'" value="'+f+'">')+field(T('Hora'),'<input id="c-t" type="time" value="'+fcT()+'">')+'</div><div class="at" role="group" aria-label="'+T('Momento')+'">'+TY.map(function(x,i){return '<button type="button" class="'+(i===y?'on':'')+'" aria-pressed="'+(i===y)+'" data-nv="ty:'+i+'">'+T(x[0])+'</button>';}).join('')+'</div>'+
    (R.length?'<div class="arp"><span>'+T('Repetir')+'</span>'+R.map(function(m){return '<button type="button" class="notr" data-nv="rep:'+esc(m._id||'')+'">'+esc(m.n)+'</button>';}).join('')+'</div>':'');}
 document.addEventListener('focusout',function(e){if(e.target.id==='c-d')e.target.value=fcD();}); // el año a medio escribir (0202) no queda
-document.addEventListener('change',function(e){var v=e.target.value;if(e.target.id==='c-d'){comD=v>='2000'&&v<=today()?v:null;if(v>today())e.target.value=today();if(!comT&&$('c-t'))$('c-t').value=fcT();}else if(e.target.id==='c-t')comT=v||null;});
+document.addEventListener('change',function(e){var v=e.target.value;if(e.target.id==='c-d'){comD=v>='2000'&&v<=today()?v:null;if(v>today())e.target.value=today();if(!comT&&$('c-t'))$('c-t').value=fcT();}else if(e.target.id==='c-t')comT=v||null;else if(e.target.id==='f-t')e.target.mano=1;else if(e.target.id==='f-d'&&$('f-t')&&!$('f-t').mano&&e.target.defaultValue<today())$('f-t').value=v===today()?nowT():$('f-t').defaultValue;}); // dosis o deposición abiertas ayer: al elegir hoy, la hora sin tocar es la de ahora y no la de ayer (quedaba en el futuro)
 
 /* Ventanas de este bloque; se dibujan con vModal() */
 var NVW={hist:histo,def:defDet,
