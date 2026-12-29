@@ -3437,7 +3437,7 @@ var SYMTIPS={'Náuseas':['Come porciones pequeñas y despacio; para cuando te si
  'Poco apetito':['Es un efecto esperado: prioriza la proteína en cada comida.','Haz comidas pequeñas y frecuentes.','Sigue tomando agua aunque no tengas sed.']};
 function symTile(){var x=S.sym.slice().sort(function(a,b){return (a.d+(a.t||''))<(b.d+(b.t||''))?1:-1;})[0],lv,sub;
   if(!x){lv=T('Sin registros');sub=T('¿Cómo te sientes hoy?');}
-  else if(!x.s.length){lv=T(x.note?'Nota':'Sin síntomas');sub=fmt(x.d);}
+  else if(!x.s.length){lv=T(x.note?'Nota':'Sin síntomas');sub=(x.i?x.i+'/10 · ':'')+fmt(x.d);}
   else{lv=T(!x.i||x.i<=3?'Leves':x.i<=6?'Moderados':'Fuertes');sub=esc(T(x.s[0]))+(x.i?' '+x.i+'/10':'')+' · '+fmt(x.d);}
   return tile('<span class="row" style="gap:8px"><span class="ict onc">'+ico('Síntomas',18,'#fff')+'</span>'+T('Síntomas')+'</span>','<div class="tb" style="font-size:clamp(20px,6.4vw,30px);white-space:nowrap">'+lv+'</div><div class="tm">'+sub+'</div><button class="tp tpa" data-m="sym" style="margin-top:14px">+ '+T('Registrar')+'</button>','linear-gradient(135deg,#ff7a45,#c2410c)');}
 function trTools(bg){
@@ -4789,7 +4789,7 @@ document.addEventListener('input',function(e){
   if(id==='rv'&&RC){var v=RC.parse?RC.parse(e.target.value):num(e.target.value,NaN);if(!isNaN(v)&&v>=RC.min&&v<=RC.max){RC.bad=0;RC.cur=Math.round(Math.round(v/RC.step)*RC.step*100)/100;RC.touched=false;if(!S.onb&&!modal&&STEPS[step].live)STEPS[step].live();}}
   if(id==='ob-legal'){tmp.legal=e.target.checked;render();return;}
   if(id==='ob-eat'&&e.target.value){tmp.eat=e.target.value;var pe=e.target.parentNode.querySelector('p.mu');if(pe)pe.textContent=Tf('Comerías de {0} a {1}.',[tmp.eat,hhmm(tmin(tmp.eat)+(24-tmp.fastH)*60)]);return;}
-  if(id==='f-i') $('f-iv').textContent=e.target.value;
+  if(id==='f-i'){$('f-iv').textContent=e.target.value;e.target.dataset.t=1;}
 });
 // Por qué no se guardó: aviso encima del botón; se quita con el próximo toque o letra
 function falta(b,t){b.insertAdjacentHTML('beforebegin','<div class="alert" id="falta" role="alert" style="margin:0 0 10px">'+T(t)+'</div>');}
@@ -4945,7 +4945,7 @@ document.addEventListener('click',function(e){
   else if(a==='mvman'){var fd=$('f-d').value||today();if(cf.fin){cf.fin=0;CUR=null;curG();}sesPon({d:fd,t:fd===today()?nowT():'12:00',a:cf.a,m:cf.m,k:kcM(cfX(),cf.m),x:cfX(),mano:1});return;}
   else if(a==='pfecha'){var pw=tmp.pf,nd=$('f-d').value;pw.w=S.weights.filter(function(x){return x.d===pw.d;})[0];if(!nd||!pw.w||nd===pw.d){modal=null;render();return;}if(pw.n!==nd&&(S.weights.some(function(x){return x.d===nd;})||nd<sortedW()[0].d)){pw.n=nd;render();return;}quitaPeso(pw.w);S.weights=S.weights.filter(function(x){return x.d!==nd;});S.weights.push({d:nd,kg:pw.w.kg,ok:1});tmp.pf=null;}
   else if(a==='weight'){var w=wVal();if(!w)return;var dd=$('f-d').value||today(),an=pesos().ok.filter(function(x){return x.d<dd;}).pop();if(an&&salta(an,{d:dd,kg:w})){tmp.wp={d:dd,kg:w};modal='salto';render();return;}S.weights=S.weights.filter(function(x){return x.d!==dd;});S.weights.push({d:dd,kg:w});}
-  else if(a==='sym'){S.sym.push({d:today(),t:nowT(),s:(tmp.sym||[]).slice(),i:(tmp.sym||[]).length?+$('f-i').value:0,note:$('f-n').value.trim()});tmp.symShow=(tmp.sym||[]).filter(function(x){return SYMTIPS[x];});if(tmp.symShow.length)nextM='symtips';tmp.sym=[];}
+  else if(a==='sym'){S.sym.push({d:today(),t:nowT(),s:(tmp.sym||[]).slice(),i:(tmp.sym||[]).length||$('f-n').value.trim()&&$('f-i').dataset.t/* solo con nota: si movió la barra; el 5 inicial no lo eligió nadie */?+$('f-i').value:0,note:$('f-n').value.trim()});tmp.symShow=(tmp.sym||[]).filter(function(x){return SYMTIPS[x];});if(tmp.symShow.length)nextM='symtips';tmp.sym=[];}
   else if(a==='meas'){var md=$('f-d').value||today(),me=S.meas.filter(function(x){return x.d===md;})[0]||{d:md},any=false;MEAS.forEach(function(m){var v=num($('ms-'+m[0]).value,NaN);if(v>0){me[m[0]]=U()?Math.round(v*2.54*10)/10:v;any=true;}});if(!any){falta(b,'Escribe al menos una medida para guardar.');return;}S.meas=S.meas.filter(function(x){return x.d!==me.d;});S.meas.push(me);}
   else if(a==='bowel'){if(!tmp.bt){falta(b,'Elige un tipo de la escala para guardar.');return;}S.bowel.push({d:$('f-d').value||today(),t:$('f-t').value||nowT(),b:tmp.bt});tmp.bt=null;}
   else if(a==='suppadd'){var sn=$('sp-n').value.trim();if(!sn){falta(b,'Escribe el nombre del suplemento.');$('sp-n').focus();return;}for(var s0=sn,sk=2;S.supp.some(function(x){return TS(x.n)===TS(sn);});sk++)sn=s0+' ('+sk+')'; /* se marcan por nombre: el repetido se numera o un toque marcaría los dos. Entre paréntesis: «Omega 3» es otro suplemento */suppNueva(sn);S.supp.push({n:sn,t:$('sp-t').value||''});nextM='supp';}
