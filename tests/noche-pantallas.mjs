@@ -153,6 +153,10 @@ ok(!(await txt(p, '#falta')) && !(await ev(p, 'RC.bad')), '14b el aviso sigue tr
   await ev(p, "document.getElementById('rl').dispatchEvent(new Event('scroll'));0"); await p.clock.runFor(300); await p.click('[data-act=weight]'); await p.clock.runFor(600);
   ok(J(await ev(p, 'S.weights.map(function(x){return x.kg;})')) === '[72.5]' && await p.evaluate(() => document.getElementById('rv')?.value) === '7', '14c peso: el segundo toque guardó el valor anterior: ' + J(await ev(p, 'S.weights')));
 }
+{ // 15 (escaneo 29-dic): el número de la regla va centrado sobre ella, y el informe escribe pies y pulgadas (antes «5 5»)
+  p = await nueva(); await ev(p, "modal='weight';render()"); await p.clock.runFor(600);
+  const d = await p.evaluate(() => { const m = q => { const r = document.querySelector(q).getBoundingClientRect(); return r.left + r.width / 2; }; return Math.abs(m('#rl') - m('#rv')); }); ok(d < 40, '15 el número de la regla no está centrado: ' + Math.round(d) + ' px');
+  const h = await ev(p, "S.units='imp';pdfTxt(fH(165))"); ok(h === '5\' 5"', '15 estatura en el informe: ' + h); }
 for (const x of paginas) ok(!x.errs.length, 'errores de página: ' + x.errs.join(' | '));
 await b.close();
 if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); }

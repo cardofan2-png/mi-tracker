@@ -288,7 +288,7 @@ nav.nav5 .navadd{flex:0 0 60px;max-width:60px;height:60px!important;margin-top:-
 .strk{height:34px;padding:0 12px;border-radius:999px;background:#ffe9df;color:#b7411d;display:flex;align-items:center;font-size:14px;font-weight:800;white-space:nowrap}
 .btn.wb{background:#fff;color:var(--p)}
 .rings3{display:flex;gap:6px;text-align:center}.rings3>div{flex:1;min-width:0}
-.rv{display:block;font-size:16px;margin-top:6px}.rl{font-size:12px;line-height:15px}
+.rl{font-size:12px;line-height:15px}
 .mac{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.mac b{font-size:12px}.mac .bar{height:6px;margin:4px 0 3px}.mac .mu{font-size:11.5px;white-space:nowrap}
 button.card{display:flex;width:100%;text-align:left;border:0;font:inherit;color:inherit;cursor:pointer}
 .nowc{align-items:center;gap:12px}.nowc .nk{display:block;font-size:12px;font-weight:800;letter-spacing:.04em;color:#2457c5;text-transform:uppercase}.nowc b{display:block;font-size:16px}.nowc .mu{display:block;font-size:13px}
@@ -3708,7 +3708,7 @@ function streak(){
   var d=has[today()]?today():addDays(today(),-1),n=0;while(has[d]){n++;d=addDays(d,-1);}return n;
 }
 // Informe PDF para el médico (generador propio: texto y líneas con Helvetica)
-function pdfTxt(s){return String(s).replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[–—−]/g,'-').replace(/…/g,'...').replace(/[^\x20-\x7e\xa0-\xff•]/g,'').replace(/•/g,'\x95').replace(/([\\()])/g,'\\$1');}
+function pdfTxt(s){return String(s).replace(/[’‘′]/g,"'").replace(/[“”″]/g,'"').replace(/[–—−]/g,'-').replace(/…/g,'...').replace(/[^\x20-\x7e\xa0-\xff•]/g,'').replace(/•/g,'\x95').replace(/([\\()])/g,'\\$1');}
 function pdfDoc(){
   var pages=[],c='',y=0,W=595,H=842,M=48;
   function np(){if(c)pages.push(c);c='';y=H-M;}
@@ -3927,7 +3927,7 @@ var FOODS=[
  [/chorizo/,455,24,2,38,0,70],[/salchicha|sausage|salsicha/,300,12,3,27,0,50],[/jamon|\bham\b|presunto/,145,21,1.5,6,0,20],
  [/(leche|leite) de (almendra|amendoa)|almond milk/,15,0.6,0.6,1.1,0.2,240],[/(leche|leite) de (soya|soja|avena|aveia)|(soy|oat) milk/,45,2,6,1.5,0.6,240],
  [/arroz|rice/,130,2.7,28,0.3,0.4,150],[/pasta|espagueti|spaghetti|macarr|fideo/,158,5.8,31,0.9,1.8,180],
- [/arepa/,230,5,42,4,3,80],[/pan ?de ?bono/,330,9,40,15,1,60],[/bunuelo/,360,9,40,18,1,60],[/empanada/,280,7,30,15,2,90],
+ [/arepa/,230,5,42,4,3,80],[/pan ?de ?bono/,330,9,40,15,1,60],[/bunuelo/,360,9,40,18,1,60],[/empanada|empanadita/,280,7,30,15,2,90],
  [/\bpan(es)?\b|bread|toast|tostada|\bpa(?:o|es)\b/,265,9,49,3.2,2.7,30],[/tortilla|wrap/,300,8,50,7,3,50],[/avena|oat|aveia/,389,16.9,66,6.9,10.6,40],
  [/\bpapas?\b|potato|batata/,87,1.9,20,0.1,1.8,150],[/yuca|mandioca|cassava/,160,1.4,38,0.3,1.8,150],[/platano|plantain/,122,1.3,32,0.4,2.3,150],
  [/frijol|frisol|bean|feijao/,127,8.7,23,0.5,6.4,150],[/lenteja|lentil|lentilha/,116,9,20,0.4,7.9,150],
@@ -4049,9 +4049,10 @@ function S_ES(){return typeof S==='undefined'||!S||!S.lang||S.lang==='es';}
 function nrm(t){return String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
 // Lo que el alimento NO lleva no cuenta: «café sin azúcar» es café (no azúcar) y «coca sin azúcar» es coca zero.
 function sinNeg(n){
-  return n.replace(/\b(?:sin|sem|without|no|cero|zero|0)\s+(?:(?:added|adicion de|adicao de)\s+)?(?:azucar(?:es)?|acucar(?:es)?|sugars?|calorias?|calories)\b(?:\s+(?:ni|nem|or)\s+[a-z]+)*|\bsugar[- ]free\b|\bunsweetened\b/g,' zero ')
-    .replace(/\b(?:no|nao|not|nada de|didn.?t)\s+(?:(?:me|comi|tome|eat|have|any|the|el|la|los|las|o|os|a|as)\s+){0,3}([a-z]+)/g,function(a,w){return /^no\s/.test(a)&&typeof S!=='undefined'&&S&&S.lang==='pt'||!foodOf(w)?a:' ';}) // «no comí arroz»; en portugués «no pão» es «en el pan»
-    .replace(/\b(?:0|cero|zero)\s+(?:lactosa|lactose|grasas?|fat|gorduras?)\b/g,' ').replace(/\b(?:sin|sem|without)\s+[a-z]+(?:\s+(?:ni|nem|or)\s+[a-z]+)*(?:\s+(?:y|e|and)\s+(?:azucar|acucar|sugar)\b)?/g,' ').replace(/\s+/g,' ').trim();}
+  return n.replace(/\b(?:ni|nem|neither)\s+(?:(?:el|la|los|las|the|una?|uma?)\s+)?[a-z]+(?:\s+(?:ni|nem|nor)\s+(?:(?:el|la|los|las|the|una?|uma?)\s+)?[a-z]+)+/g,' ') // «ni pan ni arroz, solo sopa»
+    .replace(/\b(?:sin|sem|without|no|cero|zero|0)\s+(?:(?:added|adicion de|adicao de)\s+)?(?:azucar(?:es)?|acucar(?:es)?|sugars?|calorias?|calories)\b(?:\s+(?:ni|nem|or)\s+[a-z]+)*|\bsugar[- ]free\b|\bunsweetened\b/g,' zero ')
+    .replace(/\b(?:no|nao|not|nada de|didn.?t)\s+(?:(?:me|comi|tome|eat|have|any|the|el|la|los|las|o|os|a|as)\s+){0,3}([a-z]+)(?:\s+(?:ni|nem|n?or)\s+[a-z]+)*/g,function(a,w){return /^no\s/.test(a)&&typeof S!=='undefined'&&S&&S.lang==='pt'||!foodOf(w)?a:' ';}) // «no comí arroz»; en portugués «no pão» es «en el pan»
+    .replace(/\b(?:0|cero|zero)\s+(?:lactosa|lactose|grasas?|fat|gorduras?)\b/g,' ').replace(/\b(?:sin|sem|without|(?:en (?:vez|lugar)|em vez|instead) (?:de|of))\s+(?:(?:el|la|los|las|the)\s+)?[a-z]+(?:\s+(?:ni|nem|or)\s+[a-z]+)*(?:\s+(?:y|e|and)\s+(?:azucar|acucar|sugar)\b)?/g,' ').replace(/\s+/g,' ').trim();}
 // Alimento de la tabla que nombra el texto: manda el que aparece primero («jamón de cerdo» = jamón) y solo a inicio
 // de palabra («repollo» no es pollo, «espinaca» no es piña). Es la única búsqueda: la usan el escáner y el texto escrito.
 function foodOf(n){
@@ -4116,7 +4117,7 @@ var PZS='(?:pieces?|piezas?|pedazos?|pecas?)',SUSHI='(?:(?:spicy )?(?:salmon|tun
 var RECIP='(?:porcion(?:es)?|porc(?:ao|oes)|servings?|plat(?:o|e)s?|pratos?|bowls?|bol(?:es)?|tazon(?:es)?|tigelas?|bandejas?|trays?|box(?:es)?|cajas?|caixas?|paquetes?|pacotes?|packs?|combinados?|sides?|orden(?:es)?|orders?)\\b',NUMSA=NUMS.replace(/\|(?:un[oa]?|one|a|uma?)(?=[|)])/g,''),ENVAS=new RegExp('^(?:\\S+ ){0,2}'+RECIP+'(?!.*\\b'+NUMSA+'\\b)'),RECN=new RegExp('\\b(?:('+NUMS+') )?'+RECIP+' (?:de|of|con|com|with) ('+NUMSA+') (?=(?:(?!(?:y|e|and|con|com|with) )[a-z]+ ){0,3}(?:albondig|almondeg|meatball|gyoza|guioza|dumpling|raviol|nigiri|sushi))','g');
 // «En la cena de las 8 dos huevos», «no jantar das 8», «half past ten»: es la hora, no la cantidad; «a las 8» y «at ten» ya se leen bien. «La cena de las 2 arepas», «… 2 tazas de arroz» y «… 5 mini empanadas» sí son cantidades
 var NHOR='(?!\\d+\\s*\\/\\s*\\d)(\\d{1,2}(?:\\.[0-5]\\d\\b|(?=h|[ap]\\.?m)|(?![.,]?\\d)\\b)|(?:once|doce|onze|doze|eleven|twelve|diez|dez|ten|'+sg(NN).slice(3)+'\\b)(\\s*[:.\\-–—…/(]+(?!\\d))?',
- HCOM=new RegExp('\\b(desayuno|almuerzo|comida|cena|merienda|onces?|lonche|almoco|jantar|lanche|ceia)\\s+(?:(?:de|a)\\s+las?|d?as|da)\\s+'+NHOR,'g'),
+ HCOM=new RegExp('\\b(snack|refrigerio|algo|picada|desayuno|almuerzo|comida|cena|merienda|onces?|lonche|almoco|jantar|lanche|ceia)\\s+(?:(?:de|a)\\s+las?|d?as|da)\\s+'+NHOR,'g'),
  HPAST=new RegExp('\\b(?:at\\s+)?(?:(?:half|(?:(?:twenty|thirty|forty|fifty)[\\s-]+)?five|twenty|ten|\\d{1,2})\\s+past|quarter\\s+(?:past|to))\\s+'+NHOR,'g');
 function horaCom(a,m,h,c,i,s){var r=s.slice(i+a.length),q=+h<5||NUMW[h]<5?r.replace(/^\s+(?:(?:y|e)\s+)?(?:1\/2|medi[oa]|mei[oa])(?=\s)/,''):r,W=c?[]:(/^(?:\s+[a-z]+){1,4}/.exec(q)||[''])[0].trim().split(/\s+/),k,x; // cantidad si lo que sigue es un plural de alimento o medida, solo o tras adjetivos: «2 ricas arepas», «5 mini empanadas», «2 tazas de»; «8 unos huevos» y «8 cenamos papas» no
   for(k=0;k<3&&(x=W[k])&&NUMW[x]==null&&(/^(?:mini|super)$/.test(x)||/s$/.test(x)&&!/^(?:.*[aei]mos|un[oa]?s|umas|alg.*|horas|lentej.*|lentilh.*|frijol.*|garban.*|verdur.*|legum.*|cereal.*|espagu.*|palomit.*)$/.test(x));k++)if(!/^(?:mini|super)$/.test(x)&&(foodOf(x)||/^ (?:(?:y|e) (?:media|meia) )?de(?: |$)/.test(' '+W.slice(k+1).join(' '))))return a;
@@ -4260,6 +4261,7 @@ function porNum(p){
 var UNIX=new RegExp('^(?:'+UNI+'|k?cal|calorias?|calories)$'),NUES=new RegExp('^'+NUMS+'$'),NUM0=new RegExp('(?:^|\\s)'+NUMS+'\\s');
 var PESO={k:1000,q:1000,c:1,l:1000,o:28.35,g:1,m:1}; // por la primera letra de la unidad; libra aparte
 var AVEB=[/avena/,80,2.6,12.5,2.2,0.5,240]; // «avena 250 ml» es la bebida con leche (Avena Alpina: 80 kcal por 100 ml), no hojuelas secas
+var NUMFIN=new RegExp('^([a-z][a-z ]*) ('+NUMS+')((?: '+UNI+')?)$'); // «pizza dos porciones», «empanadas tres»: la cantidad de atrás, en cifra
 var LIQ=/^(?:gaseosa|cerveza|jugo|leche\||vino)/; // «1 coca cola 400»: en una bebida el número suelto del final son ml
 // «medio pollo», «1/4 de pollo», «pollo entero» son el ave (~w), no pechugas; «tortilla de 3 huevos» son 3 huevos
 function platos(t){var FIN='(?=\\s*(?:$|[,+.]|(?:y|e|and|con|com|with|sin|sem|without|al?|en|asad\\w*|assad\\w*|frit\\w*|para|for)\\b))(?![^,+]*\\d\\s*(?:g|gr|gram\\w*|kg|kilos?|oz|onzas?|lbs?|libras?)\\b)'; // con peso escrito manda el peso
@@ -4283,8 +4285,8 @@ function localEstimate(desc){
   // «huevos 140 kcal arepa 180 kcal»: cada alimento con sus kcal
   trozos=[].concat.apply([],trozos.map(function(x){var k=x.match(/^(.*?[a-z].*?\d\s*(?:k?cal|calorias?|calories))\s+([a-z].*\d\s*(?:k?cal|calorias?|calories))\b/);return k&&foodOf(k[1])&&foodOf(k[2])&&foodOf(k[1])!==foodOf(k[2])?[k[1],k[2]]:[x];}));
   trozos.forEach(function(part){
-    part=part.trim();if(!part)return;
-    part=part.replace(NUMI,numI).replace(MEDI,mediI);
+    part=part.trim().replace(/^(?:unas )?tajadas(?: fritas)?$/,'tajadas de maduro');if(!part)return; // «arroz con huevo y tajadas»: solas son plátano
+    part=part.replace(NUMI,numI).replace(MEDI,mediI).replace(NUMFIN,function(a,x,n,u){return NUMW[x.split(' ')[0]]!=null||!(NUMW[n]>=2)||/ (?:al?|at|las|de|of|para|por|for|to|x|en|on|in|con|com|with|y|e|and|past)$/.test(x)||!foodOf(x)?a:x+' '+NUMW[n]+u;});
     var f=nomb(part);if(f&&f[1]===389&&/\d\s*(?:ml|cc|l|lt|litros?)\b/.test(part)&&!/flour|harina|farinha|hojuela|floco|copos/.test(part))f=AVEB;
     if(!f)return;if(typeof f==='string'){falta.push(f);var gx=part.match(/(\d+(?:\.\d+)?)\s*(?:g|gr|gramos?|grams?|gramas?|ml)\b/);its.push({n:nom(part)||f,g:gx?+gx[1]:100,q:1});return;}hit++;
     var m=part.match(/(\d+(?:\.\d+)?)\s*(kg|kilo(?:gramo)?s?|quilos?|g|gr|gramos?|grams?|gramas?|ml|mililitros?|milliliters?|cc|l|lt|litros?|liters?|oz|onzas?|ounces?|lbs?|libras?|pounds?)?\b/),q=1,g=f[6],w=NUMW[part.split(/\s+/)[0]];
@@ -4292,8 +4294,8 @@ function localEstimate(desc){
     if(w!=null&&(w!==1||/^\S+ (?:vasos?|copos?|glass|tazas?|xicaras?|cups?) /.test(part))&&/\b(?:de|of|x)\s+\d+(?:\.\d+)?\s*(?:kg|g|gr|gramos?|gramas?|grams?|ml|cc|l|lt|litros?|liters?|oz|onzas?|ounces?)\b/.test(part)){part=part.replace(/^\S+/,w);m=part.match(/(\d+(?:\.\d+)?)()/);}
     var pz=(/meatball|gyoza|nigiri/.test(f[0].source)?ENVAS:/porcion|porcao|serving|punado|handful|punhado|plato|bowl/).test(part)?f[6]:f[7]||f[6]; // gramos de cada pieza al contar («10 almendras»)
     if(m){q=+m[1];var u=m[2];g=u?q*(/^(lb|libra|pound)/.test(u)?454:PESO[u[0]]):!f[7]&&(q>=30||q>=5&&MASA.test(part))&&!(q<=60&&/^\d+ [a-z]+s\b/.test(part)&&!/frit/.test(part))?q:q*pz; // «pollo 200» son gramos
-      var cu=!u&&part.match(new RegExp((q===1?'(?:^|\\s)':'\\b(?:de|of|x)\\s+')+'(\\d+(?:\\.\\d+)?)\\s*(kg|g|gr|gramos?|gramas?|grams?|ml|cc|l|lt|litros?|liters?|oz|onzas?|ounces?)\\b(?!\\s+(?:(?:de|of)\\s+)?(?:prot|carb|fib|azucar|acucar|sugar|gras|gord|fat|agua|water))'));if(cu&&q===1&&!(cu[1]>=30&&/\b(?:baj|baix|low|reduc|reduz|menos|less|free|light|alt[oa]|ric[oa]|high|rich)\w*\s+(?:(?:en|em|in)\s+)?[a-z]+\s*$/.test(part.slice(0,cu.index))&&(cu[1]>=100||/(?:gras|gord)\w*\s*$|fat\s*$/.test(part.slice(0,cu.index))))&&/\b(?:prot\w*|carb\w*|gras\w*|gord\w*|fat|fib\w+|azucar\w*|acucar\w*|sugars?|[pcg])$/.test(part.slice(0,cu.index)))cu=null;/* «1 yogur proteína 20 g» */if(cu)g=q*cu[1]*PESO[cu[2][0]];else if(!u&&LIQ.test(f[0].source)&&(cu=part.match(/[a-z]\s+([1-9]\d\d|[1-3][05]00)$/))&&q<=12){g=q*cu[1];}else if(!u&&q>=5&&q<=60&&/^\d+ (?:(?:pap|batat)as (?:frit|a la )|french fries)/.test(part))g=q*8;else if(!u&&q>=5&&q<=60&&/^\d+ (?:potato chips|papas de paquete)/.test(part))g=q*2;} // 10 papas fritas son tiras, no porciones; // «2 huevos de 60 g»
-    else if(w!=null)g=w>=5&&/potato chips|papas de paquete/.test(part)?w*2:w*pz;
+      var cu=!u&&part.match(new RegExp((q===1?'(?:^|\\s)':'\\b(?:de|of|x)\\s+')+'(\\d+(?:\\.\\d+)?)\\s*(kg|g|gr|gramos?|gramas?|grams?|ml|cc|l|lt|litros?|liters?|oz|onzas?|ounces?)\\b(?!\\s+(?:(?:de|of)\\s+)?(?:prot|carb|fib|azucar|acucar|sugar|gras|gord|fat|agua|water))'));if(cu&&q===1&&!(cu[1]>=30&&/\b(?:baj|baix|low|reduc|reduz|menos|less|free|light|alt[oa]|ric[oa]|high|rich)\w*\s+(?:(?:en|em|in)\s+)?[a-z]+\s*$/.test(part.slice(0,cu.index))&&(cu[1]>=100||/(?:gras|gord)\w*\s*$|fat\s*$/.test(part.slice(0,cu.index))))&&/\b(?:prot\w*|carb\w*|gras\w*|gord\w*|fat|fib\w+|azucar\w*|acucar\w*|sugars?|[pcg])$/.test(part.slice(0,cu.index)))cu=null;/* «1 yogur proteína 20 g» */if(cu)g=q*cu[1]*PESO[cu[2][0]];else if(!u&&LIQ.test(f[0].source)&&(cu=part.match(/[a-z]\s+([1-9]\d\d|[1-3][05]00)$/))&&q<=12){g=q*cu[1];}else if(!u&&q>=5&&q<=60&&/^\d+ (?:(?:pap|batat)as (?:frit|a la )|french fries)/.test(part))g=q*8;else if(!u&&q>=5&&q<=60&&f[1]===536&&(/^\d+ (?:potato|papas|batata)/.test(part)||q<30&&/[a-z] \d+$/.test(part)))g=q*2;} // 10 papas fritas son tiras, no porciones; // «2 huevos de 60 g»
+    else if(w!=null)g=w>=5&&f[1]===536&&!new RegExp('^\\S+ '+UNI+'\\b').test(part)?w*2:w*pz;
     for(var k in UNITG)if(!/butter cups/.test(f[0].source)&&!(k==='tajada'&&!m&&w==null&&/maduro/.test(f[0].source))&&new RegExp('\\b'+k+'(?:e?s)?\\b').test(part)&&!(m&&m[2])&&(!cu||g>=500&&g>5*q*UNITG[k]||UNITG[k]===240&&g>=1000*q&&/^(?:leche\||jugo|avena)/.test(f[0].source)&&!/^\S+\s+[a-z]+\s+(?:(?:de|of)\s+)?\d/.test(part))){g=(m?q:(w||1))*(/pizza|cake| pie|lasan/.test(f[0].source)||(/^(lata|can)$/.test(k)&&/atun/.test(f[0].source))?f[6]:/^(vaso|glass|copo)$/.test(k)&&/vino/.test(f[0].source)?f[6]:UNITG[k]===240&&/avena/.test(f[0].source)&&f[1]>300?80:/french toast/.test(f[0].source)?65:UNITG[k]===240&&f[1]>500&&/almendra|nuez|mani/.test(f[0].source)?140:UNITG[k]===240&&(TAZA.filter(function(x){return x[0].test(f[0].source)&&(!x[2]||x[2].test(part));})[0]||[])[1]||UNITG[k]);break;} // tajada de pizza, lata de atún y taza de avena o frutos secos no pesan lo genérico
     if(/^(?:[a-z]+\s+|\d+(?:\.\d+)?\s+|(?:[a-z]+\s+){1,2}(?:1\s+|\d+\.\d+\s+|\d+\s+(?=[a-z]+s\b)))?(?:paquetes?|paquet(?:ic|it)os?|bols(?:it)?as?|bags?|packs?|pacotes?)\b(?! (?:de|of) \d)/.test(part)&&!(m&&m[2])&&!cu&&/^(?:almendra|nuez|.bmani|galleta|saltine|\(\?:sugar)/.test(f[0].source))g=(m?q:w||1)*(/salt/.test(f[0].source)?28:/^(?:g|\(\?:sugar)/.test(f[0].source)?40:30); // «1 paquete de maní» no es un maní; «20 almendras de un paquete» son 20
     // «1 hamburguesa 1/4 libra»: es la carne cruda. Cocida pierde un cuarto, más 86 g de pan y salsas (USDA: Quarter Pounder, 171 g)

@@ -82,6 +82,12 @@ const z = await ev('S.meals[0]'), av = await p.evaluate(() => (document.getEleme
 ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'El aviso desborda la pantalla');
 await ev("SC=scDe(S.meals[0]);modal='medit';render();scAgrega('1 pizza')"); ok(await ev('SC.items[SC.items.length-1].av') === T1 && (await p.evaluate(() => document.querySelector('.sce .alert').textContent)) === T1, 'Al agregar «1 pizza» a una comida no se avisa');
 ok(!/av|sup|Conté/.test(JSON.stringify(await ev('SC.items.map(scV)'))), 'El aviso se guarda con la comida');
+// Escaneo 29-dic-2026: cantidad en palabra detrás, «ni… ni», «en vez de», «tajadas» solas (plátano), «snack de las 10», diminutivo y papas de marca contadas
+for (const [l, L] of Object.entries({
+  es: [['pizza dos porciones', 585], ['empanadas tres', 756], ['leche dos vasos', 293], ['huevos dos', 143], ['pollo doscientos gramos', 330], ['arroz para dos', 195], ['ni pan ni arroz, solo sopa de verduras', 105], ['no comí ni arroz ni pan', null], ['no comí pan ni queso, solo arroz', 195], ['en vez de arroz comí ensalada', 20], ['arroz con huevo y tajadas', 534], ['pan 2 tajadas', 159], ['snack de las 10 una manzana', 94], ['refrigerio de las 10: yogur', 92], ['el algo de las 4 una arepa', 184], ['2 empanaditas de carne', 504], ['10 papas pringles', 107], ['papas pringles 15', 161], ['5 paquetes de papas margarita', 804], ['Café negro sin azúcar 250 g', 3]],
+  en: [['pizza two slices', 585], ['eggs three', 215], ['neither rice nor beans, just chicken', 248], ["i didn't eat bread or cheese, just an apple", 94], ['instead of rice i had salad', 20], ['coffee at ten', 2], ['Black coffee no sugar 250 g', 3]],
+  pt: [['pizza duas fatias', 585], ['não comi pão nem queijo, só uma maçã', 94], ['nem arroz nem feijão, só frango', 248], ['Café preto sem açúcar 250 g', 3]] })) { await ev(`S.lang='${l}'`);
+  for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(k === null ? v === null : v !== null && Math.abs(v - k) <= 2, `29-dic (escaneo) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
 ok(!errs.length, 'Excepciones: ' + errs);
 await b.close();
 if (fallas.length) { console.error('✘ Comida de la noche: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
