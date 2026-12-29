@@ -41,7 +41,7 @@ const entra = async (p, quien, modo = 'in') => { await ev(p, `tmp.am='${modo}';m
 const sale = async p => { await toca(p, { act: 'logout' }, 900); if (await ev(p, '!!AU')) await toca(p, { act: 'logout' }, 900); };
 const come = (p, n) => ev(p, `S.meals.push({d:today(),t:nowT(),n:'${n}',k:100,p:1,c:1,f:1,fi:0});save()`);
 const N = s => (s.meals || []).map(m => m.n).sort().join(',');
-let hd = 0; const dosis = async p => { await toca(p, { m: 'dose' }); await p.evaluate(t => { document.querySelector('#f-t').value = t; document.querySelector('[data-act=dose]').click(); }, '00:0' + (hd++ % 10)); await p.waitForTimeout(100); }; // cada una a su hora: la misma dosis en el mismo minuto es una sola
+let hd = 0; const dosis = async p => { await toca(p, { m: 'dose' }); await p.evaluate(t => { const f = document.querySelector('#f-d'), d = new Date(f.value + 'T12:00'); d.setDate(d.getDate() - 1); f.value = d.toLocaleDateString('sv'); /* ayer: hoy a esa hora puede no haber llegado y la app no la guarda */ document.querySelector('#f-t').value = t; document.querySelector('[data-act=dose]').click(); }, '00:0' + (hd++ % 10)); await p.waitForTimeout(100); }; // cada una a su hora: la misma dosis en el mismo minuto es una sola
 const bajar = p => ev(p, 'fbPull()').then(() => p.waitForTimeout(150));
 const FOTO = JSON.stringify([{ d: '2026-11-01', img: 'data:image/jpeg;base64,AAAA' }]), CHAT = JSON.stringify([{ role: 'user', content: 'secreto de Ana' }]);
 

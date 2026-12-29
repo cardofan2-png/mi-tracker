@@ -74,7 +74,7 @@ for (const modo of ['lista', 'escrito']) { const p = await abrir({ st: { supp: [
 // 8) Borrar una dosis la devuelve al inventario una sola vez
 const bajar = p => ev(p, 'fbPull()').then(() => p.waitForTimeout(120));
 const calla = p => ev(p, 'clearTimeout(pushT);sube=function(){};0');
-const pon = (p, t) => ev(p, `modal='dose';render()`).then(() => p.evaluate(t => { document.querySelector('#f-t').value = t; document.querySelector('[data-act=dose]').click(); }, t)).then(() => p.waitForTimeout(40));
+const pon = (p, t) => ev(p, `modal='dose';render()`).then(() => p.evaluate(t => { const f = document.querySelector('#f-d'), d = new Date(f.value + 'T12:00'); d.setDate(d.getDate() - 1); f.value = d.toLocaleDateString('sv'); /* ayer: hoy a esa hora puede no haber llegado y la app no la guarda */ document.querySelector('#f-t').value = t; document.querySelector('[data-act=dose]').click(); }, t)).then(() => p.waitForTimeout(40));
 const quita = (p, t) => ev(p, `modal=null;tab='plan';planSub='trat';render()`).then(() => ev(p, `(S.doses.filter(function(x){return x.t==='${t}';})[0]||{})._id`)).then(i => p.evaluate(i => { const x = [...document.querySelectorAll('[data-del=doses]')].find(x => x.dataset.i === i); if (x) x.click(); const y = document.querySelector('[data-act=delok]'); if (y) y.click(); }, i)).then(() => p.waitForTimeout(40));
 const cuenta = (p, n) => ev(p, `modal='inv';render()`).then(() => p.fill('#f-n', String(n))).then(() => p.click('[data-act=inv]')).then(() => p.waitForTimeout(40));
 const N = p => ev(p, '[S.inv.n,S.doses.length].join()');
