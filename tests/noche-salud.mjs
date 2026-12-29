@@ -296,6 +296,11 @@ for (const [n, L, cual, quedan] of [['reinicio', [W15(0, 1), W15(2, 40), W15(50,
   const B = await equipo({ plat: 'ios' }); await lee(B); await B.evaluate(s => { H.d.steps = s; }, pas); await lee(B); ok(await n(B) === 3, `16) iPhone: con el permiso tardío no entran los días anteriores: ${await n(B)}`);
   const q = () => B.evaluate(() => H.req.filter(o => o.dataType === 'steps' && o.bucket === 'day' && Date.now() - new Date(o.startDate) > 10 * 864e5).length), q0 = await q(); await lee(B); ok(await q() === q0, '16) iPhone: vuelve a pedir los días anteriores en cada lectura'); await cierra(B); }
 
+/* 17) En el computador no están los pasos de días pasados: no propone «Moverte» ni dice «La semana pasada: 0» a quien sí caminó. Sin Salud en la cuenta, lo propone como siempre */
+{ const st = { ...BASE, meals: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ d: dia(HOY, -n), t: '12:00', n: 'P', k: 1500, p: 95, c: 10, g: 5 })) }, m = p => ev(p, "prios(addDays(wkMon(today()),-7)).some(function(x){return x.id==='mover';})");
+  const uid = 'u_mover', A = await equipo({ uid, st }); await lee(A); await baja(A); const C = await equipo({ plat: '', uid, st: { onb: false } }); await baja(C); ok(await ev(C, 'S.hc.on') && !await m(C), '17) el computador propone moverse sin conocer los pasos'); ok(await m(A), '17) el teléfono deja de proponerlo'); await cierra(A, C);
+  const D = await equipo({ plat: '', st }); ok(await m(D), '17) sin Salud en la cuenta deja de proponerlo'); await cierra(D); }
+
 await b.close();
 if (fallas.length) { console.error('✘ Noche salud: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Salud: meta por cuenta, cambio de horario, agua de otras apps, sueño, plan sin déficit, último kilo, medicamento e IMC' + (PUB ? ', también con la versión publicada.' : '.'));

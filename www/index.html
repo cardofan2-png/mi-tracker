@@ -3306,7 +3306,7 @@ function sem(l){var R={dat:0,com:0,agN:0,suN:0,me:0,q:0,i:0,ag:0,su:0,mo:0,pr:0}
 // Catálogo cerrado: ninguna prioridad pide comer menos, ayunar ni compensar con ejercicio
 var PRI={comer:['Llegar a tu meta de comida','me'],sueno:['Dormir 7 h','su',1],agua:['Llegar a tu meta de agua','ag'],mover:['Moverte 20 min','mo'],prote:['Llegar a tu meta de proteína','pr'],rc:['Registrar una comida','com'],ra:['Registrar tu agua','agN'],rs:['Registrar tu sueño','suN',1]};
 function prios(l){var R=sem(l),o=[],sube=function(id,mi,mas){o.push({id:id,a:R[PRI[id][1]],v:Math.min(5,Math.max(mi,R[PRI[id][1]]+mas))});},hay=function(id){return o.some(function(x){return x.id===id;});},
-    quieto=plan().bmi<18.5||R.i>=3||(S.sym||[]).some(function(x){return x.d>=l&&x.d<=addDays(l,6)&&+x.i>=7;}); // bajo peso, malestar fuerte o varios días con muy poca comida: no se le pide moverse
+    quieto=!NATIVE&&S.hc&&S.hc.on||plan().bmi<18.5||R.i>=3||(S.sym||[]).some(function(x){return x.d>=l&&x.d<=addDays(l,6)&&+x.i>=7;}); // bajo peso, malestar fuerte o varios días con muy poca comida: no se le pide moverse. En la web, con Salud en el teléfono, faltan los pasos de días pasados: diría «0» a quien sí caminó
   if(R.dat<3)return ['rc','ra','rs'].map(function(id){return {id:id,a:R[PRI[id][1]],v:3};});
   if(R.q+R.i>=2)sube('comer',3,2);if(R.suN>=3&&R.su<5)sube('sueno',3,2);if(R.agN>=4&&R.ag<5)sube('agua',3,2);if(!quieto&&R.mo<5)sube('mover',2,1);if(R.com>=4&&R.pr<5)sube('prote',3,2);
   if(R.com<5)sube('rc',3,2);if(R.agN<4)sube('ra',3,2);if(R.suN<3)sube('rs',3,2);
