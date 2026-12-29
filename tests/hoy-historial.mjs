@@ -114,9 +114,10 @@ for (const [m, lista] of [['dose', 'doses'], ['bowel', 'bowel']]) for (const cas
 // 29-dic (5 a. m.): una hora de hoy que aún no llega no se guarda en dosis ni deposición, como ya pasaba con la fecha; la de ahora y las de días anteriores sí
 for (const [m, lista] of [['dose', 'doses'], ['bowel', 'bowel']]) { const l = `6d hora futura ${m}: `, g = async () => { await clic(p, `[data-act=${m}]`); return ev(p, `S.${lista}.map(function(x){return x.d+' '+x.t;}).join()`); };
   p = await abre({ tr: { stage: 'using', med: 'Ozempic', mg: 0.5 }, inv: { n: 4 } }); await ev(p, `modal='${m}';render()`); if (m === 'bowel') await clic(p, '[data-bt="4"]');
-  await p.fill('#f-t', '17:01'); for (const f of [HOY, '']) { if (!(await p.$('#f-d'))) break; await p.fill('#f-d', f); ok(await g() === '' && /Esa hora todavía no llega/.test(await txt(p, '#falta')) && await ev(p, 'S.inv.n') === 4, l + `se guardó (fecha «${f}»): ` + await ev(p, `JSON.stringify(S.${lista})`)); }
-  if (!(await p.$('#f-d'))) { await p.context().close(); continue; } await p.fill('#f-d', D(-1)); ok(await g() === D(-1) + ' 17:01', l + 'no deja guardar esa hora de ayer');
-  await ev(p, `modal='${m}';render()`); if (m === 'bowel') await clic(p, '[data-bt="4"]'); await p.fill('#f-t', '17:00'); ok((await g()).includes(HOY + ' 17:00'), l + 'no deja guardar la hora de ahora'); ok(!p.errs.length, l + p.errs.join(' | ')); await p.context().close(); }
+  await p.clock.setSystemTime(new Date(HOY + 'T17:20:00-05:00')); await p.fill('#f-t', '17:21'); for (const f of [HOY, '']) { if (!(await p.$('#f-d'))) break; await p.fill('#f-d', f); ok(await g() === '' && /Esa hora todavía no llega/.test(await txt(p, '#falta')) && await ev(p, 'S.inv.n') === 4, l + `se guardó (fecha «${f}»): ` + await ev(p, `JSON.stringify(S.${lista})`));
+    await p.evaluate(() => document.querySelector('#falta')?.click()); ok(!!(await p.$('#falta')), l + 'un doble toque borra el aviso'); await p.clock.runFor(700); }
+  if (!(await p.$('#f-d'))) { await p.context().close(); continue; } await p.fill('#f-d', D(-1)); ok(await g() === D(-1) + ' 17:21', l + 'no deja guardar esa hora de ayer');
+  await ev(p, `modal='${m}';render()`); if (m === 'bowel') await clic(p, '[data-bt="4"]'); await p.fill('#f-t', '17:20'); ok((await g()).includes(HOY + ' 17:20'), l + 'no deja guardar la hora de ahora'); ok(!p.errs.length, l + p.errs.join(' | ')); await p.context().close(); }
 
 // 28-dic (1 p. m.): la comida escrita también avisa; si se deja en ayer conserva la hora de anoche, y la abierta a propósito en un día anterior no avisa
 for (const caso of ['ayer', 'otra', 'antes', 'texto', 'widget', 'redibujo', 'sinhora', 'hoy', 'historial']) { const l = `6d comida (${caso}): `; p = await abre({ meals: [come(-3, 500)] });
