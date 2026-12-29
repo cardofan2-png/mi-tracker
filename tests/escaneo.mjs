@@ -521,6 +521,15 @@ for (const [lang, L] of [
     for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `28-dic (escaneo) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
     if (lang === 'en') { const r = await ev(p, `localEstimate('ice cream, 3 scoops').proteina_g`); ok(r < 12, '28-dic (escaneo): proteína de 3 bolas de helado: ' + r); }
     ok(!p.errs.length, 'Errores 28-dic (escaneo): ' + p.errs.join(' | ')); await p.context().close(); } }
+/* ---------- 29-dic-2026 (turno de las 4 p. m.) ---------- */
+// «en la cena de las 8 dos huevos» y «half past ten i had an apple» multiplicaban la comida por la hora (572 y 936 kcal); «la cena de las 2 arepas» sí son dos
+for (const [lang, L] of [
+  ['es', [['en la cena de las 8 dos huevos', 143], ['dos huevos en la cena de las 8 y una arepa', 327], ['en la cena de las 8 comí 2 huevos', 143], ['cena de las 8: dos huevos', 143], ['en la cena de las ocho dos huevos', 143], ['en la cena de las 8:30 dos huevos', 143], ['en la cena de las 8 y media dos huevos', 143], ['en la cena de las 8 pm dos huevos', 143], ['en la cena de las 8 de la noche dos huevos', 143], ['en la merienda de las 4 un banano', 107], ['en la cena de las 8 pollo con arroz', 443], ['cena de las 8 lentejas con arroz', 369], ['en la cena de las 8 200 g de pollo', 330], ['cena de las 8 medio aguacate', 80], ['cena de las 2 arepas', 368], ['la comida de las 3 empanadas', 756], ['en la cena de las 10 almendras', 69]]],
+  ['pt', [['no jantar das 8 dois ovos', 143], ['dois ovos no jantar das 8', 143], ['no lanche das 4 uma banana', 107], ['no almoço das 12 arroz e feijão', 386], ['no jantar das 8h dois ovos', 143], ['no jantar das 8h30 dois ovos', 143], ['no jantar das 8 e meia dois ovos', 143], ['jantar das oito: dois ovos', 143], ['no jantar das 8 da noite dois ovos', 143], ['no jantar das 8 meia maçã', 47], ['no café da manhã das 8 dois ovos', 143]]],
+  ['en', [['half past ten i had an apple', 94], ['at half past ten i had an apple', 94], ['quarter past ten i had an apple', 94], ['twenty past 8 i had an apple', 94], ['two eggs at half past ten and an apple', 237], ['half past 8 two eggs', 143]]]]) {
+  p = await abrir({ lang });
+  for (const [t, k] of L) { const r = await ev(p, `(localEstimate(${JSON.stringify(t)})||{}).kcal`); ok(Math.abs(r - k) <= 2, `29-dic (4 p. m.) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
+  ok(!p.errs.length, 'Errores 29-dic (4 p. m.): ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
