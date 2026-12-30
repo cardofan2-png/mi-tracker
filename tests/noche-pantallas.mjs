@@ -157,6 +157,11 @@ ok(!(await txt(p, '#falta')) && !(await ev(p, 'RC.bad')), '14b el aviso sigue tr
   p = await nueva(); await ev(p, "modal='weight';render()"); await p.clock.runFor(600);
   const d = await p.evaluate(() => { const m = q => { const r = document.querySelector(q).getBoundingClientRect(); return r.left + r.width / 2; }; return Math.abs(m('#rl') - m('#rv')); }); ok(d < 40, '15 el número de la regla no está centrado: ' + Math.round(d) + ' px');
   const h = await ev(p, "S.units='imp';pdfTxt(fH(165))"); ok(h === '5\' 5"', '15 estatura en el informe: ' + h); }
+{ // 16 (escaneo 30-dic): con el teclado abierto, el aviso y «Guardar» quedan a la vista; quien gana peso no lee «déficit»
+  p = await nueva({ ancho: 360 }); await p.setViewportSize({ width: 360, height: 400 }); await ev(p, "modal='bowel';render()"); await p.clock.runFor(600);
+  await p.evaluate(() => { const f = document.getElementById('f-d'); f.value = '2026-12-14'; document.getElementById('f-t').value = ''; }); await p.click('[data-act=bowel]'); await p.clock.runFor(900);
+  const v = await p.evaluate(() => { const r = q => document.querySelector(q)?.getBoundingClientRect(), a = r('#falta'), g = r('[data-act=bowel]'); return a && a.top >= 0 && g.bottom <= innerHeight + 1; }); ok(v, '16 el aviso empuja «Guardar» fuera de la vista');
+  ok(!/déficit/.test(await ev(p, "tmp={act:1.9,goal:'gain'};actPlan()")) && /déficit/.test(await ev(p, "tmp={act:1.9,goal:'lose'};actPlan()")), '16 plan de actividad: déficit según la meta'); }
 for (const x of paginas) ok(!x.errs.length, 'errores de página: ' + x.errs.join(' | '));
 await b.close();
 if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); }

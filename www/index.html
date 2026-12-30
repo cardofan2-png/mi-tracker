@@ -2185,7 +2185,7 @@ Object.assign(I18N,{
 'Empieza suave: caminar después de comer ayuda con la glucosa y la digestión.':['Start easy: walking after meals helps with glucose and digestion.','Comece leve: caminhar depois de comer ajuda com a glicose e a digestão.'],
 'Agrega 1 día más de caminata rápida, bici o natación.':['Add 1 more day of brisk walking, cycling or swimming.','Acrescente mais 1 dia de caminhada rápida, bicicleta ou natação.'],
 'Ya estás en buen nivel: prioriza la fuerza para no perder músculo.':['You’re already at a good level: prioritize strength so you don’t lose muscle.','Você já está em um bom nível: priorize a força para não perder músculo.'],
-'Con déficit calórico no subas el volumen de golpe: cuida el descanso y la proteína.':['In a calorie deficit, don’t increase volume suddenly: look after your rest and protein.','Em déficit calórico, não aumente o volume de repente: cuide do descanso e da proteína.'],
+'No subas el volumen de golpe: cuida el descanso y la proteína.':['Don’t increase volume suddenly: look after your rest and protein.','Não aumente o volume de repente: cuide do descanso e da proteína.'],'Con déficit calórico no subas el volumen de golpe: cuida el descanso y la proteína.':['In a calorie deficit, don’t increase volume suddenly: look after your rest and protein.','Em déficit calórico, não aumente o volume de repente: cuide do descanso e da proteína.'],
 'Fuentes: OMS 2020 (150–300 min/semana de actividad moderada + fuerza ≥2 días) y ACSM (200–300 min/semana para bajar de peso y mantenerlo). Si tienes una condición médica, consulta antes de empezar.':['Sources: WHO 2020 (150–300 min/week of moderate activity + strength ≥2 days) and ACSM (200–300 min/week to lose weight and keep it off). If you have a medical condition, check with your doctor before starting.','Fontes: OMS 2020 (150–300 min/semana de atividade moderada + força ≥2 dias) e ACSM (200–300 min/semana para perder peso e mantê-lo). Se você tem uma condição médica, consulte antes de começar.'],
 'Con GLP-1, en estudios con DEXA entre ~25% y ~40% del peso perdido fue masa magra. El entrenamiento de fuerza y la proteína ayudan a conservar músculo.':['With GLP-1s, DEXA studies found that ~25% to ~40% of the weight lost was lean mass. Strength training and protein help preserve muscle.','Com GLP-1, em estudos com DEXA, entre ~25% e ~40% do peso perdido foi massa magra. O treino de força e a proteína ajudam a conservar músculo.'],
 'Sueño y descanso':['Sleep and rest','Sono e descanso'],'Ocultar':['Hide','Ocultar'],
@@ -2269,7 +2269,7 @@ function bcNative(){var msg=$('ai-msg');
     return BS.scan({formats:['EAN_13','EAN_8','UPC_A','UPC_E']}).then(function(res){var b=res.barcodes&&res.barcodes[0];if(b)offLookup(b.rawValue);});
   }).catch(function(e){var m=String(e&&e.message||e);if(/cancel/i.test(m))return;bcManual(/denied|permission|permiso/i.test(m)?'Activa el permiso de la cámara en Ajustes para escanear, o escríbelo:':'No pude leer el código. Escríbelo:');});}
 // Porción en texto: «40 g (8 galletas de 5 g)» son 40; «1 oz (28 g)» son 28
-function offG(t){t=String(t||'').replace(/(\d),(\d{3})\b/g,'$1$2');var R='(\\d+(?:[.,]\\d+)?)\\s*(kg|g|gr|grs|gramos?|gramas?|grams?|ml|cc|cl|l|litros?)\\b',z=t.match(/(?:^|[^\d\/.,])(\d+(?:[.,]\d+)?)\s*(fl\.?\s*)?(?:oz|onzas?)\b/i),m=t.match(new RegExp('^\\s*'+R,'i'))||t.match(new RegExp('(?:.*[^\\d.,])?'+R,'i'));return m?m[1].replace(',','.')*(/^cl/i.test(m[2])?10:/^(?:l|kg)/i.test(m[2])?1000:1):z?z[1].replace(',','.')*(z[2]?29.57:28.35):0;} // la onza solo si no hay gramos ni ml: «8 fl oz (240 ml)» son 240
+function offG(t){t=String(t||'').replace(/(^|[^\d.,])([1-9]\d{0,2}),(\d{3})\b(?!\s*(?:kg|l|litros?)\b)/gi,'$1$2$3');var R='(\\d+(?:[.,]\\d+)?)\\s*(kg|g|gr|grs|gramos?|gramas?|grams?|ml|cc|cl|l|litros?)\\b',z=t.match(/(?:^|[^\d\/.,])(\d+(?:[.,]\d+)?)\s*(fl\.?\s*)?(?:oz|onzas?)\b/i),m=t.match(new RegExp('^\\s*'+R,'i'))||t.match(new RegExp('(?:.*[^\\d.,])?'+R,'i'));return m?m[1].replace(',','.')*(/^cl/i.test(m[2])?10:/^(?:l|kg)/i.test(m[2])?1000:1):z?z[1].replace(',','.')*(z[2]?29.57:28.35):0;} // la onza solo si no hay gramos ni ml: «8 fl oz (240 ml)» son 240
 function offLookup(code){var SE=sello(),msg=$('ai-msg');msg.textContent=T('Buscando el producto…');
   return fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,nutriments,serving_size,serving_quantity').then(function(r){return r.json();}).then(function(j){
     var p=j&&j.product;if(!p||!p.nutriments)throw 0;var n=p.nutriments,sq=+p.serving_quantity||offG(p.serving_size),
@@ -2585,7 +2585,7 @@ function actPlan(){
   var a=+tmp.act||1.2,glp=tmp.stage!=='none',P=a<1.3?{min:'10–15 min al día, subiendo a 150 min/semana',str:'2 días',st:'Suma ~2.000 pasos a tu promedio actual',x:'Empieza suave: caminar después de comer ayuda con la glucosa y la digestión.'}:
     a<1.5?{min:'150–200 min/semana',str:'2 días',st:'7.000–8.000 pasos/día',x:'Agrega 1 día más de caminata rápida, bici o natación.'}:
     a<1.7?{min:'200–300 min/semana',str:'2–3 días',st:'8.000–10.000 pasos/día',x:'Ya estás en buen nivel: prioriza la fuerza para no perder músculo.'}:
-    {min:'Mantén tu volumen actual',str:'3 días',st:'Mantén tus pasos',x:'Con déficit calórico no subas el volumen de golpe: cuida el descanso y la proteína.'};
+    {min:'Mantén tu volumen actual',str:'3 días',st:'Mantén tus pasos',x:tmp.goal&&tmp.goal!=='lose'?'No subas el volumen de golpe: cuida el descanso y la proteína.':'Con déficit calórico no subas el volumen de golpe: cuida el descanso y la proteína.'};
   return '<div class="fade"><div class="center">'+cat(110,3)+'<h1 style="font-size:26px;margin:14px 6px 6px;line-height:1.2">Tu plan de actividad recomendado</h1><p class="mu" style="margin:0 0 14px">Según tu nivel: '+actN(ACT.filter(function(x){return x[0]===a;})[0][1])+'</p></div>'+
    '<div class="card">'+[['🚶','Cardio moderado',P.min],['🏋️','Fuerza (todo el cuerpo)',P.str+' por semana'],['👟','Pasos',P.st]].map(function(r){return '<div class="row" style="padding:9px 0;border-bottom:1px solid #f0eef5"><span style="font-size:24px">'+r[0]+'</span><div class="f"><b>'+r[1]+'</b><div class="mu">'+r[2]+'</div></div></div>';}).join('')+
    '<p style="font-size:14px;margin:12px 0 0">💡 '+P.x+'</p>'+(glp?'<p style="font-size:14px;margin:8px 0 0">💪 Con GLP-1, en estudios con DEXA entre ~25% y ~40% del peso perdido fue masa magra. El entrenamiento de fuerza y la proteína ayudan a conservar músculo.</p>':'')+'</div>'+
@@ -3935,7 +3935,7 @@ var FOODS=[
  [/chorizo/,455,24,2,38,0,70],[/salchicha|sausage|salsicha/,300,12,3,27,0,50],[/jamon|\bham\b|presunto/,145,21,1.5,6,0,20],
  [/(leche|leite) de (almendra|amendoa)|almond milk/,15,0.6,0.6,1.1,0.2,240],[/(leche|leite) de (soya|soja|avena|aveia)|(soy|oat) milk/,45,2,6,1.5,0.6,240],
  [/arroz|rice/,130,2.7,28,0.3,0.4,150],[/pasta|espagueti|spaghetti|macarr|fideo/,158,5.8,31,0.9,1.8,180],
- [/arepa/,230,5,42,4,3,80],[/pan ?de ?bono/,330,9,40,15,1,60],[/bunuelo/,360,9,40,18,1,60],[/empanada|empanadita/,280,7,30,15,2,90],
+ [/arepa/,230,5,42,4,3,80],[/pan ?de ?bono/,330,9,40,15,1,60],[/bunuelo/,360,9,40,18,1,60],[/empanaditas?|mini ?empanadas?/,280,7,30,15,2,80,40],[/empanada/,280,7,30,15,2,90],
  [/\bpan(es)?\b|bread|toast|tostada|\bpa(?:o|es)\b/,265,9,49,3.2,2.7,30],[/tortilla|wrap/,300,8,50,7,3,50],[/avena|oat|aveia/,389,16.9,66,6.9,10.6,40],
  [/\bpapas?\b|potato|batata/,87,1.9,20,0.1,1.8,150],[/yuca|mandioca|cassava/,160,1.4,38,0.3,1.8,150],[/platano|plantain/,122,1.3,32,0.4,2.3,150],
  [/frijol|frisol|bean|feijao/,127,8.7,23,0.5,6.4,150],[/lenteja|lentil|lentilha/,116,9,20,0.4,7.9,150],
@@ -4243,7 +4243,7 @@ function comidas(p){var L=[],o=[],z=0;FOODS.forEach(function(F,k){if(BATN&&F.bat
   L.sort(function(a,b){return a[1]-b[1]||a[4]-b[4];}).forEach(function(x){if(x[1]>=z){o.push(x);z=x[2];}});return o;}
 // Dos alimentos que juntos son uno: «jugo naranja», «hamburguesa pollo». En inglés el sustantivo va pegado («chicken soup»): solo se separan tres o más
 var SABOR=/^(?:jugo|.yogur|yogur|.galleta|galleta|.b\(te|leche|.leche|malteada|proteina|\(\?:\(\?:strawberry)/,FRUTA=/^(?:banano|manzana|naranja|mandarina|fresa|mango|papaya|pina|avena|almendra|.bmani|nuez|zanahoria|tomate)|de coco/,
- PLATO=/^(?:hamburguesa|empanada|pizza|tortilla|salchicha|carne|jamon|pasta|chorizo|ensalada|.bres|\(\?:chicken|cheese pizza|hot|cheeseburger|\(\?:\(\?:ch|\(\?:\(\?:p)|lasan/,PROTE=/^(?:pechuga|.bres|cerdo|atun|salmon|pescado|jamon|queso|chorizo|salchicha|huevo|tomate|ensalada)/,
+ PLATO=/^(?:hamburguesa|empanad|pizza|tortilla|salchicha|carne|jamon|pasta|chorizo|ensalada|.bres|\(\?:chicken|cheese pizza|hot|cheeseburger|\(\?:\(\?:ch|\(\?:\(\?:p)|lasan/,PROTE=/^(?:pechuga|.bres|cerdo|atun|salmon|pescado|jamon|queso|chorizo|salchicha|huevo|tomate|ensalada)/,
  INGL=/^(?:fried|french|grilled|bubble|boba|sweet|hawaiian|chicken|beef|pork|fish|ham|egg|sandwich|hot|lasagn|cottage|rice|bread|toast|wrap|oat|potato|bean|lentil|avocado|apple|orange|strawberr|pineapple|tomato|broccoli|carrot|salad|yogurt|greek|milk|cheese|butter|oil|almond|peanut|walnut|cookie|sugar|burger|tea|wine|coffee|latte|juice|soda|coke|beer|tuna|sausage|banana|pizza|pasta|spaghetti|mango|papaya|salmon|tortilla)/;
 function juntas(p){
   var C=comidas(p).filter(function(x,i,a){return !i||x[0]!==a[i-1][0]&&!/^(?:greek|cottage)$/.test(a[i-1][3])&&!(x[3]==='tinto'&&/^vinh?o/.test(a[i-1][3]));}),c=[],sw=0,
@@ -4286,6 +4286,19 @@ function platos(t){var FIN='(?=\\s*(?:$|[,+.]|(?:y|e|and|con|com|with|sin|sem|wi
   return t.replace(new RegExp('\\b(?:(0\\.\\d+)|(medio|meio|half(?: an?)?)|(?:(?:una?|um|1) )?(cuarto|quarto|quarter))\\s+(?:(?:de|of)\\s+)?(?:(?:una?|um)\\s+)?(?:(?:whole|roast|roasted|rotisserie) )*(pollo|frango|chicken)\\b'+FIN,'g'),function(a,n,m,c,x){return (n||(m?.5:.25))+' ~w '+x;})
     .replace(new RegExp('(^\\s*|[,+]\\s*|\\b(?:y|e|and|un|um|one|a|\\d+|comi|almorce|cene|ate)\\s+)(?:(pollos?|frangos?)((?: asados?| assados?)?) (?:enter|inteir|complet)os?|whole ((?:(?:roast|roasted|rotisserie|grilled) )?)(chickens?))\\b'+FIN,'g'),function(a,i,x,y,z,w){return i+(x?'~w '+x+y:z+'~w '+w);})
     .replace(/\b(?:(?:1|una?)\s+)?tortilla (?:francesa )?de (\d+|dos|tres|cuatro) huevos\b/g,'$1 huevos');}
+// La fecha no es cantidad: «el 31 cené…», «5 de enero: …», «dec 31», «31/12», «cena 2026». «Hoy 3 huevos», «pan del 7 granos», «1/2» y «2026 g» quedan igual
+var FMES='(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre|janeiro|fevereiro|marco|maio|junho|julho|setembro|outubro|novembro|dezembro|january|february|march|april|june|july|august|september|october|november|december|ene|feb|abr|ago|sept?|oct|nov|dic|jan|apr|aug|dec)\\b\\.?',
+ FN='(?:(?:[12]?\\d|3[01])(?:ro|er|st|nd|rd|th|[\u00ba\u00b0])?(?![a-z\\d])|(?:treinta|trinta)(?: (?:y uno?|e um))?\\b|(?:veinti|vinte e )(?:cuatro|quatro|cinco)\\b)',
+ FANO='(?:,?\\s*(?:del?\\s+)?20[23]\\d\\b)?',FSEM='lunes|martes|miercoles|jueves|viernes|sabado|domingo|(?:segunda|terca|quarta|quinta|sexta)(?:[- ]feira)?|(?:mon|tues|wednes|thurs|fri|satur|sun)day',
+ FSIG='\\s*(?:[:,;)–—-](?!\\s*\\d+\\s*/)|\\.(?!\\d)|(?:me|nos|yo|eu|i|we|comi(?:mos|o)?|comemos|cen(?:e|o|a|amos)|almorce|almorzamos|almuerzo|almoco|almocei|desayun(?:e|o|amos)|tom(?:e|ei|amos)|beb(?:i|imos)|jant(?:ei|ar|amos)|had|ate|drank|dinner|lunch|breakfast|pedi(?:mos)?|hubo|fue|foi|por la|en la|en el|na|no|a|at|una?|uma?|dos|dois|duas|two|tres|three)\\b|\\d+\\s+[a-z])',
+ FECHAS=[new RegExp('(?:\\b(?:el|del|do|dia|on|the)\\s+)*(?:\\b(?:'+FN+'|'+NUMS+'))\\s*(?:(?:de|of)\\s+|[-/]\\s*|\\s)'+FMES+FANO+'\\s*:?','g'),
+  new RegExp('\\b(?:on\\s+)?'+FMES+'\\s+(?:the\\s+)?(?:[12]?\\d|3[01])(?:st|nd|rd|th)?\\b(?!\\s*(?:[./]\\d|%|'+UNI+'\\b))'+FANO+'\\s*:?','g'),
+  /\b(?:(?:0?[1-9]|[12]\d|3[01])\/(?:0?[1-9]|[12]\d|3[01])\/(?:20)?[23]\d|(?:1[3-9]|2\d|3[01])\/(?:0?[1-9]|1[0-2])|1[0-2]\/(?:1[3-9]|2\d|3[01]))\b(?!\/)\s*:?/g,
+  new RegExp('\\b(?:(?:el|del|do|dia|the|on|'+FSEM+'),?\\s+)+'+FN+'(?=\\s*$|'+FSIG+')\\s*:?','g'),
+  new RegExp('\\b(?:hoy|ayer|hoje|ontem|today|yesterday),?\\s+(?:1[3-9]|2\\d|3[01])(?='+FSIG+')\\s*:?','g'),
+  new RegExp('\\b(?:del|dia|noches? del|noite do)\\s+(?:2[4-9]|3[01])(?=\\s+[a-z])(?!\\s*(?:por|percent|'+UNI+')\\b)','g'),
+  new RegExp('\\b20(?:2[4-9]|30)\\b(?!\\s*(?:[.,/:]\\d|%|k?cal|calor|'+UNI+'\\b))\\s*:?','g')];
+function sinFecha(t){t=t.replace(/\bmedia noche\b/g,'medianoche').replace(/\bmeia noite\b/g,'meianoite');return FECHAS.reduce(function(x,R){return x.replace(R,' ');},t);}
 // "3 huevos y 200 g de aguacate" → suma de nutrientes; null si no reconoce nada. falta: lo que no está en la tabla; ia: si vale preguntar
 function localEstimate(desc){
   var tot=[0,0,0,0,0],hit=0,falta=[],its=[],sup=[];
@@ -4295,7 +4308,7 @@ function localEstimate(desc){
   BATN=/\bwhey\b|\bproteina e[nm] po|\bprotein powder|\bscoops?\b(?! (?:(?:de|of) )?(?:creat|pre|bcaa))/.test(N.replace(new RegExp(BATP,'g'),''));
   // «2 huevos 1 arepa» (dictado): también separa ante un número si a cada lado hay un alimento; «jugo de 2 naranjas» no
   // y tras cada medida si la cantidad va después: «café 1 taza pan 1 tajada»
-  var trozos=[];sinNeg(platos(cant(nrm(D.replace(/(^|[\s,;])[àÀ]s(?=\s+(?:\d|(?:uma|duas|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze)\b))(?!\s+[2-6]\s+[a-zà-ú]{2,}s\b)/g,'$1a las')).replace(BATL,function(a,b,e){return e==='no'&&S.lang!=='pt'?a:b+' con ';})))) // «às 12» (hora) no es «as 12»
+  var trozos=[];sinNeg(platos(cant(sinFecha(nrm(D.replace(/(^|[\s,;])[àÀ]s(?=\s+(?:\d|(?:uma|duas|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze)\b))(?!\s+[2-6]\s+[a-zà-ú]{2,}s\b)/g,'$1a las'))).replace(BATL,function(a,b,e){return e==='no'&&S.lang!=='pt'?a:b+' con ';})))) // «às 12» (hora) no es «as 12»
     .replace(CU,function(a,i,s){var b=s.slice(0,i).split(SEP).pop(),c=s.slice(i+a.length).split(SEP)[0],k=c.search(CU2),A=nomb(b),B=k>0&&nomb(c.slice(0,k));
     return A&&B&&A!==B&&!/^\s*\d/.test(b)&&NUMW[b.trim().split(/\s+/)[0]]==null?a+',':a;}).split(SEP).forEach(function(p){var u=null,pn=p.trim().replace(PREF,'');
     juntas(pn).forEach(function(pn){var m0=pn.search(NUM0),q0=/^(?:un[ao]s|umas|uns)\s/.test(pn)||/^\d/.test(pn)||NUMW[pn.split(/\s+/)[0]]!=null||m0>0&&!foodOf(pn.slice(0,m0));u=null;pn.split(CORTE).forEach(function(x){
@@ -4821,7 +4834,7 @@ document.addEventListener('input',function(e){
   if(id==='f-i'){$('f-iv').textContent=e.target.value;e.target.dataset.t=1;}
 });
 // Por qué no se guardó: aviso encima del botón; se quita con el próximo toque o letra
-function falta(b,t){b.insertAdjacentHTML('beforebegin','<div class="alert" id="falta" role="alert" style="margin:0 0 10px">'+T(t)+'</div>');}
+function falta(b,t){b.insertAdjacentHTML('beforebegin','<div class="alert" id="falta" role="alert" style="margin:0 0 10px">'+T(t)+'</div>');b.scrollIntoView({block:'nearest'});}
 // Ventana abierta desde otro día sin tocar la fecha: la dosis, el peso o la comida de hoy quedaban en ayer. Avisa una vez; no cambia la fecha, porque pudo ser anoche. diaV: día en que se dibujó
 function otroDia(f,b){var c=f&&f.id==='c-d';if(!f||f.visto||f.value!==f.defaultValue||f.value>=today()||f.value!==(c&&comN?comN.d:diaV.slice(0,10)))return false;
   f.visto=1;if(c){comD=f.value;comN={d:comD,t:$('c-t').value||fcT()};}/* se guarda lo que muestra la ventana, también si la abrió un widget */avT=performance.now();falta(b,'Abriste esta ventana otro día: revisa cuándo fue y toca de nuevo.');return true;}
