@@ -200,6 +200,7 @@ await ev(p, "S.meals=[];modal='meal';render();offLookup('1').then(function(){})"
 const editar = async m => { await ev(p, `S.meals=[${JSON.stringify(m)}];S.meals[0].d=today();SC=null;tmp.mid='z';modal='medit';render()`); await p.waitForTimeout(50); };
 await editar({ _id: 'z', t: '09:00', n: 'Arroz 200 g', k: 260, p: 5, c: 56, f: 1, fi: 1 }); await p.fill('.sc-g', ''); await p.click('[data-act=msave]');
 ok(await ev(p, 'S.meals[0].k') === 260 && await p.locator('#toast').count() === 1 && await ev(p, 'modal') === 'medit', 'Gramos vacíos: se guardó 0 kcal o no avisó');
+await editar({ _id: 'z', t: '09:00', n: 'Arroz 200 g', k: 260, p: 5, c: 56, f: 1, fi: 1 }); await p.fill('#sc-d', '0026-12-19'); await p.click('[data-act=msave]'); ok(await ev(p, 'S.meals[0].d===today()'), 'Año 0026 al editar: la comida se fue a ' + await ev(p, 'S.meals[0].d'));
 await editar({ _id: 'z', t: '09:00', n: 'Gaseosa zero', k: 0, p: 0, c: 0, f: 0, fi: 0, na: 40 }); await p.click('[data-mx="2"]'); await p.click('[data-act=msave]'); ok(await ev(p, 'S.meals[0].na') === 80, '×2 con 0 kcal: sodio ' + await ev(p, 'S.meals[0].na'));
 // La lista de comidas abre la que se tocó aunque la sincronización la haya movido
 await ev(p, "S.meals=[{_id:'a',d:today(),t:'13:00',n:'Almuerzo',k:500,p:1,c:1,f:1,fi:1}];SC=null;modal='meals';render();S.meals.unshift({_id:'b',d:today(),t:'08:00',n:'Desayuno',k:300,p:1,c:1,f:1,fi:1});0");
