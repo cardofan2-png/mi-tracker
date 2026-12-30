@@ -530,6 +530,15 @@ for (const [lang, L] of [
   p = await abrir({ lang });
   for (const [t, q] of L) { const kc = x => ev(p, `(localEstimate(${JSON.stringify(x)})||{}).kcal`), r = await kc(t), k = typeof q === 'string' ? await kc(q) : q; ok(Math.abs(r - k) <= 2, `29-dic (4 p. m.) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
   ok(!p.errs.length, 'Errores 29-dic (4 p. m.): ' + p.errs.join(' | ')); await p.context().close(); }
+/* ---------- 30-dic-2026 (turno de la 1 a. m.) ---------- */
+// «a las 8.30 dos huevos» eran 30 huevos (2.145 kcal); «cena de las 8 papas fritas con carne», ocho porciones (3.370); y «7 am: dos huevos» perdía el «dos»
+for (const [lang, L] of [
+  ['es', [['a las 8.30 dos huevos', 143], ['a las 8,30 dos huevos', 143], ['cené a las 8.30 pollo con arroz', 443], ['pollo a las 8.30', 248], ['cena de las 8:30: dos huevos', 143], ['desayuno de las 7 am: dos huevos', 143], ['cené a las 8: dos huevos', 143], ['cena de las 8 y media: dos huevos', 143], ['cena de las 8 papas fritas con carne', 'papas fritas con carne'], ['en la cena de las 8 huevos revueltos', 72], ['desayuno de las 9 tostadas con mantequilla', 'tostadas con mantequilla'], ['cena de las 8.30 huevos con pan', 151], ['almuerzo de las 12 hamburguesas', 559], ['cena de las 2 arepas', 368], ['en la cena de las 10 almendras', 69], ['cena de las 8 nuggets', 379], ['cena de las 8 mini empanadas', 2016], ['cena de las 6 tajadas de pizza', 1756]]],
+  ['pt', [['às 8.30 dois ovos', 143], ['jantar das 8h: dois ovos', 143], ['jantar das 8h30: dois ovos', 143], ['no jantar das 8 ovos mexidos', 72], ['no jantar das 8 batatas fritas', 374], ['jantar das 2 pizzas', 585]]],
+  ['en', [['dinner at 8.30 two eggs', 143], ['at 8.30 i had an apple', 94], ['breakfast at 7 am: two eggs', 143], ['dinner at 8: two eggs', 143], ['at 8:30 pm - two eggs', 143]]]]) {
+  p = await abrir({ lang });
+  for (const [t, q] of L) { const kc = x => ev(p, `(localEstimate(${JSON.stringify(x)})||{}).kcal`), r = await kc(t), k = typeof q === 'string' ? await kc(q) : q; ok(Math.abs(r - k) <= 2, `30-dic (1 a. m.) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
+  ok(!p.errs.length, 'Errores 30-dic (1 a. m.): ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
