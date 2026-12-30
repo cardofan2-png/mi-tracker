@@ -4048,12 +4048,12 @@ function horaNum(t){
 function S_ES(){return typeof S==='undefined'||!S||!S.lang||S.lang==='es';}
 function nrm(t){return String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
 // Lo que el alimento NO lleva no cuenta: «café sin azúcar» es café (no azúcar) y «coca sin azúcar» es coca zero.
-var ENVEZ=new RegExp('\\b(?:(?:en (?:vez|lugar)|em vez) de|instead of)\\s+(?:(?:el|la|los|las|the|'+Object.keys(NUMW).join('|')+'|\\d+)\\s+)?(?:coca cola|[a-z]+)(?![a-z ]* (?:'+Object.keys(NUMW).join('|')+')$)','g'); // «en vez de dos arepas»; «en vez de una hamburguesa comí dos» sí son hamburguesas
+var ENVEZ=new RegExp('\\b(?:(?:en (?:vez|lugar)|em vez) de|instead of)\\s+(?:(?:el|la|los|las|the|'+Object.keys(NUMW).join('|')+'|\\d+)\\s+)?(?:coca cola|[a-z]+)(?: (?:de [a-z]+|zero|light|diet))?(?![a-z ]* (?:'+Object.keys(NUMW).join('|')+')$)','g'); // «en vez de dos arepas»; «en vez de una hamburguesa comí dos» sí son hamburguesas
 function sinNeg(n){
   return n.replace(/\b(?:ni|nem|neither)\s+(?:(?:el|la|los|las|the|una?|uma?)\s+)?[a-z]+(?:\s+(?:ni|nem|nor)\s+(?:(?:el|la|los|las|the|una?|uma?)\s+)?[a-z]+)+/g,' ') // «ni pan ni arroz, solo sopa»
     .replace(/\b(?:sin|sem|without|no|cero|zero|0)\s+(?:(?:added|adicion de|adicao de)\s+)?(?:azucar(?:es)?|acucar(?:es)?|sugars?|calorias?|calories)\b(?:\s+(?:ni|nem|or)\s+[a-z]+)*|\bsugar[- ]free\b|\bunsweetened\b/g,' zero ')
     .replace(/\b(?:no|nao|not|nada de|didn.?t)\s+(?:(?:me|comi|tome|eat|have|any|the|el|la|los|las|o|os|a|as)\s+){0,3}([a-z]+)(?:\s+(?:ni|nem|n?or)\s+[a-z]+)*/g,function(a,w){return /^no\s/.test(a)&&typeof S!=='undefined'&&S&&S.lang==='pt'||!foodOf(w)?a:' ';}) // «no comí arroz»; en portugués «no pão» es «en el pan»
-    .replace(ENVEZ,' ').replace(/\b(?:0|cero|zero)\s+(?:lactosa|lactose|grasas?|fat|gorduras?)\b/g,' ').replace(/\b(?:sin|sem|without)\s+(?:(?:el|la|los|las|the)\s+)?[a-z]+(?:\s+(?:ni|nem|or)\s+[a-z]+)*(?:\s+(?:y|e|and)\s+(?:azucar|acucar|sugar)\b)?/g,' ').replace(/\s+/g,' ').trim();}
+    .replace(ENVEZ,function(a,i,s){var x=/^instead of (.*)/.exec(a),w=x&&/^ ([a-z]+)/.exec(s.slice(i+a.length));return w&&(foodOf(w[1])||foodOf(x[1]+w[0])!==foodOf(x[1]))?' ~ ':' ';}).replace(/ ~  [a-z]+/g,' ').replace(/\b(?:0|cero|zero)\s+(?:lactosa|lactose|grasas?|fat|gorduras?)\b/g,' ').replace(/\b(?:sin|sem|without)\s+(?:(?:el|la|los|las|the)\s+)?[a-z]+(?:\s+(?:ni|nem|or)\s+[a-z]+)*(?:\s+(?:y|e|and)\s+(?:azucar|acucar|sugar)\b)?/g,' ').replace(/\s+/g,' ').trim();}
 // Alimento de la tabla que nombra el texto: manda el que aparece primero («jamón de cerdo» = jamón) y solo a inicio
 // de palabra («repollo» no es pollo, «espinaca» no es piña). Es la única búsqueda: la usan el escáner y el texto escrito.
 function foodOf(n){
@@ -4264,7 +4264,7 @@ var PESO={k:1000,q:1000,c:1,l:1000,o:28.35,g:1,m:1}; // por la primera letra de 
 var AVEB=[/avena/,80,2.6,12.5,2.2,0.5,240]; // «avena 250 ml» es la bebida con leche (Avena Alpina: 80 kcal por 100 ml), no hojuelas secas
 var NUMFIN=new RegExp('^([a-z][a-z ]*) ('+NUMS+')((?: '+UNI+')?)$'); // «pizza dos porciones», «empanadas tres»: la cantidad de atrás, en cifra
 function numFin(a,x,n,u){var k=NUMW[n],F=foodOf(x),m=F&&F[0].exec(x); // sin medida, solo pegada al alimento y pequeña: «huevos omega tres», «pizza entre dos» y «arepa a las ocho veinte» no son cantidades
-  return NUMW[x.split(' ')[0]]!=null||!(k>=2)||!F||(u?/ (?:al?|at|las|l?os|the|de|of|para|por|for|to|x|entre|between|en|on|in|con|com|with|y|e|and|past)$/.test(x):k>(/s$/.test(x)?19:9)||!m||m.index||!/^(?:e?s)?$/.test(x.slice(m[0].length)))?a:x+' '+k+u;}
+  return NUMW[x.split(' ')[0]]!=null||!(k>=2)||!F||(u?/ (?:al?|at|las|l?os|the|de|of|para|por|for|to|x|entre|between|en|on|in|con|com|with|y|e|and|past)$/.test(x):k>(/s$/.test(x)?19:5)||!m||m.index||!/^(?:e?s)?$/.test(x.slice(m[0].length)))?a:x+' '+k+u;}
 var LIQ=/^(?:gaseosa|cerveza|jugo|leche\||vino)/; // «1 coca cola 400»: en una bebida el número suelto del final son ml
 // «medio pollo», «1/4 de pollo», «pollo entero» son el ave (~w), no pechugas; «tortilla de 3 huevos» son 3 huevos
 function platos(t){var FIN='(?=\\s*(?:$|[,+.]|(?:y|e|and|con|com|with|sin|sem|without|al?|en|asad\\w*|assad\\w*|frit\\w*|para|for)\\b))(?![^,+]*\\d\\s*(?:g|gr|gram\\w*|kg|kilos?|oz|onzas?|lbs?|libras?)\\b)'; // con peso escrito manda el peso
