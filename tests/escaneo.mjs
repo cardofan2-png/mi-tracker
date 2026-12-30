@@ -539,6 +539,15 @@ for (const [lang, L] of [
   p = await abrir({ lang });
   for (const [t, q] of L) { const kc = x => ev(p, `(localEstimate(${JSON.stringify(x)})||{}).kcal`), r = await kc(t), k = typeof q === 'string' ? await kc(q) : q; ok(Math.abs(r - k) <= 2, `30-dic (1 a. m.) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
   ok(!p.errs.length, 'Errores 30-dic (1 a. m.): ' + p.errs.join(' | ')); await p.context().close(); }
+/* ---------- 30-dic-2026 (turno de las 5 a. m.) ---------- */
+// «cena 8.30 pizza» eran ocho pizzas y media (2.429 kcal): la hora con punto y sin «a las» tampoco es cantidad
+for (const [lang, L] of [
+  ['es', [['cena 8.30 pizza', 293], ['cena 8.30 arroz con pollo', 443], ['desayuno 7.30 café con leche', 'café con leche'], ['almuerzo 1.30 arroz con pollo', 443], ['desayuno 8,30 arepa con queso', 'arepa con queso'], ['8.30 lentejas', 'lentejas'], ['hoy 8.30 dos huevos', 143], ['cena, 8.30 dos huevos', 143], ['desayuno 7.30 huevos, almuerzo 12.30 arroz con pollo, cena 8.30 pizza', 807], ['cena 2.50 arepas', 460], ['cena 1.50 pizza', 439], ['almuerzo 2.5 arepas', 460], ['cena 7.50 onzas de pollo', '7.50 onzas de pollo'], ['5.5 galletas', 264], ['1.250 g de pollo', 2063]]],
+  ['pt', [['jantar 8.30 pizza', 293], ['almoço 12.30 arroz com frango', 443], ['café da manhã 7.30: dois ovos', 143], ['hoje 8.30 dois ovos', 143], ['jantar 1.50 pizza', 439]]],
+  ['en', [['dinner 6.30 chicken and rice', 443], ['breakfast - 8.30am two eggs', 143], ['lunch 12.15 burger', 559], ['today 8.30 two eggs', 143], ['dinner 1.50 pizza', 439]]]]) {
+  p = await abrir({ lang });
+  for (const [t, q] of L) { const kc = x => ev(p, `(localEstimate(${JSON.stringify(x)})||{}).kcal`), r = await kc(t), k = typeof q === 'string' ? await kc(q) : q; ok(Math.abs(r - k) <= 2, `30-dic (5 a. m.) ${lang}: «${t}»: ${r} kcal; esperado ${k}`); }
+  ok(!p.errs.length, 'Errores 30-dic (5 a. m.): ' + p.errs.join(' | ')); await p.context().close(); }
 await b.close();
 if (fallas.length) { console.error('✘ Escaneo: ' + fallas.length + ' falla(s)\n' + fallas.join('\n')); process.exit(1); }
 console.log('✔ Escaneo diario: comida escrita, fecha de la meta, código de barras, porciones, empate de la nube y traducciones.');
