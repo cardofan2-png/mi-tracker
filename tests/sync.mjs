@@ -52,7 +52,7 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
   ok1('agua restada: gana el cambio más nuevo (no vuelve el valor viejo de la nube)'); }
 // Lectura de Apple Salud / Health Connect: solo suma lo que entró por otras apps, nunca deshace un «−»
 { const fn = n => { const i = src.indexOf('function ' + n + '('); return src.slice(i, i + 1 + src.slice(i + 1).search(/\n(function |\/\/)/)); };
-  const env = (S, LS, H) => new Function('S', 'LS', 'H', `var localStorage={getItem:k=>LS[k]??null,setItem:(k,v)=>{LS[k]=v;}};var today=()=>'2026-12-14',nowT=()=>'10:00',iso=d=>d.toISOString(),addDays=()=>'2026-12-07',hcOn=()=>true,Health=H,AU=LS.AU||null,syUnida=LS.unida||null,aguaP=null;
+  const env = (S, LS, H) => new Function('S', 'LS', 'H', `${fn('syAg')}\nvar localStorage={getItem:k=>LS[k]??null,setItem:(k,v)=>{LS[k]=v;}};var today=()=>'2026-12-14',nowT=()=>'10:00',iso=d=>d.toISOString(),addDays=()=>'2026-12-07',hcOn=()=>true,Health=H,AU=LS.AU||null,syUnida=LS.unida||null,aguaP=null,DEV=LS.dev||'x';
     ${fn('wAdd')}\n${fn('hcAgua')}\nreturn {wAdd, leer: hcAgua};`)(S, LS, H);
   const D = '2026-12-14', S = { water: {} }, guard = [], H = { saveSample: x => { guard.push(x); return Promise.resolve(); } }, f = env(S, {}, H);
   f.wAdd(D, 250); f.leer(0); assert.equal(S.water[D], 250);             // el vaso propio no vuelve por Salud, ni antes de la primera lectura
@@ -62,6 +62,18 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
   const B = C(S), fB = env(B, {}, H); fB.leer(500); assert.equal(B.water[D], 500); // otro equipo de la cuenta no la suma otra vez
   const At = { water: {} }; env(At, { AU: { uid: 'u' } }, H).leer(500); assert.deepEqual(At.water, {}); // con cuenta y sin unir la nube: espera (si no, 500 ml pisaban los 1750 de otro equipo)
   const V = { water: { [D]: 1000 } }; env(V, {}, H).leer(1000); assert.equal(V.water[D], 1000); // al actualizar la app hoy no se duplica
+  // 30-dic: dos equipos sin red suman agua y al unirse vale la suma de los dos, no la del último que tocó
+  { const eq = (x, dev) => env(x, { dev }, H), une = (x, y) => { const r = sy.syFusion(x, y), q = sy.syFusion(y, x); assert.equal(r.water[D], q.water[D]); assert.equal(sy.syFusion(r, x).water[D], r.water[D], 'unir otra vez cambia el total'); assert.equal(sy.syCan(sy.syFusion(r, y)), sy.syCan(r)); return r; };
+    const cero = { _t: 1, meals: [], water: {} }, T = C(cero), P = C(cero); eq(T, 'tab').wAdd(D, 1500); eq(P, 'tel').wAdd(D, 250); let N = une(T, P); assert.equal(N.water[D], 1750, 'el vaso del teléfono borra el agua de la tableta');
+    const T2 = C(N), P2 = C(N); eq(T2, 'tab').wAdd(D, -500); eq(P2, 'tel').wAdd(D, 250); eq(P2, 'tel').wAdd(D, 250); N = une(P2, T2); assert.equal(N.water[D], 1750); assert.equal(une(N, P).water[D], 1750, 'una copia vieja se cuenta otra vez'); // restar en uno y sumar en otro
+    const S1 = C(cero), S2 = C(cero); eq(S1, 'a').leer(500); eq(S1, 'a').wAdd(D, 250); eq(S2, 'b').leer(500); eq(S2, 'b').wAdd(D, 250); assert.equal(une(S1, S2).water[D], 1000, 'el agua de Salud se cuenta dos veces'); // la de otras apps la leen los dos: una vez
+    const L = C(N); L.water[D] = 3000; L.waterT[D] += 9; assert.equal(une(L, N).water[D], 3000); const L2 = C(L); eq(L2, 'tel').wAdd(D, 250); const N2 = C(N); eq(N2, 'tab').wAdd(D, 250); N2.waterT[D] = N2.it[D].t = L2.waterT[D] - 1; assert.equal(une(L2, N2).water[D], 3250, 'lo que ya contó una versión anterior se suma dos veces'); // una versión anterior cambió el total
+    let q = 7; const az = n => (q = q * 16807 % 2147483647) % n; // al azar: 3 equipos con y sin red; al final, todo lo anotado y nada dos veces
+    for (let k = 0; k < 300; k++) { let nube = C(cero), Q = ['a', 'b', 'c'].map(() => C(cero)), tot = 5000; Q.forEach(x => { x.water[D] = 5000; x.waterT = { [D]: 5 }; });
+      for (let i = 0; i < 14; i++) { const e = az(3); if (az(3)) { const ml = (az(3) ? 1 : -1) * 250; eq(Q[e], 'abc'[e]).wAdd(D, ml); tot += ml; } else nube = Q[e] = C(sy.syFusion(Q[e], nube)); }
+      for (let v = 0; v < 2; v++) for (let e = 0; e < 3; e++) nube = Q[e] = C(sy.syFusion(Q[e], nube));
+      Q.forEach(x => assert.equal(x.water[D], tot, 'al azar, vuelta ' + k)); }
+    ok1('agua sin red en dos equipos: se suma, no se pisa'); }
   // Ajustes: convivencia con una versión anterior (no conoce _kt) y con un _kt viejo: siempre converge al último cambio, sin ping-pong
   const base = { _t: 100, tr: { mg: '1' }, inv: { n: 1 }, meals: [], water: {} };
   const marca = (x, f, t) => { const p = sy.syMarca(x, null, t - 1); f(x); x._t = t; sy.syMarca(x, p, t); return x; };

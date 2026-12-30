@@ -2371,6 +2371,9 @@ function syMarca(x,prev,now){var snap={};if(!x||typeof x!=='object')return snap;
 // El mismo entreno del reloj leído por otro equipo empieza 1 o 2 min distinto y trae otro _id: si la persona borró uno (_del «hcx:minuto:duración:tipo»), su gemelo tampoco vuelve. Mismo tipo, duración parecida y a la misma hora, para no llevarse otra serie corta ni el que se empezó de nuevo enseguida
 function sesHcx(del){var l=[];for(var q in del||{})if(!q.indexOf('hcx:')){var p=q.split(':');l.push({i:+p[1],m:+p[2],a:p[3],t:del[q]});}return l;}
 function sesGem(l,x){if(!l.length||!x||x.src!=='hc')return 0;var i=+String(x._id).slice(2);return l.reduce(function(t,p){var n=Math.abs(p.i-i);return p.a===x.a&&n<=2&&n+1<Math.min(p.m,x.m)/* +1: los minutos van redondeados */&&Math.abs(p.m-x.m)<=Math.max(2,p.m*.15)?Math.max(t,p.t):t;},0);}
+// Agua del día por equipo: S.it[día]={t: hora de ese total, n: el total, g: hora del total del que partió, v:{equipo:[ml netos, hora]}}. Si t o n no cuadran con waterT y water, el total lo cambió una versión anterior y no vale. Se guarda como «it» porque syCan ya omite ese nombre en todas las versiones: con otro, dos equipos sin actualizar se subirían lo mismo sin fin
+function syAg(x,d){var e=(x.it||{})[d];return e&&e.v&&typeof e.v==='object'&&e.t===(x.waterT||{})[d]&&e.n===(x.water||{})[d]?e:null;}
+function syAgS(v){var s=0;for(var q in v)s+=+v[q][0]||0;return s;}
 // Une dos estados ya marcados. a = este equipo, b = la nube. Pura: no toca a ni b.
 function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringify(b));
   var nuevo=(b._t||0)>(a._t||0),r=nuevo?b:a,o=nuevo?a:b,del={},k;
@@ -2394,8 +2397,13 @@ function syFusion(a,b){a=JSON.parse(JSON.stringify(a));b=JSON.parse(JSON.stringi
     var out=ord.map(function(k){return m[k];}).filter(function(x){var q=L+':'+syKey(L,x);if(rg(x)>1){if(del[q]&&!(del[q]%1))del['mano:'+x.d]=Math.max(del['mano:'+x.d]||0,del[q]);del[q]=Math.max(del[q]||0,Math.floor(x._m||1)+.5);}/* las versiones anteriores también lo aceptan; el ,5 dice que es automática, no un borrado de la persona */var t=del[q];if(L==='weights'&&!rg(x)&&t&&t===del['alza:'+q]&&(x._mm!=null?+x._mm||0:x._m||0)>(del['real:'+q]||0)&&t>=(x._m||0)){if(x._mm==null)x._mm=x._m||0;x._m=t+1;}/* escrito después del borrado real: la marca subida no se lo lleva */if(L==='weights'&&!rg(x)&&t%1&&t>=(x._m||0)&&(x._m||0)>(del['mano:'+x.d]||0))x._m=Math.ceil(t);/* así no se lleva un peso escrito a mano */return !(t&&t>=(x._m||0));});
     if(out.length&&out[0].d!=null)out.sort(function(x,y){var p=(x.d||'')+(x.t||''),q=(y.d||'')+(y.t||'');return p<q?-1:p>q?1:String(x._id)<String(y._id)?-1:1;});
     if(Array.isArray(a[L])||Array.isArray(b[L]))r[L]=out;});
-  var w={},wt={},wk={};[o,r].forEach(function(x){var v=x.water||{},h=x.waterT||{};for(var d in v){var t=+h[d]||0,n=+v[d]||0,c=(x.waterX||{})[d]!=null;if(!(d in w)||t>wt[d]||(t===wt[d]&&n>w[d])){w[d]=n;wt[d]=t;wk[d]=c;}else if(t===wt[d]&&n===w[d])wk[d]=wk[d]||c;}});r.water=w; // el agua resta: gana el cambio más nuevo del día
-  for(var d in wt)if(!wt[d])delete wt[d];r.waterT=wt;
+  var w={},wt={},wk={};[o,r].forEach(function(x){var v=x.water||{},h=x.waterT||{};for(var d in v){var t=+h[d]||0,n=+v[d]||0,c=(x.waterX||{})[d]!=null;if(!(d in w)||t>wt[d]||(t===wt[d]&&n>w[d])){w[d]=n;wt[d]=t;wk[d]=c;}else if(t===wt[d]&&n===w[d])wk[d]=wk[d]||c;}}); // el agua resta: gana el cambio más nuevo del día
+  // Lo que anotó cada equipo (it): si los dos lo dicen y parten de lo mismo, se suman; si no, manda el más nuevo, como siempre
+  var wE={};for(var d in w){var ea=syAg(a,d),eb=syAg(b,d),e=ea&&wt[d]===ea.t&&w[d]===ea.n?ea:eb&&wt[d]===eb.t&&w[d]===eb.n?eb:null;
+    if(ea&&eb&&ea.g===eb.g){var v={};[ea.v,eb.v].forEach(function(x){for(var q in x){var c=x[q],y=v[q];if(!y||c[1]>y[1]||(c[1]===y[1]&&c[0]>y[0]))v[q]=c;}});
+      var n=Math.max(0,Math.max(a.water[d]-syAgS(ea.v),b.water[d]-syAgS(eb.v))+syAgS(v));if(n!==w[d]){w[d]=n;wt[d]++;}/* más nuevo: así una versión anterior lo acepta */e={g:ea.g,v:v};}
+    if(e)wE[d]={t:wt[d],n:w[d],g:e.g,v:e.v};}r.it=wE;
+  for(var d in wt)if(!wt[d])delete wt[d];r.water=w;r.waterT=wt;
   var ta=sySupp(a),tb=sySupp(b),sT={},tope=0;for(k in Object.assign({},ta,tb)){var p=+ta[k]||0,q=+tb[k]||0,dif=Math.abs(p)-Math.abs(q);sT[k]=dif?(dif>0?p:q):Math.max(p,q);if(sT[k]<0&&(p>0||q>0))tope=Math.max(tope,-sT[k],(+a._t||0)+1,(+b._t||0)+1);}r.suppT=sT;sySuppL(r);
   var ha=(a.hc||{}).day,hb=(b.hc||{}).day;/* antes de unir: r es a o b y su hc puede cambiar abajo */var nk={};SY_AJ.forEach(function(k){var p=syKt(a,k),q=syKt(b,k),g=p>q?a:p<q?b:r,t=Math.max(p,q),gk=g[k];
     if(k==='fast'){var v=(g===a?b:a).fast,fin=function(x){return x&&del['fast:'+x.st];},c=0;if(!gk)for(var j in del)if(del[j]===t&&!j.indexOf('fast:'))c=+j.slice(5); // c: el ayuno que cerró ese final (0: lo cerró una versión anterior y no se sabe)
@@ -5286,8 +5294,9 @@ function wgSend(){
   if(ik===wgImgK)go();else Promise.all([wgImg(null),wgImg('sed'),wgImg('ok')]).then(function(r){go(r[0],r[1],r[2]);});
 }
 // Agua: cada cambio guarda su hora (S.waterT) para que la nube respete las restas.
-function wAdd(d,ml,noHk){if(!noHk&&ml>0&&S.water[d]===undefined){var X=S.waterX=S.waterX||{};if(X[d]==null)X[d]=0;}/* primer vaso del día y es de aquí: de otras apps no se ha contado nada, así la primera lectura de Salud sí entra */S.water[d]=Math.max(0,(S.water[d]||0)+ml);var wt=S.waterT=S.waterT||{};wt[d]=Math.max(Date.now(),(wt[d]||0)+1);
-  if(!noHk&&ml>0&&Health&&hcOn()){var e=d===today()?new Date():new Date(d+'T'+nowT()+':00');Health.saveSample({dataType:'dietaryWater',value:ml/1000,unit:'liter',startDate:iso(new Date(e-1000)),endDate:iso(e)}).catch(function(){});}} // con su fecha; inicio < fin: Android 8–13 lo exige
+function wAdd(d,ml,noHk){if(!noHk&&ml>0&&S.water[d]===undefined){var X=S.waterX=S.waterX||{};if(X[d]==null)X[d]=0;}/* primer vaso del día y es de aquí: de otras apps no se ha contado nada, así la primera lectura de Salud sí entra */var w0=S.water[d]||0,wt=S.waterT=S.waterT||{},E=S.it=S.it||{},e=syAg(S,d)||{g:wt[d]||0,v:{}},m=e.v[DEV];S.water[d]=Math.max(0,w0+ml);
+  e.n=S.water[d];wt[d]=e.t=Math.max(Date.now(),(wt[d]||0)+1);if(!noHk)e.v[DEV]=[(m?m[0]:0)+S.water[d]-w0,e.t];E[d]=e;for(var k in E)if(k<addDays(today(),-30))delete E[k];
+  if(!noHk&&ml>0&&Health&&hcOn()){e=d===today()?new Date():new Date(d+'T'+nowT()+':00');Health.saveSample({dataType:'dietaryWater',value:ml/1000,unit:'liter',startDate:iso(new Date(e-1000)),endDate:iso(e)}).catch(function(){});}} // con su fecha; inicio < fin: Android 8–13 lo exige
 // Agua de días anteriores (lo anotado en otra app después de la última lectura): hasta 6 días atrás, solo desde que este equipo está conectado y en esta zona horaria. Al viajar, las tomas cambian de día y se contarían dos veces
 function agDesde(td){try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone,g=JSON.parse(localStorage.getItem('mt-agz')||'{}');if(g.z!==z||!(g.d<=td))localStorage.setItem('mt-agz',JSON.stringify(g={z:z,d:td}));var l=addDays(td,-6);return g.d>l?g.d:l;}catch(e){return td;}}
 var aguaP=null; // lecturas de Salud a la espera de unir la nube: {día: ml}
