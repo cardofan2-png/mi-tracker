@@ -4237,7 +4237,7 @@ function nomb(p){var f=foodOf(p);if(f)return f;var w=(p.match(/[a-z]{3,}/g)||[])
 var CORTE=new RegExp('\\s+(?=\\d|(?:'+Object.keys(NUMW).filter(function(w){return !/^(?:a|once|onze|doce|doze|media|medio|meio|half|ciento|cento)$/.test(w);}).join('|')+')\\s+[a-z]|(?:half an?|medi[oa]|meia)\\s+[a-z])'),
  NOCOR=/^(?:3|tres|three)\s+(?:leches|leites|milks)\b|^\S+\s+(?:quesos|queijos|cheeses?|carnes|meats?|cereales|cereais|semillas|sementes|seeds|granos|graos|percent|por ciento|por cento|veces|vezes|times|dias|days|semanas|weeks|personas|pessoas|people|pisos|capas|layers|ingredient\w*|sabores|flavors)\b/,
  nocor=function(u,x){return NOCOR.test(x)&&!(/^\S+\s+(?:quesos|queijos|cheeses?|carnes|meats?)\b/.test(x)&&!/pizza|burg|pasta|lasa|empanada/.test(u));}, // «1 pizza cuatro quesos» es una variedad; «2 panes 3 quesos» no
- PREF=new RegExp('^(?:(?:yo|eu|i|hoy|hoje|today|me|nos|for|para|el|desayuno|almuerzo|cena|merienda|breakfast|lunch|dinner|snack|almoco|jantar|lanche|comi|comimos|almorce|desayune|cene|tome|bebi|almocei|jantei|tomei|had|ate|drank|eat|as|os|los|las|the|my|mis|meus|minhas)\\s+)+(?='+NUMS+'\\s)'); // «comí dos huevos», «as duas bananas»
+ PREF=new RegExp('^(?:(?:(?:(?:en|por|a|de)\\s+la\\s+)?(?:noche|tarde|manana)|(?:(?:a|de|da)\\s+)?(?:noite|tarde|manha)|yo|eu|i|hoy|hoje|today|me|nos|for|para|el|desayuno|almuerzo|cena|merienda|breakfast|lunch|dinner|snack|almoco|jantar|lanche|comi|comimos|almorce|desayune|cene|tome|bebi|almocei|jantei|tomei|had|ate|drank|eat|as|os|los|las|the|my|mis|meus|minhas)\\s+)+(?='+NUMS+'\\s)'); // «comí dos huevos», «as duas bananas»
 // Ningún alimento se calla. Todos los que nombra el trozo: [fila, inicio, fin]
 function comidas(p){var L=[],o=[],z=0;FOODS.forEach(function(F,k){if(BATN&&F.bat)return;var re=new RegExp(F[0].source,'g'),m;while((m=re.exec(p))){if(!m[0])break;if(!m.index||!/[a-z]/.test(p[m.index-1])){var e=m.index+m[0].length;while(/[a-z]/.test(p[e]||''))e++;L.push([F,m.index,e,p.slice(m.index,e),k]);}else re.lastIndex=m.index+1;}});
   L.sort(function(a,b){return a[1]-b[1]||a[4]-b[4];}).forEach(function(x){if(x[1]>=z){o.push(x);z=x[2];}});return o;}
@@ -4290,15 +4290,15 @@ function platos(t){var FIN='(?=\\s*(?:$|[,+.]|(?:y|e|and|con|com|with|sin|sem|wi
 var FMES='(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre|janeiro|fevereiro|marco|maio|junho|julho|setembro|outubro|novembro|dezembro|january|february|march|april|june|july|august|september|october|november|december|ene|feb|abr|ago|sept?|oct|nov|dic|jan|apr|aug|dec)\\b\\.?',
  FN='(?:(?:[12]?\\d|3[01])(?:ro|er|st|nd|rd|th|[\u00ba\u00b0])?(?![a-z\\d])|(?:treinta|trinta)(?: (?:y uno?|e um))?\\b|(?:veinti|vinte e )(?:cuatro|quatro|cinco)\\b)',
  FANO='(?:,?\\s*(?:del?\\s+)?20[23]\\d\\b)?',FSEM='lunes|martes|miercoles|jueves|viernes|sabado|domingo|(?:segunda|terca|quarta|quinta|sexta)(?:[- ]feira)?|(?:mon|tues|wednes|thurs|fri|satur|sun)day',
- FSIG='\\s*(?:[:,;)–—-](?!\\s*\\d+\\s*/)|\\.(?!\\d)|(?:me|nos|yo|eu|i|we|comi(?:mos|o)?|comemos|cen(?:e|o|a|amos)|almorce|almorzamos|almuerzo|almoco|almocei|desayun(?:e|o|amos)|tom(?:e|ei|amos)|beb(?:i|imos)|jant(?:ei|ar|amos)|had|ate|drank|dinner|lunch|breakfast|pedi(?:mos)?|hubo|fue|foi|por la|en la|en el|na|no|a|at|una?|uma?|dos|dois|duas|two|tres|three)\\b|\\d+\\s+[a-z])',
- FECHAS=[new RegExp('(?:\\b(?:el|del|do|dia|on|the)\\s+)*(?:\\b(?:'+FN+'|'+NUMS+'))\\s*(?:(?:de|of)\\s+|[-/]\\s*|\\s)'+FMES+FANO+'\\s*:?','g'),
-  new RegExp('\\b(?:on\\s+)?'+FMES+'\\s+(?:the\\s+)?(?:[12]?\\d|3[01])(?:st|nd|rd|th)?\\b(?!\\s*(?:[./]\\d|%|'+UNI+'\\b))'+FANO+'\\s*:?','g'),
-  /\b(?:(?:0?[1-9]|[12]\d|3[01])\/(?:0?[1-9]|[12]\d|3[01])\/(?:20)?[23]\d|(?:1[3-9]|2\d|3[01])\/(?:0?[1-9]|1[0-2])|1[0-2]\/(?:1[3-9]|2\d|3[01]))\b(?!\/)\s*:?/g,
+ FSIG='(?!\\d)(?!\\s*(?::\\s?[0-5]\\d\\b|,\\d|(?:[–—-]|a|to)\\s*\\d))\\s*(?:[:,;)–—-]|\\.(?!\\d)|(?:me|nos|yo|eu|i|we|comi(?:mos|o)?|comemos|cen(?:e|o|a|amos)|almorce|almorzamos|almuerzo|almoco|almocei|desayun(?:e|o|amos)|tom(?:e|ei|amos)|beb(?:i|imos)|jant(?:ei|ar|amos)|had|ate|drank|dinner|lunch|breakfast|pedi(?:mos)?|hubo|fue|foi|por la|en la|en el|na|no|a|at|una?|uma?|dos|dois|duas|two|tres|three)\\b|\\d+\\s+[a-z])',
+ FECHAS=[new RegExp('(?:\\b(?:el|del|do|dia|on|the)\\s+)*(?:\\b(?:'+FN+'|'+NUMS+'|veinti[a-z]+|primer[oa]?|primeiro))\\s*(?:(?:de|of)\\s+|[-/]\\s*|\\s(?!mayo))'+FMES+FANO+'\\s*:?','g'),
+  new RegExp('\\b(?:on\\s+)?(?!mayo)'+FMES+'\\s+(?:the\\s+)?(?:(?:1[3-9]|2\\d|3[01])(?:st|nd|rd|th)?|(?:\\d|1[0-2])(?:st|nd|rd|th|(?=\\s*$|,?\\s*20[23]\\d\\b|'+FSIG+')))(?![a-z\\d])(?!\\s*(?:[./]\\d|%|'+UNI+'\\b))'+FANO+'\\s*:?','g'),
+  /\b(?:20[23]\d-[01]\d-[0-3]\d|[0-3]?\d([-.])[01]?\d\1(?:20)[23]\d|(?:0?[1-9]|[12]\d|3[01])\/(?:0?[1-9]|[12]\d|3[01])\/(?:20)?[23]\d|(?:1[3-9]|2\d|3[01])\/(?:0?[1-9]|1[0-2])|1[0-2]\/(?:1[3-9]|2\d|3[01]))\b(?!\/)\s*:?/g,
   new RegExp('\\b(?:(?:el|del|do|dia|the|on|'+FSEM+'),?\\s+)+'+FN+'(?=\\s*$|'+FSIG+')\\s*:?','g'),
   new RegExp('\\b(?:hoy|ayer|hoje|ontem|today|yesterday),?\\s+(?:1[3-9]|2\\d|3[01])(?='+FSIG+')\\s*:?','g'),
-  new RegExp('\\b(?:del|dia|noches? del|noite do)\\s+(?:2[4-9]|3[01])(?=\\s+[a-z])(?!\\s*(?:por|percent|'+UNI+')\\b)','g'),
+  new RegExp('\\b(?:del|do dia|noite do)\\s+(?:2[4-9]|3[01])(?=\\s+[a-z])(?!\\s*(?:por|percent|'+UNI+')\\b)','g'),
   new RegExp('\\b20(?:2[4-9]|30)\\b(?!\\s*(?:[.,/:]\\d|%|k?cal|calor|'+UNI+'\\b))\\s*:?','g')];
-function sinFecha(t){t=t.replace(/\bmedia noche\b/g,'medianoche').replace(/\bmeia noite\b/g,'meianoite');return FECHAS.reduce(function(x,R){return x.replace(R,' ');},t);}
+function sinFecha(t){t=t.replace(/\bmedia noche\b/g,'noche').replace(/\bmeia noite\b/g,'noite');return FECHAS.reduce(function(x,R){return x.replace(R,' ');},t);}
 // "3 huevos y 200 g de aguacate" → suma de nutrientes; null si no reconoce nada. falta: lo que no está en la tabla; ia: si vale preguntar
 function localEstimate(desc){
   var tot=[0,0,0,0,0],hit=0,falta=[],its=[],sup=[];
