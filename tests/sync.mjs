@@ -52,7 +52,7 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
   ok1('agua restada: gana el cambio más nuevo (no vuelve el valor viejo de la nube)'); }
 // Lectura de Apple Salud / Health Connect: solo suma lo que entró por otras apps, nunca deshace un «−»
 { const fn = n => { const i = src.indexOf('function ' + n + '('); return src.slice(i, i + 1 + src.slice(i + 1).search(/\n(function |\/\/)/)); };
-  const env = (S, LS, H) => new Function('S', 'LS', 'H', `${fn('syAg')}\nvar localStorage={getItem:k=>LS[k]??null,setItem:(k,v)=>{LS[k]=v;}};var today=()=>'2026-12-14',nowT=()=>'10:00',iso=d=>d.toISOString(),addDays=()=>'2026-12-07',hcOn=()=>true,Health=H,AU=LS.AU||null,syUnida=LS.unida||null,aguaP=null,DEV=LS.dev||'x';
+  const env = (S, LS, H) => new Function('S', 'LS', 'H', `${fn('syAg')}\nvar localStorage={getItem:k=>LS[k]??null,setItem:(k,v)=>{LS[k]=v;}};var today=()=>'2026-12-14',nowT=()=>'10:00',iso=d=>d.toISOString(),addDays=()=>'2026-12-07',hcOn=()=>true,Health=H,AU=LS.AU||null,syUnida=LS.unida||null,aguaP=null,AGK=LS.dev||'x';
     ${fn('wAdd')}\n${fn('hcAgua')}\nreturn {wAdd, leer: hcAgua};`)(S, LS, H);
   const D = '2026-12-14', S = { water: {} }, guard = [], H = { saveSample: x => { guard.push(x); return Promise.resolve(); } }, f = env(S, {}, H);
   f.wAdd(D, 250); f.leer(0); assert.equal(S.water[D], 250);             // el vaso propio no vuelve por Salud, ni antes de la primera lectura
@@ -68,6 +68,11 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
     const T2 = C(N), P2 = C(N); eq(T2, 'tab').wAdd(D, -500); eq(P2, 'tel').wAdd(D, 250); eq(P2, 'tel').wAdd(D, 250); N = une(P2, T2); assert.equal(N.water[D], 1750); assert.equal(une(N, P).water[D], 1750, 'una copia vieja se cuenta otra vez'); // restar en uno y sumar en otro
     const S1 = C(cero), S2 = C(cero); eq(S1, 'a').leer(500); eq(S1, 'a').wAdd(D, 250); eq(S2, 'b').leer(500); eq(S2, 'b').wAdd(D, 250); assert.equal(une(S1, S2).water[D], 1000, 'el agua de Salud se cuenta dos veces'); // la de otras apps la leen los dos: una vez
     const L = C(N); L.water[D] = 3000; L.waterT[D] += 9; assert.equal(une(L, N).water[D], 3000); const L2 = C(L); eq(L2, 'tel').wAdd(D, 250); const N2 = C(N); eq(N2, 'tab').wAdd(D, 250); N2.waterT[D] = N2.it[D].t = L2.waterT[D] - 1; assert.equal(une(L2, N2).water[D], 3250, 'lo que ya contó una versión anterior se suma dos veces'); // una versión anterior cambió el total
+    const Z = C(cero); eq(Z, 'a').wAdd(D, 250); const Z1 = C(Z), Z2 = C(Z); eq(Z1, 'b').wAdd(D, -250); eq(Z2, 'c').wAdd(D, -250); assert.equal(une(Z1, Z2).water[D], 0, 'los dos lo bajan a 0');
+    const H1 = C(Z), H2 = C(Z); eq(H1, 'b').leer(500); eq(H2, 'c').wAdd(D, 250); assert.equal(une(H1, H2).water[D], 1000, 'solo uno leyó Salud');
+    for (const m of [null, 5, ['500', 9], [1]]) { const X = C(H1); X.it[D].v.b = m; assert.ok(une(X, H2).water[D] >= 500, 'S.it dañado'); eq(X, 'b').wAdd(D, 250); assert.equal(X.water[D], 1000); }
+    assert.equal(sy.syCan(Z), sy.syCan({ ...Z, it: undefined }), 'it entra en la comparación: dos versiones anteriores se suben en bucle');
+    const M9 = C(cero); for (let i = 1; i < 29; i++) { const d = '2026-11-' + String(i).padStart(2, '0'); M9.water[d] = 250; (M9.waterT = M9.waterT || {})[d] = 9; (M9.it = M9.it || {})[d] = { t: 9, n: 250, g: 0, v: { z: [250, 9] } }; } assert.equal(Object.keys(sy.syFusion(M9, cero).it).length, 14); assert.equal(Object.keys(sy.syFusion(M9, cero).water).length, 28); // no crece sin fin
     let q = 7; const az = n => (q = q * 16807 % 2147483647) % n; // al azar: 3 equipos con y sin red; al final, todo lo anotado y nada dos veces
     for (let k = 0; k < 300; k++) { let nube = C(cero), Q = ['a', 'b', 'c'].map(() => C(cero)), tot = 5000; Q.forEach(x => { x.water[D] = 5000; x.waterT = { [D]: 5 }; });
       for (let i = 0; i < 14; i++) { const e = az(3); if (az(3)) { const ml = (az(3) ? 1 : -1) * 250; eq(Q[e], 'abc'[e]).wAdd(D, ml); tot += ml; } else nube = Q[e] = C(sy.syFusion(Q[e], nube)); }
