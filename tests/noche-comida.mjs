@@ -101,6 +101,13 @@ for (const [l, L] of Object.entries({
   en: [['tuesday 29 pizza', 293], ['friday 14 inch pizza', 2277], ['friday 20 fl oz coke', 238], ['friday 20 pc chicken nugget', 947], ['tuesday 29 oats', 156], ['tuesday 29 lentils', 174], ['supper 6.30 chicken and rice', 443], ['i ate 8.30 pizza', 293], ['breakfast today: two eggs', 143], ['snack 4.00 banana', 107], ['friday 20 chicken nuggets', 947], ['i had 6.00 large eggs', 429], ['had 2.00 cup of rice', 624]],
   pt: [['terça 29 pizza', 293], ['frango 8.30', 248], ['hoje: dois ovos', 143], ['de manhã: dois ovos', 143], ['sexta 20 nuggets', 947]] })) { await ev(`S.lang='${l}'`);
   for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `31-dic (turno) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
+// Turno 31-dic-2026 (1 p. m.): día abreviado o seguido de la hora, día 5 a 12 con singular, precios, rangos y «9:30 de la noche». Desde «pan de mar 2» sí son cantidades
+for (const [l, L] of Object.entries({
+  es: [['sáb 20 pizza', 293], ['mar 29: pizza', 293], ['mié 30 arroz con pollo', 443], ['lun 28 pizza\nmar 29 arroz', 488], ['martes 29 8:30 pizza', 293], ['martes 29 8.30 pizza', 293], ['martes 12 pollo asado', 248], ['lunes 5 arroz', 195], ['domingo 30 fideos', 284], ['pollo 8.30!', 248], ['pizza 9.30 anoche', 293], ['pizza 9:30 de la noche', 293], ['hamburguesa $12.50, papas fritas $5', 933], ['comí 5 pesos de pan', 80], ['almuerzo (12 m) 2 arepas', 368], ['12 m - dos arepas', 368], ['8.30 a 9.00 dos huevos', 143], ['3 empanadas mini', 336],
+    ['pan de mar 2', 159], ['sab 2 arepas', 368], ['sab 15 almendras', 104], ['vie 30 g de avena', 117], ['lunes 8 galletas', 384], ['lunes 2 pizza', 585], ['viernes 6 onzas de pollo', 281], ['1.50 a 2.00 tazas de arroz', 468]],
+  en: [['sat 20 pizza', 293], ['tuesday 29 beans', 191], ['burger $12.50', 559], ['8.30 to 9.00 two eggs', 143], ['fri 14 inch pizza', 2277], ['monday 6 egg omelette', 429], ['friday 20 jelly beans', 3810], ['sun 2 eggs', 143]],
+  pt: [['ter 29 pizza', 293], ['hambúrguer R$ 12,50', 559], ['comi as 2,50 bananas', 267], ['sex 20 g de queijo', 60]] })) { await ev(`S.lang='${l}'`);
+  for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `31-dic (1 p. m.) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
 for (const [t, g] of [['0,330 l', 330], ['0,250 kg', 250], ['1,250 kg', 1250], ['1,000 g', 1000], ['12,5 g', 12.5]]) { const v = await ev(`offG('${t}')`); ok(Math.abs(v - g) < .01, `Porción «${t}»: ${v} g`); }
 ok(!errs.length, 'Excepciones: ' + errs);
 await b.close();
