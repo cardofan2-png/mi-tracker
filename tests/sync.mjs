@@ -78,6 +78,10 @@ assert.equal(sy.syFusion(P, T).water['2026-12-10'], 750); assert.equal(sy.syFusi
       for (let i = 0; i < 14; i++) { const e = az(3); if (az(3)) { const ml = (az(3) ? 1 : -1) * 250; eq(Q[e], 'abc'[e]).wAdd(D, ml); tot += ml; } else nube = Q[e] = C(sy.syFusion(Q[e], nube)); }
       for (let v = 0; v < 2; v++) for (let e = 0; e < 3; e++) nube = Q[e] = C(sy.syFusion(Q[e], nube));
       Q.forEach(x => assert.equal(x.water[D], tot, 'al azar, vuelta ' + k)); }
+    // +250 en uno y −250 en otro: el total no cambia, pero lo que puso cada uno se guarda; si no, un tercero que llega tarde lo deshace
+    { const aplica = (S, c) => new Function('S', 'c', 'sy', 'fn', `var syMarca=sy.syMarca,syFusion=sy.syFusion,syCan=sy.syCan,DEF={},AU={uid:'u'},sySnap,syNube,syErr,nada=()=>0,sano=nada,syPt=nada,syPub=nada,syEscribe=()=>true,guarda=nada,wgSync=nada,kalCheck=nada,scheduleReminders=nada,fbPush=nada,syH=nada;${fn('syAplicar')}\nsyAplicar(c);return S;`)(S, c, sy);
+      const B = C(cero); eq(B, 'tel').wAdd(D, 1000); const S0 = aplica(C(B), C(B)), nb = C(S0), e = nb.it[D]; e.v.tab = [250, 9]; e.v.pc = [-250, 9]; S0._t = nb._t + 9; /* la nube ya trae las dos partes; este equipo no */ const R = aplica(S0, C(nb));
+      assert.equal(R.water[D], 1000); assert.deepEqual(Object.keys(R.it[D].v).sort(), ['pc', 'tab', 'tel'], 'se pierde lo que puso cada equipo si el total no cambia'); }
     ok1('agua sin red en dos equipos: se suma, no se pisa'); }
   // Ajustes: convivencia con una versión anterior (no conoce _kt) y con un _kt viejo: siempre converge al último cambio, sin ping-pong
   const base = { _t: 100, tr: { mg: '1' }, inv: { n: 1 }, meals: [], water: {} };
