@@ -91,7 +91,7 @@ for (const [l, L] of Object.entries({
 // Escaneo 30-dic-2026: la fecha no es cantidad («5 de enero: hamburguesa» guardaba 2.794), «media noche» no es la mitad, y porción «0,330 l» en código de barras (138.600 kcal)
 for (const [l, L] of Object.entries({
   es: [['cena del 31: hamburguesa y papas fritas', 933], ['el 31 cené una hamburguesa', 559], ['noche del 31 pizza dos tajadas', 585], ['5 de enero: hamburguesa', 559], ['el dos de enero comí hamburguesa', 559], ['cena 2026 pizza', 293], ['31/12 arroz con pollo', 443], ['a la media noche dos copas de vino', 255], ['hoy 3 huevos', 215], ['lunes 2 huevos', 143], ['hoy 200 g de pollo', 330], ['hoy 20:30 dos huevos', 143], ['lunes 1,5 tazas de arroz', 468], ['lunes 2-3 huevos', 143], ['sandwich con mayo 2 huevos', 495], ['el veintiocho de diciembre 2 huevos', 143], ['en la noche dos copas de vino', 255], ['1/2 taza de arroz', 156], ['6 mini empanadas', 672]],
-  en: [['december 31: burger and wine', 687], ['jan 2: burger', 559], ['on the 31st i had a burger', 559]],
+  en: [['december 31: burger and wine', 687], ['jan 2: burger', 559], ['the 3-egg omelette', 215], ['pizza 2025 kj', 484], ['on the 31st i had a burger', 559]],
   pt: [['jantar do dia 31: hambúrguer', 559], ['2 de janeiro: hambúrguer', 559], ['meia noite: hambúrguer', 559]] })) { await ev(`S.lang='${l}'`);
   for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `30-dic (escaneo) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
 for (const [t, g] of [['0,330 l', 330], ['0,250 kg', 250], ['1,250 kg', 1250], ['1,000 g', 1000], ['12,5 g', 12.5]]) { const v = await ev(`offG('${t}')`); ok(Math.abs(v - g) < .01, `Porción «${t}»: ${v} g`); }
