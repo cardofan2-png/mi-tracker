@@ -4973,7 +4973,7 @@ document.addEventListener('click',function(e){
   if(a==='hcstore'){window.open('https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata','_system');return;}
   if(a==='hcsync'){prPide(1);hcSync();persist();return;}
   if(a==='hcpasos'){Health.requestAuthorization({read:HC_READ,write:['dietaryWater'],requestHistoryAccess:true}).then(function(st){hcGSet(st.readAuthorized);if((st.readAuthorized||[]).indexOf('steps')<0)throw 0;return hcSync();}).catch(function(){return hcPerm();}).catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');}).then(function(){if(!syEscribe())render();});return;} // primero la ventana de Android; si ya la negó dos veces, directo a los permisos de MokiFit
-  if(a==='trmas'){trN+=30;render();return;}
+  if(a==='trmas'){var n0=trN;trN+=30;render();var nf=document.querySelectorAll('.dl [data-del]')[n0];if(nf)nf.focus({preventScroll:true});return;} // el foco sigue en la primera fila nueva
   if(a==='hcset'){hcPerm().catch(function(){hcErr=T('No pude abrir Health Connect. Ábrelo desde Ajustes del teléfono → Salud o busca "Health Connect".');render();});return;}
   if(a==='vivo'){vvArranca(1);return;}
   if(a==='hcoff'){vvPara();VV={};if(!(S.hc&&S.hc.on&&S.hc.avgActive>0&&S.hc.avgBy&&S.hc.avgBy!==DEV))S.hc={on:false};/* lo que mide otro equipo de la cuenta no se borra */try{localStorage.removeItem('mt-vivo');localStorage.removeItem('mt-hcg');localStorage.removeItem('mt-hcp');localStorage.removeItem('mt-pasos');}catch(e){}hcP7='';prBorra();hcNo(1);hcErr='';save();return;}
