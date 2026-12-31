@@ -162,6 +162,14 @@ ok(!(await txt(p, '#falta')) && !(await ev(p, 'RC.bad')), '14b el aviso sigue tr
   await p.evaluate(() => { const f = document.getElementById('f-d'); f.value = '2026-12-14'; document.getElementById('f-t').value = ''; }); await p.click('[data-act=bowel]'); await p.clock.runFor(900);
   const v = await p.evaluate(() => { const r = q => document.querySelector(q)?.getBoundingClientRect(), a = r('#falta'), g = r('[data-act=bowel]'); return a && a.top >= 0 && g.bottom <= innerHeight + 1; }); ok(v, '16 el aviso empuja «Guardar» fuera de la vista');
   ok(!/déficit/.test(await ev(p, "tmp={act:1.9,goal:'gain'};actPlan()")) && /déficit/.test(await ev(p, "tmp={act:1.9,goal:'lose'};actPlan()")), '16 plan de actividad: déficit según la meta'); }
+{ // 17 (escaneo 31-dic): una lectura de báscula vacía no tapa la anterior; campos con nombre; «Ana, ¿en qué…»; coma decimal en la meta
+  p = await nueva(); await ev(p, "S.body=[{d:'2026-12-01',fat:30}];modal='bodyrev';tmp.body={};render()"); await p.clock.runFor(600); await p.click('[data-act=bodysave]'); await p.clock.runFor(600);
+  ok(await ev(p, 'S.body.length') === 1 && await p.$('#falta'), '17 lectura vacía guardada: ' + J(await ev(p, 'S.body')));
+  await p.fill('#bd-fat', '28'); await p.click('[data-act=bodysave]'); await p.clock.runFor(600); ok(await ev(p, 'S.body.length') === 2 && await ev(p, 'S.body[1].fat') === 28, '17 la lectura con un dato no se guarda');
+  ok(/for="au-p"/.test(await ev(p, "field('Contraseña','<div class=\"pw\"><input id=\"au-p\" type=\"password\"></div>')")) && /id="rv" aria-label="Peso"/.test(await ev(p, 'wRuler(70)')) && /aria-label="Estatura"/.test(await ev(p, 'hRuler(168)')), '17 contraseña o regla sin nombre');
+  for (const [l, r] of [['es', /12,5% .*8,6%/], ['en', /12\.5% .*8\.6%/], ['pt', /12,5% .*8,6%/]]) { const q = await ev(p, `S.lang='${l}';tmp={w:80,target:70,h:168,goal:'lose',stage:'none'};tr(goalEval(tmp).m)`); ok(r.test(q), `17 decimales ${l}: ${q}`); }
+  for (const [l, r] of [['es', /^Ana, ¿en qué/], ['en', /^Ana, [a-z]/], ['pt', /^Ana, [a-z]/]]) { const q = await ev(p, `S.lang='${l}';tmp={name:'Ana'};step=3;qText({q:'¿En qué quieres que te ayudemos?'})`); ok(r.test(q), `17 ${l}: ${q}`); }
+}
 for (const x of paginas) ok(!x.errs.length, 'errores de página: ' + x.errs.join(' | '));
 await b.close();
 if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); }

@@ -115,6 +115,14 @@ for (const [l, L] of Object.entries({
   en: [['friday 9 burger fries', 559], ['friday 9 bacon burger fries', 559], ['friday 20 chicken nuggets fries coke', 1094], ['friday 5 fish tacos chips', 998], ['lunch on sat 8 pizza', 293], ['had sat 20 pizza', 293], ['friday 20 chicken nuggets', 947], ['friday 20 french fries', 499], ['friday 20 rice cakes', 697], ['friday 6 pizza slices', 1756]],
   pt: [['2 col de arroz', 36], ['2 col. de arroz', 36], ['sexta 20 col de sopa de arroz', 18], ['segunda 5 col de arroz', 91], ['sexta 20 col de arroz', 195], ['terça 29 frango grelhado batatas fritas', 622], ['almoço sex 20 pizza', 293], ['ter 5 ovos', 358]] })) { await ev(`S.lang='${l}'`);
   for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `31-dic (4 p. m.) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
+// Escaneo 31-dic-2026: «/», «-», «•» o un emoji tras los gramos separan alimentos; «maduro» solo es plátano; cápsulas de pescado, cottage y mg
+for (const [l, L] of Object.entries({
+  es: [['pollo 150g / arroz 100g / aguacate 50g', 458], ['- pollo 150 g - arroz 100 g - aguacate 50 g', 458], ['• pollo 150 g • arroz 100 g', 378], ['🍗 pollo 150 g 🍚 arroz 100 g', 378], ['arroz 100g-pollo 150g', 378], ['galletas 120 kcal / leche 100 kcal', 220], ['arroz con maduro', 462], ['arroz, frijoles, maduro y huevo', 724], ['una cápsula de aceite de pescado', 9], ['queso cottage 100 g', 98],
+    ['150g - pollo / 100g - arroz', 378], ['150g-pollo', 248], ['pollo 150 g - asado', 248], ['pollo 200 g/día', 330], ['tomate maduro 100 g', 18], ['tajadas de maduro', 267], ['maduro frito', 267], ['1 cucharada de aceite', 126], ['café negro sin azúcar 250 g', 3]],
+  en: [['chicken 150g / rice 100g / avocado 50g', 458], ['2 eggs, fish oil, coffee', 154], ['fish oil 1000 mg', 9]],
+  pt: [['frango 150g / arroz 100g / feijão 100g', 505], ['queijo cottage 100 g', 98]] })) { await ev(`S.lang='${l}'`);
+  for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `31-dic (escaneo) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
+{ const f = await ev("FOODS.filter(function(x){return x[0].test('peanut butter cups');})[0][5]"); ok(f < 5, 'Fibra de peanut butter cups por 100 g: ' + f); }
 for (const [t, g] of [['0,330 l', 330], ['0,250 kg', 250], ['1,250 kg', 1250], ['1,000 g', 1000], ['12,5 g', 12.5]]) { const v = await ev(`offG('${t}')`); ok(Math.abs(v - g) < .01, `Porción «${t}»: ${v} g`); }
 ok(!errs.length, 'Excepciones: ' + errs);
 await b.close();
