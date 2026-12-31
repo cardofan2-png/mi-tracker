@@ -27,6 +27,7 @@ async function equipo({ plat = 'android', st = BASE, uid, html = ACT, ahora = '2
   await ctx.route('**/*', async r => { const q = r.request(), u = new URL(q.url()), J = (o, s = 200) => r.fulfill({ status: s, contentType: 'application/json', headers: cors, body: JSON.stringify(o) });
     if (u.href === 'http://localhost/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    if (/securetoken/.test(u.host)) return ctl.cae ? r.abort() : J({ id_token: 'x.e30.x', refresh_token: 'r', expires_in: '3600' });
     if (/identitytoolkit/.test(u.host)) { await new Promise(x => setTimeout(x, 300)); return J(/signIn/.test(u.pathname) ? { email: 'a@b.c', localId: ctl.uid, idToken: 'x.e30.x', refreshToken: 'r', expiresIn: '3600' } : {}); } if (!/firestore/.test(u.host) || ctl.cae) return r.abort(); if (ctl.tarda) await new Promise(x => setTimeout(x, ctl.tarda)); const id = u.pathname.match(/users\/(\w+)/)[1];
     if (q.method() === 'DELETE') { if (ctl.cuelga) return; delete nube[id]; ctl.borrada = id; await new Promise(x => setTimeout(x, 2500)); return J({}); }
     if (q.method() === 'PATCH') { const c = u.searchParams.get('currentDocument.updateTime'); if (c && c !== 'v' + (ver[id] || 0)) return J({ error: { status: 'FAILED_PRECONDITION' } }, 400); ver[id] = (ver[id] || 0) + 1; ctl.subidas++; nube[id] = JSON.parse(JSON.parse(q.postData()).fields.state.stringValue); return J({ updateTime: 'v' + ver[id] }); }
@@ -70,7 +71,7 @@ const agua = (d, h, l, id = 'com.otra.app') => ({ startDate: new Date(`${d}T${h}
 { const uid = ctl.uid = 'u_borra', A = await equipo({ uid }); await lee(A); await baja(A); await A.waitForTimeout(2000); ok(nube[uid], '0b) preparación: la cuenta no subió');
   await A.evaluate(() => { const i = document.createElement('input'); i.id = 'del-p'; i.value = 'x'; const m = document.createElement('p'); m.id = 'del-msg'; document.documentElement.append(i, m); window.__ev('sube();0'); });
   ctl.cuelga = 1; await toca(A, { act: 'delacc' }); await A.waitForTimeout(1000); ok(await ev(A, 'syNo'), '0b) preparación: el borrado no empezó'); await A.clock.fastForward(61000); await A.waitForTimeout(300); ok(!(await ev(A, 'syNo')) && await ev(A, '!!AU'), '0b) un borrado que no contesta deja la cuenta sin sincronizar'); ctl.cuelga = 0;
-  await ev(A, 'sube();0'); await toca(A, { act: 'delacc' }); await A.waitForTimeout(1000); await ev(A, 'hcSync();0'); await A.waitForTimeout(4500);
+  await ev(A, 'sube();0'); await toca(A, { act: 'delacc' }); await A.waitForTimeout(1000); await ev(A, 'hcSync();0'); await A.waitForTimeout(7000); /* la nube simulada tarda 2,5 s en borrar, y ahora se borra dos veces */
   ok(ctl.borrada === uid && !nube[uid], '0b) los datos de una cuenta eliminada vuelven a la nube'); ok(!(await ev(A, 'AU')) , '0b) la cuenta no se eliminó'); await cierra(A); }
 
 /* 1 y 2) La meta es de la cuenta */

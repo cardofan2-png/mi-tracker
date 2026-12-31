@@ -21,6 +21,7 @@ async function nube(ctx) {
     else if (cuentas[email] !== password) return err('INVALID_LOGIN_CREDENTIALS');
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ idToken: 't', email, localId: 'u_' + email.replace(/\W/g, ''), refreshToken: 'r', expiresIn: '3600' }) });
   });
+  await ctx.route('**/securetoken.googleapis.com/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ id_token: 't', refresh_token: 'r', expires_in: '3600' }) }));
   await ctx.route('**/firestore.googleapis.com/**', async r => {
     const uid = r.request().url().split('/users/')[1];
     if (r.request().method() === 'PATCH') { docs[uid] = JSON.parse(r.request().postData()); return r.fulfill({ contentType: 'application/json', body: '{}' }); }
