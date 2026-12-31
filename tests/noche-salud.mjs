@@ -198,7 +198,7 @@ for (const [lang, inf, ver] of [['es', 'Se muestran los \xfaltimos {n} registros
   await cierra(p); }
 
 /* 9) IMC: número y categoría coinciden */
-{ const h2 = 1.68 * 1.68, p = await equipo({ plat: '' }); for (const [v, n, c] of [[24.96, '24.9', 'Normal'], [25, '25.0', 'Sobrepeso'], [18.46, '18.4', 'Bajo peso'], [29.97, '29.9', 'Sobrepeso'], [23.27, '23.3', 'Normal']]) { const t = await ev(p, `bmiBar(${v},22)`); ok(t.includes('>' + n + '<') && t.includes(c.toUpperCase()), `9) IMC ${v}: ` + t.match(/28px">([\d.]+)/)[1]); }
+{ const h2 = 1.68 * 1.68, p = await equipo({ plat: '' }); for (const [v, n, c] of [[24.96, '24,9', 'Normal'], [25, '25,0', 'Sobrepeso'], [18.46, '18,4', 'Bajo peso'], [29.97, '29,9', 'Sobrepeso'], [23.27, '23,3', 'Normal']]) { const t = await ev(p, `bmiBar(${v},22)`); ok(t.includes('>' + n + '<') && t.includes(c.toUpperCase()), `9) IMC ${v}: ` + t.match(/28px">([\d.,]+)/)[1]); }
   await ev(p, `S.weights=[{d:today(),kg:${24.96 * h2}}];0`); const t = await ev(p, 'progTiles(plan())'); ok(/24,9/.test(t) && !/25,0/.test(t), '9) Progreso muestra 25,0 Normal'); ok(await ev(p, 'wHealth(70.5,168).over===0&&wHealth(70.6,168).over>0'), '9) IMC 24,98: «Normal» y a la vez «por encima del peso sano»');
   await ev(p, `S.weights=[{d:today(),kg:50}];S.prof.target=48;tab='inicio';modal=null;render();0`); ok(!/% del camino/.test(await p.innerText('body')), '6) bajo peso: Hoy sigue animando a bajar');
  await cierra(p); }

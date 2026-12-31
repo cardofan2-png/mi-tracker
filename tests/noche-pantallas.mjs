@@ -168,7 +168,7 @@ ok(!(await txt(p, '#falta')) && !(await ev(p, 'RC.bad')), '14b el aviso sigue tr
   await p.fill('#bd-fat', '28'); await p.click('[data-act=bodysave]'); await p.clock.runFor(600); ok(await ev(p, 'S.body.length') === 2 && await ev(p, 'S.body[1].fat') === 28, '17 la lectura con un dato no se guarda');
   ok(/for="au-p"/.test(await ev(p, "field('Contraseña','<div class=\"pw\"><input id=\"au-p\" type=\"password\"></div>')")) && /id="rv" aria-label="Peso"/.test(await ev(p, 'wRuler(70)')) && /aria-label="Estatura"/.test(await ev(p, 'hRuler(168)')), '17 contraseña o regla sin nombre');
   for (const [l, r] of [['es', /12,5% .*8,6%/], ['en', /12\.5% .*8\.6%/], ['pt', /12,5% .*8,6%/]]) { const q = await ev(p, `S.lang='${l}';tmp={w:80,target:70,h:168,goal:'lose',stage:'none'};tr(goalEval(tmp).m)`); ok(r.test(q), `17 decimales ${l}: ${q}`); }
-  for (const [l, r] of [['es', /^Ana, ¿en qué/], ['en', /^Ana, [a-z]/], ['pt', /^Ana, [a-z]/]]) { const q = await ev(p, `S.lang='${l}';tmp={name:'Ana'};step=3;qText({q:'¿En qué quieres que te ayudemos?'})`); ok(r.test(q), `17 ${l}: ${q}`); }
+  for (const [l, r] of [['es', /^Ana, ¿(en )?qu/], ['en', /^Ana, [a-z]/], ['pt', /^Ana, [a-z]/]]) for (const x of ["{q:'¿En qué quieres que te ayudemos?'}", "STEPS.find(function(s){return s.q==='¿Qué ritmo de pérdida prefieres?';})"]) { const q = await ev(p, `S.lang='${l}';tmp={name:'Ana'};step=3;qText(${x})`); ok(r.test(q), `17 ${l}: ${q}`); }
 }
 for (const x of paginas) ok(!x.errs.length, 'errores de página: ' + x.errs.join(' | '));
 await b.close();
