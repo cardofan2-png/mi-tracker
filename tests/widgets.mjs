@@ -77,6 +77,19 @@ await pg.waitForTimeout(1500);
 u = await pg.evaluate(() => window.__W.updates.at(-1));
 ok(!!u.moki && !!u.mokiOk, 'Moki no cambió de ánimo en el widget al faltar el almuerzo');
 
+// 4c) Sin espacio en el teléfono: el agua sigue en la cola del widget hasta que se pueda guardar (se perdía al cerrar la app)
+await pg.evaluate(() => { if (document.querySelector('.ov')) window.__L.backButton({}); }); await pg.waitForTimeout(200);
+await pg.evaluate(t => { const P = Storage.prototype, f = P.setItem; window.__lleno = f; P.setItem = function (k, v) { if (k === 'mt-state') throw new DOMException('lleno', 'QuotaExceededError'); return f.call(this, k, v); };
+  window.__W.pend = JSON.stringify([{ d: t, ml: 250 }]); window.__W.L.agua(); }, t); await pg.waitForTimeout(300);
+ok(await pg.evaluate(() => JSON.parse(window.__W.pend).length) === 1, 'sin espacio, el agua del widget salió de la cola y se perdía');
+ok(await pg.evaluate(() => /falta espacio|out of space|couldn’t save/i.test(document.body.innerText)), 'sin espacio, no avisó que no se pudo guardar');
+await pg.evaluate(() => { Storage.prototype.setItem = window.__lleno; window.__W.L.agua(); }); await pg.waitForTimeout(300);
+ok(await pg.evaluate(t => window.__W.pend === '[]' && JSON.parse(localStorage.getItem('mt-state')).water[t], t) === 2750, 'al volver el espacio, el agua del widget no entró una sola vez');
+// Casi lleno: cabe lo de ahora, pero no el vaso
+await pg.evaluate(t => { const n = localStorage.getItem('mt-state').length + 40; Storage.prototype.setItem = function (k, v) { if (k === 'mt-state' && v.length > n) throw new DOMException('lleno', 'QuotaExceededError'); return window.__lleno.call(this, k, v); };
+  window.__W.pend = JSON.stringify([{ d: t, ml: 250 }]); window.__W.L.agua(); }, t); await pg.waitForTimeout(300);
+ok(await pg.evaluate(() => { Storage.prototype.setItem = window.__lleno; const n = JSON.parse(window.__W.pend).length; window.__W.pend = '[]'; return n; }) === 1, 'casi sin espacio, el agua del widget salió de la cola');
+
 // 5) «Foto de comida» desde el widget abre la ventana de comida
 await pg.evaluate(() => { location.hash = '#progreso'; window.__L.appUrlOpen({ url: 'mokifit://foto' }); }); await pg.waitForTimeout(300);
 ok(await pg.evaluate(() => location.hash === '#inicio' && !!document.querySelector('.ov')), 'mokifit://foto no abrió la ventana de comida en Hoy');

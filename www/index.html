@@ -873,7 +873,7 @@ function voz(b){
 }
 var MIC=function(inp,go,msg){return '<button class="btn sec sm mic" type="button" data-mic="'+inp+'" data-go="'+go+'"'+(msg?' data-msg="'+msg+'"':'')+' aria-label="'+T('Dictar con la voz')+'">🎤</button>';};
 var hcBusy=false, hcErr='';
-var lleno=0;function guarda(){if(borrada())return;try{localStorage.setItem('mt-state',JSON.stringify(S));}catch(e){if(Date.now()-lleno<6e4)return;lleno=Date.now();toastNoUndo=true;toast=T('No se pudo guardar en este equipo: falta espacio o el navegador lo bloquea.');clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},8000);}}
+var lleno=0;function guarda(mas){if(borrada())return;try{localStorage.setItem('mt-state',JSON.stringify(S)+(mas||''));return true;}catch(e){if(Date.now()-lleno<6e4)return;lleno=Date.now();toastNoUndo=true;toast=T('No se pudo guardar en este equipo: falta espacio o el navegador lo bloquea.');clearTimeout(toastT);toastT=setTimeout(function(){toast=null;var t=$('toast');if(t)t.remove();},8000);}}
 function persist(auto){var n=Date.now(),au=auto===true&&S._t,h0=((S._kt||{}).hc||{}).t||S._t;if(!au)S._t=n;/* auto: lectura automática sin haber visto la nube; no hace pasar este estado por el más nuevo, ni lo de Salud (h0+1: solo le gana a la copia de la que partió) */metaHoy();sySnap=syMarca(S,sySnap,n);if(au&&((S._kt||{}).hc||{}).t>h0)S._kt.hc.t=h0+1;guarda();if(S.onb&&!syEscribe())render();}
 // IA de la app: el servidor de MokiFit (Cloudflare) guarda la clave; el usuario solo necesita su cuenta.
 // ponytail: pega aquí la URL del Worker al publicarlo (worker/LEEME.md); vacía = IA aún no disponible
@@ -5341,7 +5341,8 @@ function hcAgua(hw,dia){if(AU&&syUnida!==AU.uid){(aguaP=aguaP||{})[dia||today()]
   for(var k in X)if(k<addDays(today(),-7))delete X[k];}
 // agua sumada desde el widget: entra al historial (y a Health Connect) como si se hubiera tocado en la app
 // Primero la nube: sumarla a un total atrasado borraba el agua de otro equipo. Mientras tanto sigue en la cola del widget, que ya la muestra
-function wgWater(){if(!WG)return;(S.onb?nubeYa():Promise.resolve()).then(function(){return WG.takeWater();}).then(function(r){var a=JSON.parse(r.items||'[]');if(!a.length)return;
+// Sin espacio para guardarla (se prueba con 999 letras de más) tampoco se saca de la cola, salvo que la nube ya responda
+function wgWater(){if(!WG)return;(S.onb?nubeYa():Promise.resolve()).then(function(){if(S.onb&&!guarda(Array(1e3).join(' '))&&!(AU&&syUnida===AU.uid)){if(!syEscribe())render();return {};}return WG.takeWater();}).then(function(r){var a=JSON.parse(r.items||'[]');if(!a.length)return;
   a.forEach(function(x){wAdd(x.d,+x.ml||0);});if(!syEscribe()){save();return;}S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();sube();scheduleReminders();}).catch(function(){});}
 // enlaces de los widgets: mokifit://foto abre la cámara de comidas; mokifit://<pestaña> abre esa pestaña
 function deep(u){var p=String(u||'').replace(/^mokifit:\/\//,'').replace(/\/$/,'');if(!p||!S.onb)return;jgCierra();tmp.iaQ=tmp.iaF=null;
