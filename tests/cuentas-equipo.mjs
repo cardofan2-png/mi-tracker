@@ -45,6 +45,11 @@ let hd = 0; const dosis = async p => { await toca(p, { m: 'dose' }); await p.eva
 const bajar = p => ev(p, 'fbPull()').then(() => p.waitForTimeout(150));
 const FOTO = JSON.stringify([{ d: '2026-11-01', img: 'data:image/jpeg;base64,AAAA' }]), CHAT = JSON.stringify([{ role: 'user', content: 'secreto de Ana' }]);
 
+// 0) Teléfono nuevo y descarga de la nube cortada a la mitad (200 con cuerpo incompleto): tocar «Comenzar» no borra la nube
+{ nube.u_corte = { ...BASE, name: 'Ana real', _t: 5, meals: [{ d: '2026-10-01', t: '12:00', n: 'Guardada', k: 500, p: 1, c: 1, f: 1, _id: 'g1' }] }; cuenta.u_corte = 1; const p = await equipo({ st: { onb: false } });
+  await p.evaluate(() => { const f = fetch; let n = 0; window.fetch = async (u, o) => { const r = await f(u, o); if (/firestore/.test(u) && (!o.method || o.method === 'GET') && !n++) { const t = await r.text(); return new Response(t.slice(0, t.length >> 1), { status: 200 }); } return r; }; });
+  await entra(p, 'corte'); await p.click('[data-ob="1"]'); await p.waitForTimeout(2500); ok(N(nube.u_corte) === 'Guardada' && nube.u_corte.onb, '0) la descarga cortada borró la nube: onb ' + nube.u_corte.onb + ', comidas «' + N(nube.u_corte) + '»'); ok(await ev(p, 'S.onb&&S.meals.length') === 1, '0) el teléfono no recuperó los datos'); await p.context().close(); }
+
 // 1) Otra cuenta en el mismo teléfono: ni Salud, ni chat, ni fotos, ni comidas del dueño; y todo vuelve cuando el dueño entra
 for (const plat of ['android', 'ios']) for (const modo of ['up', 'in']) { const t = `1) ${plat}/${modo}: `, A = 'ana' + plat + modo, B = 'beto' + plat + modo;
   if (modo === 'in') nube['u_' + B] = { ...BASE, name: 'Beto', _t: 5, weights: [{ d: '2026-10-01', kg: 80 }], meals: [], hc: { on: true } }, cuenta['u_' + B] = 1; // Beto conectó Salud en SU teléfono
