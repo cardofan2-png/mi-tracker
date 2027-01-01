@@ -47,7 +47,7 @@ button{font:inherit;cursor:pointer;border:0}
 a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
 button:focus-visible,a:focus-visible{outline:3px solid var(--moki);outline-offset:2px}
 .btn2{background:transparent;color:var(--ink);border:1px solid var(--line);font-size:15px;padding:12px;margin-top:8px;min-height:48px}
-.x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;background:var(--bg);color:var(--ink);font-size:20px;line-height:44px;text-align:center}.x~h1{padding:0 44px}
+.x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;background:var(--bg);color:var(--ink);font-size:20px;line-height:44px;text-align:center}.x~h1{padding-right:44px}
 .ic{width:44px;height:44px;border-radius:50%;background:var(--bg);display:grid;place-items:center;color:var(--ink)}
 .ic.off{opacity:.4}
 .big{font:700 56px/1 'Plus Jakarta Sans',Inter,sans-serif;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0}
@@ -61,7 +61,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--moki);outline-offse
 .toast{position:fixed;left:50%;bottom:calc(var(--sb) + 24px);transform:translateX(-50%);background:#1F1B2E;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;pointer-events:none;transition:opacity .3s;width:max-content;max-width:90vw;text-align:center}
 .toast.alto{bottom:auto;top:calc(var(--st) + 8px);max-width:calc(100vw - 180px);font-size:13px;border-radius:16px}
 .drop{width:12px;height:16px;display:inline-block}
-@media (max-height:480px){.ov{padding-top:8px;padding-bottom:8px}}
+@media (max-height:480px){.ov{padding-top:8px;padding-bottom:8px;justify-content:flex-end}.ov.center{justify-content:center}.card{max-width:min(360px,44vw)}.center .card{max-width:420px}
+.par{display:flex;gap:8px;margin-top:10px}.par .btn{margin:0;padding:6px;font-size:14px;min-height:48px}.grid{margin:8px 0}.btn{margin-top:10px;padding:10px;min-height:48px}
+.score{top:calc(var(--st) + 52px);left:16px;text-align:left;font-size:40px}.combo{top:calc(var(--st) + 96px);left:16px;text-align:left}}
 @media (max-height:600px){.big{font-size:44px}.card{padding:16px}}
 </style>
 </head>
@@ -90,8 +92,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--moki);outline-offse
   </div>
   <div class="mision" id="sMision"></div>
   <button class="btn" id="bPlay" data-t="tocar"></button>
-  <button class="btn btn2" id="bSkins" data-t="trajes"></button>
-  <a class="btn btn2" id="bSalir" href="../" data-t="salir"></a>
+  <div class="par"><button class="btn btn2" id="bSkins" data-t="trajes"></button>
+  <a class="btn btn2" id="bSalir" href="../" data-t="salir"></a></div>
 </div></div>
 
 <!-- Fin -->
@@ -105,8 +107,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--moki);outline-offse
     <div class="stat"><small data-t="gotasPartida"></small><span id="oGems">0</span></div>
   </div>
   <div class="mision" id="oMision"></div>
-  <button class="btn" id="bAgain" data-t="otra"></button>
-  <button class="btn btn2" id="bHome" data-t="inicio"></button>
+  <div class="par"><button class="btn" id="bAgain" data-t="otra"></button>
+  <button class="btn btn2" id="bHome" data-t="inicio"></button></div>
 </div></div>
 
 <!-- Trajes -->
