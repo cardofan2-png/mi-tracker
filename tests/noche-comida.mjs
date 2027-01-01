@@ -144,6 +144,12 @@ for (const [l, L] of Object.entries({
   pt: [['almoço sushi 2 rolos', 720], ['hambúrguer 1200 cals', 1200]] })) { await ev(`S.lang='${l}'`);
   for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `1-ene (4 p. m.) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
 await ev(`S.lang='es'`);
+// Escaneo 1-ene-2027: la omelette es un plato (antes solo contaba el queso); si trae los huevos, son los huevos
+for (const [l, L] of Object.entries({
+  es: [['omelette de queso', 266], ['omelette', 185], ['omelette de jamón y queso', 356], ['smoothie de fresa', 210], ['omelette de 3 huevos', 215], ['omelette de dos huevos con queso', 233]],
+  en: [['cheese omelette', 266], ['3 egg omelette', 215], ['3-egg omelette with cheese', 305], ['egg white omelette with cheese', 107]],
+  pt: [['omelete de queijo', 266], ['omelete de 2 ovos', 143]] })) { await ev(`S.lang='${l}'`);
+  for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `1-ene (escaneo) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
 for (const [t, g] of [['0,330 l', 330], ['0,250 kg', 250], ['1,250 kg', 1250], ['1,000 g', 1000], ['12,5 g', 12.5]]) { const v = await ev(`offG('${t}')`); ok(Math.abs(v - g) < .01, `Porción «${t}»: ${v} g`); }
 ok(!errs.length, 'Excepciones: ' + errs);
 await b.close();

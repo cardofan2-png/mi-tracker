@@ -29,6 +29,7 @@ pt:{sigue:'Em pausa. Toque para continuar',salir:'Conheça o MokiFit',volver:'Vo
 const Q=new URLSearchParams(location.search),APP=Q.get('app')==='1'&&parent!==window,tiene=l=>Object.prototype.hasOwnProperty.call(T,l);
 let guardado='';try{guardado=localStorage.getItem('mf-lang')}catch(e){}
 const LG=[Q.get('lang'),APP?'':guardado,(navigator.language||'').slice(0,2)].find(tiene)||'es',L=T[LG];
+if(LG==='pt'&&Q.get('gata')==='1'){const g=s=>typeof s==='string'?s.replace(/\b(O|o|do) Moki\b/g,(m,a)=>({O:'A',o:'a',do:'da'})[a]+' Moki'):s;for(const k in L)if(k!=='firma'){const f=L[k];L[k]=typeof f==='function'?(...a)=>g(f(...a)):Array.isArray(f)?f.map(g):g(f)}} // la gata, en femenino; la firma no cambia
 document.documentElement.lang=LG;document.title='Moki Pasos · '+{es:'El juego de MokiFit',en:'The MokiFit game',pt:'O jogo do MokiFit'}[LG];if(/^(dark|light)$/.test(Q.get('tema')))document.documentElement.dataset.theme=Q.get('tema');
 if(APP){document.documentElement.style.setProperty('--st','0px');document.documentElement.style.setProperty('--sb','0px');/* la app ya deja el margen de la muesca */L.salir=L.volver;document.getElementById('bSalir').onclick=e=>{e.preventDefault();try{parent.dispatchEvent(new Event('mokijuego'))}catch(x){}}}
 if(!navigator.vibrate)document.getElementById('bVib').classList.add('hide'); // iPhone: la web no puede vibrar
@@ -57,7 +58,7 @@ function misionTxt(){const m=MIS[misIdx()];if(S.mission.date!==today())S.mission
 
 // Racha amable: 2 siestas por semana la protegen; nunca hay castigo
 function streakShown(){const st=S.streak;if(!st.last)return 0;const g=daysBetween(st.last,today());if(S.naps.week!==weekKey())return g<=3?st.n:0;return g-1<=2-S.naps.used?st.n:0}
-function checkIn(){const t=today();const st=S.streak;if(st.last===t)return;
+function checkIn(){const t=today();const st=S.streak;if(st.last===t||st.last&&daysBetween(st.last,t)===-1)return; // viaje al oeste: no se pierde la racha
   if(S.naps.week!==weekKey())S.naps={week:weekKey(),used:0};
   const gap=st.last?daysBetween(st.last,t):0;
   if(gap===1)st.n++;
@@ -284,7 +285,10 @@ $('bPausaOk').onclick=()=>{$('pausa').classList.add('hide');newWorld();showStart
 
 // Puente con la app: 1 escudo por cada 1.000 pasos del día (máx. 3) y 1 si hay agua registrada. Se puede llamar varias veces: solo entrega la diferencia
 window.mokiBonus=o=>{const {pasos=0,vasos=0}=o||{};if(!S.bono||S.bono.d!==today())S.bono={d:today(),n:0};
-  const n=Math.max(0,Math.min(3,Math.floor((+pasos||0)/1000)))+((+vasos||0)>0?1:0)-(+S.bono.n||0);if(n<=0)return 0;S.bono.n=(+S.bono.n||0)+n;S.bank=(S.bank||0)+n;save();hud();toast(L.bono(n));return n};
+  const n=Math.max(0,Math.min(3,Math.floor((+pasos||0)/1000)))+((+vasos||0)>0?1:0)-(+S.bono.n||0);if(n<=0)return 0;S.bono.n=(+S.bono.n||0)+n;S.bank=Math.min(4,(S.bank||0)+n);save();hud();toast(L.bono(n));return n};
+
+// La app cierra el juego con «Atrás» o al tocar un aviso: la partida cuenta y los escudos sin usar vuelven
+window.mokiFin=()=>{if(!/run|pausa|fall/.test(G.state))return;S.bank=Math.min(4,G.shield);if(G.tilesRun)gameOver();else save()};
 
 addEventListener('load',()=>spr.src=GATA?'gata.webp':'moki.webp'); // después de cargar: no retrasa los escudos que entrega la app
 newWorld();showStart();requestAnimationFrame(frame);
