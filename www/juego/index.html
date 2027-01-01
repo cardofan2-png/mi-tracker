@@ -23,8 +23,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hud{position:fixed;left:0;right:0;top:0;padding:calc(var(--st) + 14px) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600;font-size:15px;display:flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums;box-shadow:0 2px 10px rgba(31,27,46,.06)}
-.score{position:fixed;left:0;right:0;top:calc(var(--st) + 56px);text-align:center;font:700 64px/1 'Plus Jakarta Sans',Inter,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;opacity:.92}
-.combo{position:fixed;left:0;right:0;top:calc(var(--st) + 128px);text-align:center;font-weight:700;font-size:18px;color:var(--pri);pointer-events:none;transition:transform .15s}
+.score{position:fixed;left:0;right:0;top:calc(var(--st) + 56px);text-align:center;font:700 64px/1 'Plus Jakarta Sans',Inter,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;opacity:.92;color:#1F1B2E;text-shadow:0 0 12px rgba(255,255,255,.7)}
+.osc .score{color:#fff;text-shadow:0 0 12px rgba(0,0,0,.6)}
+.combo{position:fixed;left:0;right:0;top:calc(var(--st) + 128px);text-align:center;font-weight:700;font-size:18px;color:var(--pri);pointer-events:none}.combo span{display:inline-block;background:var(--card);border-radius:999px;padding:3px 12px;font-size:16px;font-variant-numeric:tabular-nums}
 .ov{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(var(--sb) + 20px);pointer-events:none}
 .ov.center{align-items:center}
 .card{pointer-events:auto;width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:0 10px 40px rgba(31,27,46,.14);position:relative;max-height:100%;overflow-y:auto}
@@ -57,8 +58,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--moki);outline-offse
 .skin.on{border-color:var(--pri)}
 .skin canvas{position:static;width:64px;height:64px}
 .skin em{display:block;font-style:normal;color:var(--sub);font-weight:500;font-size:12px}
-.toast{position:fixed;left:50%;top:calc(var(--st) + 168px);transform:translateX(-50%);background:#1F1B2E;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;pointer-events:none;transition:opacity .3s;width:max-content;max-width:90vw;text-align:center}
-.toast.alto{top:calc(var(--st) + 8px);max-width:calc(100vw - 180px);font-size:13px;border-radius:16px}
+.toast{position:fixed;left:50%;bottom:calc(var(--sb) + 24px);transform:translateX(-50%);background:#1F1B2E;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;pointer-events:none;transition:opacity .3s;width:max-content;max-width:90vw;text-align:center}
+.toast.alto{bottom:auto;top:calc(var(--st) + 8px);max-width:calc(100vw - 180px);font-size:13px;border-radius:16px}
 .drop{width:12px;height:16px;display:inline-block}
 @media (max-height:480px){.ov{padding-top:8px;padding-bottom:8px}}
 @media (max-height:600px){.big{font-size:44px}.card{padding:16px}}
@@ -72,7 +73,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--moki);outline-offse
   <div class="pill" id="shieldPill"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M7 0 14 3v5c0 4-3 7-7 8-4-1-7-4-7-8V3z" fill="#1E9E5A"/></svg><span id="shields">0</span></div>
 </div>
 <div class="score hide" id="score">0</div>
-<div class="combo hide" id="combo"></div>
+<div class="combo hide" id="combo"><span></span></div>
 
 <!-- Inicio -->
 <div class="ov" id="start"><div class="card">

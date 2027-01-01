@@ -3236,7 +3236,7 @@ function jgTile(){var d=jgDat(),e=jgEsc(),b=Math.min(999999,Math.max(0,Math.floo
     (b?'<div class="jrec"><div class="jlb">'+T('Récord')+'</div><b>'+nf(b)+'</b></div>':'')+'</div><p class="jhi">'+h+'</p><p class="jes">'+T('Cada escudo te salva de una caída.')+'</p>'+
     '<button class="btn" data-act="juego"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'+T('Jugar')+'</button></div>';}
 function jgAbre(){if($('jg'))return;var f=document.createElement('iframe'),th=S.theme||'dark';f.id='jg';f.title='Moki Pasos';f.allow='autoplay';
-  f.src='juego/index.html?app=1&lang='+(S.lang||'es')+(th==='auto'?'':'&tema='+th);
+  f.src='juego/index.html?app=1&lang='+(S.lang||'es')+(th==='auto'?'':'&tema='+th)+(isFem()?'&gata=1':'');
   f.onload=function(){try{var w=f.contentWindow;w.focus();w.mokiBonus({pasos:vvSuma(pasosSalud()),vasos:(S.water[today()]||0)>0?1:0});}catch(e){}};
   document.body.inert=true;document.documentElement.appendChild(f);}
 function jgCierra(){var f=$('jg');if(!f)return false;f.remove();document.body.inert=false;var b=document.querySelector('[data-act=juego]');if(b)b.focus({preventScroll:true});return true;}

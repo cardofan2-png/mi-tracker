@@ -62,5 +62,23 @@ for (const [lang, theme, volver] of [['es', 'dark', 'Volver a MokiFit'], ['en', 
   }
   ok(!errs.length, 'tarjeta: errores ' + errs); await ctx.close();
 }
+// Mejoras de enero: Moki de la app (gata si la usuaria es mujer), mundos, bandera, 5 perfectos = 1 escudo, doble toque y reinicio tocando fuera
+for (const [lang, sex, mundo] of [['es', 'M', 'Llegaste a: Playa'], ['en', 'F', 'You reached: Beach'], ['pt', 'F', 'Você chegou a: Praia']]) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 780 } }); await ctx.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => true }));
+  await ctx.route('**/*', r => { const u = new URL(r.request().url()); if (u.origin !== 'http://localhost') return r.abort(); if (u.pathname === '/') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
+    const f = new URL(u.pathname.slice(1), WWW); return existsSync(f) ? r.fulfill({ body: readFileSync(f), contentType: { html: 'text/html; charset=utf-8', js: 'text/javascript', woff2: 'font/woff2', webp: 'image/webp' }[u.pathname.split('.').pop()] }) : r.fulfill({ status: 404, body: '' }); });
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost/'); await p.evaluate(s => { localStorage.clear(); localStorage.setItem('mt-state', JSON.stringify(s)); localStorage.setItem('mt-juego', JSON.stringify({ best: 50, lejos: 'x' })); }, { ...DEMO, lang, theme: 'light', water: {}, prof: { ...DEMO.prof, sex } });
+  await p.reload(); await p.waitForSelector('[data-act=juego]'); await p.click('[data-act=juego]'); const g = await (await p.waitForSelector('#jg')).contentFrame(); await g.waitForSelector('#bPlay'); await g.waitForFunction(() => spr.naturalWidth > 0);
+  ok((await g.evaluate(() => spr.src)).endsWith(sex === 'F' ? 'gata.webp' : 'moki.webp'), lang + ': Moki no es el de la app'); ok(await g.evaluate(() => spr.naturalWidth === 2912 && S.lejos === 0 && G.meta === 0), lang + ': tira de Moki o bandera dañada');
+  const r = await g.evaluate(() => { const o = {}, avisos = [], t0 = toast; toast = m => { avisos.push(m); t0(m); };
+    const bot = (n, perfecto = true) => { let c = 0; while (G.state === 'run' && G.tilesRun < n && c++ < 1e5) { const t = map.get(key(Math.round(G.p.i), Math.round(G.p.j))), a = G.dir ? G.p.j - t?.j : G.p.i - t?.i; if (t && t.corner && t.k !== G.pk && (perfecto ? Math.abs(a) < .08 : a > .32)) turn(); update(.008); } };
+    path.forEach(t => t.item = null); start(); turn(); o.doble = G.dir === 0; bot(8); G.seg = 4; G.dio = false; const e0 = G.shield; while (G.seg === 4) { path.forEach(t => t.item = null); bot(G.tilesRun + 1); } o.cinco = G.dio && G.shield === e0 + 1 && avisos.includes(L.cinco);
+    const e1 = G.shield; while (G.seg < 12) { path.forEach(t => t.item = null); bot(G.tilesRun + 1); } o.unaVez = G.shield === e1; bot(61); o.avisos = avisos.join('|');
+    G.shield = 1; const d0 = G.tilesRun; while (G.shield) update(.008); const dir = G.dir; turn(); o.gracia = G.dir === dir && G.state === 'run'; while (G.state !== 'over') update(.008); o.lejos = S.lejos === G.tilesRun && S.lejos >= d0; return o; });
+  ok(r.doble, lang + ': el doble toque al empezar tumba a Moki'); ok(r.cinco && r.unaVez, lang + ': 5 perfectos no dan un solo escudo'); ok(r.avisos.includes(mundo), lang + ': no anuncia el mundo: ' + r.avisos); ok(r.gracia, lang + ': un toque tardío anula el rescate'); ok(r.lejos, lang + ': no guarda la baldosa más lejana');
+  await g.waitForSelector('#over:not(.hide)'); await p.mouse.click(195, 200); ok(await g.evaluate(() => G.state === 'run' && G.meta === S.lejos && G.meta > 4), lang + ': tocar fuera no reinicia o falta la bandera');
+  if (process.env.CAPTURA) await p.screenshot({ path: process.env.CAPTURA + '/juego-nuevo-' + lang + '.png' }); ok(!errs.length, lang + ': errores ' + errs); await ctx.close();
+}
 ok(/backButton',function\(\)\{\n    if\(jgCierra\(\)\)return;/.test(HTML), 'el botón Atrás de Android no cierra el juego');
 await b.close(); if (fallas.length) { console.error('✘ ' + fallas.join('\n✘ ')); process.exit(1); } console.log('juego: OK');
