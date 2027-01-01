@@ -137,6 +137,13 @@ for (const [l, L] of Object.entries({
   en: [['burger 8.99', 559], ['2 rolls sushi', 720], ['2 rolls of shrimp tempura sushi', 720], ['6 pcs of 1 roll of sushi', 270], ['8 pieces of 1 roll salmon sushi', 360], ['8 pieces 1 roll sushi', 360], ['eight pieces of one roll sushi', 360], ['a dozen pieces of 1 roll sushi', 540], ['half of 1 roll of sushi', 180], ['2 rolls of bread', 159]],
   pt: [['1 xícara de chá de arroz', 312], ['1 xícara de chá de camomila', 2], ['2 col sopa de arroz', 36], ['2 col pequenas de açúcar', 39], ['4 peças de 1 roll de sushi', 180], ['oito peças de um rolo sushi', 360], ['8 pedaços de 1 rolo sushi', 360]] })) { await ev(`S.lang='${l}'`);
   for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `1-ene (1 p. m.) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
+// Turno 1-ene-2027 (4 p. m.): «comí sushi 2 rollos»; las calorías escritas como «cals», «(kcal)» o delante del número; «dos cucharas grandes de arroz»
+for (const [l, L] of Object.entries({
+  es: [['comí sushi 2 rollos', 720], ['comí 8 sushi 1 rollo', 360], ['hamburguesa 3500 cals', 3500], ['hamburguesa 1200 (kcal)', 1200], ['calorías: 1500 hamburguesa', 1500], ['pan 200 cals y jugo 100 cals', 300], ['hamburguesa 300 calorías 150 pollo', 548], ['yogurt bajo en calorías 200 g', 122], ['dos cucharas grandes de arroz', 36]],
+  en: [['I had sushi 2 rolls', 720], ['burger calories 1200', 1200], ['zero calories 330 ml coke', 0]],
+  pt: [['almoço sushi 2 rolos', 720], ['hambúrguer 1200 cals', 1200]] })) { await ev(`S.lang='${l}'`);
+  for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `1-ene (4 p. m.) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
+await ev(`S.lang='es'`);
 for (const [t, g] of [['0,330 l', 330], ['0,250 kg', 250], ['1,250 kg', 1250], ['1,000 g', 1000], ['12,5 g', 12.5]]) { const v = await ev(`offG('${t}')`); ok(Math.abs(v - g) < .01, `Porción «${t}»: ${v} g`); }
 ok(!errs.length, 'Excepciones: ' + errs);
 await b.close();
