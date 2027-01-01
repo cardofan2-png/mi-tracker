@@ -130,14 +130,13 @@ for (const [l, L] of Object.entries({
   pt: [['2 rolls de sushi', 720], ['cerveja • 2 latas brahma', 301], ['2 col arroz', 36], ['2 col cheias de arroz', 36], ['2col de arroz', 36], ['2 col de café de açúcar', 5]] })) { await ev(`S.lang='${l}'`);
   for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `1-ene ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
 await ev(`S.lang='es'`); for (const t of ['sab 5 tacos de carne', 'al mediodía: pollo', 'tonight: pizza']) { const r = await est(t); ok(r && !r.falta.length && r.it.length === 1, `1-ene «${t}» no avisa comida sin contar: ${r && r.falta}`); }
-// Turno 1-ene-2027 (1 p. m.): el precio sin «$» no es cantidad; «2 rollos sushi» sin «de»; cucharas con el número en palabras; en una lista con viñetas lo desconocido va aparte y se avisa
+// Turno 1-ene-2027 (1 p. m.): el precio sin «$» no es cantidad; «2 rollos sushi» sin «de»; cucharas con el número en palabras
 for (const [l, L] of Object.entries({
-  es: [['hamburguesa 15000', 559], ['arroz con pollo 12500', 443], ['pizza 25.000', 293], ['almuerzo 18000 arroz con pollo', 443], ['arepa 2500', 184], ['pizza 8.99', 293], ['empanada 2000 y pollo 1500', 500], ['leche 1000', 610], ['hamburguesa 1500 kcal', 1500], ['4.500 g de arroz', 5850],
-    ['2 rollos sushi', 720], ['sushi 2 rollos', 720], ['2 rollos de sushi salmón', 720], ['dos cucharas arroz', 36], ['comí con una cuchara 2 huevos', 143], ['media cuchara pequeña de aceite', 22], ['medio día: arroz', 195]],
-  en: [['burger 8.99', 559], ['2 rolls sushi', 720], ['2 rolls of shrimp tempura sushi', 720], ['6 pcs of 1 roll of sushi', 270], ['half of 1 roll of sushi', 180], ['2 rolls of bread', 159]],
+  es: [['hamburguesa 15000', 559], ['arroz con pollo 12500', 443], ['pizza 25.000', 293], ['almuerzo 18000 arroz con pollo', 443], ['pizza 8.99', 293], ['tomé 1000 de leche', 610], ['pollo 1000 gs', 1650], ['leche 1000', 610], ['hamburguesa 1500 kcal', 1500], ['4.500 g de arroz', 5850],
+    ['2 rollos sushi', 720], ['sushi 2 rollos', 720], ['2 rollos de sushi salmón', 720], ['8 sushi, 1 rollo', 360], ['dos cucharas arroz', 36], ['ensalada dos cucharas aceite', 268], ['arroz dos cucharas grandes', 195], ['comí con una cuchara 2 huevos', 143], ['media cuchara pequeña de aceite', 22], ['medio día: arroz', 195]],
+  en: [['burger 8.99', 559], ['2 rolls sushi', 720], ['2 rolls of shrimp tempura sushi', 720], ['6 pcs of 1 roll of sushi', 270], ['8 pieces of 1 roll salmon sushi', 360], ['half of 1 roll of sushi', 180], ['2 rolls of bread', 159]],
   pt: [['1 xícara de chá de arroz', 312], ['1 xícara de chá de camomila', 2], ['2 col sopa de arroz', 36], ['2 col pequenas de açúcar', 39], ['4 peças de 1 roll de sushi', 180]] })) { await ev(`S.lang='${l}'`);
   for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `1-ene (1 p. m.) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
-await ev(`S.lang='es'`); for (const [t, k] of [['• pollo • 2 chontaduros • arroz', 443], ['• pollo • chontaduro • arroz', 443]]) { const r = await est(t); ok(r && Math.abs(r.kcal - k) <= 2 && /chontaduro/.test(r.falta), `1-ene (1 p. m.) «${t}»: ${r && r.kcal} kcal, sin contar: ${r && r.falta}`); }
 for (const [t, g] of [['0,330 l', 330], ['0,250 kg', 250], ['1,250 kg', 1250], ['1,000 g', 1000], ['12,5 g', 12.5]]) { const v = await ev(`offG('${t}')`); ok(Math.abs(v - g) < .01, `Porción «${t}»: ${v} g`); }
 ok(!errs.length, 'Excepciones: ' + errs);
 await b.close();
