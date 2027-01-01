@@ -139,8 +139,8 @@ for (const [l, L] of Object.entries({
   for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `1-ene (1 p. m.) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
 // Turno 1-ene-2027 (4 p. m.): «comí sushi 2 rollos»; las calorías escritas como «cals», «(kcal)» o delante del número; «dos cucharas grandes de arroz»
 for (const [l, L] of Object.entries({
-  es: [['comí sushi 2 rollos', 720], ['comí 8 sushi 1 rollo', 360], ['hamburguesa 3500 cals', 3500], ['hamburguesa 1200 (kcal)', 1200], ['calorías: 1500 hamburguesa', 1500], ['pan 200 cals y jugo 100 cals', 300], ['hamburguesa 300 calorías 150 pollo', 548], ['yogurt bajo en calorías 200 g', 122], ['dos cucharas grandes de arroz', 36]],
-  en: [['I had sushi 2 rolls', 720], ['burger calories 1200', 1200], ['zero calories 330 ml coke', 0]],
+  es: [['comí sushi 2 rollos', 720], ['comí 8 sushi 1 rollo', 360], ['hamburguesa 3500 cals', 3500], ['hamburguesa 1200 (kcal)', 1200], ['calorías: 1500 hamburguesa', 1500], ['pan 200 cals y jugo 100 cals', 300], ['hamburguesa 300 calorías 150 pollo', 548], ['yogurt bajo en calorías 200 g', 122], ['dos cucharas grandes de arroz', 36], ['arroz 2 cucharas\npollo 100 g', 201], ['arroz 4 cucharas pollo 150 g', 320], ['café 2 cucharas azúcar', 111]],
+  en: [['I had sushi 2 rolls', 720], ['burger calories 1200', 1200], ['zero calories 330 ml coke', 0], ['a 3500-calorie pizza', 3500], ['chicken 3 pieces 2 rolls of sushi', 1463]],
   pt: [['almoço sushi 2 rolos', 720], ['hambúrguer 1200 cals', 1200]] })) { await ev(`S.lang='${l}'`);
   for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `1-ene (4 p. m.) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
 await ev(`S.lang='es'`);
