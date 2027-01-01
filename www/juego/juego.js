@@ -285,10 +285,10 @@ $('bPausaOk').onclick=()=>{$('pausa').classList.add('hide');newWorld();showStart
 
 // Puente con la app: 1 escudo por cada 1.000 pasos del día (máx. 3) y 1 si hay agua registrada. Se puede llamar varias veces: solo entrega la diferencia
 window.mokiBonus=o=>{const {pasos=0,vasos=0}=o||{};if(!S.bono||S.bono.d!==today())S.bono={d:today(),n:0};
-  const n=Math.max(0,Math.min(3,Math.floor((+pasos||0)/1000)))+((+vasos||0)>0?1:0)-(+S.bono.n||0);if(n<=0)return 0;S.bono.n=(+S.bono.n||0)+n;S.bank=Math.min(4,(S.bank||0)+n);save();hud();toast(L.bono(n));return n};
+  const n=Math.max(0,Math.min(3,Math.floor((+pasos||0)/1000)))+((+vasos||0)>0?1:0)-(+S.bono.n||0);if(n<=0)return 0;S.bono.n=(+S.bono.n||0)+n;const b=S.bank||0;S.bank=Math.min(4,b+n);save();hud();if(S.bank>b)toast(L.bono(S.bank-b));return n};
 
 // La app cierra el juego con «Atrás» o al tocar un aviso: la partida cuenta y los escudos sin usar vuelven
-window.mokiFin=()=>{if(!/run|pausa|fall/.test(G.state))return;S.bank=Math.min(4,G.shield);if(G.tilesRun)gameOver();else save()};
+window.mokiFin=()=>{if(!/run|pausa|fall/.test(G.state))return;S.bank=Math.min(4,(S.bank||0)+G.shield);if(G.tilesRun)gameOver();else save()};
 
 addEventListener('load',()=>spr.src=GATA?'gata.webp':'moki.webp'); // después de cargar: no retrasa los escudos que entrega la app
 newWorld();showStart();requestAnimationFrame(frame);

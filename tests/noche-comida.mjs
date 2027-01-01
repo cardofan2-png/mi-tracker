@@ -146,7 +146,7 @@ for (const [l, L] of Object.entries({
 await ev(`S.lang='es'`);
 // Escaneo 1-ene-2027: la omelette es un plato (antes solo contaba el queso); si trae los huevos, son los huevos
 for (const [l, L] of Object.entries({
-  es: [['omelette de queso', 266], ['omelette', 185], ['omelette de jamón y queso', 356], ['smoothie de fresa', 210], ['omelette de 3 huevos', 215], ['omelette de dos huevos con queso', 233]],
+  es: [['omelette de queso', 266], ['omelette', 185], ['omelette de jamón y queso', 356], ['smoothie de fresa', 210], ['omelette de 3 huevos', 215], ['omelette de dos huevos con queso', 233], ['omelette y 2 huevos cocidos', 328], ['omelette de huevo', 185]],
   en: [['cheese omelette', 266], ['3 egg omelette', 215], ['3-egg omelette with cheese', 305], ['egg white omelette with cheese', 107]],
   pt: [['omelete de queijo', 266], ['omelete de 2 ovos', 143]] })) { await ev(`S.lang='${l}'`);
   for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `1-ene (escaneo) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
