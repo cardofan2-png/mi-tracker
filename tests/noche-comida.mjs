@@ -123,6 +123,13 @@ for (const [l, L] of Object.entries({
   pt: [['frango 150g / arroz 100g / feijão 100g', 505], ['queijo cottage 100 g', 98], ['mamão 100 g, maduro', 43]] })) { await ev(`S.lang='${l}'`);
   for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `31-dic (escaneo) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
 { const f = await ev("FOODS.filter(function(x){return x[0].test('peanut butter cups');})[0][5]"); ok(f < 5, 'Fibra de peanut butter cups por 100 g: ' + f); }
+// Turno 1-ene-2027 (1 a. m.): «N rolls of sushi» son rollos, no piezas; «fruta, maduro» es su adjetivo; cucharas y tazas sin «de» o pegadas al número; viñeta sin gramos; el día no es comida sin contar
+for (const [l, L] of Object.entries({
+  es: [['2 rollos de 8 piezas de sushi', 720], ['10 piezas de sushi', 450], ['aguacate, maduro', 160], ['arroz, aguacate, maduro', 622], ['queso 30 g, maduro', 90], ['queso, maduro', 357], ['2 cucharas arroz', 36], ['3 cucharas llenas de arroz', 55], ['2cuch de arroz', 36], ['1tza de arroz', 312], ['150g pollo, 2cdas aceite', 495], ['sopa de lentejas • 2 cuch de avena', 283], ['pollo • 150 g', 248], ['comí con cuchara 2 huevos', 143]],
+  en: [['2 rolls of sushi', 720], ['a roll of sushi', 360], ['2 rolls of salmon sushi', 720], ['roll of 6 pieces of sushi', 270], ['2 rolls of bread', 159], ['2cups of rice', 624]],
+  pt: [['2 rolls de sushi', 720], ['2 col arroz', 36], ['2 col cheias de arroz', 36], ['2col de arroz', 36], ['2 col de café de açúcar', 5]] })) { await ev(`S.lang='${l}'`);
+  for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `1-ene ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
+await ev(`S.lang='es'`); for (const t of ['sab 5 tacos de carne', 'al mediodía: pollo', 'tonight: pizza']) { const r = await est(t); ok(r && !r.falta.length, `1-ene «${t}» no avisa comida sin contar: ${r && r.falta}`); }
 for (const [t, g] of [['0,330 l', 330], ['0,250 kg', 250], ['1,250 kg', 1250], ['1,000 g', 1000], ['12,5 g', 12.5]]) { const v = await ev(`offG('${t}')`); ok(Math.abs(v - g) < .01, `Porción «${t}»: ${v} g`); }
 ok(!errs.length, 'Excepciones: ' + errs);
 await b.close();
