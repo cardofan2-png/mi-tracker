@@ -89,6 +89,10 @@ ok(await pg.evaluate(t => window.__W.pend === '[]' && JSON.parse(localStorage.ge
 await pg.evaluate(t => { const n = localStorage.getItem('mt-state').length + 40; Storage.prototype.setItem = function (k, v) { if (k === 'mt-state' && v.length > n) throw new DOMException('lleno', 'QuotaExceededError'); return window.__lleno.call(this, k, v); };
   window.__W.pend = JSON.stringify([{ d: t, ml: 250 }]); window.__W.L.agua(); }, t); await pg.waitForTimeout(300);
 ok(await pg.evaluate(() => { Storage.prototype.setItem = window.__lleno; const n = JSON.parse(window.__W.pend).length; window.__W.pend = '[]'; return n; }) === 1, 'casi sin espacio, el agua del widget salió de la cola');
+// Dos semanas en cola y 1.500 letras libres: al sumarlas todas no cabían y se perdían
+await pg.evaluate(t => { const n = localStorage.getItem('mt-state').length + 1500; Storage.prototype.setItem = function (k, v) { if (k === 'mt-state' && v.length > n) throw new DOMException('lleno', 'QuotaExceededError'); return window.__lleno.call(this, k, v); };
+  window.__W.pend = JSON.stringify([...Array(14)].map((_, i) => ({ d: new Date(Date.parse(t) - i * 864e5).toISOString().slice(0, 10), ml: 250 }))); window.__W.L.agua(); }, t); await pg.waitForTimeout(300);
+ok(await pg.evaluate(() => { Storage.prototype.setItem = window.__lleno; const n = JSON.parse(window.__W.pend).length; window.__W.pend = '[]'; return n; }) === 14, 'con varios días en cola y poco espacio, el agua del widget salió de la cola');
 
 // 5) «Foto de comida» desde el widget abre la ventana de comida
 await pg.evaluate(() => { location.hash = '#progreso'; window.__L.appUrlOpen({ url: 'mokifit://foto' }); }); await pg.waitForTimeout(300);
