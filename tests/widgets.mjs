@@ -3,6 +3,7 @@
 // Uso: node tests/widgets.mjs   (requiere playwright con chromium)
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
 
 const APP = pathToFileURL(new URL('../www/index.html', import.meta.url).pathname).href;
 const fallas = [], ok = (c, m) => { if (!c) fallas.push(m); };
@@ -24,6 +25,7 @@ const b = await chromium.launch(process.env.CHROME ? { executablePath: process.e
 const pg = await b.newPage({ viewport: { width: 412, height: 915 } });
 const errores = []; pg.on('pageerror', e => errores.push(e.message));
 await pg.addInitScript(STUB);
+await pg.route(APP, r => r.fulfill({ contentType: 'text/html; charset=utf-8', body: readFileSync(new URL('../www/index.html', import.meta.url), 'utf8').replace('\nfunction goalCheck(){', '\nwindow.__ev=function(c){return eval(c);};\nfunction goalCheck(){') }));
 // Hora fija: el ánimo de Moki depende de la hora (a las 9 no hay comida ni agua atrasada)
 const hora = (h) => { const d = new Date(); d.setHours(h, 0, 0, 0); return pg.clock.setFixedTime(d); }; await hora(9);
 await pg.goto(APP); await pg.waitForTimeout(500);
@@ -93,6 +95,14 @@ ok(await pg.evaluate(() => { Storage.prototype.setItem = window.__lleno; const n
 await pg.evaluate(t => { const n = localStorage.getItem('mt-state').length + 1500; Storage.prototype.setItem = function (k, v) { if (k === 'mt-state' && v.length > n) throw new DOMException('lleno', 'QuotaExceededError'); return window.__lleno.call(this, k, v); };
   window.__W.pend = JSON.stringify([...Array(14)].map((_, i) => ({ d: new Date(Date.parse(t) - i * 864e5).toISOString().slice(0, 10), ml: 250 }))); window.__W.L.agua(); }, t); await pg.waitForTimeout(300);
 ok(await pg.evaluate(() => { Storage.prototype.setItem = window.__lleno; const n = JSON.parse(window.__W.pend).length; window.__W.pend = '[]'; return n; }) === 14, 'con varios días en cola y poco espacio, el agua del widget salió de la cola');
+// Con cuenta y la nube ya leída: si no cabe en el teléfono, tampoco sale de la cola (subía 1,5 s después; al cerrar antes, o si la nube no aceptaba, se perdía)
+await pg.evaluate(t => { const P = Storage.prototype; P.setItem = function (k, v) { if (k === 'mt-state') throw new DOMException('lleno', 'QuotaExceededError'); return window.__lleno.call(this, k, v); };
+  window.__ev("window.__g=[AU,syUnida,nubeYa,sube];AU={uid:'u1'};syUnida='u1';nubeYa=function(){return Promise.resolve();};sube=function(){};");
+  window.__W.pend = JSON.stringify([{ d: t, ml: 250 }]); window.__W.L.agua(); }, t); await pg.waitForTimeout(300);
+ok(await pg.evaluate(() => JSON.parse(window.__W.pend).length) === 1, 'sin espacio y con cuenta, el agua del widget salió de la cola antes de subir');
+await pg.evaluate(() => { Storage.prototype.setItem = window.__lleno; window.__W.L.agua(); }); await pg.waitForTimeout(300);
+ok(await pg.evaluate(t => window.__W.pend === '[]' && JSON.parse(localStorage.getItem('mt-state')).water[t], t) === 3000, 'con cuenta, al volver el espacio el agua del widget no entró una sola vez');
+await pg.evaluate(() => window.__ev('AU=__g[0];syUnida=__g[1];nubeYa=__g[2];sube=__g[3];'));
 
 // 5) «Foto de comida» desde el widget abre la ventana de comida
 await pg.evaluate(() => { location.hash = '#progreso'; window.__L.appUrlOpen({ url: 'mokifit://foto' }); }); await pg.waitForTimeout(300);

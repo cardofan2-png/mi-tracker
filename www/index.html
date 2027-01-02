@@ -5356,8 +5356,8 @@ function hcAgua(hw,dia){if(AU&&syUnida!==AU.uid){(aguaP=aguaP||{})[dia||today()]
   for(var k in X)if(k<addDays(today(),-7))delete X[k];}
 // agua sumada desde el widget: entra al historial (y a Health Connect) como si se hubiera tocado en la app
 // Primero la nube: sumarla a un total atrasado borraba el agua de otro equipo. Mientras tanto sigue en la cola del widget, que ya la muestra
-// Sin espacio para guardarla (se prueba con 9.999 letras de más: cada día en cola suma unas 150) tampoco se saca de la cola, salvo que la nube ya responda
-function wgWater(){if(!WG)return;(S.onb?nubeYa():Promise.resolve()).then(function(){if(S.onb&&!guarda(Array(1e4).join(' '))&&!(AU&&syUnida===AU.uid)){if(!syEscribe())render();return {};}return WG.takeWater();}).then(function(r){var a=JSON.parse(r.items||'[]');if(!a.length)return;
+// Sin espacio para guardarla (se prueba con 9.999 letras de más: cada día en cola suma unas 150) tampoco se saca de la cola, aunque haya cuenta: sube 1,5 s después y antes se puede cerrar la app
+function wgWater(){if(!WG)return;(S.onb?nubeYa():Promise.resolve()).then(function(){if(S.onb&&!guarda(Array(1e4).join(' '))){if(!syEscribe())render();return {};}return WG.takeWater();}).then(function(r){var a=JSON.parse(r.items||'[]');if(!a.length)return;
   a.forEach(function(x){wAdd(x.d,+x.ml||0);});if(!syEscribe()){save();return;}S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();sube();scheduleReminders();}).catch(function(){});}
 // enlaces de los widgets: mokifit://foto abre la cámara de comidas; mokifit://<pestaña> abre esa pestaña
 function deep(u){var p=String(u||'').replace(/^mokifit:\/\//,'').replace(/\/$/,'');if(!p||!S.onb)return;jgCierra();tmp.iaQ=tmp.iaF=null;
