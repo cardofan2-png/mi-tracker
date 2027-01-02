@@ -4976,7 +4976,7 @@ document.addEventListener('click',function(e){
   if(VENTA&&/^pay/.test(a||'')&&payClick(a,d))return;
   if(a==='buy'){var pm=$('pw-msg');if(pm)pm.textContent=T('Muy pronto podrás suscribirte desde aquí. Te avisaremos cuando esté disponible.');return;}
   if(a==='iaok'){permiso('iaOk2',Date.now());save();var cq=[comD,comT,comY,comN];modal=null;render();comD=cq[0];comT=cq[1];comY=cq[2];comN=cq[3];var pq=tmp.iaQ;tmp.iaQ=null;if(pq)ask(pq[0],pq[1]);var pf=tmp.iaF;tmp.iaF=null;if(pf)usarFoto(pf[0],pf[1]);if(tmp.dBack==='iaok'){tmp.dBack=null;modal='despensa';dIApide();}return;}
-  if(a==='delacc'){var dm=$('del-msg'),wipe=function(){try{movOff();}catch(e){}var m=function(){try{localStorage.setItem('mt-borr',Math.random());}catch(e){}};m();/* primero: avisa a las otras pestañas */try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0&&k.indexOf('@')<0&&k!=='mt-borr';}).forEach(function(k){localStorage.removeItem(k);});}catch(e){}prBorra(1);hcNo(1);/* la Salud de este equipo se vuelve a leer solo si tocan «Conectar» */m();/* otra vez: la que recargó a mitad del borrado también se entera */if(!borrada())location.reload();};
+  if(a==='delacc'){var dm=$('del-msg'),wipe=function(){if(WG)Promise.race([WG.takeWater(),new Promise(function(r){setTimeout(r,1000);})]).then(borra,borra);else borra();/* el agua en cola también se borra */},borra=function(){try{movOff();}catch(e){}var m=function(){try{localStorage.setItem('mt-borr',Math.random());}catch(e){}};m();/* primero: avisa a las otras pestañas */try{Object.keys(localStorage).filter(function(k){return k.indexOf('mt-')===0&&k.indexOf('@')<0&&k!=='mt-borr';}).forEach(function(k){localStorage.removeItem(k);});}catch(e){}prBorra(1);hcNo(1);/* la Salud de este equipo se vuelve a leer solo si tocan «Conectar» */m();/* otra vez: la que recargó a mitad del borrado también se entera */if(!borrada())location.reload();};
     if(!AU){if(AN&&MS_AI){var bd=document.querySelector('[data-act=delacc]');if(bd)bd.disabled=true;aiTok(false).then(function(t){return Promise.all([fetch(MS_AI,{method:'DELETE',headers:{authorization:'Bearer '+t}}),fbPost('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:t})]);}).catch(function(){}).then(wipe);return;}wipe();return;}
     var pw=($('del-p')||{}).value||'';if(!pw){dm.textContent=T('Escribe tu contraseña para confirmar.');return;}
     b.disabled=syNo=true;dm.textContent=T('Eliminando…');try{localStorage.setItem('mt-elim',Date.now()+'|'+AU.uid);}catch(e){}
@@ -4992,8 +4992,9 @@ document.addEventListener('click',function(e){
   if(a==='logout'||a==='swacc'){var ir=function(){if(AU&&!S.uid){S.uid=AU.uid;guarda();}setAU(null);AIQ=null;if(a==='logout'&&vuelveLocal())return;if(a==='swacc'){tmp.am='in';modal='auth';}render();};
     if(!(Date.now()-tmp.sinRed<15000))tmp.sinRed=0;
     if(saliendo)return;var fin=function(){saliendo=false;if(syDebe()&&!tmp.sinRed){tmp.sinRed=Date.now();payToast(T('No pude guardar lo último en tu cuenta. Si sales, queda solo en este equipo. Toca otra vez para salir.'));render();return;}tmp.sinRed=0;ir();};
-    if(navigator.onLine===false){fin();return;}
-    saliendo=true;Promise.race([syYa().then(function(){return S.onb&&syDebe()?syYa():0;/* sin plan terminado no se insiste: pisaría la nube */}),new Promise(function(r){setTimeout(r,5000);})]).then(fin,fin);return;} // antes de salir se sube lo pendiente
+    var ag=WG&&AU&&syUnida===AU.uid?wgWater(1):null;if(ag)saliendo=true;
+    if(navigator.onLine===false){if(ag)ag.then(fin,fin);else fin();return;}
+    saliendo=true;Promise.race([(ag?ag.then(syYa):syYa()).then(function(){return S.onb&&syDebe()?syYa():0;/* sin plan terminado no se insiste: pisaría la nube */}),new Promise(function(r){setTimeout(r,ag?9000:5000);})]).then(fin,fin);return;} // antes de salir se sube lo pendiente
   if(a==='obcancel'){S.onb=true;delete S.obd;tab='inicio';save();return;}
   if(a==='ajustes'){ajOpen=!ajOpen;render();return;}
   if(a==='reonb'){startOnb();return;}
@@ -5357,7 +5358,8 @@ function hcAgua(hw,dia){if(AU&&syUnida!==AU.uid){(aguaP=aguaP||{})[dia||today()]
 // agua sumada desde el widget: entra al historial (y a Health Connect) como si se hubiera tocado en la app
 // Primero la nube: sumarla a un total atrasado borraba el agua de otro equipo. Mientras tanto sigue en la cola del widget, que ya la muestra
 // Sin espacio para guardarla (se prueba con 9.999 letras de más: cada día en cola suma unas 150) tampoco se saca de la cola, aunque haya cuenta: sube 1,5 s después y antes se puede cerrar la app
-function wgWater(){if(!WG)return;(S.onb?nubeYa():Promise.resolve()).then(function(){if(S.onb&&!guarda(Array(1e4).join(' '))){if(!syEscribe())render();return {};}return WG.takeWater();}).then(function(r){var a=JSON.parse(r.items||'[]');if(!a.length)return;
+// ya: se va de la cuenta; lo que esperaba por espacio es suyo y no debe quedar para la que entre
+function wgWater(ya){if(!WG)return;return(S.onb?nubeYa():Promise.resolve()).then(function(){if(S.onb&&ya!==1&&!guarda(Array(1e4).join(' '))){if(!syEscribe())render();return {};}return WG.takeWater();}).then(function(r){var a=JSON.parse(r.items||'[]');if(!a.length)return;
   a.forEach(function(x){wAdd(x.d,+x.ml||0);});if(!syEscribe()){save();return;}S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();sube();scheduleReminders();}).catch(function(){});}
 // enlaces de los widgets: mokifit://foto abre la cámara de comidas; mokifit://<pestaña> abre esa pestaña
 function deep(u){var p=String(u||'').replace(/^mokifit:\/\//,'').replace(/\/$/,'');if(!p||!S.onb)return;jgCierra();tmp.iaQ=tmp.iaF=null;
