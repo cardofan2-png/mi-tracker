@@ -159,6 +159,11 @@ for (const [l, L] of Object.entries({
   for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `2-ene ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
 await ev(`S.lang='es'`);
 for (const [t, f] of [['hamburguesa 12.90 brownie 4.95', /brownie/], ['tamal 5.90 pollo', /tamal/], ['pizza 12.90 mediana', /^$/]]) { const r = await est(t); ok(r && f.test(String(r.falta)), `2-ene «${t}»: sin contar ${r && r.falta}`); }
+// Turno 2-ene-2027 (1 p. m.): el peso del cuerpo y la distancia no son la cantidad de la comida que sigue; un número con una palabra muy larga no congela la app
+for (const [l, L] of Object.entries({ es: [['peso 80 kg. avena 1 taza', 311], ['peso 80 kilos. huevo', 72], ['corrí 5,95 km. almuerzo arroz 150 g', 195], ['bajé 2 kg. pollo 200 g', 330], ['pollo 1 kg', 1650], ['pan 300 kilo calorías', 300]], en: [['weighed 176 lb. oatmeal 1 cup', 311], ['ran 5 km. oatmeal 1 cup', 311]], pt: [['peso 80 quilos. aveia 1 xícara', 311]] })) {
+  await ev(`S.lang='${l}'`); for (const [t, k] of L) { const r = await est(t); ok(r && r.kcal === k, `2-ene ${l}: «${t}»: ${r && r.kcal} kcal; esperado ${k}`); } }
+await ev(`S.lang='es'`);
+for (const t of ['3 ' + 'a'.repeat(300), 'pan 3 ' + 'ab'.repeat(150), 'de las 3 ' + 'a'.repeat(300)]) { const ms = await ev(`(function(){var z=performance.now();localEstimate(${JSON.stringify(t)});return performance.now()-z;})()`); ok(ms < 2000, `«${t.slice(0, 12)}…» (${t.length} letras) tarda ${Math.round(ms)} ms`); }
 for (const [t, g] of [['0,330 l', 330], ['0,250 kg', 250], ['1,250 kg', 1250], ['1,000 g', 1000], ['12,5 g', 12.5]]) { const v = await ev(`offG('${t}')`); ok(Math.abs(v - g) < .01, `Porción «${t}»: ${v} g`); }
 ok(!errs.length, 'Excepciones: ' + errs);
 await b.close();
