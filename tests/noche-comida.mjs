@@ -152,12 +152,13 @@ for (const [l, L] of Object.entries({
   for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `1-ene (escaneo) ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
 // Turno 2-ene-2027 (5 a. m.): el precio entre paréntesis, con punto final o seguido de la comida no es cantidad; «café con dos cucharas azúcar»; «sushi 2 rollos.»
 for (const [l, L] of Object.entries({
-  es: [['hamburguesa (12.99)', 559], ['hamburguesa 12.99!', 559], ['8.99 pizza', 293], ['pizza 12.99 mediana', 293], ['almuerzo 15.90: arroz con pollo', 443], ['4.95 tazas de arroz', 1544], ['pollo 3.95 oz', 185], ['3.90 huevos', 279], ['1.95 huevos', 139], ['pan 150.90 kcal', 151], ['arroz (150.95 g)', 196],
+  es: [['hamburguesa (12.99)', 559], ['hamburguesa 12.99!', 559], ['8.99 pizza', 293], ['pizza 12.99 mediana', 293], ['almuerzo 15.90: arroz con pollo', 443], ['4.95 tazas de arroz', 1544], ['pollo 3.95 oz', 185], ['3.90 huevos', 279], ['3.90 tza de arroz', 1217], ['pizza 12.90 dos porciones', 585], ['1.95 huevos', 139], ['pan 150.90 kcal', 151], ['arroz (150.95 g)', 196],
     ['café con dos cucharas azúcar', 111], ['comí con dos cucharas arroz', 390], ['comí sushi 2 rollos.', 720]],
-  en: [['burger 8.99.', 559], ['lunch 12.99 chicken and rice', 443], ['3.95 slices of pizza', 1156]],
-  pt: [['marmita 25,90 arroz feijão e frango', 633], ['frango 5,90 arroz 2,90', 443], ['4,90 colheres de arroz', 89]] })) { await ev(`S.lang='${l}'`);
+  en: [['burger 8.99.', 559], ['lunch 12.99 chicken and rice', 443], ['3.95 slices of pizza', 1156], ['3.95 level tbsp peanut butter', 325], ['12.99 large pizza', 293]],
+  pt: [['marmita 25,90 arroz feijão e frango', 633], ['frango 5,90 arroz 2,90', 443], ['4,90 colheres de arroz', 89], ['4,90 col. de arroz', 89]] })) { await ev(`S.lang='${l}'`);
   for (const [t, k] of L) { const r = await est(t), v = r ? r.kcal : null; ok(v !== null && Math.abs(v - k) <= 2, `2-ene ${l}: «${t}»: ${v} kcal; esperado ${k}`); } }
 await ev(`S.lang='es'`);
+for (const [t, f] of [['hamburguesa 12.90 brownie 4.95', /brownie/], ['tamal 5.90 pollo', /tamal/], ['pizza 12.90 mediana', /^$/]]) { const r = await est(t); ok(r && f.test(String(r.falta)), `2-ene «${t}»: sin contar ${r && r.falta}`); }
 for (const [t, g] of [['0,330 l', 330], ['0,250 kg', 250], ['1,250 kg', 1250], ['1,000 g', 1000], ['12,5 g', 12.5]]) { const v = await ev(`offG('${t}')`); ok(Math.abs(v - g) < .01, `Porción «${t}»: ${v} g`); }
 ok(!errs.length, 'Excepciones: ' + errs);
 await b.close();
