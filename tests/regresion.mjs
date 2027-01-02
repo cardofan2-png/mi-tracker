@@ -169,7 +169,7 @@ marcas.push(
 marcas.push(
   ['Gesto Atrás: cierra ventana, vuelve a Hoy o sale', app, "AppP.addListener('backButton'"],
   ['Widgets: la app manda datos y Moki a los widgets', app, 'function wgSend()'],
-  ['Widgets: agua sumada desde el widget entra al historial', app, 'function wgWater()'],
+  ['Widgets: agua sumada desde el widget entra al historial', app, 'function wgWater('],
   ['Widgets: enlace mokifit://foto abre la cámara', app, "if(p==='foto')"],
   ['Widgets Android: puente registrado', main, 'registerPlugin(Widgets.Bridge.class)'],
   ['Widgets Android: 3 widgets en el manifiesto', man, '.Widgets$Moki'],

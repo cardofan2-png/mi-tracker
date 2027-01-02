@@ -4985,14 +4985,14 @@ document.addEventListener('click',function(e){
      .then(function(){return fT(fbDoc(),{method:'DELETE',headers:{authorization:'Bearer '+AU.tok}}).then(function(r){if(!r.ok&&r.status!==404)throw 'DATA';});})
      .then(function(){return MS_AI?fT(MS_AI,{method:'DELETE',headers:{authorization:'Bearer '+AU.tok}}).catch(function(){}):0;}) // contadores de la IA
      .then(function(){return fbPost('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:AU.tok});})
-     .then(function(){setAU(null);wipe();})
+     .then(function(){try{localStorage.removeItem('mt-agq@'+AU.uid);}catch(e){}setAU(null);wipe();})
      .catch(function(e){b.disabled=syNo=false;try{localStorage.removeItem('mt-elim');}catch(x){}dm.textContent=e==='DATA'?T('No se pudieron borrar tus datos en la nube. Revisa tu conexión e inténtalo de nuevo.'):auErr(e);});
     return;}
   if(a==='reverif'){localStorage.removeItem('mt-verif');verifMail(false);b.textContent=T('Enviado');b.disabled=true;return;}
   if(a==='logout'||a==='swacc'){var ir=function(){if(AU&&!S.uid){S.uid=AU.uid;guarda();}setAU(null);AIQ=null;if(a==='logout'&&vuelveLocal())return;if(a==='swacc'){tmp.am='in';modal='auth';}render();};
     if(!(Date.now()-tmp.sinRed<15000))tmp.sinRed=0;
     if(saliendo)return;var fin=function(){saliendo=false;if(syDebe()&&!tmp.sinRed){tmp.sinRed=Date.now();payToast(T('No pude guardar lo último en tu cuenta. Si sales, queda solo en este equipo. Toca otra vez para salir.'));render();return;}tmp.sinRed=0;ir();};
-    var ag=WG&&AU&&syUnida===AU.uid?wgWater(1):null;if(ag)saliendo=true;
+    var ag=WG&&AU?Promise.race([wgWater(1),new Promise(function(r){setTimeout(r,5000);})]):null;if(ag)saliendo=true;
     if(navigator.onLine===false){if(ag)ag.then(fin,fin);else fin();return;}
     saliendo=true;Promise.race([(ag?ag.then(syYa):syYa()).then(function(){return S.onb&&syDebe()?syYa():0;/* sin plan terminado no se insiste: pisaría la nube */}),new Promise(function(r){setTimeout(r,ag?9000:5000);})]).then(fin,fin);return;} // antes de salir se sube lo pendiente
   if(a==='obcancel'){S.onb=true;delete S.obd;tab='inicio';save();return;}
@@ -5358,8 +5358,9 @@ function hcAgua(hw,dia){if(AU&&syUnida!==AU.uid){(aguaP=aguaP||{})[dia||today()]
 // agua sumada desde el widget: entra al historial (y a Health Connect) como si se hubiera tocado en la app
 // Primero la nube: sumarla a un total atrasado borraba el agua de otro equipo. Mientras tanto sigue en la cola del widget, que ya la muestra
 // Sin espacio para guardarla (se prueba con 9.999 letras de más: cada día en cola suma unas 150) tampoco se saca de la cola, aunque haya cuenta: sube 1,5 s después y antes se puede cerrar la app
-// ya: se va de la cuenta; lo que esperaba por espacio es suyo y no debe quedar para la que entre
-function wgWater(ya){if(!WG)return;return(S.onb?nubeYa():Promise.resolve()).then(function(){if(S.onb&&ya!==1&&!guarda(Array(1e4).join(' '))){if(!syEscribe())render();return {};}return WG.takeWater();}).then(function(r){var a=JSON.parse(r.items||'[]');if(!a.length)return;
+// ya=1: se va de la cuenta. Lo que esperaba por espacio es suyo: si tampoco hay nube, queda en mt-agq@uid hasta que vuelva a entrar
+function wgWater(ya){if(!WG)return;var u=AU&&AU.uid,k='mt-agq@'+u,no,sin;return(S.onb?nubeYa():Promise.resolve()).then(function(){if(S.onb&&!guarda(Array(1e4).join(' '))){if(ya!==1){no=1;if(!syEscribe())render();return {};}sin=syUnida!==u;}return WG.takeWater();}).then(function(r){var a=JSON.parse(r.items||'[]'),L=localStorage,g=u&&!no?JSON.parse(L.getItem(k)||'[]'):[],otra=u&&u!==(AU&&AU.uid);
+  if(sin||otra){if(a.length)try{L.setItem(k,JSON.stringify(g.concat(a)));return;}catch(e){}if(otra)return;}else if(g.length){L.removeItem(k);a=g.concat(a);}if(!a.length)return;
   a.forEach(function(x){wAdd(x.d,+x.ml||0);});if(!syEscribe()){save();return;}S._t=Date.now();sySnap=syMarca(S,sySnap,S._t);guarda();wgSync();sube();scheduleReminders();}).catch(function(){});}
 // enlaces de los widgets: mokifit://foto abre la cámara de comidas; mokifit://<pestaña> abre esa pestaña
 function deep(u){var p=String(u||'').replace(/^mokifit:\/\//,'').replace(/\/$/,'');if(!p||!S.onb)return;jgCierra();tmp.iaQ=tmp.iaF=null;
